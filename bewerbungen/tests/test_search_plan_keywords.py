@@ -17,7 +17,7 @@ def profile(core: tuple[str, ...]) -> str:
 ## Region
 - Kantone (job-room): BE
 - Orte (jobs.ch): Bern
-- PLZ (jobscout24): 3000
+- PLZ (jobscout24): 3011
 
 ## Keywords
 - Kernliste: {", ".join(core)}

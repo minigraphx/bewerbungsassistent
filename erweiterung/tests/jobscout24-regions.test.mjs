@@ -1,4 +1,5 @@
-// G107, #380: jobscout24 searches once per term in all chosen regions instead of once per postcode; invented data.
+// G107, #380, #462: jobscout24 searches once per term in all chosen regions, or else in the cantons of the postcodes,
+// never once per postcode; invented data.
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { test } from 'node:test';
@@ -24,23 +25,35 @@ test('with one region, jobscout24 runs one search per term instead of one per po
   assert.ok(queries.every((query) => !query.postalCode && query.regionIds.join() === '3'));
 });
 
-test('all chosen regions go into the same search, and the postcodes come back without them', () => {
-  const both = buildQueries('jobscout24', { ...PLAN, regionen_jobscout24: REGIONS }).queries;
+test('all chosen regions go into the same search, with the cantons the app named for them', () => {
+  const both = buildQueries('jobscout24', { ...PLAN, regionen_jobscout24: REGIONS, kantone_jobscout24: [] }).queries;
   assert.equal(both.length, 3);
   assert.deepEqual(both[0].regionIds, ['3', '14']);
+  assert.deepEqual(both[0].cantons, []);
   assert.equal(placeOf(both[0]), 'Region Bern (BE/FR/SO), Homeoffice / Remote');
-  const without = buildQueries('jobscout24', { ...PLAN, regionen_jobscout24: [] }).queries;
-  assert.equal(without.length, 9);
-  assert.deepEqual([...new Set(without.map((query) => query.postalCode))], ['1111', '2222', '3333']);
-  const older = { ...PLAN };
-  delete older.regionen_jobscout24;
-  assert.equal(buildQueries('jobscout24', older).queries.length, 9);
 });
 
-test('a region search reads more pages, since it covers what several postcodes did', () => {
-  const [query] = buildQueries('jobscout24', PLAN).queries;
-  assert.equal(query.maxPages, 10);
-  assert.equal(buildQueries('jobscout24', { ...PLAN, regionen_jobscout24: [] }).queries[0].maxPages, undefined);
+test('without a region, the cantons of the postcodes make one search per term, never one per postcode (#462)', () => {
+  const plan = { ...PLAN, regionen_jobscout24: [], kantone_jobscout24: ['BE', 'SO'] };
+  const { queries } = buildQueries('jobscout24', plan);
+  assert.equal(queries.length, 3);
+  assert.ok(queries.every((query) => !query.postalCode && !query.regionIds && query.cantons.join() === 'BE,SO'));
+  assert.equal(placeOf(queries[0]), 'BE, SO');
+});
+
+test('postcodes without a known canton search nowhere, not the whole of Switzerland (#462)', () => {
+  assert.equal(buildQueries('jobscout24', { ...PLAN, regionen_jobscout24: [], kantone_jobscout24: [] }).queries.length, 0);
+  const older = { ...PLAN };
+  delete older.regionen_jobscout24;
+  assert.equal(buildQueries('jobscout24', older).queries.length, 0);
+  const nowhere = { ...PLAN, regionen_jobscout24: [], plz: [] };
+  assert.equal(buildQueries('jobscout24', nowhere).queries.length, 3, 'no place at all: the whole of Switzerland');
+  assert.equal(buildQueries('jobscout24', { ...PLAN, regionen_jobscout24: [], schweizweit: true }).queries.length, 3);
+});
+
+test('a search in regions or cantons reads more pages, since it covers what several postcodes did', () => {
+  assert.equal(buildQueries('jobscout24', PLAN).queries[0].maxPages, 10);
+  assert.equal(buildQueries('jobscout24', { ...PLAN, regionen_jobscout24: [], kantone_jobscout24: ['BE'] }).queries[0].maxPages, 10);
 });
 
 test('the other portals ignore the jobscout24 regions', () => {
@@ -53,7 +66,9 @@ test('the list request names the cantons of all regions once, without a postcode
   const script = { textContent: JSON.stringify(empty) };
   const page = { querySelectorAll: (selector) => (selector === 'script[type="application/ld+json"]' ? [script] : []) };
   t.mock.method(common, 'fetchPage', async (url) => { asked.push(url); return page; });
-  await jobscout24.list({ keyword: 'Kursplaner', regionIds: ['3', '1'] }, 2);
+  const [query] = buildQueries('jobscout24', { ...PLAN, regionen_jobscout24: [REGIONS[0], { id: '1', name: 'Nordwestschweiz' }],
+    kantone_jobscout24: ['BE', 'FR', 'SO', 'AG', 'BL', 'BS'] }).queries;
+  await jobscout24.list(query, 2);
   const params = new URL(asked[0], 'https://www.jobscout24.ch').searchParams;
   assert.equal(JSON.parse(params.get('geo_shapes')).length, 6, 'BE, FR, SO, AG, BL and BS');
   assert.equal(params.get('psz'), null);

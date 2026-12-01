@@ -139,17 +139,11 @@ window.SucheRahmen = (() => {
     $("portale-orte-text").replaceChildren(...window.DotLine.render(proPortal, el));
   }
 
-  /** «Regionen wählen» (G107): the region form open, the focus on the first jobscout24 region. */
-  function oeffneRegionen() {
-    if ($("region-form").hidden) oeffne("region", true);
-    $(`region-${JOBSCOUT24}`).querySelector("input")?.focus();
-  }
-
   for (const karte of KARTEN) {
     $(`${karte}-aendern`).addEventListener("click", () => oeffne(karte, true));
     $(`${karte}-abbrechen`).addEventListener("click", () => oeffne(karte, false));
     $(`${karte}-form`).addEventListener("submit", event => speichere(karte, event));
   }
 
-  return { zeige, oeffneRegionen };
+  return { zeige };
 })();

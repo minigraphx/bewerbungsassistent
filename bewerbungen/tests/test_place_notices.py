@@ -90,18 +90,14 @@ def test_removal_of_a_place_no_longer_offered_is_refused():
         raise AssertionError("a place without notice was removed")
 
 
-# The nudge towards jobscout24 regions
+# No nudge towards jobscout24 regions (#462)
 
-def test_several_postcodes_without_a_region_get_the_nudge():
+def test_several_postcodes_get_no_nudge_since_they_cost_no_more_searches():
+    """jobscout24 searches the cantons of all postcodes in one search per term, so regions save nothing."""
     text = TWO.replace("- PLZ (jobscout24): 5000", "- PLZ (jobscout24): 5000, 5400, 5200")
-    assert notices(text)["plz"] == {
-        "text": ("jobscout24 sucht an 3 PLZ, jede mit 20 km Umkreis; nahe PLZ finden oft dieselben Stellen. "
-                 "Mit einer Region sucht jobscout24 einmal pro Begriff."),
-        "knopf": "Regionen wählen"}
-    assert notices(text, off=["jobscout24"])["plz"] is None
-    with_region = text.replace("## Keywords", "- Regionen (jobscout24): Nordwestschweiz\n\n## Keywords")
-    assert notices(with_region)["plz"] is None
-    assert notices()["plz"] is None
+    assert set(notices(text)) == {"orte"}
+    assert set(notices()) == {"orte"}
+    assert not hasattr(place_notices, "POSTAL_CODES")
 
 
 # The routes

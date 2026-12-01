@@ -9,8 +9,8 @@ const KEYWORDS = ['Python', 'TypeScript', 'Go', 'Rust', 'Kotlin', 'Swift', 'SQL'
 const NICHES = ['EdTech', 'GovTech', 'MedTech', 'CleanTech', 'FinTech', 'LegalTech'];
 const PLAN = {
   portale: ['jobs.ch', 'jobscout24'], stichworte: KEYWORDS, nischen: NICHES, kantone: ['BE', 'SO'],
-  orte: ['Bern', 'Thun', 'Biel', 'Solothurn'], plz: ['3000', '3600', '2500', '4500'], regionen: [],
-  max_abfragen: 30, max_alter_tage: 45,
+  orte: ['Bern', 'Thun', 'Biel', 'Solothurn'], plz: ['3000', '3600', '2500', '4500'], kantone_jobscout24: ['BE', 'SO'],
+  regionen: [], max_abfragen: 30, max_alter_tage: 45,
 };
 
 /** Keywords searched per place, in the order the queries run. */
@@ -22,23 +22,25 @@ function perPlace(queries, key) {
   return found;
 }
 
-for (const [portal, field, key] of [['jobs.ch', 'orte', 'place'], ['jobscout24', 'plz', 'postalCode']]) {
-  test(`${portal} searches every place with its top keywords in profile order`, () => {
-    const { queries } = buildQueries(portal, PLAN);
-    const found = perPlace(queries, key);
-    assert.deepEqual([...found.keys()].sort(), [...PLAN[field]].sort());
-    for (const [place, keywords] of found) {
-      assert.deepEqual(keywords, KEYWORDS, `${place} searches every keyword in profile order`);
-    }
-  });
+test('jobs.ch searches every place with its top keywords in profile order', () => {
+  const found = perPlace(buildQueries('jobs.ch', PLAN).queries, 'place');
+  assert.deepEqual([...found.keys()].sort(), [...PLAN.orte].sort());
+  for (const [place, keywords] of found) {
+    assert.deepEqual(keywords, KEYWORDS, `${place} searches every keyword in profile order`);
+  }
+});
 
-  test(`${portal} runs every query beyond the old limit of the plan`, () => {
-    const { queries } = buildQueries(portal, PLAN);
-    const niches = portal === 'jobs.ch' ? NICHES.length : 0;
-    assert.equal(queries.length, KEYWORDS.length * PLAN[field].length + niches);
-    assert.ok(queries.length > PLAN.max_abfragen);
-  });
-}
+test('jobs.ch runs every query beyond the old limit of the plan', () => {
+  const { queries } = buildQueries('jobs.ch', PLAN);
+  assert.equal(queries.length, KEYWORDS.length * PLAN.orte.length + NICHES.length);
+  assert.ok(queries.length > PLAN.max_abfragen);
+});
+
+test('jobscout24 searches every keyword once in profile order, in the cantons of all postcodes (#462)', () => {
+  const { queries } = buildQueries('jobscout24', PLAN);
+  assert.deepEqual(queries.map((q) => q.keyword), KEYWORDS);
+  assert.ok(queries.every((q) => q.cantons.join() === 'BE,SO' && q.postalCode === undefined));
+});
 
 test('jobs.ch still searches every niche once without a place', () => {
   const { queries } = buildQueries('jobs.ch', PLAN);
@@ -46,6 +48,6 @@ test('jobs.ch still searches every niche once without a place', () => {
 });
 
 test('the home still comes first', () => {
-  const { queries } = buildQueries('jobscout24', PLAN);
-  assert.deepEqual(queries.slice(0, 2).map((q) => [q.keyword, q.postalCode]), [['Python', '3000'], ['TypeScript', '3000']]);
+  const { queries } = buildQueries('jobs.ch', PLAN);
+  assert.deepEqual(queries.slice(0, 2).map((q) => [q.keyword, q.place]), [['Python', 'Bern'], ['TypeScript', 'Bern']]);
 });

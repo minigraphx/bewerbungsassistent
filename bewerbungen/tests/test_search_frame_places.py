@@ -18,7 +18,7 @@ from test_search_frame import APPRENTICESHIP, JOB, SEITEN, changed_lines
 def test_the_card_holds_the_place_lines_as_written():
     values = search_frame.values(JOB)
     assert values["orte"] == ["Bern", "Solothurn"]
-    assert values["plz"] == ["3000", "4500"]
+    assert values["plz"] == ["3011", "4500"]
     assert values["regionen"] == ["grossraum-bern", "solothurn"]
 
 
@@ -47,7 +47,7 @@ def test_changed_place_lines_keep_their_labels_and_reach_the_plan():
     changed = search_frame.with_values(JOB, change)
     assert changed_lines(JOB, changed) == [
         ("- Orte (jobs.ch, LinkedIn): Bern, Solothurn", "- Orte (jobs.ch, LinkedIn): Thun, Biel"),
-        ("- PLZ (jobscout24): 3000, 4500", "- PLZ (jobscout24): 3600"),
+        ("- PLZ (jobscout24): 3011, 4500", "- PLZ (jobscout24): 3600"),
         ("- Regionen (ictjobs): grossraum-bern, solothurn", "- Regionen (ictjobs): grossraum-zuerich")]
     plan = search_plan.parse(changed)
     assert (plan.places, plan.postal_codes, plan.regions) == (("Thun", "Biel"), ("3600",), ("grossraum-zuerich",))
@@ -56,7 +56,7 @@ def test_changed_place_lines_keep_their_labels_and_reach_the_plan():
 def test_the_card_shows_per_portal_where_the_search_looks():
     assert portal_places.shown(JOB) == [
         {"portal": "jobs.ch", "orte": ["Bern", "Solothurn"]},
-        {"portal": "jobscout24", "orte": ["3000", "4500"]},
+        {"portal": "jobscout24", "orte": ["3011", "4500"]},
         {"portal": "ictjobs", "orte": ["Grossraum Bern", "Solothurn"]}]
     plan = search_plan.parse(JOB)
     shown = {entry["portal"]: entry["orte"] for entry in portal_places.shown(JOB)}
@@ -98,7 +98,7 @@ def test_a_place_the_portal_cannot_take_is_refused(change, message):
 
 
 def test_a_postal_code_the_profile_already_has_stays_allowed():
-    profile = JOB.replace("3000, 4500", "3000 Bern, 4500")
+    profile = JOB.replace("3011, 4500", "3000 Bern, 4500")
     changed = search_frame.with_values(profile, {"plz": ["3000 Bern", "3600"]})
     assert "- PLZ (jobscout24): 3000 Bern, 3600" in changed
 

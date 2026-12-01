@@ -73,27 +73,26 @@ test('the list asks with the new parameters: term and page, none of the old ones
   assert.equal((await asked(t, { keyword: 'Kursplaner' }, 3)).searchParams.get('page'), '3');
 });
 
-test('the chosen regions become the cantons they name, all in one search', async (t) => {
-  const url = await asked(t, { keyword: 'Kursplaner', regionIds: ['3', '13'] }, 2);
+test('the cantons of a query become the site\'s places, each once, all in one search', async (t) => {
+  const url = await asked(t, { keyword: 'Kursplaner', cantons: ['BE', 'FR', 'SO', 'AG', 'BE', 'XX'] }, 2);
   const shapes = JSON.parse(url.searchParams.get('geo_shapes'));
   assert.equal(shapes.length, 4, 'BE, FR, SO and AG, each once');
   assert.ok(shapes.includes(BERN) && shapes.includes(AARGAU));
   assert.equal(url.searchParams.get('page'), '2');
 });
 
-test('a region without cantons widens the search to the whole of Switzerland instead of being dropped', async (t) => {
-  for (const regionIds of [['14'], ['3', '14'], ['11']]) {
-    const url = await asked(t, { keyword: 'Kursplaner', regionIds });
-    assert.equal(url.searchParams.get('geo_shapes'), null, regionIds.join());
-    assert.equal(url.searchParams.get('location'), null, regionIds.join());
-    t.mock.restoreAll();
-  }
+test('the region ids alone choose no place: the app names the cantons', async (t) => {
+  const url = await asked(t, { keyword: 'Kursplaner', regionIds: ['3'] });
+  assert.equal(url.searchParams.get('geo_shapes'), null);
 });
 
-test('a postcode search is reported, since the site no longer searches by postcode', async (t) => {
-  const fetchPage = t.mock.method(common, 'fetchPage', async () => page({ scripts: [results([])] }));
-  await assert.rejects(jobscout24.list({ keyword: 'Kursplaner', postalCode: '1111' }, 1), (error) => !error.changed && /Region/.test(error.message));
-  assert.equal(fetchPage.mock.callCount(), 0);
+test('a query without cantons searches the whole of Switzerland', async (t) => {
+  for (const cantons of [[], undefined]) {
+    const url = await asked(t, { keyword: 'Kursplaner', regionIds: ['14'], cantons });
+    assert.equal(url.searchParams.get('geo_shapes'), null);
+    assert.equal(url.searchParams.get('location'), null);
+    t.mock.restoreAll();
+  }
 });
 
 test('the days since the last run narrow the list by publication date, as the site cannot sort by date', async (t) => {

@@ -56,17 +56,38 @@ function jobscout24Regions(plan) {
   return regions.filter((region) => region && typeof region.id === 'string' && region.id);
 }
 
+/** The cantons jobscout24 searches (#462): the app takes them from the regions, or else from the postcodes. */
+function jobscout24Cantons(plan) {
+  const cantons = Array.isArray(plan.kantone_jobscout24) ? plan.kantone_jobscout24 : [];
+  return cantons.filter((canton) => typeof canton === 'string' && canton);
+}
+
+function regionPages(plan) {
+  return Number.isInteger(plan.max_seiten_regionen) ? { maxPages: plan.max_seiten_regionen } : {};
+}
+
 /** One search in all regions: jobscout24 searches their cantons at once, and reads more pages than at one postcode. */
 function regionsOf(regions, plan) {
-  const pages = Number.isInteger(plan.max_seiten_regionen) ? { maxPages: plan.max_seiten_regionen } : {};
-  return { regionIds: regions.map((region) => region.id), regionNames: regions.map((region) => region.name || region.id).join(', '), ...pages };
+  return { regionIds: regions.map((region) => region.id), regionNames: regions.map((region) => region.name || region.id).join(', '), ...regionPages(plan) };
+}
+
+/**
+ * jobscout24's searches of one round (G107, #462): one per keyword in its regions, or else in the cantons of its
+ * postcodes. Postcodes without a canton give none; the app names them in its hints.
+ */
+function jobscout24Round(plan, keywords, maxAge) {
+  const regions = jobscout24Regions(plan);
+  const cantons = jobscout24Cantons(plan);
+  if (regions.length) return keywords.map((keyword) => ({ keyword, ...regionsOf(regions, plan), cantons, maxAge }));
+  if (cantons.length) return keywords.map((keyword) => ({ keyword, cantons, ...regionPages(plan), maxAge }));
+  return [];
 }
 
 /**
  * Queries of one portal, all of them (G43): the search runs them in stages instead of leaving some out.
  * job-room searches all cantons at once; the others once per place, the home first.
  * Niche keywords run without place on jobs.ch only: on jobscout24 and ictjobs they would need one to stay few.
- * jobscout24 with regions (G107) runs one query per keyword in all of them instead of one per postcode.
+ * jobscout24 runs one query per keyword in its regions (G107) or the cantons of its postcodes (#462).
  * A keyword limited to other portals (runsOn) has no query here.
  * bewerbungen/search_stages.py counts them the same way for the announcement (tests/fixtures/run-size.json).
  * @param {string} portal
@@ -88,17 +109,20 @@ export function buildQueries(portal, plan) {
   if (!PLACE[portal]) return { queries: [] };
   const [field, key] = PLACE[portal];
   const free = portal === 'jobs.ch' ? niches.map((keyword) => ({ keyword, maxAge })) : [];
-  const regions = portal === 'jobscout24' ? jobscout24Regions(plan) : [];
-  const rounds = regions.length
-    ? [keywords.map((keyword) => ({ keyword, ...regionsOf(regions, plan), maxAge }))]
+  const round = portal === 'jobscout24' ? jobscout24Round(plan, keywords, maxAge) : [];
+  const rounds = portal === 'jobscout24'
+    ? [round].filter((queries) => queries.length)
     : (plan[field] || []).map((place) => keywords.map((keyword) => ({ keyword, [key]: place, maxAge })));
+  // #462: jobscout24's postcodes without a canton are not searched as the whole of Switzerland
+  const unplaced = portal === 'jobscout24' && !rounds.length && (plan[field] || []).length > 0;
   // No place for this portal, or no region chosen at all: the whole of Switzerland, right after the home.
-  const everywhere = plan.schweizweit || !rounds.length ? keywords.map((keyword) => ({ keyword, maxAge })) : [];
+  const everywhere = plan.schweizweit || (!rounds.length && !unplaced) ? keywords.map((keyword) => ({ keyword, maxAge })) : [];
   return { queries: [...(rounds[0] || []), ...free, ...everywhere, ...rounds.slice(1).flat()] };
 }
 
 /**
- * The result pages a query reads at most: a jobscout24 region search its own limit (G107), every other the plan's.
+ * The result pages a query reads at most: a jobscout24 search in regions or cantons its own limit (G107, #462),
+ * every other the plan's.
  * bewerbungen/search_stages.py weighs the time estimate by these pages (#391, tests/fixtures/run-size.json).
  * @param {object} query  as buildQueries returns it
  * @param {object} plan

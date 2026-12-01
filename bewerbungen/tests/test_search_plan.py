@@ -37,7 +37,7 @@ def test_template_profile_gives_all_portal_queries():
     assert plan.niche_keywords == ("EdTech", "Remote Python")
     assert plan.cantons == ("BE", "SO")
     assert plan.places == ("Bern", "Solothurn")
-    assert plan.postal_codes == ("3000", "4500")
+    assert plan.postal_codes == ("3011", "4500")
     assert plan.regions == ("grossraum-bern", "solothurn")
     assert plan.title_exclude == ("Praktikum", "Lehrstelle", "Werkstudent", "PhD", "Sales (ganzes Wort)", "Head of")
     assert plan.portals == ("job-room", "jobs.ch", "jobscout24", "ictjobs")

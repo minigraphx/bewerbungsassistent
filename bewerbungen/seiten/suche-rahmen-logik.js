@@ -27,8 +27,8 @@
 
   /** The hint under jobscout24's regions: it names the PLZ field below only while the card shows that field. */
   const regionenJobscout24Hinweis = mitPlzFeld => (mitPlzFeld
-    ? Texte.t("jobscout24 sucht dann pro Begriff einmal in allen gewählten Regionen. Keine gewählt: jobscout24 sucht an den PLZ darunter.")
-    : Texte.t("jobscout24 sucht dann pro Begriff einmal in allen gewählten Regionen. Keine gewählt: jobscout24 sucht an der PLZ aus Meine Angaben."));
+    ? Texte.t("jobscout24 sucht dann pro Begriff einmal in allen gewählten Regionen. Keine gewählt: jobscout24 sucht in den Kantonen der PLZ darunter.")
+    : Texte.t("jobscout24 sucht dann pro Begriff einmal in allen gewählten Regionen. Keine gewählt: jobscout24 sucht im Kanton der PLZ aus Meine Angaben."));
 
   function koerper(karte, felder, lehrstelle) {
     if (karte === "region") {

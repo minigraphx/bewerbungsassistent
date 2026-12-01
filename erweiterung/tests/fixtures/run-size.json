@@ -9,17 +9,17 @@
                        "Begriff9", "Begriff10", "Begriff11", "Begriff12", "Begriff13", "Begriff14", "Begriff15", "Begriff16"],
         "nischen": ["Nische1", "Nische2", "Nische3"], "kantone": ["BE", "SO"],
         "orte": ["Nordstadt", "Südstadt", "Oststadt", "Weststadt"], "plz": ["1111", "2222", "3333"],
-        "regionen": ["grossraum-bern"], "schweizweit": false
+        "kantone_jobscout24": ["BE", "SO"], "regionen": ["grossraum-bern"], "schweizweit": false
       },
-      "searches": {"job-room": 19, "jobs.ch": 67, "jobscout24": 48, "ictjobs": 16},
-      "announcement": "Diese Suche dauert etwa 16\u00a0Minuten: 150 Suchen in 7 Etappen, mit je einer Minute Pause dazwischen. Viele neue Inserate machen sie länger."
+      "searches": {"job-room": 19, "jobs.ch": 67, "jobscout24": 16, "ictjobs": 16},
+      "announcement": "Diese Suche dauert etwa 12\u00a0Minuten: 118 Suchen in 6 Etappen, mit je einer Minute Pause dazwischen. Viele neue Inserate machen sie länger."
     },
     {
       "name": "all of Switzerland around the home",
       "plan": {
         "art": "stelle", "portale": ["job-room", "jobs.ch", "jobscout24", "ictjobs"],
         "stichworte": ["Begriff1", "Begriff2"], "nischen": ["Nische1"], "kantone": [], "orte": ["Nordstadt"],
-        "plz": ["1111"], "regionen": [], "schweizweit": true
+        "plz": ["1111"], "kantone_jobscout24": ["BE"], "regionen": [], "schweizweit": true
       },
       "searches": {"job-room": 3, "jobs.ch": 5, "jobscout24": 4, "ictjobs": 2}
     },
@@ -29,7 +29,7 @@
         "art": "stelle", "portale": ["job-room", "jobs.ch", "jobscout24", "ictjobs"],
         "stichworte": ["Begriff1", "Begriff2", "Begriff3"], "nur_portale": {"Begriff2": ["jobs.ch", "ictjobs"], "Begriff3": ["job-room"]},
         "nischen": ["Nische1"], "kantone": ["BE"], "orte": ["Nordstadt", "Südstadt"], "plz": ["1111"],
-        "regionen": ["grossraum-bern"], "schweizweit": false
+        "kantone_jobscout24": ["BE"], "regionen": ["grossraum-bern"], "schweizweit": false
       },
       "searches": {"job-room": 3, "jobs.ch": 5, "jobscout24": 1, "ictjobs": 2}
     },

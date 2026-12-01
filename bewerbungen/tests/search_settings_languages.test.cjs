@@ -125,23 +125,23 @@ test("the hints of the region card come in the app language", async () => {
     SucheRahmenLogik.kantoneHinweis(true), SucheRahmenLogik.kantoneHinweis(false, 0), SucheRahmenLogik.kantoneHinweis(false, 2),
     SucheRahmenLogik.proPortalText([{ portal: "jobs.ch", orte: ["Thun", "Biel"] }, { portal: "jobscout24", vorsatz: "Regionen", orte: ["Bern"] }])]);
   assert.deepEqual(shown.de, [
-    "jobscout24 sucht dann pro Begriff einmal in allen gewählten Regionen. Keine gewählt: jobscout24 sucht an den PLZ darunter.",
-    "jobscout24 sucht dann pro Begriff einmal in allen gewählten Regionen. Keine gewählt: jobscout24 sucht an der PLZ aus Meine Angaben.",
+    "jobscout24 sucht dann pro Begriff einmal in allen gewählten Regionen. Keine gewählt: jobscout24 sucht in den Kantonen der PLZ darunter.",
+    "jobscout24 sucht dann pro Begriff einmal in allen gewählten Regionen. Keine gewählt: jobscout24 sucht im Kanton der PLZ aus Meine Angaben.",
     "Gesucht wird im Umkreis des Wohnorts. Die Kantone helfen beim Einordnen.",
     "Ohne Auswahl sucht die App in der ganzen Schweiz, Stellen nahe dem Wohnort zuerst.",
     "Ohne Auswahl sucht die App in der ganzen Schweiz, Stellen nahe dem Wohnort zuerst. Nischen sucht die App ohne Ort; Stellen "
       + "ausserhalb dieser Kantone behält sie nur, wenn das Inserat Remote nennt.",
     ["jobs.ch: Thun, Biel", "jobscout24: Regionen Bern"]]);
   assert.deepEqual(shown.fr, [
-    fr("jobscout24 cherche alors une fois par terme dans toutes les régions choisies. Aucune choisie~: jobscout24 cherche aux NPA ci-dessous."),
-    fr("jobscout24 cherche alors une fois par terme dans toutes les régions choisies. Aucune choisie~: jobscout24 cherche au NPA de Mes informations."),
+    fr("jobscout24 cherche alors une fois par terme dans toutes les régions choisies. Aucune choisie~: jobscout24 cherche dans les cantons des NPA ci-dessous."),
+    fr("jobscout24 cherche alors une fois par terme dans toutes les régions choisies. Aucune choisie~: jobscout24 cherche dans le canton du NPA de Mes informations."),
     "La recherche se fait dans un rayon autour du domicile. Les cantons aident à classer les offres.",
     "Sans choix, l'app cherche dans toute la Suisse, les offres proches du domicile en premier.",
     fr("Sans choix, l'app cherche dans toute la Suisse, les offres proches du domicile en premier. L'app cherche les niches sans "
       + "lieu~; elle ne garde les offres hors de ces cantons que si l'annonce mentionne le télétravail."),
     [fr("jobs.ch~: Thun, Biel"), fr("jobscout24~: Regionen Bern")]]);
   assert.deepEqual(shown.en[0],
-    "jobscout24 then searches once per term in all chosen regions. None chosen: jobscout24 searches at the postcodes below.");
+    "jobscout24 then searches once per term in all chosen regions. None chosen: jobscout24 searches in the cantons of the postcodes below.");
   assert.equal(shown.en[3], "Without a choice the app searches all of Switzerland, jobs near the place of residence first.");
   assert.deepEqual(shown.en[5], ["jobs.ch: Thun, Biel", "jobscout24: Regionen Bern"]);
 });
@@ -315,7 +315,7 @@ test("the region card says its hints and messages in the app language, with plac
              orte: text(page.$("portale-orte-text")), said: page.said.map(m => m.text) };
   });
   assert.equal(shown.de.jobscout24,
-    "jobscout24 sucht dann pro Begriff einmal in allen gewählten Regionen. Keine gewählt: jobscout24 sucht an den PLZ darunter.");
+    "jobscout24 sucht dann pro Begriff einmal in allen gewählten Regionen. Keine gewählt: jobscout24 sucht in den Kantonen der PLZ darunter.");
   assert.ok(shown.fr.kantone.endsWith("que si l'annonce mentionne le télétravail."));
   assert.ok(shown.en.kantone.endsWith("only if the ad mentions remote work."));
   assert.ok(shown.fr.orte.startsWith(fr("jobscout24~: Regionen Bern")));
@@ -328,8 +328,8 @@ test("the place notices offer Rückgängig and say a failed load in the app lang
   const shown = await inAll(async () => {
     let fail = false;
     const notice = { ort: "Thun", text: "Thun und Bern …", knopf: "Thun entfernen", behalten: "Behalten" };
-    const page = run(["orte-hinweise.js"], { SucheRahmen: { oeffneRegionen() {} }, App: {
-      holen: async () => { if (fail) throw new Error("x"); return { orte: [notice], plz: null }; },
+    const page = run(["orte-hinweise.js"], { App: {
+      holen: async () => { if (fail) throw new Error("x"); return { orte: [notice] }; },
       senden: async () => ({ text: "Thun entfernt.", ort: "Thun", rueckgaengig: DIGEST }) } });
     await page.window.OrteHinweise.lade();
     const knopf = nodes(page.$("orte-doppelt-liste")).filter(n => n.tag === "button")[0];

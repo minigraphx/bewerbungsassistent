@@ -3,8 +3,8 @@
 jobs.ch searches a place together with its whole canton, so a second place in the same canton brings few new ads but
 costs one search per term; the card says so for the later place and offers to remove it. Only places whose canton
 the app knows for sure count (`place_cantons.py`), and only one that stands alone in the line «Orte (jobs.ch)» can be
-removed from it. jobscout24 searches 20 km around each postcode, so with several postcodes and no region the card
-suggests choosing regions.
+removed from it. jobscout24 gets no notice since #462: it searches the cantons of all its postcodes in one search per
+term, so several postcodes cost no more searches than one.
 """
 import dataclasses
 
@@ -16,9 +16,6 @@ from ui_message import T
 
 ORTE = "orte"
 JOBS_CH = "jobs.ch"
-JOBSCOUT24 = "jobscout24"
-MIN_POSTAL_CODES = 2
-POSTAL_CODE_RADIUS_KM = 20  # jobscout24's fixed radius around a postcode (measured 21.11.2026)
 SAME_CANTON = ("{first} und {place} liegen beide im Kanton {canton}. jobs.ch sucht bei jedem Ort auch im ganzen "
                "Kanton, ein zweiter Ort im selben Kanton bringt darum kaum neue Stellen. {place} kostet {cost} pro "
                "Suchlauf.")
@@ -26,12 +23,9 @@ REMOVE = "{place} entfernen"
 KEEP = "Behalten"
 REMOVED = "{place} entfernt. jobs.ch sucht weiter im ganzen Kanton {canton}, und der nächste Suchlauf spart {saved}."
 BACK = "{place} ist wieder bei den Orten für jobs.ch."
-POSTAL_CODES = ("jobscout24 sucht an {count} PLZ, jede mit {radius} km Umkreis; nahe PLZ finden oft dieselben Stellen. "
-                "Mit einer Region sucht jobscout24 einmal pro Begriff.")
-CHOOSE_REGIONS = "Regionen wählen"
 GONE = "Dieser Hinweis gilt nicht mehr. Die Seite zeigt jetzt, was im Suchprofil steht."
 NO_UNDO = "Das lässt sich nicht mehr rückgängig machen."
-NOTHING = {"orte": [], "plz": None}
+NOTHING = {"orte": []}
 
 
 @dataclasses.dataclass(frozen=True)
@@ -96,20 +90,13 @@ def _same_canton(text: str, plan: search_plan.SearchPlan, kept: list[str]) -> li
     return found
 
 
-def _postal_codes(plan: search_plan.SearchPlan) -> dict | None:
-    if JOBSCOUT24 not in plan.portals or plan.jobscout24_regions or len(plan.postal_codes) < MIN_POSTAL_CODES:
-        return None
-    return {"text": T(POSTAL_CODES, count=len(plan.postal_codes), radius=POSTAL_CODE_RADIUS_KM),
-            "knopf": T(CHOOSE_REGIONS)}
-
-
 def notices(text: str, postal_code: str | None, switched_off: list[str] | None, kept: list[str]) -> dict:
-    """The notices of the region card: jobs.ch places in a canton already searched, and the nudge to regions."""
+    """The notices of the region card: jobs.ch places in a canton already searched."""
     plan = _plan(text, postal_code, switched_off)
     if plan is None:
         return NOTHING
     places = _same_canton(text, plan, [place.lower() for place in kept]) if JOBS_CH in plan.portals else []
-    return {"orte": places, "plz": _postal_codes(plan)}
+    return {"orte": places}
 
 
 def removal(text: str, place: str, postal_code: str | None, switched_off: list[str] | None) -> Removal:

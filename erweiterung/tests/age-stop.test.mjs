@@ -66,7 +66,7 @@ test('with 2 days since the last run, a date-sorted query stops after the first 
 
 test('on jobscout24 an old ad does not end the query, its list is not sorted by date', async () => {
   for (const plan of [PLAN, REGION_PLAN]) {
-    const { pages } = await pagesRead('jobscout24', { ...plan, portale: ['jobscout24'] });
+    const { pages } = await pagesRead('jobscout24', { ...plan, portale: ['jobscout24'], kantone_jobscout24: ['BE'] });
     assert.deepEqual(pages, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
   }
 });

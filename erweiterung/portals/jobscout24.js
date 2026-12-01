@@ -11,8 +11,6 @@
   const AGE_MARGIN_DAYS = 2;
   // The site's publication filters; past_month goes back one calendar month, so at least 28 days.
   const PUBLISHED = [[7, 'past_week'], [28, 'past_month']];
-  const NO_POSTCODE = 'jobscout24 sucht nicht mehr nach PLZ. Wähle unter Region die Regionen für jobscout24, '
-    + 'dann sucht die App dort wieder.';
   const NO_TEXT = 'Das Inserat hat keinen lesbaren Text.';
 
   // The cantons as the site's place search knows them (its geo shapes, from its own location type-ahead).
@@ -32,20 +30,14 @@
     ZG: '1808E458-6C81-435D-8BF0-20047723927D', ZH: 'FB7105B8-6D7C-4787-846E-17B2BC145C6E',
   };
 
-  // The old region ids the app sends (G107, bewerbungen/jobscout24_regions.py) by the cantons in their names. The site
-  // searches several cantons at once but no smaller area, so a region covering part of a canton (JuraBE) takes all of it.
-  // Ausland (11) and Homeoffice / Remote (14) have no canton: they search the whole of Switzerland.
-  const REGION_CANTONS = {
-    1: ['AG', 'BL', 'BS', 'SO'], 2: ['AG', 'SH', 'ZG', 'ZH'], 3: ['BE', 'FR', 'SO'], 13: ['AG', 'BE', 'SO'],
-    4: ['AI', 'AR', 'GL', 'SG', 'SH', 'TG'], 5: ['LU', 'NW', 'OW', 'SZ', 'UR', 'ZG'], 6: ['GR'], 7: ['VS'],
-    8: ['GE', 'VD'], 9: ['FR', 'JU', 'BE', 'NE'], 10: ['TI'],
-  };
-
-  /** The geo shapes of the chosen regions, each once; none when a region has no canton, as it reaches beyond them. */
-  function regionShapes(regionIds) {
-    const cantons = regionIds.map((id) => REGION_CANTONS[id]);
-    if (cantons.some((list) => !list)) return [];
-    return [...new Set(cantons.flat().map((canton) => CANTON_SHAPES[canton]))];
+  /**
+   * The geo shapes of the cantons the app names (#462), each once. The app takes them from the chosen regions or the
+   * postcodes (bewerbungen/jobscout24_regions.py, postcode_cantons.py), so the table of postcodes lives only there;
+   * none means the whole of Switzerland, as for a region without canton.
+   */
+  function cantonShapes(cantons) {
+    const known = (Array.isArray(cantons) ? cantons : []).map((canton) => CANTON_SHAPES[canton]).filter(Boolean);
+    return [...new Set(known)];
   }
 
   /** The site's publication filter for the days since the last run, or null when the run goes back further. */
@@ -62,6 +54,8 @@
         const data = JSON.parse(script.textContent);
         return [data, ...(Array.isArray(data && data['@graph']) ? data['@graph'] : [])];
       } catch (error) {
+        // Other blocks may still hold the hits, so a broken one is skipped; no block at all is a PortalChanged.
+        console.warn(`jobscout24: skipped a structured-data block that is no JSON: ${error.message}`);
         return [];
       }
     }).filter((data) => data && typeof data === 'object');
@@ -125,11 +119,9 @@
   }
 
   async function list(query, page) {
-    const regionIds = query.regionIds || [];
-    if (query.postalCode && !regionIds.length) throw new Error(NO_POSTCODE);
     const params = new URLSearchParams({ term: query.keyword });
-    // G107: one search in all chosen regions; the site's router writes the shapes as one JSON list.
-    const shapes = regionShapes(regionIds);
+    // G107, #462: one search in all cantons; the site's router writes the shapes as one JSON list.
+    const shapes = cantonShapes(query.cantons);
     if (shapes.length) params.set('geo_shapes', JSON.stringify(shapes));
     const published = publishedSince(query.maxAge);
     if (published) params.set('publication_date', published);

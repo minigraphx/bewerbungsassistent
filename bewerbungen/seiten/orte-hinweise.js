@@ -1,8 +1,9 @@
 "use strict";
 // The place notices of «Region und Pensum» on Suche einstellen (G107, #380), with words and costs from
-// GET /api/suche/orte-hinweise: a jobs.ch place in a canton another place already covers, and the nudge from several
-// jobscout24 postcodes to its regions. Nothing is removed without a click; after one, the message line of the card
-// says what changed and offers Rückgängig, and the focus goes there, since the notice it came from is gone.
+// GET /api/suche/orte-hinweise: a jobs.ch place in a canton another place already covers. Several jobscout24 postcodes
+// get no notice since #462, as they cost no more searches. Nothing is removed without a click; after one, the message
+// line of the card says what changed and offers Rückgängig, and the focus goes there, since the notice it came from
+// is gone.
 window.OrteHinweise = (() => {
   const { holen, senden, el, status } = window.App;
   const $ = id => document.getElementById(id);
@@ -63,12 +64,9 @@ window.OrteHinweise = (() => {
         knopf(hinweis.behalten, "btn btn--quiet btn--sm", button => behalte(hinweis, button))));
   }
 
-  function zeige({ orte, plz }) {
+  function zeige({ orte }) {
     $("orte-doppelt").hidden = !orte.length;
     $("orte-doppelt-liste").replaceChildren(...orte.map(block));
-    $("plz-hinweis").hidden = !plz;
-    $("plz-hinweis-text").textContent = plz ? plz.text : "";
-    $("plz-hinweis-knopf").textContent = plz ? plz.knopf : "";
   }
 
   function reportNoticesFailed(fehler) {
@@ -83,12 +81,10 @@ window.OrteHinweise = (() => {
       if (nummer === ladeNummer) zeige(hinweise);
     } catch (fehler) {
       if (nummer !== ladeNummer) return;
-      zeige({ orte: [], plz: null });
+      zeige({ orte: [] });
       reportNoticesFailed(fehler);
     }
   }
-
-  $("plz-hinweis-knopf").addEventListener("click", () => window.SucheRahmen.oeffneRegionen());
 
   return { lade };
 })();
