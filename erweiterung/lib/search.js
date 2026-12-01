@@ -115,8 +115,9 @@ async function stagePause(portal, stage, stages, seconds, deps) {
 /** Every query of the portal (G43), never all at once: stages of at most the plan's size, a longer pause between them. */
 async function listAll(portal, plan, tab, deps, log) {
   const found = new Map();
-  const problems = [];
-  const { queries } = buildQueries(portal, plan);
+  const { queries, problem: unsearched } = buildQueries(portal, plan);
+  // #462: what the portal cannot search makes the run no success, even when no query runs at all
+  const problems = [unsearched];
   const size = plan.etappe_abfragen || STAGE_SIZE;
   const stages = chunks(queries, size);
   for (const [index, stage] of stages.entries()) {

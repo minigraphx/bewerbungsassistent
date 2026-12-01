@@ -51,6 +51,61 @@ test('postcodes without a known canton search nowhere, not the whole of Switzerl
   assert.equal(buildQueries('jobscout24', { ...PLAN, regionen_jobscout24: [], schweizweit: true }).queries.length, 3);
 });
 
+const UNPLACED = 'jobscout24: Zur PLZ 9990 kennt die App keinen Kanton und sucht darum nicht dort.';
+
+/** A run of jobscout24 alone with this plan, through the whole search of one portal. */
+async function runAlone(plan) {
+  const lists = [];
+  const deps = {
+    app: { async request(method, path) { return path === '/api/suche/sichten' ? { holen: [], bekannt: 0, gefiltert: [] } : {}; } },
+    browser: {
+      async openTab() { return 1; },
+      async inject() {},
+      async run(tab, portal, method, args) {
+        if (method === 'list') lists.push(args[0]);
+        return { ok: true, value: { hits: [], more: false } };
+      },
+      async closeTab() {},
+    },
+    report() {},
+    sleep: async () => {},
+  };
+  return { summary: await searchPortal('jobscout24', plan, deps), lists };
+}
+
+test('postcodes the app knows no canton for are a problem of the run, so it does not count as a success (#462)', async () => {
+  const plan = { ...PLAN, regionen_jobscout24: [], kantone_jobscout24: [], probleme_jobscout24: [UNPLACED] };
+  assert.equal(buildQueries('jobscout24', plan).problem, UNPLACED);
+  const { summary, lists } = await runAlone(plan);
+  assert.deepEqual(lists, []);
+  assert.equal(summary.problem, UNPLACED);
+});
+
+test('with some postcodes unknown, the known cantons are searched and the rest is still a problem (#462)', async () => {
+  const plan = { ...PLAN, regionen_jobscout24: [], kantone_jobscout24: ['BE'], probleme_jobscout24: [UNPLACED] };
+  const { summary, lists } = await runAlone({ ...plan, stichworte: ['Kursplaner'] });
+  assert.equal(lists.length, 1);
+  assert.equal(summary.problem, UNPLACED);
+});
+
+test('an older app that sends postcodes but no cantons is a problem, not a silent run without searches (#462)', async () => {
+  const older = { ...PLAN, regionen_jobscout24: [] };
+  delete older.kantone_jobscout24;
+  const { problem, queries } = buildQueries('jobscout24', older);
+  assert.equal(queries.length, 0);
+  assert.match(problem, /^jobscout24: /);
+  assert.match(problem, /App/);
+  const { summary } = await runAlone(older);
+  assert.equal(summary.problem, problem);
+});
+
+test('known cantons, regions or no postcode at all give jobscout24 no problem (#462)', () => {
+  assert.equal(buildQueries('jobscout24', { ...PLAN, regionen_jobscout24: [], kantone_jobscout24: ['BE'] }).problem, '');
+  assert.equal(buildQueries('jobscout24', PLAN).problem, '');
+  assert.equal(buildQueries('jobscout24', { ...PLAN, regionen_jobscout24: [], plz: [] }).problem, '');
+  assert.equal(buildQueries('jobs.ch', { ...PLAN, probleme_jobscout24: [UNPLACED] }).problem, '');
+});
+
 test('a search in regions or cantons reads more pages, since it covers what several postcodes did', () => {
   assert.equal(buildQueries('jobscout24', PLAN).queries[0].maxPages, 10);
   assert.equal(buildQueries('jobscout24', { ...PLAN, regionen_jobscout24: [], kantone_jobscout24: ['BE'] }).queries[0].maxPages, 10);

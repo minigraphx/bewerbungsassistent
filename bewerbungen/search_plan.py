@@ -186,6 +186,8 @@ class SearchPlan:
     unknown_limits: tuple[str, ...] = ()  # labels of «Nur» lines that name a portal the app does not know
     jobscout24_regions: tuple[str, ...] = ()  # G107: ids of jobscout24's regions; with any, its postcodes rest
     jobscout24_cantons: tuple[str, ...] = ()  # #462: what jobscout24 searches, from its regions or else its postcodes
+    # #462: the postcodes it cannot search; the extension reports them, so the run is no success and keeps its window
+    jobscout24_problems: tuple[str, ...] = ()
     niche_remote_kept: bool = True  # G125: a remote mention keeps a niche hit outside the region, as in 0.3.3
 
     def runs_on(self, term: str, portal: str) -> bool:
@@ -202,7 +204,8 @@ class SearchPlan:
                 "hinweis_ziele": dict(self.hint_targets),
                 "nur_portale": {term: list(portals) for term, portals in self.portal_limits},
                 "regionen_jobscout24": [{"id": id_, "name": jobscout24_regions.NAMES[id_]} for id_ in self.jobscout24_regions],
-                "kantone_jobscout24": list(self.jobscout24_cantons), "max_seiten_regionen": MAX_REGION_PAGES}
+                "kantone_jobscout24": list(self.jobscout24_cantons), "max_seiten_regionen": MAX_REGION_PAGES,
+                "probleme_jobscout24": list(self.jobscout24_problems)}
 
 
 def _portals_of_kind(kind: str) -> tuple[str, ...]:
@@ -224,7 +227,8 @@ def chosen(plan: SearchPlan, switched_off: list[str] | None) -> SearchPlan:
     off = _off(plan, switched_off)
     targets = tuple(pair for pair in plan.hint_targets if pair[0].split(":")[0] not in off)
     return dataclasses.replace(plan, portals=tuple(p for p in _portals_of_kind(plan.kind) if p not in off),
-                               hints=tuple(h for h in plan.hints if h.split(":")[0] not in off), hint_targets=targets)
+                               hints=tuple(h for h in plan.hints if h.split(":")[0] not in off), hint_targets=targets,
+                               jobscout24_problems=() if JOBSCOUT24 in off else plan.jobscout24_problems)
 
 
 def _computing_term(plan: SearchPlan) -> str | None:
@@ -691,11 +695,12 @@ def parse(text: str, postal_code: str | None = None) -> SearchPlan:
     window, window_hint = _window(_value(_pairs(sections.get("portale und rhythmus", [])), "zeitfenster"))
     limits, unknown_limits = _portal_limits(sections.get("keywords", []), keywords)
     jobscout24_cantons, unknown_postcodes = _jobscout24_cantons(jobscout24_ids, postal_codes)
-    region_hints = (*(T(UNKNOWN_JOBSCOUT24_REGION, region=entry) for entry in unknown_regions),
-                    *(T(UNKNOWN_JOBSCOUT24_POSTCODE, postcode=code) for code in unknown_postcodes))
+    unplaced = tuple(T(UNKNOWN_JOBSCOUT24_POSTCODE, postcode=code) for code in unknown_postcodes)
+    region_hints = (*(T(UNKNOWN_JOBSCOUT24_REGION, region=entry) for entry in unknown_regions), *unplaced)
     return SearchPlan(keywords=keywords, niche_keywords=niches, portal_limits=limits, unknown_limits=unknown_limits,
                       cantons=cantons, places=places, postal_codes=postal_codes, regions=regions,
                       jobscout24_regions=jobscout24_ids, jobscout24_cantons=jobscout24_cantons,
+                      jobscout24_problems=unplaced,
                       title_exclude=_title_terms(_value(titles, "ausschluss"), MAX_LISTED),
                       title_positive=_title_terms(_value(titles, "positiv"), MAX_LISTED), portals=portals,
                       hints=(*window_hint, *region_hints, *(hint for hint, _ in targets)), nationwide=nationwide,

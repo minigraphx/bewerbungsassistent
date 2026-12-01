@@ -66,6 +66,22 @@ function regionPages(plan) {
   return Number.isInteger(plan.max_seiten_regionen) ? { maxPages: plan.max_seiten_regionen } : {};
 }
 
+// #462: an app from before the rebuilt jobscout24 sends postcodes, which the site no longer searches, and no cantons.
+export const JOBSCOUT24_OLDER_APP = 'jobscout24: Diese Version der App nennt jobscout24 noch keine Kantone, darum '
+  + 'sucht jobscout24 diesmal nicht. Nach einem Update der App sucht es wieder.';
+
+/**
+ * What jobscout24 cannot search (#462), as a problem of the run, so the run does not count as a success and the next
+ * one still reaches back to the last real one (G32): the postcodes the app knows no canton for, or the postcodes of
+ * an older app.
+ */
+function jobscout24Problem(plan) {
+  const named = Array.isArray(plan.probleme_jobscout24) ? plan.probleme_jobscout24.filter((text) => typeof text === 'string') : [];
+  if (named.length) return named.join(' ');
+  const olderApp = !Array.isArray(plan.kantone_jobscout24) && !jobscout24Regions(plan).length;
+  return olderApp && (plan.plz || []).length && !plan.schweizweit ? JOBSCOUT24_OLDER_APP : '';
+}
+
 /** One search in all regions: jobscout24 searches their cantons at once, and reads more pages than at one postcode. */
 function regionsOf(regions, plan) {
   return { regionIds: regions.map((region) => region.id), regionNames: regions.map((region) => region.name || region.id).join(', '), ...regionPages(plan) };
@@ -88,11 +104,11 @@ function jobscout24Round(plan, keywords, maxAge) {
  * job-room searches all cantons at once; the others once per place, the home first.
  * Niche keywords run without place on jobs.ch only: on jobscout24 and ictjobs they would need one to stay few.
  * jobscout24 runs one query per keyword in its regions (G107) or the cantons of its postcodes (#462).
- * A keyword limited to other portals (runsOn) has no query here.
+ * A keyword limited to other portals (runsOn) has no query here. `problem` names what the portal cannot search.
  * bewerbungen/search_stages.py counts them the same way for the announcement (tests/fixtures/run-size.json).
  * @param {string} portal
  * @param {object} plan  as /api/suche/plan returns it
- * @returns {{queries: Array<object>}}
+ * @returns {{queries: Array<object>, problem: string}}
  */
 export function buildQueries(portal, plan) {
   // The days since this portal's last successful run (G32); an older app sends only the window.
@@ -117,7 +133,8 @@ export function buildQueries(portal, plan) {
   const unplaced = portal === 'jobscout24' && !rounds.length && (plan[field] || []).length > 0;
   // No place for this portal, or no region chosen at all: the whole of Switzerland, right after the home.
   const everywhere = plan.schweizweit || (!rounds.length && !unplaced) ? keywords.map((keyword) => ({ keyword, maxAge })) : [];
-  return { queries: [...(rounds[0] || []), ...free, ...everywhere, ...rounds.slice(1).flat()] };
+  const problem = portal === 'jobscout24' ? jobscout24Problem(plan) : '';
+  return { queries: [...(rounds[0] || []), ...free, ...everywhere, ...rounds.slice(1).flat()], problem };
 }
 
 /**

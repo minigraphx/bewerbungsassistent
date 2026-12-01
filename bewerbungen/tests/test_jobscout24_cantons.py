@@ -3,6 +3,9 @@ the canton of each postcode it used before, each canton once, in one search per 
 
 Postcodes are public ones from swisstopo's list; everything else is invented.
 """
+import datetime
+
+import hits
 import search_plan
 import search_stages
 
@@ -56,6 +59,25 @@ def test_a_postcode_without_canton_is_named_and_not_searched_as_all_of_switzerla
     assert any("9990" in hint for hint in alone.hints)
     assert size(profile("9990"))["pro_portal"]["jobscout24"] == 0
     assert size(profile("9990").replace("- Kernliste", "- Nischen: Nische1\n- Kernliste"))["pro_portal"]["jobscout24"] == 0
+
+
+def test_the_plan_gives_the_extension_each_unknown_postcode_as_a_problem_of_jobscout24():
+    hint = next(h for h in search_plan.parse(profile("9990")).hints if h.startswith("jobscout24:"))
+    assert search_plan.parse(profile("9990")).as_dict()["probleme_jobscout24"] == [hint]
+    assert search_plan.parse(profile("3600, 9990")).as_dict()["probleme_jobscout24"] == [hint]
+    assert search_plan.parse(profile("3600")).as_dict()["probleme_jobscout24"] == []
+    assert search_plan.parse(profile("9990", "Region Bern (BE/FR/SO)")).as_dict()["probleme_jobscout24"] == []
+    off = search_plan.chosen(search_plan.parse(profile("9990")), ["jobscout24"])
+    assert off.as_dict()["probleme_jobscout24"] == []
+
+
+def test_a_jobscout24_run_with_unknown_postcodes_is_no_success_so_the_window_stays(tmp_path):
+    store = hits.Hits(tmp_path)
+    day = datetime.date(2026, 11, 9)
+    store.save_run({"portale": {"jobscout24": {"treffer": 0, "neu": 0, "problem": ""}}}, day)
+    problem = str(search_plan.parse(profile("9990")).as_dict()["probleme_jobscout24"][0])  # back as JSON text
+    store.save_run({"portale": {"jobscout24": {"treffer": 0, "neu": 0, "problem": problem}}}, day + datetime.timedelta(days=3))
+    assert store.last_success() == {"jobscout24": day.isoformat()}
 
 
 def test_the_hint_on_an_unknown_postcode_goes_when_jobscout24_is_off():
