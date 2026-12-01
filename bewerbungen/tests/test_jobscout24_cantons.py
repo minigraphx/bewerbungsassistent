@@ -39,26 +39,34 @@ def test_without_postcodes_of_its_own_the_postcode_from_meine_angaben_counts():
     assert search_plan.parse(profile("3600"), "4500").jobscout24_cantons == ("BE",)
 
 
+def test_a_po_box_postcode_searches_the_canton_of_its_neighbours_without_a_hint():
+    plan = search_plan.parse(profile("3000, 8000"))
+    assert plan.jobscout24_cantons == ("BE", "ZH")
+    assert not [hint for hint in plan.hints if hint.startswith("jobscout24:")]
+
+
 def test_a_postcode_without_canton_is_named_and_not_searched_as_all_of_switzerland():
-    plan = search_plan.parse(profile("3600, 3000"))
+    plan = search_plan.parse(profile("3600, 9990"))
     assert plan.jobscout24_cantons == ("BE",)
-    assert [hint for hint in plan.hints if "3000" in hint and hint.startswith("jobscout24:")]
-    alone = search_plan.parse(profile("3000"))
+    assert [hint for hint in plan.hints if "9990" in hint and hint.startswith("jobscout24:")]
+    guide_example = "jobscout24: Zur PLZ 9999 kennt die App keinen Kanton und sucht darum nicht dort."
+    assert any(hint.startswith(guide_example) for hint in search_plan.parse(profile("9999")).hints)
+    alone = search_plan.parse(profile("9990"))
     assert alone.jobscout24_cantons == ()
-    assert any("3000" in hint for hint in alone.hints)
-    assert size(profile("3000"))["pro_portal"]["jobscout24"] == 0
-    assert size(profile("3000").replace("- Kernliste", "- Nischen: Nische1\n- Kernliste"))["pro_portal"]["jobscout24"] == 0
+    assert any("9990" in hint for hint in alone.hints)
+    assert size(profile("9990"))["pro_portal"]["jobscout24"] == 0
+    assert size(profile("9990").replace("- Kernliste", "- Nischen: Nische1\n- Kernliste"))["pro_portal"]["jobscout24"] == 0
 
 
 def test_the_hint_on_an_unknown_postcode_goes_when_jobscout24_is_off():
-    plan = search_plan.chosen(search_plan.parse(profile("3000")), ["jobscout24"])
-    assert not [hint for hint in plan.hints if "3000" in hint]
+    plan = search_plan.chosen(search_plan.parse(profile("9990")), ["jobscout24"])
+    assert not [hint for hint in plan.hints if "9990" in hint]
 
 
 def test_with_regions_the_cantons_come_from_the_regions_and_the_postcodes_rest():
-    plan = search_plan.parse(profile("3000", "Region Bern (BE/FR/SO), Mittelland (AG/BE/SO)"))
+    plan = search_plan.parse(profile("9990", "Region Bern (BE/FR/SO), Mittelland (AG/BE/SO)"))
     assert plan.jobscout24_cantons == ("BE", "FR", "SO", "AG")
-    assert not [hint for hint in plan.hints if "3000" in hint]
+    assert not [hint for hint in plan.hints if "9990" in hint]
     assert search_plan.parse(profile("3600", "Region Bern (BE/FR/SO), Homeoffice / Remote")).jobscout24_cantons == ()
 
 

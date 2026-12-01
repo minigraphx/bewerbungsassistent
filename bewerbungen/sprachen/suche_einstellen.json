@@ -39,9 +39,9 @@
     "en": "jobscout24 then searches once per term in all chosen regions. None chosen: jobscout24 searches in the canton of the postcode from My details."
   },
   "PLZ für jobscout24, eine pro Zeile": {"fr": "NPA pour jobscout24, un par ligne", "en": "Postcodes for jobscout24, one per line"},
-  "Nur ohne gewählte Region. Höchstens 6. jobscout24 sucht im ganzen Kanton jeder PLZ. Leer: im Kanton der PLZ aus Meine Angaben.": {
-    "fr": "Seulement sans région choisie. 6 au plus. jobscout24 cherche dans tout le canton de chaque NPA. Vide\u00a0: dans le canton du NPA de Mes informations.",
-    "en": "Only without a chosen region. At most 6. jobscout24 searches the whole canton of each postcode. Empty: the canton of the postcode from My details."
+  "jobscout24 sucht im ganzen Kanton jeder PLZ; eine PLZ pro Kanton genügt. Höchstens 6, nur ohne gewählte Region. Leer: im Kanton der PLZ aus Meine Angaben.": {
+    "fr": "jobscout24 cherche dans tout le canton de chaque NPA\u00a0; un NPA par canton suffit. 6 au plus, seulement sans région choisie. Vide\u00a0: dans le canton du NPA de Mes informations.",
+    "en": "jobscout24 searches the whole canton of each postcode; one postcode per canton is enough. At most 6, only without a chosen region. Empty: the canton of the postcode from My details."
   },
   "Regionen für ictjobs": {"fr": "Régions pour ictjobs", "en": "Regions for ictjobs"},
   "Höchstens 6. Keine gewählt: ictjobs sucht in den Regionen der gewählten Kantone.": {

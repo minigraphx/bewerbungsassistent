@@ -101,8 +101,8 @@ LIMITS_OFF = ("„{term}“ sucht nur auf {portals}, und diese Portale sind ausg
 UNKNOWN_JOBSCOUT24_REGION = ("Regionen (jobscout24): „{region}“ kennt jobscout24 nicht. Die App sucht dort ohne diese "
                              "Region.")
 # #462: starts with the portal, so the hint goes when jobscout24 is off (`chosen`)
-UNKNOWN_JOBSCOUT24_POSTCODE = ("jobscout24: Zur PLZ {postcode} kennt die App keinen Kanton. Dieses Portal sucht darum "
-                               "nicht dort. Die PLZ eines Orts oder eine Region für jobscout24 wählen.")
+UNKNOWN_JOBSCOUT24_POSTCODE = ("jobscout24: Zur PLZ {postcode} kennt die App keinen Kanton und sucht darum nicht dort. "
+                               "Mit einer anderen PLZ desselben Orts oder mit einer Region für jobscout24 geht es.")
 REGIONS_LABEL = "regionen"
 JOBSCOUT24 = "jobscout24"
 # G125: whether a remote mention keeps a niche hit outside the region (G111); only this value switches it off, any
