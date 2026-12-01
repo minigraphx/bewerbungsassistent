@@ -83,9 +83,11 @@ test("the jobscout24 regions can be chosen in every job profile, and the card se
 
 test("the hint under jobscout24's regions points at the PLZ field only while the card shows it (G107, #380, #462)", () => {
   assert.equal(L.regionenJobscout24Hinweis(true),
-    "jobscout24 sucht dann pro Begriff einmal in allen gewählten Regionen. Keine gewählt: jobscout24 sucht in den Kantonen der PLZ darunter.");
+    "jobscout24 sucht dann pro Begriff einmal in allen gewählten Regionen. Ist Homeoffice / Remote oder Ausland dabei, sucht "
+      + "jobscout24 in der ganzen Schweiz. Keine gewählt: jobscout24 sucht in den Kantonen der PLZ darunter.");
   assert.equal(L.regionenJobscout24Hinweis(false),
-    "jobscout24 sucht dann pro Begriff einmal in allen gewählten Regionen. Keine gewählt: jobscout24 sucht im Kanton der PLZ aus Meine Angaben.");
+    "jobscout24 sucht dann pro Begriff einmal in allen gewählten Regionen. Ist Homeoffice / Remote oder Ausland dabei, sucht "
+      + "jobscout24 in der ganzen Schweiz. Keine gewählt: jobscout24 sucht im Kanton der PLZ aus Meine Angaben.");
 });
 
 test("the closed card says «Regionen» before jobscout24's regions, never its postcodes then (G107, #380)", () => {

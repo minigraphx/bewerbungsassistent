@@ -129,6 +129,17 @@
     return nachholen ? `${problem} ${nachholen}` : problem;
   }
 
+  /** The problem lines of a run. A jobscout24 line made only of plan hints shown below it is left out, so the page
+   * says it once (#462); the run still counts as unsuccessful, and the popup, without the hints, keeps the line. */
+  function problemZeilen(portale, hinweise, nachholen = {}) {
+    const nurHinweise = zeile => hinweise.some(h => zeile.includes(h))
+      && !hinweise.reduce((rest, h) => rest.split(h).join(""), zeile).trim();
+    return Object.entries(portale || {}).filter(([, p]) => p.problem)
+      .map(([name, p]) => [name, problemZeile(p.problem, nachholen[name])])
+      .filter(([name, zeile]) => !(name === "jobscout24" && nurHinweise(zeile)))
+      .map(([, zeile]) => zeile);
+  }
+
   const WAHL_TAGE = [7, 14, 21, 30, 45, 60];
   const VORGABE_TAGE = 21;
 
@@ -156,7 +167,7 @@
 
   // OHNE_ERWEITERUNG and NOCH_NICHT are read when they are shown, so they follow the app language.
   const anzeige = { get OHNE_ERWEITERUNG() { return ohneErweiterung(); }, get NOCH_NICHT() { return nochNicht(); },
-    zusammenfassung, regionText, nischenText, nischenSchalter, sperrgrund, leer, letzteSuche, trefferZahl, problemZeile, zeitfensterWahl, portalStand };
+    zusammenfassung, regionText, nischenText, nischenSchalter, sperrgrund, leer, letzteSuche, trefferZahl, problemZeile, problemZeilen, zeitfensterWahl, portalStand };
   if (typeof module !== "undefined") module.exports = anzeige;
   else global.SucheAnzeige = anzeige;
 })(typeof window !== "undefined" ? window : globalThis);

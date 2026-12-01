@@ -67,8 +67,8 @@ function regionPages(plan) {
 }
 
 // #462: an app from before the rebuilt jobscout24 sends postcodes, which the site no longer searches, and no cantons.
-export const JOBSCOUT24_OLDER_APP = 'jobscout24: Diese Version der App nennt jobscout24 noch keine Kantone, darum '
-  + 'sucht jobscout24 diesmal nicht. Nach einem Update der App sucht es wieder.';
+export const JOBSCOUT24_OLDER_APP = 'jobscout24: Die Erweiterung ist neuer als die App und sucht darum diesmal nicht '
+  + 'auf jobscout24. Nach dem nächsten Update der App geht es wieder.';
 
 /**
  * What jobscout24 cannot search (#462), as a problem of the run, so the run does not count as a success and the next

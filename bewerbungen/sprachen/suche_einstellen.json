@@ -30,13 +30,13 @@
     "en": "At most 6. Empty: jobs.ch searches at the place of residence."
   },
   "Regionen für jobscout24": {"fr": "Régions pour jobscout24", "en": "Regions for jobscout24"},
-  "jobscout24 sucht dann pro Begriff einmal in allen gewählten Regionen. Keine gewählt: jobscout24 sucht in den Kantonen der PLZ darunter.": {
-    "fr": "jobscout24 cherche alors une fois par terme dans toutes les régions choisies. Aucune choisie\u00a0: jobscout24 cherche dans les cantons des NPA ci-dessous.",
-    "en": "jobscout24 then searches once per term in all chosen regions. None chosen: jobscout24 searches in the cantons of the postcodes below."
+  "jobscout24 sucht dann pro Begriff einmal in allen gewählten Regionen. Ist Homeoffice / Remote oder Ausland dabei, sucht jobscout24 in der ganzen Schweiz. Keine gewählt: jobscout24 sucht in den Kantonen der PLZ darunter.": {
+    "fr": "jobscout24 cherche alors une fois par terme dans toutes les régions choisies. Si «\u00a0Homeoffice / Remote\u00a0» ou «\u00a0Ausland\u00a0» en fait partie, jobscout24 cherche dans toute la Suisse. Aucune choisie\u00a0: jobscout24 cherche dans les cantons des NPA ci-dessous.",
+    "en": "jobscout24 then searches once per term in all chosen regions. If “Homeoffice / Remote” or “Ausland” is among them, jobscout24 searches all of Switzerland. None chosen: jobscout24 searches in the cantons of the postcodes below."
   },
-  "jobscout24 sucht dann pro Begriff einmal in allen gewählten Regionen. Keine gewählt: jobscout24 sucht im Kanton der PLZ aus Meine Angaben.": {
-    "fr": "jobscout24 cherche alors une fois par terme dans toutes les régions choisies. Aucune choisie\u00a0: jobscout24 cherche dans le canton du NPA de Mes informations.",
-    "en": "jobscout24 then searches once per term in all chosen regions. None chosen: jobscout24 searches in the canton of the postcode from My details."
+  "jobscout24 sucht dann pro Begriff einmal in allen gewählten Regionen. Ist Homeoffice / Remote oder Ausland dabei, sucht jobscout24 in der ganzen Schweiz. Keine gewählt: jobscout24 sucht im Kanton der PLZ aus Meine Angaben.": {
+    "fr": "jobscout24 cherche alors une fois par terme dans toutes les régions choisies. Si «\u00a0Homeoffice / Remote\u00a0» ou «\u00a0Ausland\u00a0» en fait partie, jobscout24 cherche dans toute la Suisse. Aucune choisie\u00a0: jobscout24 cherche dans le canton du NPA de Mes informations.",
+    "en": "jobscout24 then searches once per term in all chosen regions. If “Homeoffice / Remote” or “Ausland” is among them, jobscout24 searches all of Switzerland. None chosen: jobscout24 searches in the canton of the postcode from My details."
   },
   "PLZ für jobscout24, eine pro Zeile": {"fr": "NPA pour jobscout24, un par ligne", "en": "Postcodes for jobscout24, one per line"},
   "jobscout24 sucht im ganzen Kanton jeder PLZ; eine PLZ pro Kanton genügt. Höchstens 6, nur ohne gewählte Region. Leer: im Kanton der PLZ aus Meine Angaben.": {

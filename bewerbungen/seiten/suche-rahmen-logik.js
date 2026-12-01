@@ -25,10 +25,11 @@
   /** G107, #380: the jobscout24 regions can be chosen in every job profile, with or without their line. */
   const regionenJobscout24 = lehrstelle => !lehrstelle;
 
-  /** The hint under jobscout24's regions: it names the PLZ field below only while the card shows that field. */
+  /** The hint under jobscout24's regions: it names the PLZ field below only while the card shows that field.
+   * Homeoffice / Remote and Ausland have no canton, so with one of them jobscout24 searches all of Switzerland (#462). */
   const regionenJobscout24Hinweis = mitPlzFeld => (mitPlzFeld
-    ? Texte.t("jobscout24 sucht dann pro Begriff einmal in allen gewählten Regionen. Keine gewählt: jobscout24 sucht in den Kantonen der PLZ darunter.")
-    : Texte.t("jobscout24 sucht dann pro Begriff einmal in allen gewählten Regionen. Keine gewählt: jobscout24 sucht im Kanton der PLZ aus Meine Angaben."));
+    ? Texte.t("jobscout24 sucht dann pro Begriff einmal in allen gewählten Regionen. Ist Homeoffice / Remote oder Ausland dabei, sucht jobscout24 in der ganzen Schweiz. Keine gewählt: jobscout24 sucht in den Kantonen der PLZ darunter.")
+    : Texte.t("jobscout24 sucht dann pro Begriff einmal in allen gewählten Regionen. Ist Homeoffice / Remote oder Ausland dabei, sucht jobscout24 in der ganzen Schweiz. Keine gewählt: jobscout24 sucht im Kanton der PLZ aus Meine Angaben."));
 
   function koerper(karte, felder, lehrstelle) {
     if (karte === "region") {

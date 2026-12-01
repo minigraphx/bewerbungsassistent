@@ -93,8 +93,8 @@ test('an older app that sends postcodes but no cantons is a problem, not a silen
   delete older.kantone_jobscout24;
   const { problem, queries } = buildQueries('jobscout24', older);
   assert.equal(queries.length, 0);
-  assert.match(problem, /^jobscout24: /);
-  assert.match(problem, /App/);
+  assert.equal(problem, 'jobscout24: Die Erweiterung ist neuer als die App und sucht darum diesmal nicht auf '
+    + 'jobscout24. Nach dem nächsten Update der App geht es wieder.');
   const { summary } = await runAlone(older);
   assert.equal(summary.problem, problem);
 });

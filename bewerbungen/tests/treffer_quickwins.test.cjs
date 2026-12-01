@@ -280,6 +280,20 @@ test("the last search names its day, and a catching up portal says from when (#2
   assert.equal(anzeige.problemZeile("Seite verändert."), "Seite verändert.");
 });
 
+test("a jobscout24 problem that only repeats the plan's hints is shown once, as the hint (#462)", () => {
+  const hint = "jobscout24: Zur PLZ 9990 kennt die App keinen Kanton und sucht darum nicht dort.";
+  const other = "jobscout24: Zur PLZ 9991 kennt die App keinen Kanton und sucht darum nicht dort.";
+  const older = "jobscout24: Die Erweiterung ist neuer als die App und sucht darum diesmal nicht auf jobscout24.";
+  const portale = (problem) => ({ "jobs.ch": { problem: "" }, jobscout24: { problem } });
+  assert.deepEqual(anzeige.problemZeilen(portale(hint), [hint]), []);
+  assert.deepEqual(anzeige.problemZeilen(portale(`${hint} ${other}`), [hint, other]), [], "several postcodes in one line");
+  assert.deepEqual(anzeige.problemZeilen(portale(older), [hint]), [older]);
+  assert.deepEqual(anzeige.problemZeilen(portale(`${hint} 3 weitere neue Inserate.`), [hint]), [`${hint} 3 weitere neue Inserate.`]);
+  assert.deepEqual(anzeige.problemZeilen(portale(hint), []), [hint], "without the hint on the page the line stays");
+  assert.deepEqual(anzeige.problemZeilen({ "jobs.ch": { problem: hint } }, [hint]), [hint], "only jobscout24's line");
+  assert.deepEqual(anzeige.problemZeilen(portale(older), [], { jobscout24: "Holt nach." }), [`${older} Holt nach.`]);
+});
+
 test("the window choices keep a value of the profile, and each portal reads as a sentence (#208)", () => {
   assert.deepEqual(anzeige.zeitfensterWahl(21).map(w => w.text),
     ["7 Tage", "14 Tage", "21 Tage (Vorgabe)", "30 Tage", "45 Tage", "60 Tage"]);
