@@ -55,14 +55,19 @@ async function pagesRead(portal, plan, options) {
   return { pages: browser.pages, summary };
 }
 
-test('jobs.ch and jobscout24 are marked as sorted by date, the other portals are not', () => {
-  assert.deepEqual(Object.keys(ADAPTERS).filter((portal) => ADAPTERS[portal].dateSorted), ['jobs.ch', 'jobscout24']);
+test('only jobs.ch is marked as sorted by date; jobscout24 sorts by relevance since #462', () => {
+  assert.deepEqual(Object.keys(ADAPTERS).filter((portal) => ADAPTERS[portal].dateSorted), ['jobs.ch']);
 });
 
 test('with 2 days since the last run, a date-sorted query stops after the first page older than 4 days', async () => {
-  for (const [portal, plan] of [['jobs.ch', PLAN], ['jobscout24', PLAN], ['jobscout24', REGION_PLAN]]) {
-    const { pages } = await pagesRead(portal, plan);
-    assert.deepEqual(pages, [1, 2, 3], portal);
+  const { pages } = await pagesRead('jobs.ch', PLAN);
+  assert.deepEqual(pages, [1, 2, 3]);
+});
+
+test('on jobscout24 an old ad does not end the query, its list is not sorted by date', async () => {
+  for (const plan of [PLAN, REGION_PLAN]) {
+    const { pages } = await pagesRead('jobscout24', { ...plan, portale: ['jobscout24'] });
+    assert.deepEqual(pages, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
   }
 });
 

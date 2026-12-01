@@ -8,7 +8,8 @@
 export const ADAPTERS = {
   'job-room': { file: 'portals/jobroom.js', start: 'https://www.job-room.ch/home/job-seeker' },
   'jobs.ch': { file: 'portals/jobsch.js', start: 'https://www.jobs.ch/de/', dateSorted: true },
-  jobscout24: { file: 'portals/jobscout24.js', start: 'https://www.jobscout24.ch/de/jobs/', dateSorted: true },
+  // Not date-sorted since the rebuilt site (#462): a search with a term comes by relevance only.
+  jobscout24: { file: 'portals/jobscout24.js', start: 'https://www.jobscout24.ch/de/jobs/' },
   ictjobs: { file: 'portals/ictjobs.js', start: 'https://ictjobs.ch/' },
   // LENA fills its list in the page: each search opens its own address there (adapter method searchUrl).
   LENA: { file: 'portals/lena.js', start: 'https://www.berufsberatung.ch/de/suche/lehrstellen?mode=city', opensPages: true },
@@ -55,7 +56,7 @@ function jobscout24Regions(plan) {
   return regions.filter((region) => region && typeof region.id === 'string' && region.id);
 }
 
-/** One search in all regions: jobscout24 repeats regidl per region, and reads more pages than at one postcode. */
+/** One search in all regions: jobscout24 searches their cantons at once, and reads more pages than at one postcode. */
 function regionsOf(regions, plan) {
   const pages = Number.isInteger(plan.max_seiten_regionen) ? { maxPages: plan.max_seiten_regionen } : {};
   return { regionIds: regions.map((region) => region.id), regionNames: regions.map((region) => region.name || region.id).join(', '), ...pages };

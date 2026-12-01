@@ -47,15 +47,17 @@ test('the other portals ignore the jobscout24 regions', () => {
   assert.equal(buildQueries('jobs.ch', PLAN).queries.length, 3 + 1);
 });
 
-test('the list request repeats regidl once per region, without a postcode', async (t) => {
+test('the list request names the cantons of all regions once, without a postcode', async (t) => {
   const asked = [];
-  const page = { querySelectorAll: () => [], querySelector: () => ({ textContent: '0 Stellen gefunden' }) };
+  const empty = { '@type': 'SearchResultsPage', mainEntity: { numberOfItems: 0, itemListElement: [] } };
+  const script = { textContent: JSON.stringify(empty) };
+  const page = { querySelectorAll: (selector) => (selector === 'script[type="application/ld+json"]' ? [script] : []) };
   t.mock.method(common, 'fetchPage', async (url) => { asked.push(url); return page; });
-  await jobscout24.list({ keyword: 'Kursplaner', regionIds: ['3', '14'] }, 2);
+  await jobscout24.list({ keyword: 'Kursplaner', regionIds: ['3', '1'] }, 2);
   const params = new URL(asked[0], 'https://www.jobscout24.ch').searchParams;
-  assert.deepEqual(params.getAll('regidl'), ['3', '14']);
+  assert.equal(JSON.parse(params.get('geo_shapes')).length, 6, 'BE, FR, SO, AG, BL and BS');
   assert.equal(params.get('psz'), null);
-  assert.equal(params.get('p'), '2');
+  assert.equal(params.get('page'), '2');
 });
 
 test('the run reads a region search up to its own page limit', async () => {
