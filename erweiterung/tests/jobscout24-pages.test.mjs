@@ -4,6 +4,8 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { test } from 'node:test';
 
+import { searchPortal } from '../lib/search.js';
+
 const require = createRequire(import.meta.url);
 const common = require('../portals/common.js');
 const jobscout24 = require('../portals/jobscout24.js');
@@ -162,10 +164,47 @@ test('the ad text is the description of the detail page', async (t) => {
   assert.equal(fetchPage.mock.calls[0].arguments[0], '/de/job/a1/');
 });
 
-test('a detail page without readable text is reported, not returned as empty text', () => {
+test('a detail page without readable text gives an empty text, an unknown page a changed portal', () => {
   const empty = detail([{ '@type': 'WebPage', name: 'Kursplanerin', description: '  ' }]);
-  assert.throws(() => jobscout24.parseDetails(empty), (error) => !error.changed && error.message.length > 0);
+  assert.deepEqual(jobscout24.parseDetails(empty), { text: '' });
   for (const unknown of [detail([]), detail([{ '@type': 'BreadcrumbList' }]), detail(['{ not json'])]) {
     assert.throws(() => jobscout24.parseDetails(unknown), (error) => error.changed === true);
   }
+});
+
+// The tab runs an adapter method like background.js: a thrown error comes back as { ok: false }.
+function inTab(call) {
+  try {
+    return { ok: true, value: call() };
+  } catch (error) {
+    return { ok: false, fehler: String(error.message), changed: Boolean(error.changed) };
+  }
+}
+
+test('an ad without readable text is sent once, so the app keeps it and later runs do not try it again (#462)', async () => {
+  const sent = [];
+  const app = {
+    async request(method, path, data) {
+      if (path === '/api/suche/sichten') return { holen: data.treffer.map((h) => `${h.portal}:${h.portal_id}`), bekannt: 0, gefiltert: [] };
+      if (path === '/api/suche/treffer') {
+        sent.push(...data.treffer);
+        return { neu: data.treffer.length };
+      }
+      return {};
+    },
+  };
+  const hit = { portal: 'jobscout24', portal_id: 'a1', stelle: 'Kursplanerin', firma: 'Muster AG', link: 'https://www.jobscout24.ch/de/job/a1/' };
+  const empty = detail([{ '@type': 'WebPage', name: 'Kursplanerin', description: '' }]);
+  const browser = {
+    async openTab() { return 7; },
+    async inject() {},
+    async closeTab() {},
+    async run(tab, portal, method) {
+      return method === 'list' ? { ok: true, value: { hits: [hit], more: false } } : inTab(() => jobscout24.parseDetails(empty));
+    },
+  };
+  const plan = { portale: ['jobscout24'], stichworte: ['Kursplanerin'], nischen: [], kantone_jobscout24: ['BE'], max_seiten: 1 };
+  const summary = await searchPortal('jobscout24', plan, { app, browser, report: () => {}, sleep: async () => {} });
+  assert.deepEqual(sent.map((h) => [h.portal_id, h.text]), [['a1', '']]);
+  assert.doesNotMatch(summary.problem, /nicht geladen/);
 });

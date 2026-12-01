@@ -11,7 +11,6 @@
   const AGE_MARGIN_DAYS = 2;
   // The site's publication filters; past_month goes back one calendar month, so at least 28 days.
   const PUBLISHED = [[7, 'past_week'], [28, 'past_month']];
-  const NO_TEXT = 'Das Inserat hat keinen lesbaren Text.';
 
   // The cantons as the site's place search knows them (its geo shapes, from its own location type-ahead).
   const CANTON_SHAPES = {
@@ -129,13 +128,12 @@
     return parseList(await common.fetchPage(`/de/jobs/?${params}`), page);
   }
 
-  /** The ad text: the description in the page's structured data, which holds the whole ad. */
+  /** The ad text: the description in the page's structured data, which holds the whole ad. An empty description
+   * gives an empty text, as on the other portals: the ad is kept with that reason and no run tries it again (#462). */
   function parseDetails(doc) {
     const pages = structured(doc).filter((data) => data['@type'] === 'WebPage' && 'description' in data);
     if (!pages.length) throw new common.PortalChanged('Das Inserat hat eine unbekannte Form.');
-    const text = common.htmlToText(pages.map((data) => String(data.description || '')).find((d) => d.trim()) || '');
-    if (!text) throw new Error(NO_TEXT);
-    return { text };
+    return { text: common.htmlToText(pages.map((data) => String(data.description || '')).find((d) => d.trim()) || '') };
   }
 
   async function details(hit) {

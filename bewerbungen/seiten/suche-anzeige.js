@@ -129,15 +129,15 @@
     return nachholen ? `${problem} ${nachholen}` : problem;
   }
 
-  /** The problem lines of a run. A jobscout24 line made only of plan hints shown below it is left out, so the page
-   * says it once (#462); the run still counts as unsuccessful, and the popup, without the hints, keeps the line. */
+  /** The problem lines of a run. A jobscout24 problem made only of plan hints shown below it is left out, catch-up
+   * sentence and all, so the page says it once (#462); the hint already says what to change. The run still counts as
+   * unsuccessful, and the popup, without the hints, keeps the line. */
   function problemZeilen(portale, hinweise, nachholen = {}) {
-    const nurHinweise = zeile => hinweise.some(h => zeile.includes(h))
-      && !hinweise.reduce((rest, h) => rest.split(h).join(""), zeile).trim();
-    return Object.entries(portale || {}).filter(([, p]) => p.problem)
-      .map(([name, p]) => [name, problemZeile(p.problem, nachholen[name])])
-      .filter(([name, zeile]) => !(name === "jobscout24" && nurHinweise(zeile)))
-      .map(([, zeile]) => zeile);
+    const nurHinweise = problem => hinweise.some(h => problem.includes(h))
+      && !hinweise.reduce((rest, h) => rest.split(h).join(""), problem).trim();
+    return Object.entries(portale || {})
+      .filter(([name, p]) => p.problem && !(name === "jobscout24" && nurHinweise(p.problem)))
+      .map(([name, p]) => problemZeile(p.problem, nachholen[name]));
   }
 
   const WAHL_TAGE = [7, 14, 21, 30, 45, 60];

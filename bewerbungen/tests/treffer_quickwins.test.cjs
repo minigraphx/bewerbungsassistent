@@ -294,6 +294,19 @@ test("a jobscout24 problem that only repeats the plan's hints is shown once, as 
   assert.deepEqual(anzeige.problemZeilen(portale(older), [], { jobscout24: "Holt nach." }), [`${older} Holt nach.`]);
 });
 
+test("the app's catch-up sentence does not bring back a jobscout24 line made only of hints (#462)", () => {
+  // search_window.display gives every portal with a problem such a sentence, so this is how the page really calls it
+  const catchUp = { jobscout24: "Sobald die Suche dort wieder geht, holt sie die Inserate der letzten 21 Tage nach." };
+  const hint = "jobscout24: Zur PLZ 9990 kennt die App keinen Kanton und sucht darum nicht dort. "
+    + "Mit einer anderen PLZ desselben Orts oder mit einer Region für jobscout24 geht es.";
+  const other = hint.replace("9990", "9991");
+  const portale = (problem) => ({ jobscout24: { problem } });
+  assert.deepEqual(anzeige.problemZeilen(portale(hint), [hint], catchUp), []);
+  assert.deepEqual(anzeige.problemZeilen(portale(`${hint} ${other}`), [hint, other], catchUp), [], "several postcodes in one line");
+  assert.deepEqual(anzeige.problemZeilen(portale(`${hint} ${other}`), [hint], catchUp),
+    [`${hint} ${other} ${catchUp.jobscout24}`], "a postcode the page does not name keeps the line");
+});
+
 test("the window choices keep a value of the profile, and each portal reads as a sentence (#208)", () => {
   assert.deepEqual(anzeige.zeitfensterWahl(21).map(w => w.text),
     ["7 Tage", "14 Tage", "21 Tage (Vorgabe)", "30 Tage", "45 Tage", "60 Tage"]);
