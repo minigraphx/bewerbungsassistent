@@ -129,6 +129,21 @@
     return nachholen ? `${problem} ${nachholen}` : problem;
   }
 
+  /** The problem lines of a run. A jobscout24 problem made only of plan hints shown below it is left out, catch-up
+   * sentence and all, so the page says it once (#462); the hint already says what to change. The run still counts as
+   * unsuccessful, and the popup, without the hints, keeps the line. */
+  function problemZeilen(portale, hinweise, nachholen = {}) {
+    // The app keeps a run's problem to a length (routes_search.MAX_PROBLEM), so the last hint may be cut off at the end.
+    const nurHinweise = problem => {
+      if (!hinweise.some(h => problem.includes(h))) return false;
+      const rest = hinweise.reduce((text, h) => text.split(h).join(""), problem).trim();
+      return !rest || (problem.endsWith(rest) && hinweise.some(h => h.startsWith(rest)));
+    };
+    return Object.entries(portale || {})
+      .filter(([name, p]) => p.problem && !(name === "jobscout24" && nurHinweise(p.problem)))
+      .map(([name, p]) => problemZeile(p.problem, nachholen[name]));
+  }
+
   const WAHL_TAGE = [7, 14, 21, 30, 45, 60];
   const VORGABE_TAGE = 21;
 
@@ -156,7 +171,7 @@
 
   // OHNE_ERWEITERUNG and NOCH_NICHT are read when they are shown, so they follow the app language.
   const anzeige = { get OHNE_ERWEITERUNG() { return ohneErweiterung(); }, get NOCH_NICHT() { return nochNicht(); },
-    zusammenfassung, regionText, nischenText, nischenSchalter, sperrgrund, leer, letzteSuche, trefferZahl, problemZeile, zeitfensterWahl, portalStand };
+    zusammenfassung, regionText, nischenText, nischenSchalter, sperrgrund, leer, letzteSuche, trefferZahl, problemZeile, problemZeilen, zeitfensterWahl, portalStand };
   if (typeof module !== "undefined") module.exports = anzeige;
   else global.SucheAnzeige = anzeige;
 })(typeof window !== "undefined" ? window : globalThis);

@@ -51,15 +51,20 @@ def _searches(portal: str, plan: dict) -> int:
         return keywords + niches
     if portal not in PLACE_FIELDS:
         return 0
-    # G107: with regions jobscout24 searches each term once in all of them, its postcodes rest
+    # G107, #462: jobscout24 searches each term once, in its regions or the cantons of its postcodes
     places = 1 if _by_region(portal, plan) else _count(plan.get(PLACE_FIELDS[portal]))
+    # #462: postcodes without a canton are named in the plan, never searched as all of Switzerland
+    unplaced = portal == "jobscout24" and not _by_region(portal, plan) and places > 0
+    places = 0 if unplaced else places
     free = niches if portal == "jobs.ch" else 0
-    everywhere = keywords if plan.get("schweizweit") or not places else 0
+    everywhere = keywords if plan.get("schweizweit") or not (places or unplaced) else 0
     return places * keywords + free + everywhere
 
 
 def _by_region(portal: str, plan: dict) -> bool:
-    return portal == "jobscout24" and _count(plan.get("regionen_jobscout24")) > 0
+    """A jobscout24 search in regions or in the cantons of its postcodes (#462): once per term, more pages."""
+    return portal == "jobscout24" and (_count(plan.get("regionen_jobscout24")) > 0
+                                       or _count(plan.get("kantone_jobscout24")) > 0)
 
 
 def _pages(plan: dict) -> tuple[int, int]:

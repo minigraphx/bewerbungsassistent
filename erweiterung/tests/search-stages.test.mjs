@@ -169,7 +169,7 @@ test('the popup and the progress line read the stage and the pause', () => {
 
 test('before a long run the popup says what the app announces', () => {
   const { announcement: text } = CASES.find((c) => c.announcement);
-  assert.ok(text.includes('16\u00a0Minuten'), text);
+  assert.ok(text.includes('12\u00a0Minuten'), text);
   const long = describePlan({ art: 'stelle', portale: ['jobs.ch'], umfang: { lang: true, text } });
   assert.ok(long.text.endsWith(` ${text}`), long.text);
   const short = describePlan({ art: 'stelle', portale: ['jobs.ch'], umfang: { lang: false, text: '' } });

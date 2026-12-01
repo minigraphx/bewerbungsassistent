@@ -74,7 +74,6 @@
       <dt id="pensum-titel">Pensum</dt><dd id="pensum-text"></dd>
     </dl>
     <div id="orte-doppelt" class="notice notice--warning doppelt" hidden><ul id="orte-doppelt-liste" class="doppelt__liste"></ul></div>
-    <div id="plz-hinweis" class="notice doppelt" hidden><p id="plz-hinweis-text" class="doppelt__text"></p><div class="doppelt__knoepfe"><button type="button" class="btn btn--sm" id="plz-hinweis-knopf" aria-controls="region-form"></button></div></div>
     <details id="orte-ertrag" class="ertrag-details" hidden><summary>Was die Orte bringen</summary><p id="orte-ertrag-hinweis" class="caption ertrag-hinweis"></p><ul id="orte-ertrag-liste" class="ertrag-liste"></ul></details>
     <form id="region-form" class="settings-page__sub settings-page__edit" hidden>
       <label class="field"><span class="field__label">Wohnort</span><input class="input" id="region-wohnort" type="text" autocomplete="off"></label>
@@ -93,11 +92,11 @@
         <fieldset class="choice-group" id="region-regionen_jobscout24-feld" aria-describedby="region-regionen_jobscout24-hinweis">
           <legend>Regionen für jobscout24</legend>
           <ul id="region-regionen_jobscout24" class="regionen-liste"></ul>
-          <p class="field__hint" id="region-regionen_jobscout24-hinweis">jobscout24 sucht dann pro Begriff einmal in allen gewählten Regionen. Keine gewählt: jobscout24 sucht an den PLZ darunter.</p>
+          <p class="field__hint" id="region-regionen_jobscout24-hinweis">jobscout24 sucht dann pro Begriff einmal in allen gewählten Regionen. Ist Homeoffice / Remote oder Ausland dabei, sucht jobscout24 in der ganzen Schweiz. Keine gewählt: jobscout24 sucht in den Kantonen der PLZ darunter.</p>
         </fieldset>
         <div id="region-plz-feld">
           <label class="field"><span class="field__label">PLZ für jobscout24, eine pro Zeile</span><textarea class="input" id="region-plz" rows="3" spellcheck="false" inputmode="numeric" aria-describedby="region-plz-hinweis"></textarea></label>
-          <p class="field__hint" id="region-plz-hinweis">Nur ohne gewählte Region. Höchstens 6. Leer: jobscout24 sucht an der PLZ aus Meine Angaben.</p>
+          <p class="field__hint" id="region-plz-hinweis">jobscout24 sucht im ganzen Kanton jeder PLZ; eine PLZ pro Kanton genügt. Höchstens 6, nur ohne gewählte Region. Leer: im Kanton der PLZ aus Meine Angaben.</p>
         </div>
         <fieldset class="choice-group" id="region-regionen-feld" aria-describedby="region-regionen-hinweis">
           <legend>Regionen für ictjobs</legend>

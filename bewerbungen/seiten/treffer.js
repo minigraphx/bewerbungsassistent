@@ -589,9 +589,7 @@
     suchStand = { lauf, wann: zeitraum.letzte };
     zeigeZahlen();
     zeigeZeitraum(zeitraum);
-    const nachholen = zeitraum.nachholen || {};
-    const probleme = Object.entries(lauf?.portale || {}).filter(([, p]) => p.problem)
-      .map(([name, p]) => anzeige.problemZeile(p.problem, nachholen[name]));
+    const probleme = anzeige.problemZeilen(lauf?.portale, hinweise, zeitraum.nachholen || {});
     const offen = text => !geschlossen.has(text);
     // G109, #385: what the run knew already, by content, is not under Neu; the person can close the line
     const bekannt = W.runHint(lauf, anzahl => Texte.text("suche.wieder-bewerbungen", satz, { anzahl }));

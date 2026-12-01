@@ -9,7 +9,7 @@ import { searchSite } from '../lib/sites.js';
 
 const PLAN = {
   art: 'stelle', portale: ['jobs.ch'], stichworte: ['Begriff1'], nischen: ['Nische1'], kantone: ['BE', 'ZH'],
-  orte: ['Nordstadt'], plz: ['3999'], regionen: ['Region Nord'], max_seiten: 1,
+  orte: ['Nordstadt'], plz: ['3999'], kantone_jobscout24: ['BE'], regionen: ['Region Nord'], max_seiten: 1,
 };
 
 /** The steps a portal reports while it searches, on simulated tabs without hits. */
@@ -30,7 +30,7 @@ test('each kind of query names its place, a query without one names none', () =>
   const [home, free] = buildQueries('jobs.ch', PLAN).queries;
   assert.equal(placeOf(home), 'Nordstadt');
   assert.equal(placeOf(free), '');
-  assert.equal(placeOf(buildQueries('jobscout24', PLAN).queries[0]), '3999');
+  assert.equal(placeOf(buildQueries('jobscout24', PLAN).queries[0]), 'BE', 'the canton of the postcode (#462)');
   assert.equal(placeOf(buildQueries('ictjobs', PLAN).queries[0]), 'Region Nord');
   const [cantons, niche] = buildQueries('job-room', PLAN).queries;
   assert.equal(placeOf(cantons), 'BE, ZH');

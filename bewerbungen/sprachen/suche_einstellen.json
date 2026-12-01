@@ -30,18 +30,18 @@
     "en": "At most 6. Empty: jobs.ch searches at the place of residence."
   },
   "Regionen für jobscout24": {"fr": "Régions pour jobscout24", "en": "Regions for jobscout24"},
-  "jobscout24 sucht dann pro Begriff einmal in allen gewählten Regionen. Keine gewählt: jobscout24 sucht an den PLZ darunter.": {
-    "fr": "jobscout24 cherche alors une fois par terme dans toutes les régions choisies. Aucune choisie\u00a0: jobscout24 cherche aux NPA ci-dessous.",
-    "en": "jobscout24 then searches once per term in all chosen regions. None chosen: jobscout24 searches at the postcodes below."
+  "jobscout24 sucht dann pro Begriff einmal in allen gewählten Regionen. Ist Homeoffice / Remote oder Ausland dabei, sucht jobscout24 in der ganzen Schweiz. Keine gewählt: jobscout24 sucht in den Kantonen der PLZ darunter.": {
+    "fr": "jobscout24 cherche alors une fois par terme dans toutes les régions choisies. Si «\u00a0Homeoffice / Remote\u00a0» ou «\u00a0Ausland\u00a0» en fait partie, jobscout24 cherche dans toute la Suisse. Aucune choisie\u00a0: jobscout24 cherche dans les cantons des NPA ci-dessous.",
+    "en": "jobscout24 then searches once per term in all chosen regions. If “Homeoffice / Remote” or “Ausland” is among them, jobscout24 searches all of Switzerland. None chosen: jobscout24 searches in the cantons of the postcodes below."
   },
-  "jobscout24 sucht dann pro Begriff einmal in allen gewählten Regionen. Keine gewählt: jobscout24 sucht an der PLZ aus Meine Angaben.": {
-    "fr": "jobscout24 cherche alors une fois par terme dans toutes les régions choisies. Aucune choisie\u00a0: jobscout24 cherche au NPA de Mes informations.",
-    "en": "jobscout24 then searches once per term in all chosen regions. None chosen: jobscout24 searches at the postcode from My details."
+  "jobscout24 sucht dann pro Begriff einmal in allen gewählten Regionen. Ist Homeoffice / Remote oder Ausland dabei, sucht jobscout24 in der ganzen Schweiz. Keine gewählt: jobscout24 sucht im Kanton der PLZ aus Meine Angaben.": {
+    "fr": "jobscout24 cherche alors une fois par terme dans toutes les régions choisies. Si «\u00a0Homeoffice / Remote\u00a0» ou «\u00a0Ausland\u00a0» en fait partie, jobscout24 cherche dans toute la Suisse. Aucune choisie\u00a0: jobscout24 cherche dans le canton du NPA de Mes informations.",
+    "en": "jobscout24 then searches once per term in all chosen regions. If “Homeoffice / Remote” or “Ausland” is among them, jobscout24 searches all of Switzerland. None chosen: jobscout24 searches in the canton of the postcode from My details."
   },
   "PLZ für jobscout24, eine pro Zeile": {"fr": "NPA pour jobscout24, un par ligne", "en": "Postcodes for jobscout24, one per line"},
-  "Nur ohne gewählte Region. Höchstens 6. Leer: jobscout24 sucht an der PLZ aus Meine Angaben.": {
-    "fr": "Seulement sans région choisie. 6 au plus. Vide\u00a0: jobscout24 cherche au NPA de Mes informations.",
-    "en": "Only without a chosen region. At most 6. Empty: jobscout24 searches at the postcode from My details."
+  "jobscout24 sucht im ganzen Kanton jeder PLZ; eine PLZ pro Kanton genügt. Höchstens 6, nur ohne gewählte Region. Leer: im Kanton der PLZ aus Meine Angaben.": {
+    "fr": "jobscout24 cherche dans tout le canton de chaque NPA\u00a0; un NPA par canton suffit. 6 au plus, seulement sans région choisie. Vide\u00a0: dans le canton du NPA de Mes informations.",
+    "en": "jobscout24 searches the whole canton of each postcode; one postcode per canton is enough. At most 6, only without a chosen region. Empty: the canton of the postcode from My details."
   },
   "Regionen für ictjobs": {"fr": "Régions pour ictjobs", "en": "Regions for ictjobs"},
   "Höchstens 6. Keine gewählt: ictjobs sucht in den Regionen der gewählten Kantone.": {
@@ -364,11 +364,6 @@
     "fr": "{place} est de nouveau parmi les lieux pour jobs.ch.",
     "en": "{place} is back among the places for jobs.ch."
   },
-  "jobscout24 sucht an {count} PLZ, jede mit {radius} km Umkreis; nahe PLZ finden oft dieselben Stellen. Mit einer Region sucht jobscout24 einmal pro Begriff.": {
-    "fr": "jobscout24 cherche à {count} NPA, chacun avec un rayon de {radius} km\u00a0; des NPA proches trouvent souvent les mêmes offres. Avec une région, jobscout24 cherche une fois par terme.",
-    "en": "jobscout24 searches at {count} postcodes, each with a {radius} km radius; nearby postcodes often find the same jobs. With a region, jobscout24 searches once per term."
-  },
-  "Regionen wählen": {"fr": "Choisir des régions", "en": "Choose regions"},
   "Dieser Hinweis gilt nicht mehr. Die Seite zeigt jetzt, was im Suchprofil steht.": {
     "fr": "Cette remarque ne vaut plus. La page montre maintenant ce qui figure dans le profil de recherche.",
     "en": "This note no longer applies. The page now shows what is in the search profile."

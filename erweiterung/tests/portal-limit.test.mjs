@@ -8,6 +8,7 @@ const PLAN = {
   art: 'stelle', portale: ['job-room', 'jobs.ch', 'jobscout24', 'ictjobs'],
   stichworte: ['Kursplaner', 'Lernbegleiter'], nur_portale: { Lernbegleiter: ['job-room'] }, nischen: ['Nische1'],
   kantone: ['BE'], orte: ['Nordstadt', 'Südstadt'], plz: ['1111'], regionen: ['grossraum-bern'], schweizweit: false,
+  kantone_jobscout24: ['BE'],
 };
 
 const keywordsOn = (portal, plan) => buildQueries(portal, plan).queries.map((query) => query.keyword);

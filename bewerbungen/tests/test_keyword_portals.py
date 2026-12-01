@@ -21,7 +21,7 @@ def profile(keywords: str) -> str:
 ## Region
 - Kantone (job-room): BE
 - Orte (jobs.ch): Nordstadt, Südstadt
-- PLZ (jobscout24): 1111
+- PLZ (jobscout24): 3600
 - Regionen (ictjobs): grossraum-bern
 
 ## Keywords

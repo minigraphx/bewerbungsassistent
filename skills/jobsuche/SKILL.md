@@ -101,17 +101,23 @@ const j = await r.json(); // j.num_pages, j.documents[]
 Die Trefferlisten sind serverseitig gerendert; per same-origin `fetch` holen und mit `DOMParser` lesen:
 
 ```js
-const html = await (await fetch('/de/jobs/?ft=' + encodeURIComponent('<Keyword>') + '&psz=<PLZ>&sort=1' + (p > 1 ? '&p=' + p : ''))).text();
+const params = new URLSearchParams({ term: '<Keyword>' });
+if (kantonIds.length) params.set('geo_shapes', JSON.stringify(kantonIds)); // ohne: ganze Schweiz
+if (p > 1) params.set('page', String(p));
+const html = await (await fetch('/de/jobs/?' + params)).text();
 const doc = new DOMParser().parseFromString(html, 'text/html');
-// je Treffer: li.job-list-item (data-job-id, data-job-detail-url), a.job-title (title), p.job-attributes span (Firma, Ort)
+// Treffer: <script type="application/ld+json"> mit @type SearchResultsPage, darin mainEntity.itemListElement[].item
+// (url, name, datePublished, about[] mit @type Organization = Firma); Ort: Karte [data-testid="vacancy-search-result"],
+// zweite Zeile von [class*="companydetails"] p
 ```
 
-- Ort über die Postleitzahl (`psz`, Werte aus dem Suchprofil), 20 Treffer pro Seite, `p=2` usw. bis eine Seite weniger als 20 liefert. Nach `data-job-id` deduplizieren.
-- `sort=1` liefert die neusten Inserate zuerst, auch mit `regidl`. Das Alter steht nur als Text (`New` = heute, `1 T`, `2 W`, `1+M`). Jede Seite hat oben und unten gesponserte Inserate (`data-view-source` `toplisting` und `bottomlisting`), die der Sortierung nicht folgen.
-- `psz` sucht immer 20 km um die PLZ, nahe PLZ liefern darum oft dieselben Inserate. Steht im Suchprofil unter Region eine Zeile `- Regionen (jobscout24): …`, statt der PLZ pro Keyword einmal mit allen Regionen suchen: `regidl` einmal pro Region (`&regidl=3&regidl=14`), ohne `psz`, und bis zu 10 Seiten lesen. Die Nummern stehen in der Region-Auswahl von jobscout24: 1 Nordwestschweiz (AG/BL/BS/SO), 2 Region Zürich (AG/SH/ZG/ZH), 3 Region Bern (BE/FR/SO), 13 Mittelland (AG/BE/SO), 4 Ostschweiz (AI/AR/GL/SG/SH/TG), 5 Zentralschweiz (LU/NW/OW/SZ/UR/ZG), 6 Graubünden (GR), 7 Valais / Wallis (VS), 8 Région Lémanique (GE/VD), 9 Nord Romandie (FR/JU/JuraBE/NE), 10 Ticino (TI), 11 Ausland, 14 Homeoffice / Remote. Die PLZ-Zeile bleibt stehen und gilt wieder, sobald keine Region mehr gewählt ist.
+- Seit Ende November 2026 ist die Seite neu gebaut; die alten Parameter (`ft`, `psz`, `regidl`, `sort`, `p`) gibt es nicht mehr. Ein Ort ist ein Kanton: `geo_shapes` nimmt eine JSON-Liste mit den Kennungen der Kantone, mehrere in einer Suche. Die Kennungen zeigt die Ortssuche der Seite beim Tippen eines Kantons (die Erweiterung führt sie in `erweiterung/portals/jobscout24.js`).
+- Welche Kantone: Steht im Suchprofil unter Region eine Zeile `- Regionen (jobscout24): …`, die Kantone im Namen jeder Region (1 Nordwestschweiz (AG/BL/BS/SO), 2 Region Zürich (AG/SH/ZG/ZH), 3 Region Bern (BE/FR/SO), 13 Mittelland (AG/BE/SO), 4 Ostschweiz (AI/AR/GL/SG/SH/TG), 5 Zentralschweiz (LU/NW/OW/SZ/UR/ZG), 6 Graubünden (GR), 7 Valais / Wallis (VS), 8 Région Lémanique (GE/VD), 9 Nord Romandie (FR/JU/JuraBE/NE), 10 Ticino (TI); 11 Ausland und 14 Homeoffice / Remote heissen: ganze Schweiz). Sonst der Kanton jeder PLZ aus der Zeile `- PLZ (jobscout24): …`, ohne sie der PLZ des Wohnorts; liegt eine PLZ in zwei Kantonen, beide. Fehlt eine PLZ im Verzeichnis (etwa eine reine Postfach-PLZ wie 3000), gilt der Kanton der bekannten PLZ mit denselben ersten drei Ziffern, wenn sie alle in einem Kanton liegen. Sonst die PLZ nicht als ganze Schweiz suchen, sondern in der Antwort nennen.
+- Pro Keyword eine Suche mit allen Kantonen, bis zu 10 Seiten zu 20 Treffern, solange `numberOfItems` mehr verspricht. Nach der Nummer im Link (`/de/job/<id>/`) deduplizieren.
+- Die Liste ist nach Relevanz sortiert, nicht nach Datum. `publication_date=past_week` (7 Tage) oder `past_month` grenzt das Alter ein; das Datum jedes Treffers steht in `datePublished`. Leere Suchen zeigen empfohlene Karten ohne Eintrag in der Liste; das sind keine Treffer.
 - Viele Inserate stammen von Vermittlern (z.B. ONE Agency, myitjob, Summit Recruitment, Rocken); Regeln aus 4 anwenden.
-- Volltext: Detailseite (`data-job-detail-url`) per `fetch` holen, `script`/`nav`/`header`/`footer` entfernen und den Text ab „Online bewerben“ nach dem Anforderungsabschnitt durchsuchen. Bei manchen Firmen steht der Text in einem iframe und ist so nicht lesbar; dann in der Antwort „Volltext nicht lesbar“ nennen.
-- Link für den Eintrag: `https://www.jobscout24.ch` + `data-job-detail-url`.
+- Volltext: Detailseite per `fetch` holen; der ganze Text steht als `description` (HTML) im `ld+json` mit `@type` `WebPage`. Ist er leer, in der Antwort „Volltext nicht lesbar“ nennen.
+- Link für den Eintrag: `url` des Treffers.
 
 ## 2b3. Suche auf ictjobs.ch (Suchseiten im ictjobs-Tab, kein Login nötig)
 

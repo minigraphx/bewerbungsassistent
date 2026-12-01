@@ -46,7 +46,8 @@ SETTINGS_FR = ("<title>Régler la recherche</title>", "› Régler la recherche"
                f"Pour les deux listes, un terme correspond aussi au début ou à la fin d'un mot{NBSP}: ",
                f"Qu'est-ce qui est envoyé à l'IA{NBSP}?", "Voir le texte", "Région et taux d'activité", ">Région<",
                ">Niches<", ">Taux d'activité<", ">Domicile<", ">Cantons<", "Lieux pour jobs.ch, un par ligne",
-               f"Aucune choisie{NBSP}: jobscout24 cherche aux NPA ci-dessous.", "Rayon autour du domicile", ">Enregistrer<",
+               f"Si «{NBSP}Homeoffice / Remote{NBSP}» ou «{NBSP}Ausland{NBSP}» en fait partie, jobscout24 cherche dans toute la Suisse.",
+               f"Aucune choisie{NBSP}: jobscout24 cherche dans les cantons des NPA ci-dessous.", "Rayon autour du domicile", ">Enregistrer<",
                "Ce qu'a retiré le filtre de titre", "Pas maintenant", f"Où cherchez-vous{NBSP}?", ">Portails<",
                "Rechercher sur d'autres sites", f"Exemple{NBSP}:", ">Période<", "Annonces de moins de", "État des portails",
                ">Filtre de titre<", f"écrivez «{NBSP}(ganzes Wort){NBSP}» après", f"«{NBSP}Sales (ganzes Wort){NBSP}»",
@@ -56,7 +57,8 @@ SETTINGS_EN = ("<title>Set up search</title>", "› Set up search", "This is how
                "Which jobs suit you?", "What are you looking for?", "Apprenticeships and trial apprenticeships",
                "Searched twice", ">Places per portal<", ">Add<", "What goes to the AI?", "View the text", "Region and workload", ">Workload<",
                ">Place of residence<", "Places for jobs.ch, one per line",
-               "None chosen: jobscout24 searches at the postcodes below.", ">Save<", "What the title filter filtered out",
+               "If “Homeoffice / Remote” or “Ausland” is among them, jobscout24 searches all of Switzerland.",
+               "None chosen: jobscout24 searches in the cantons of the postcodes below.", ">Save<", "What the title filter filtered out",
                "Not now", "Where do you search?", ">Portals<", "Search other sites", "Example:", ">Time window<",
                "Ads from the last", "Status of the portals", ">Title filter<", "write “(ganzes Wort)” after it",
                "Rate new results automatically after the search", "Search in the visible tab", "Text sent to the AI",
@@ -324,18 +326,6 @@ def test_a_place_that_costs_one_search_says_so_in_the_singular(started, preview)
     assert notice["text"].in_language(catalog, "en").endswith("Baden costs 1 search per search run.")
     assert removal.done.in_language(catalog, "en") == (
         "Baden removed. jobs.ch keeps searching the whole canton of Aargau, and the next search run saves 1 search.")
-
-
-def test_the_place_notices_say_postcodes_and_regions_in_english(started, preview):
-    catalog = translation_catalog.load(translation_catalog.CATALOG_DIR)
-    several = PROFILE.replace("- PLZ (jobscout24): 5000", "- PLZ (jobscout24): 5000, 5400")
-
-    found = place_notices.notices(several, None, [], [])["plz"]
-
-    assert found["text"].in_language(catalog, "en") == (
-        "jobscout24 searches at 2 postcodes, each with a 20 km radius; nearby postcodes often find the same jobs. "
-        "With a region, jobscout24 searches once per term.")
-    assert found["knopf"].in_language(catalog, "fr") == "Choisir des régions"
 
 
 # The grammar of the search profile stays German in every language

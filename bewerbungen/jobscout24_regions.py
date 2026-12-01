@@ -1,8 +1,9 @@
 """The regions of jobscout24 (G107, #380), for the line «- Regionen (jobscout24): …» under Region.
 
-jobscout24 searches a fixed 20 km around a postcode, so nearby postcodes find the same ads again; its region filter
-(`regidl`, repeated once per region) covers them in one search per term. The ids and names are jobscout24's own:
-the checkboxes of «Region wählen» in the search form of https://www.jobscout24.ch/de/jobs/, read on 22.11.2026.
+A region covers several cantons in one search per term. The ids and names are those jobscout24 had until its rebuild:
+the checkboxes of «Region wählen» in the search form of https://www.jobscout24.ch/de/jobs/, read on 22.11.2026. Since
+#462 the site knows no regions, so the plan sends their cantons (`cantons`), as it does for postcodes without a region
+(`postcode_cantons.py`); the profile line keeps its meaning.
 Only «Home Office / Remote Work» carries the shorter name of the UI/UX review; jobscout24's own name is read too.
 The profile line may name a region by id, by its full name or by the name before the cantons, in any case.
 """
@@ -17,6 +18,14 @@ REGIONS: tuple[tuple[str, str], ...] = (
     ("11", "Ausland"), ("14", "Homeoffice / Remote"),
 )
 NAMES = dict(REGIONS)
+# #462: the rebuilt jobscout24 has no regions any more, only places such as cantons, several in one search. A region
+# searches the cantons in its name; one that covers part of a canton (JuraBE) takes all of it. Ausland and
+# Homeoffice / Remote have no canton, so a search with either covers the whole of Switzerland.
+CANTONS: dict[str, tuple[str, ...]] = {
+    "1": ("AG", "BL", "BS", "SO"), "2": ("AG", "SH", "ZG", "ZH"), "3": ("BE", "FR", "SO"), "13": ("AG", "BE", "SO"),
+    "4": ("AI", "AR", "GL", "SG", "SH", "TG"), "5": ("LU", "NW", "OW", "SZ", "UR", "ZG"), "6": ("GR",), "7": ("VS",),
+    "8": ("GE", "VD"), "9": ("FR", "JU", "BE", "NE"), "10": ("TI",), "11": (), "14": (),
+}
 OTHER_SPELLINGS = {"home office / remote work": "14"}  # as jobscout24 writes it
 CANTONS_IN_NAME = re.compile(r"\s*\([^()]*\)$")
 
@@ -38,6 +47,14 @@ def ids(entries: tuple[str, ...] | list[str]) -> tuple[tuple[str, ...], tuple[st
     """The ids of the known entries, each once and in order, and the entries jobscout24 does not know."""
     found = [(entry, region_id(entry)) for entry in entries]
     return tuple(dict.fromkeys(id_ for _, id_ in found if id_)), tuple(entry for entry, id_ in found if not id_)
+
+
+def cantons(region_ids: tuple[str, ...]) -> tuple[str, ...]:
+    """The cantons the regions cover, each once; none when a region reaches beyond cantons (#462)."""
+    listed = [CANTONS.get(id_, ()) for id_ in region_ids]
+    if not all(listed):
+        return ()
+    return tuple(dict.fromkeys(canton for found in listed for canton in found))
 
 
 def written(entry: str) -> str:

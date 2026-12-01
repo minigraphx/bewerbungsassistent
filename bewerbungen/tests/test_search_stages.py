@@ -21,7 +21,7 @@ def profile(terms: tuple[str, ...] = TERMS, places: tuple[str, ...] = PLACES) ->
 ## Region
 - Kantone (job-room): BE
 - Orte (jobs.ch): {", ".join(places)}
-- PLZ (jobscout24): 1111
+- PLZ (jobscout24): 3600
 
 ## Keywords
 - Kernliste: {", ".join(terms)}
