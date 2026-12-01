@@ -139,6 +139,21 @@ def test_what_did_not_load_is_named_with_the_reason(k):
     assert "keinen lesbaren Text" in listed["text_fehlt"]["grund"]
 
 
+def test_a_jobscout24_ad_without_readable_text_is_kept_not_fetched_again_and_named_with_the_reason(k):
+    # #462: the extension sends such an ad with an empty text, as its adapter reads the rebuilt detail page
+    ad = {"portal": "jobscout24", "portal_id": "a1", "stelle": "Python Trainerin", "firma": "Muster AG", "ort": "Bern",
+          "link": "https://www.jobscout24.ch/de/job/a1/"}
+    assert post(k, "/api/suche/sichten", {"treffer": [ad]})[1]["holen"] == ["jobscout24:a1"]
+    assert post(k, "/api/suche/treffer", {"treffer": [{**ad, "text": ""}]})[1]["neu"] == 1
+
+    assert post(k, "/api/suche/sichten", {"treffer": [ad]})[1]["holen"] == [], "the next run does not fetch it again"
+    handed = post(k, HOLEN, {})[1]["laden"]
+    assert [(job["art"], job["portal"]) for job in handed] == [("treffer", "jobscout24")]
+    post(k, TEXTE, {"texte": [{"art": "treffer", "id": handed[0]["id"], "text": ""}]})
+    listed = json.loads(get(k, "/api/suche/liste")[2])["treffer"][0]
+    assert listed["text_fehlt"]["grund"] == "Die Seite auf jobscout24 hatte keinen lesbaren Text."
+
+
 def test_saving_the_page_fills_a_saved_job_that_has_only_the_head(k):
     entry = saved(k, "Muster AG", JOBROOM, ad=ad_with_details({"stelle": "Data Analyst", "firma": "Muster AG"}, ""))
 
