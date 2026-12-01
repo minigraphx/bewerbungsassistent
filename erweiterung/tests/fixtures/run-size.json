@@ -40,7 +40,8 @@
         "stichworte": ["Begriff1", "Begriff2", "Begriff3", "Begriff4"], "nur_portale": {"Begriff4": ["jobs.ch"]},
         "nischen": ["Nische1"], "kantone": ["BE"], "orte": ["Nordstadt"], "plz": ["1111", "2222", "3333"],
         "regionen": ["grossraum-bern"], "schweizweit": false, "max_seiten": 3, "max_seiten_regionen": 10,
-        "regionen_jobscout24": [{"id": "3", "name": "Region Bern (BE/FR/SO)"}, {"id": "14", "name": "Homeoffice / Remote"}]
+        "regionen_jobscout24": [{"id": "3", "name": "Region Bern (BE/FR/SO)"}, {"id": "14", "name": "Homeoffice / Remote"}],
+        "kantone_jobscout24": []
       },
       "searches": {"job-room": 4, "jobs.ch": 5, "jobscout24": 3, "ictjobs": 3},
       "pages": {"job-room": 12, "jobs.ch": 15, "jobscout24": 30, "ictjobs": 9}
@@ -54,7 +55,8 @@
         "nischen": ["Nische1", "Nische2", "Nische3"], "kantone": ["BE", "SO"],
         "orte": ["Nordstadt", "Südstadt", "Oststadt", "Weststadt"], "plz": ["1111", "2222", "3333"],
         "regionen": ["grossraum-bern"], "schweizweit": false, "max_seiten": 3, "max_seiten_regionen": 10,
-        "regionen_jobscout24": [{"id": "3", "name": "Region Bern (BE/FR/SO)"}, {"id": "14", "name": "Homeoffice / Remote"}]
+        "regionen_jobscout24": [{"id": "3", "name": "Region Bern (BE/FR/SO)"}, {"id": "14", "name": "Homeoffice / Remote"}],
+        "kantone_jobscout24": []
       },
       "searches": {"job-room": 19, "jobs.ch": 67, "jobscout24": 16, "ictjobs": 16},
       "pages": {"job-room": 57, "jobs.ch": 201, "jobscout24": 160, "ictjobs": 48},

@@ -15,7 +15,7 @@ const PLAN = {
   portale: ['jobs.ch'], stichworte: ['Kursplaner'], nischen: [], kantone: [], orte: ['Musterstadt'], plz: ['1111'],
   regionen: ['Mittelland'], max_seiten: PAGES, max_seiten_regionen: PAGES, max_alter_tage: 2,
 };
-const REGION_PLAN = { ...PLAN, regionen_jobscout24: [{ id: '3', name: 'Region Musterland' }] };
+const REGION_PLAN = { ...PLAN, regionen_jobscout24: [{ id: '3', name: 'Region Musterland' }], kantone_jobscout24: ['BE'] };
 
 /** Page p holds two invented ads aged 2p-2 and 2p-1 days, so its oldest ad is 2p-1 days old. */
 function answer(page, portal, { withoutOldest = [] } = {}) {

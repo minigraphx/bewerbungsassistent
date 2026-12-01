@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { test } from 'node:test';
 
-import { buildQueries, placeOf } from '../lib/queries.js';
+import { buildQueries, JOBSCOUT24_OLDER_APP, placeOf } from '../lib/queries.js';
 import { searchPortal } from '../lib/search.js';
 
 const require = createRequire(import.meta.url);
@@ -15,8 +15,15 @@ const REGIONS = [{ id: '3', name: 'Region Bern (BE/FR/SO)' }, { id: '14', name: 
 const PLAN = {
   art: 'stelle', portale: ['jobscout24'], stichworte: ['Kursplaner', 'Lernbegleiter', 'Datenpfleger'], nischen: ['Nische1'],
   kantone: ['BE'], orte: ['Nordstadt'], plz: ['1111', '2222', '3333'], regionen: [], schweizweit: false,
-  regionen_jobscout24: [REGIONS[0]], max_seiten: 3, max_seiten_regionen: 10,
+  regionen_jobscout24: [REGIONS[0]], kantone_jobscout24: ['BE', 'FR', 'SO'], max_seiten: 3, max_seiten_regionen: 10,
 };
+
+/** The plan of a released app from before #462 (v0.3.3, v0.3.4): it never sends kantone_jobscout24. */
+function olderApp(changes = {}) {
+  const plan = { ...PLAN, ...changes };
+  delete plan.kantone_jobscout24;
+  return plan;
+}
 
 test('with one region, jobscout24 runs one search per term instead of one per postcode and term', () => {
   const { queries } = buildQueries('jobscout24', PLAN);
@@ -43,12 +50,10 @@ test('without a region, the cantons of the postcodes make one search per term, n
 
 test('postcodes without a known canton search nowhere, not the whole of Switzerland (#462)', () => {
   assert.equal(buildQueries('jobscout24', { ...PLAN, regionen_jobscout24: [], kantone_jobscout24: [] }).queries.length, 0);
-  const older = { ...PLAN };
-  delete older.regionen_jobscout24;
-  assert.equal(buildQueries('jobscout24', older).queries.length, 0);
-  const nowhere = { ...PLAN, regionen_jobscout24: [], plz: [] };
+  const nowhere = { ...PLAN, regionen_jobscout24: [], kantone_jobscout24: [], plz: [] };
   assert.equal(buildQueries('jobscout24', nowhere).queries.length, 3, 'no place at all: the whole of Switzerland');
-  assert.equal(buildQueries('jobscout24', { ...PLAN, regionen_jobscout24: [], schweizweit: true }).queries.length, 3);
+  const nationwide = { ...PLAN, regionen_jobscout24: [], kantone_jobscout24: [], schweizweit: true };
+  assert.equal(buildQueries('jobscout24', nationwide).queries.length, 3);
 });
 
 const UNPLACED = 'jobscout24: Zur PLZ 9990 kennt die App keinen Kanton und sucht darum nicht dort.';
@@ -88,9 +93,29 @@ test('with some postcodes unknown, the known cantons are searched and the rest i
   assert.equal(summary.problem, UNPLACED);
 });
 
+test('an older app that sends regions but no cantons is a problem, not a silent search of all Switzerland (#462)', async () => {
+  for (const regions of [[REGIONS[0]], REGIONS]) {
+    const older = olderApp({ regionen_jobscout24: regions });
+    const { problem, queries } = buildQueries('jobscout24', older);
+    assert.deepEqual(queries, []);
+    assert.equal(problem, JOBSCOUT24_OLDER_APP);
+    const { summary, lists } = await runAlone(older);
+    assert.equal(lists.length, 0, 'no list request, so no search without the chosen region');
+    assert.equal(summary.problem, JOBSCOUT24_OLDER_APP);
+  }
+});
+
+test('an older app without regions and postcodes searches all of Switzerland, as it always did (#462)', async () => {
+  for (const older of [olderApp({ regionen_jobscout24: [], plz: [] }), olderApp({ plz: [], schweizweit: true, regionen_jobscout24: undefined })]) {
+    const { problem, queries } = buildQueries('jobscout24', older);
+    assert.equal(queries.length, 3);
+    assert.ok(queries.every((query) => !query.cantons && !query.regionIds && !query.postalCode));
+    assert.equal(problem, '');
+  }
+});
+
 test('an older app that sends postcodes but no cantons is a problem, not a silent run without searches (#462)', async () => {
-  const older = { ...PLAN, regionen_jobscout24: [] };
-  delete older.kantone_jobscout24;
+  const older = olderApp({ regionen_jobscout24: [] });
   const { problem, queries } = buildQueries('jobscout24', older);
   assert.equal(queries.length, 0);
   assert.equal(problem, 'jobscout24: Die Erweiterung ist neuer als die App und sucht darum diesmal nicht auf '

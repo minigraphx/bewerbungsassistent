@@ -307,6 +307,19 @@ test("the app's catch-up sentence does not bring back a jobscout24 line made onl
     [`${hint} ${other} ${catchUp.jobscout24}`], "a postcode the page does not name keeps the line");
 });
 
+test("five unknown postcodes, cut by the app at 600 characters, are still only the hints (#462)", () => {
+  const hints = ["9991", "9992", "9993", "9994", "9995"].map(postcode => `jobscout24: Zur PLZ ${postcode} kennt die App `
+    + "keinen Kanton und sucht darum nicht dort. Mit einer anderen PLZ desselben Orts oder mit einer Region für jobscout24 geht es.");
+  // as routes_search.finish stores a run's problem: whitespace folded, at most MAX_PROBLEM characters
+  const stored = hints.join(" ").split(/\s+/).join(" ").slice(0, 600);
+  assert.ok(stored.length === 600 && !hints.join(" ").startsWith(stored + " "), "the cut falls inside a hint");
+  const catchUp = { jobscout24: "Sobald die Suche dort wieder geht, holt sie die Inserate der letzten 21 Tage nach." };
+  assert.deepEqual(anzeige.problemZeilen({ jobscout24: { problem: stored } }, hints, catchUp), []);
+  const older = "jobscout24: Die Erweiterung ist neuer als die App und sucht darum diesmal nicht auf jobscout24.";
+  assert.deepEqual(anzeige.problemZeilen({ jobscout24: { problem: `${hints[0]} ${older}`.slice(0, 600) } }, hints),
+    [`${hints[0]} ${older}`], "a line with another problem stays");
+});
+
 test("the window choices keep a value of the profile, and each portal reads as a sentence (#208)", () => {
   assert.deepEqual(anzeige.zeitfensterWahl(21).map(w => w.text),
     ["7 Tage", "14 Tage", "21 Tage (Vorgabe)", "30 Tage", "45 Tage", "60 Tage"]);

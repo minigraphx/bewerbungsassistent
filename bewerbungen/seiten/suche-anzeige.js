@@ -133,8 +133,12 @@
    * sentence and all, so the page says it once (#462); the hint already says what to change. The run still counts as
    * unsuccessful, and the popup, without the hints, keeps the line. */
   function problemZeilen(portale, hinweise, nachholen = {}) {
-    const nurHinweise = problem => hinweise.some(h => problem.includes(h))
-      && !hinweise.reduce((rest, h) => rest.split(h).join(""), problem).trim();
+    // The app keeps a run's problem to a length (routes_search.MAX_PROBLEM), so the last hint may be cut off at the end.
+    const nurHinweise = problem => {
+      if (!hinweise.some(h => problem.includes(h))) return false;
+      const rest = hinweise.reduce((text, h) => text.split(h).join(""), problem).trim();
+      return !rest || (problem.endsWith(rest) && hinweise.some(h => h.startsWith(rest)));
+    };
     return Object.entries(portale || {})
       .filter(([name, p]) => p.problem && !(name === "jobscout24" && nurHinweise(p.problem)))
       .map(([name, p]) => problemZeile(p.problem, nachholen[name]));

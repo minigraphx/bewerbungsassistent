@@ -66,20 +66,28 @@ function regionPages(plan) {
   return Number.isInteger(plan.max_seiten_regionen) ? { maxPages: plan.max_seiten_regionen } : {};
 }
 
-// #462: an app from before the rebuilt jobscout24 sends postcodes, which the site no longer searches, and no cantons.
+// #462: an app from before the rebuilt jobscout24 sends regions or postcodes, which the site no longer searches, and no cantons.
 export const JOBSCOUT24_OLDER_APP = 'jobscout24: Die Erweiterung ist neuer als die App und sucht darum diesmal nicht '
   + 'auf jobscout24. Nach dem nächsten Update der App geht es wieder.';
 
 /**
+ * Whether an older app named places for jobscout24 that this extension cannot search (#462): it sends no cantons,
+ * so its regions and postcodes would become a silent search of all Switzerland. Without either it searched all of
+ * Switzerland on purpose, and still does.
+ */
+function olderAppPlaces(plan) {
+  return !Array.isArray(plan.kantone_jobscout24) && (jobscout24Regions(plan).length > 0 || (plan.plz || []).length > 0);
+}
+
+/**
  * What jobscout24 cannot search (#462), as a problem of the run, so the run does not count as a success and the next
- * one still reaches back to the last real one (G32): the postcodes the app knows no canton for, or the postcodes of
- * an older app.
+ * one still reaches back to the last real one (G32): the postcodes the app knows no canton for, or the places of an
+ * older app.
  */
 function jobscout24Problem(plan) {
   const named = Array.isArray(plan.probleme_jobscout24) ? plan.probleme_jobscout24.filter((text) => typeof text === 'string') : [];
   if (named.length) return named.join(' ');
-  const olderApp = !Array.isArray(plan.kantone_jobscout24) && !jobscout24Regions(plan).length;
-  return olderApp && (plan.plz || []).length && !plan.schweizweit ? JOBSCOUT24_OLDER_APP : '';
+  return olderAppPlaces(plan) ? JOBSCOUT24_OLDER_APP : '';
 }
 
 /** One search in all regions: jobscout24 searches their cantons at once, and reads more pages than at one postcode. */
@@ -123,6 +131,7 @@ export function buildQueries(portal, plan) {
     ] };
   }
   if (!PLACE[portal]) return { queries: [] };
+  if (portal === 'jobscout24' && olderAppPlaces(plan)) return { queries: [], problem: JOBSCOUT24_OLDER_APP };
   const [field, key] = PLACE[portal];
   const free = portal === 'jobs.ch' ? niches.map((keyword) => ({ keyword, maxAge })) : [];
   const round = portal === 'jobscout24' ? jobscout24Round(plan, keywords, maxAge) : [];
