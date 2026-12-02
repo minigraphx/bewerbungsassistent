@@ -181,12 +181,41 @@ Verbindlicher Entscheid der UI/UX-Prüfung 23.11.2026. Wo «Sie» steht, gilt im
 
 Unsichtbar bleiben das Entfernen der alten Einträge und der Wechsel des Ports.
 
+## Ergebnis des Prototyps (#404)
+
+Getestet am 2.12.2026 auf macOS mit Chrome 156 und Edge 158, je der stabilen Version, und einer Person, die jede Abfrage des Browsers mitlas. Der Aufbau liegt in `docs/design/prototyp-lokal/`:
+- `erweiterung/` ist eine entpackte Test-Erweiterung mit Host-Berechtigung für `http://127.0.0.1/*`.
+- `log_server.py` antwortet wie der Server der App, ohne CORS und ohne `do_OPTIONS`, und schreibt jede Anfrage mit allen Kopfzeilen auf.
+- `build_handler.sh` baut ein Test-Programm für den eigenen Link `bewerbungsbegleiter-test://`, damit der echte Link der App unberührt bleibt.
+
+**Anfragen des Service Worker an `127.0.0.1`:**
+- Drei Arten wurden geprüft: GET ohne Kopfzeile, GET mit `X-Erweiterung` und POST mit JSON und `X-Erweiterung`. Sie kamen in beiden Browsern an, mit Status 200.
+- Es gab keine Vorabanfrage: Im Protokoll steht kein `OPTIONS`. Eine Abfrage von Local Network Access kam in keinem der beiden Browser.
+- Origin: Die GET-Anfragen tragen keinen `Origin`. Der POST trägt `chrome-extension://<ID der Erweiterung>`, auch in Edge. `Sec-Fetch-Site` ist `none`.
+- Eine Mindestversion über 116 braucht es für diesen Weg nach dem Test nicht; geprüft sind aber nur die beiden aktuellen Versionen.
+- **Cookies:** Chrome schickt alle Cookies mit, die es für `127.0.0.1` kennt, auch das Sitzungs-Cookie der App. Die Erweiterung setzt darum `credentials: "omit"`. Der Server nimmt für die Routen der Erweiterung nur `X-Erweiterung` als Beweis, nie ein Cookie (Item 3).
+- **Weckruf:** `chrome.alarms` weckt den ruhenden Service Worker jede Minute. In Chrome begannen 11 von 18 Runden mit einem frisch gestarteten Worker, in Edge die eine. Die Anfragen kamen jedes Mal an.
+
+**«App öffnen» über den Link:**
+
+| Weg | Abfrage des Browsers | «Immer erlauben» |
+| --- | --- | --- |
+| Neuer Tab (`chrome.tabs.create`) | jedes Mal: «Bewerbungsbegleiter Test 404 öffnen? Eine Website möchte diese Anwendung öffnen.» | nicht angeboten |
+| `window.open` aus dem Popup | «Bewerbungsbegleiter Test 404 öffnen? chrome-extension://<ID> möchte diese Anwendung öffnen.» | angeboten: «chrome-extension://<ID> immer erlauben, Links dieses Typs in der zugehörigen App zu öffnen»; danach keine Abfrage mehr über diesen Weg, über einen neuen Tab weiterhin |
+
+Die Knöpfe heissen «Abbrechen» und «<Name des Programms> öffnen». Edge verhielt sich bei beiden Wegen gleich; seinen Wortlaut haben wir nicht eigens festgehalten.
+
+- **Starten ohne Seite:** Lief das Test-Programm nicht, startete der erste Link es (Zähler 1), ohne dass eine Seite aufging. Jeder weitere Link erreichte dasselbe laufende Programm (Zähler 2 bis 6 in Chrome, 2 bis 5 in Edge), ohne zweiten Start.
+- **Offen bleiben:** Ob die App nach dem Start offen bleibt, entscheidet sie selbst (`presence.py`). Ohne Seite beendet sie sich eine Minute nach dem Start, ausser eine Suche hält sie (`SEARCH_START`, bis 15 Minuten nach der letzten Anfrage). Die Erweiterung muss darum innerhalb dieser Minute ihre erste Anfrage der Suche schicken. Der Test zeigt, dass sie das kann, auch nach dem Weckruf eines ruhenden Worker. Für Item 6 gilt also: Der Link startet ohne neue Seite, und die Erweiterung hält die App mit ihren Anfragen offen.
+- **Lehren für Item 6:**
+  - «App öffnen» öffnet den Link mit `window.open` aus dem Popup, nicht über einen neuen Tab. Nur so bietet der Browser «Immer erlauben» an. Ob dabei ein leerer Tab zurückbleibt, prüft Item 6.
+  - Die Abfrage nennt die Erweiterung mit ihrer rohen Adresse `chrome-extension://…`. Die Zeile im Popup erklärt das, nach dem Entscheid der UI/UX-Prüfung.
+- **Der Test-Handler muss in einem Programme-Ordner liegen.** Lag er in einem temporären Ordner, meldete macOS ihn zwar an, öffnete Links aber nie damit, und der Browser liess den Tab ohne Abfrage stehen. Für die App gilt das nicht, sie liegt unter `/Applications`.
+- **Nicht geprüft:** Firefox und Brave; Windows und Linux, wo Item 7 und 8 den Link prüfen.
+
 ## Offen und ungeprüft
 
-- Ob Chrome und Edge bei Anfragen des Service Worker mit `X-Erweiterung` an `127.0.0.1` ohne Vorabanfrage und ohne Abfrage von Local Network Access durchgehen, und welchen `Origin` sie setzen.
-- Ob für Chrome eine Mindestversion nötig wird (Fehlerbehebung ab 144.0.7512.0). Heute gilt `minimum_chrome_version` 116.
-- Wie Chrome und Edge den Dialog für `bewerbungsbegleiter://` aus einer Erweiterung zeigen, ob sie «Immer erlauben» anbieten, und ob der Link aus Snap und Flatpak die App startet.
-- Ob «App öffnen» eine schon gekoppelte App ohne neue Seite starten kann, ohne dass sie sich nach einer Minute wieder beendet.
+- Ob der Link aus Snap und Flatpak die App startet.
 - Ob Snap und Flatpak `127.0.0.1` des Rechners erreichen.
 - Wie sich ein bestehender App-Ordner von Inno Setup unter dem Store-Paket verhält, und wohin der Eintrag für Claude Desktop ohne Ordner `Claude` geht.
 

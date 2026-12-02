@@ -1,0 +1,10 @@
+{
+  "manifest_version": 3,
+  "name": "Bewerbungsbegleiter Test 404",
+  "version": "0.0.1",
+  "description": "Prototyp für #404: Anfragen des Service Worker an 127.0.0.1 und der Link zur App. Nur zum Testen.",
+  "permissions": ["alarms", "storage"],
+  "host_permissions": ["http://127.0.0.1/*"],
+  "background": {"service_worker": "background.js", "type": "module"},
+  "action": {"default_popup": "popup.html", "default_title": "Test 404"}
+}
