@@ -48,6 +48,22 @@ def test_a_po_box_postcode_searches_the_canton_of_its_neighbours_without_a_hint(
     assert not [hint for hint in plan.hints if hint.startswith("jobscout24:")]
 
 
+def test_a_postcode_with_the_country_prefix_counts_in_the_postcode_line_and_in_meine_angaben():
+    # #464
+    plan = search_plan.parse(profile("CH-3600, CH 4500"))
+    assert plan.jobscout24_cantons == ("BE", "SO")
+    assert not [hint for hint in plan.hints if hint.startswith("jobscout24:")]
+    assert search_plan.parse(profile(), "CH-4500").jobscout24_cantons == ("SO",)
+
+
+def test_an_invented_postcode_is_named_even_where_its_neighbours_share_a_canton():
+    # #464: 3094 is in no list; only postcodes ending in 00 take their neighbours' canton
+    plan = search_plan.parse(profile("3600, 3094"))
+    assert plan.jobscout24_cantons == ("BE",)
+    assert [hint for hint in plan.hints if hint.startswith("jobscout24: Zur PLZ 3094 kennt die App keinen Kanton")]
+    assert list(plan.jobscout24_problems) == [hint for hint in plan.hints if "3094" in hint]
+
+
 def test_a_postcode_without_canton_is_named_and_not_searched_as_all_of_switzerland():
     plan = search_plan.parse(profile("3600, 9990"))
     assert plan.jobscout24_cantons == ("BE",)
