@@ -20,6 +20,7 @@ import mcp_server
 import msix_package
 import native_host
 import native_messaging
+import ports
 import presence
 import rename_migration
 import settings
@@ -253,8 +254,10 @@ def serve(paths: settings.Paths, code: str | None, open_browser: bool = True) ->
     get = {**app_get, **setup_get, **angaben_get, **claude_get, **browser_get, **pages_get}
     post = {**app_post, **setup_post, **angaben_post, **claude_post, **browser_post, **pages_post}
     try:
-        server = app.erstelle_server(data, extra_routes=(get, post),
-                                     body_limits=limits, questions_page=settings.questions_page(paths), activity=pages.request)
+        context = app.erstelle_kontext(data)
+        server = ports.on_first_free(lambda port: app.erstelle_server(
+            data, port=port, kontext=context, extra_routes=(get, post), body_limits=limits,
+            questions_page=settings.questions_page(paths), activity=pages.request))
         holder["server"] = server
     except (ValueError, OSError) as error:
         log.error("Start nicht möglich: %s", error)
