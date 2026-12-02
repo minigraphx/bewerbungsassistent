@@ -230,6 +230,8 @@ def folder_switch(holder: dict) -> Callable[[pathlib.Path], "Kontext"]:
 
 def serve(paths: settings.Paths, code: str | None, open_browser: bool = True) -> int:
     import app  # the existing interface (bewerbungen/app.py)
+    import version
+    from extension_access import ExtensionAccess
     register_link()
     _apply_build_defaults(settings.build_defaults(bundle_dir()))
     import routes_app
@@ -255,9 +257,10 @@ def serve(paths: settings.Paths, code: str | None, open_browser: bool = True) ->
     post = {**app_post, **setup_post, **angaben_post, **claude_post, **browser_post, **pages_post}
     try:
         context = app.erstelle_kontext(data)
+        access = ExtensionAccess(paths.extensions, native_messaging.EXTENSION_IDS, version.VERSION)
         server = ports.on_first_free(lambda port: app.erstelle_server(
             data, port=port, kontext=context, extra_routes=(get, post), body_limits=limits,
-            questions_page=settings.questions_page(paths), activity=pages.request))
+            questions_page=settings.questions_page(paths), activity=pages.request, extension=access))
         holder["server"] = server
     except (ValueError, OSError) as error:
         log.error("Start nicht möglich: %s", error)

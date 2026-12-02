@@ -4,6 +4,7 @@ DNS-Rebinding, Content-Security-Policy ohne Inline-Skripte.
 Routen sind Funktionen `(kontext, parameter, body) -> Antwort`. Alle `/api/`-Routen brauchen das Token:
 GET als Parameter `t`, POST als Header `X-Token` mit JSON-Body. Eine Seite (HTML) enthält es und geht nur mit Sitzung
 hinaus: Der Link mit dem Token (`entry_url`) setzt das Cookie, denn den Port erreichen auch andere Konten des Rechners.
+Die Browser-Erweiterung hat einen eigenen Weg mit dem Header `X-Erweiterung` (extension_access.py, #406).
 """
 import contextlib
 import dataclasses
@@ -20,9 +21,11 @@ from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any, Callable, ContextManager
 
+import extension_access
 import page_translation
 import translation_catalog
 import ui_texts
+from extension_access import ExtensionAccess
 
 SEITEN = pathlib.Path(__file__).resolve().parent / "seiten"
 MAX_BODY = 2 * 1024 * 1024
@@ -54,6 +57,9 @@ INTERNAL_ERROR = ui_texts.T("Interner Fehler, Details in der Konsole")
 
 
 UNSAFE_IN_HEADER = re.compile(r"[^A-Za-z0-9._ -]")
+# A query can carry the token or a one-time code; the log keeps only the path
+QUERY_IN_LOG = re.compile(r"\?[^\s\"]*")
+NO_BODY = object()
 
 
 class NichtGefunden(KeyError):
@@ -121,6 +127,16 @@ Route = Callable[[Any, dict[str, str], Any], Antwort]
 Activity = Callable[[str], ContextManager[Any]]
 
 
+def access_route(act: Callable[[Any], dict]) -> Route:
+    """A route around one step of the extension's access; its refusals keep their status."""
+    def route(kontext: Any, parameter: dict, body: Any) -> Antwort:
+        try:
+            return json_antwort(act(body))
+        except extension_access.Refused as refused:
+            raise StatusError(refused.message, refused.status) from None
+    return route
+
+
 class Server(ThreadingHTTPServer):
     daemon_threads = True
     request_queue_size = 32  # a browser opens several connections at once
@@ -128,12 +144,19 @@ class Server(ThreadingHTTPServer):
     def __init__(self, kontext: Any, routen_get: dict[str, Route], routen_post: dict[str, Route],
                  seiten: dict[str, str], port: int = 0, grenzen: dict[str, int] | None = None,
                  hidden_links: tuple[str, ...] = (), activity: Activity | None = None,
-                 stand_ins: dict[str, tuple[str, str]] | None = None) -> None:
+                 stand_ins: dict[str, tuple[str, str]] | None = None, extension: ExtensionAccess | None = None) -> None:
         self.kontext = kontext
         self.routen_get = routen_get
-        self.routen_post = routen_post
         self.seiten = seiten  # Pfad -> Dateiname in seiten/
         self.grenzen = dict(grenzen or {})  # Pfad -> grösste Anfrage, wo MAX_BODY nicht reicht
+        # The extension's way in (#406): without it, a request with X-Erweiterung gets 403
+        self.extension = extension
+        self.routen_post = routen_post
+        if extension is not None:
+            self.routen_post = {**routen_post, extension_access.CONFIRM_PATH: access_route(extension.confirm)}
+            self.grenzen = {**self.grenzen, **{path: extension_access.BODY_LIMIT for path in
+                                               (extension_access.HELLO_PATH, extension_access.PAIRING_PATH,
+                                                extension_access.CONFIRM_PATH)}}
         self.hidden_links = hidden_links  # links in the fixed menu of the pages to pages that are switched off
         # page -> (route it needs, file shown while that route is missing); decided per request, since the
         # desktop app and its tests register routes after the server is built (#308)
@@ -246,8 +269,9 @@ class Handler(BaseHTTPRequestHandler):
         if not datei.endswith(".html"):
             return self._seite(datei)
         query = urllib.parse.parse_qsl(teile.query, keep_blank_values=True)
-        if self._token_gueltig(dict(query).get("t")):
-            rest = urllib.parse.urlencode([(key, value) for key, value in query if key != "t"])
+        proofs = ("t", extension_access.ENTRY_PARAMETER)
+        if self._token_gueltig(dict(query).get("t")) or self._entry_redeemed(dict(query).get(proofs[1])):
+            rest = urllib.parse.urlencode([(key, value) for key, value in query if key not in proofs])
             cookie = (f"{self._session_cookie_name()}={self.server.session}; Path=/; HttpOnly; SameSite=Lax; "
                       f"Max-Age={SESSION_DAYS * 24 * 3600}")
             return Antwort(HTTPStatus.SEE_OTHER, "text/plain; charset=utf-8", b"",
@@ -257,10 +281,64 @@ class Handler(BaseHTTPRequestHandler):
         locked = page_translation.translate(PAGE_LOCKED, self._language())
         return Antwort(HTTPStatus.FORBIDDEN, "text/html; charset=utf-8", locked.encode("utf-8"))
 
+    def _entry_redeemed(self, code: str | None) -> bool:
+        """The extension's link holds a one-time code instead of the token (#406)."""
+        return self.server.extension is not None and self.server.extension.redeem(code)
+
+    def _for_extension(self, path: str) -> bool:
+        return (self.headers.get(extension_access.HEADER) is not None
+                or path in (extension_access.HELLO_PATH, extension_access.PAIRING_PATH))
+
+    def _refuse_extension(self) -> None:
+        self._fehler(HTTPStatus.FORBIDDEN, extension_access.REFUSED)
+
+    def _extension_request(self, teile: urllib.parse.SplitResult) -> None:
+        """The extension's way in: its origin and its key, never the token or a cookie, and only the routes it needs."""
+        access, method, path = self.server.extension, self.command, teile.path
+        header = self.headers.get(extension_access.HEADER)
+        if access is None or not access.origin_allowed(self.headers.get("Origin"), method):
+            return self._refuse_extension()
+        if (method, path) == ("POST", extension_access.PAIRING_PATH):
+            if header is not None:
+                return self._refuse_extension()
+            return self._extension_body_route(path, access_route(access.open_pairing))
+        caller = access.authorized(header) if header is not None else None
+        if header is not None and caller is None:
+            return self._refuse_extension()
+        if (method, path) == ("POST", extension_access.HELLO_PATH):
+            return self._extension_body_route(path, access_route(lambda body: self._hello(body, caller)))
+        if caller is None or (method, path) not in extension_access.ALLOWED:
+            return self._refuse_extension()
+        route = (self.server.routen_get if method == "GET" else self.server.routen_post).get(path)
+        if route is None:
+            return self._fehler(HTTPStatus.NOT_FOUND, NOT_FOUND)
+        if method == "POST":
+            return self._extension_body_route(path, route, self._parameters(teile))
+        self._ausfuehren(route, self._parameters(teile), None)
+
+    def _extension_body_route(self, path: str, route: Route, parameter: dict | None = None) -> None:
+        body = self._json_body(path)
+        if body is not NO_BODY:
+            self._ausfuehren(route, parameter or {}, body)
+
+    def _hello(self, body: Any, caller: str | None) -> dict:
+        access = self.server.extension
+        answer = {**access.hello(body, self.server.server_address[1], caller), "app": self.server.url}
+        if caller is None:
+            return answer
+        return {**answer, "einstieg": f"{self.server.url}?{extension_access.ENTRY_PARAMETER}={access.entry_code()}"}
+
+    @staticmethod
+    def _parameters(teile: urllib.parse.SplitResult) -> dict:
+        """Query parameters for a route of the extension; a token in them proves nothing on this way."""
+        return {k: v[-1] for k, v in urllib.parse.parse_qs(teile.query).items() if k != "t"}
+
     def do_GET(self) -> None:
         if not self._host_erlaubt():
             return self._fehler(HTTPStatus.FORBIDDEN, UNKNOWN_HOST)
         teile = urllib.parse.urlsplit(self.path)
+        if self._for_extension(teile.path):
+            return self._extension_request(teile)
         if teile.path in self.server.seiten:
             return self._senden(self._page_with_proof(teile))
         if teile.path == page_translation.SCRIPT_PATH:
@@ -277,28 +355,38 @@ class Handler(BaseHTTPRequestHandler):
         if not self._host_erlaubt():
             return self._fehler(HTTPStatus.FORBIDDEN, UNKNOWN_HOST)
         teile = urllib.parse.urlsplit(self.path)
+        if self._for_extension(teile.path):
+            return self._extension_request(teile)
         route = self.server.routen_post.get(teile.path)
         if route is None:
             return self._fehler(HTTPStatus.NOT_FOUND, NOT_FOUND)
         if not self._token_gueltig(self.headers.get("X-Token")):
             return self._fehler(HTTPStatus.FORBIDDEN, INVALID_TOKEN)
+        body = self._json_body(teile.path)
+        if body is NO_BODY:
+            return None
+        parameter = {k: v[-1] for k, v in urllib.parse.parse_qs(teile.query).items()}
+        self._ausfuehren(route, parameter, body)
+
+    def _json_body(self, path: str) -> Any:
+        """The JSON body of a POST, or NO_BODY once the error has gone out."""
         if self.headers.get_content_type() != "application/json":
-            return self._fehler(HTTPStatus.UNSUPPORTED_MEDIA_TYPE, JSON_EXPECTED)
+            self._fehler(HTTPStatus.UNSUPPORTED_MEDIA_TYPE, JSON_EXPECTED)
+            return NO_BODY
         try:
             laenge = int(self.headers.get("Content-Length") or 0)
         except ValueError:
             laenge = -1
-        grenze = self.server.grenzen.get(teile.path, MAX_BODY)
+        grenze = self.server.grenzen.get(path, MAX_BODY)
         if not 0 < laenge <= grenze:
             self._discard_body(laenge)
-            return self._fehler(HTTPStatus.BAD_REQUEST,
-                                ui_texts.T("Anfrage leer oder grösser als {grenze} Bytes", grenze=grenze))
+            self._fehler(HTTPStatus.BAD_REQUEST, ui_texts.T("Anfrage leer oder grösser als {grenze} Bytes", grenze=grenze))
+            return NO_BODY
         try:
-            body = json.loads(self.rfile.read(laenge))
+            return json.loads(self.rfile.read(laenge))
         except (json.JSONDecodeError, UnicodeDecodeError):
-            return self._fehler(HTTPStatus.BAD_REQUEST, INVALID_JSON)
-        parameter = {k: v[-1] for k, v in urllib.parse.parse_qs(teile.query).items()}
-        self._ausfuehren(route, parameter, body)
+            self._fehler(HTTPStatus.BAD_REQUEST, INVALID_JSON)
+            return NO_BODY
 
     def _discard_body(self, length: int) -> None:
         """Read what the browser is still sending; if it cannot finish, it never sees the answer."""
@@ -324,12 +412,12 @@ class Handler(BaseHTTPRequestHandler):
         except StatusError as fehler:
             return self._fehler(fehler.status, message_of(fehler))
         except Exception:
-            log.exception("Fehler bei %s %s", self.command, self.path)
+            log.exception("Fehler bei %s %s", self.command, urllib.parse.urlsplit(self.path).path)
             return self._fehler(HTTPStatus.INTERNAL_SERVER_ERROR, INTERNAL_ERROR)
         self._senden(self._in_language(antwort))
 
     def log_message(self, format: str, *args) -> None:
-        log.debug(format, *args)
+        log.debug(format, *(QUERY_IN_LOG.sub("?…", arg) if isinstance(arg, str) else arg for arg in args))
 
 
 def pflicht(parameter: dict, name: str) -> str:

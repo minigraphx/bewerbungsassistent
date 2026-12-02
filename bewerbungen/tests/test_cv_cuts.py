@@ -362,3 +362,5 @@ def test_taking_back_an_unknown_cut_is_refused(server):  # noqa: F811
 def test_neither_the_extension_nor_claude_reach_the_cuts():
     for name in ("native_host.py", "mcp_tools.py"):
         assert "/api/kuerzungen" not in (DESKTOP / name).read_text(encoding="utf-8")
+    import extension_access  # the extension's list, moved there from native_host.py (#406)
+    assert not any("/api/kuerzungen" in path for _, path in extension_access.ALLOWED)

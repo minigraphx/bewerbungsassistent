@@ -24,17 +24,10 @@ from typing import BinaryIO, Callable
 
 import instance
 import version
+from extension_access import ALLOWED  # one list for both ways to the app (#406)
 from settings import Paths
 
 ORIGIN_PREFIX = "chrome-extension://"
-ALLOWED = {("GET", "/api/suche/plan"), ("POST", "/api/suche/sichten"), ("POST", "/api/suche/treffer"),
-           ("POST", "/api/suche/abschluss"), ("POST", "/api/suche/seite-lesen"), ("POST", "/api/seite/pruefen"), ("POST", "/api/seite/speichern"),
-           ("POST", "/api/bewerben/start"), ("GET", "/api/bewerben/daten"), ("GET", "/api/bewerben/datei"),
-           ("POST", "/api/bewerben/stand"), ("POST", "/api/bewerben/abgeschickt"),
-           ("POST", "/api/bewerben/felder"), ("POST", "/api/bewerben/ordner"),
-           ("POST", "/api/rav/start"), ("GET", "/api/rav/angaben"), ("POST", "/api/rav/eingetragen"),
-           ("POST", "/api/firmen/kununu"),  # what the extension read at kununu on the person's click (#189)
-           ("POST", "/api/inserate/holen"), ("POST", "/api/inserate/texte")}  # missing ad texts at the start (G37)  # what the extension read at kununu on the person's click (#189)
 MAX_IN = 8 * 1024 * 1024
 MAX_OUT = 1024 * 1024  # limit of the browser for messages to the extension
 START_TIMEOUT = 40

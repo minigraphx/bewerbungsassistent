@@ -277,6 +277,8 @@ def test_the_extension_cannot_reach_the_key():
     import pathlib
     host = pathlib.Path(__file__).resolve().parents[2] / "desktop" / "native_host.py"
     assert "/api/schluessel" not in host.read_text(encoding="utf-8")
+    import extension_access  # the extension's list, moved there from native_host.py (#406)
+    assert not any("/api/schluessel" in path for _, path in extension_access.ALLOWED)
 
 
 def test_the_page_is_served_and_never_prefills_the_key(server):

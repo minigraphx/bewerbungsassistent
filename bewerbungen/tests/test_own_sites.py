@@ -288,9 +288,9 @@ def test_the_summary_of_a_run_may_name_the_site(server, with_key):
 
 
 def test_the_host_of_the_extension_reaches_only_the_reading():
-    import pathlib
-    host = (pathlib.Path(__file__).resolve().parents[2] / "desktop" / "native_host.py").read_text(encoding="utf-8")
-    assert '"/api/suche/seite-lesen"' in host and '"/api/suche/weitere-seiten"' not in host
+    import extension_access  # the extension's list, moved there from desktop/native_host.py (#406)
+    assert ("POST", "/api/suche/seite-lesen") in extension_access.ALLOWED
+    assert not [path for _, path in extension_access.ALLOWED if path == "/api/suche/weitere-seiten"]
 
 
 def test_prompt_names_the_page_as_data():

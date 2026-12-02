@@ -342,6 +342,8 @@ def test_the_task_has_its_model_and_a_name_in_the_cost_log():
 def test_neither_the_extension_nor_claude_reach_the_routes():
     for name in ("native_host.py", "mcp_tools.py"):
         assert ROUTE not in (ROOT / "desktop" / name).read_text(encoding="utf-8"), name
+    import extension_access  # the extension's list, moved there from native_host.py (#406)
+    assert not any(ROUTE in path for _, path in extension_access.ALLOWED)
 
 
 def test_the_proposals_sit_in_the_card_what_you_do_not_want_to_see(job_search):
