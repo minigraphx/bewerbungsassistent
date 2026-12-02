@@ -14,6 +14,7 @@ import mimetypes
 import pathlib
 import re
 import secrets
+import socket
 import urllib.parse
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -141,6 +142,15 @@ class Server(ThreadingHTTPServer):
         self.token = secrets.token_urlsafe(32)
         self.session = secrets.token_urlsafe(32)
         super().__init__(("127.0.0.1", port), Handler)
+
+    def server_bind(self) -> None:
+        # #405: with a fixed port, Windows would let SO_REUSEADDR bind a port another program listens on, so there the
+        # server asks for the port alone; elsewhere SO_REUSEADDR only lets a restart take its port again at once.
+        exclusive = getattr(socket, "SO_EXCLUSIVEADDRUSE", None)
+        if exclusive is not None:
+            self.allow_reuse_address = False
+            self.socket.setsockopt(socket.SOL_SOCKET, exclusive, 1)
+        super().server_bind()
 
     @property
     def url(self) -> str:
