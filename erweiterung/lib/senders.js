@@ -1,6 +1,6 @@
 // Who may talk to the service worker: the popup of the extension and the page of the running app.
 // The content script runs on every port of 127.0.0.1 (match patterns ignore the port), so a page there is
-// only trusted when its origin is the address the app itself reports over Native Messaging.
+// only trusted when its origin is the app that proved itself on its server, or that Native Messaging reports (#407).
 
 import { isRavPage } from './rav.js';
 
@@ -8,7 +8,7 @@ import { isRavPage } from './rav.js';
 export const ALLOWED = {
   popup: new Set(['suche-starten', 'suche-stoppen', 'status', 'app-oeffnen', 'seite-pruefen', 'seite-speichern']),
   app: new Set(['suche-starten', 'status', 'bewerben-starten', 'rav-starten', 'zugriff-erlauben', 'zugriff-abgeben', 'kununu-pruefen',
-    'inserate-holen']),
+    'inserate-holen', 'kopplung-bestaetigt']),
   erlauben: new Set(['bewerben-weiter']),
 };
 

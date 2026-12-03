@@ -51,5 +51,7 @@
     if (data.art === 'inserate-holen') ask({ art: data.art, ids: data.ids });
     if (data.art === 'bewerben-starten') ask({ art: data.art, ids: data.ids, bestaetigt: data.bestaetigt });
     if (data.art === 'kununu-pruefen') ask({ art: data.art, firma: data.firma, name: data.name, link: data.link });
+    // The page confirmed the pairing with its token (#407); the worker checks it against the app on this page's port
+    if (data.art === 'kopplung-bestaetigt') ask({ art: data.art, kennung: data.kennung, bestaetigung: data.bestaetigung });
   });
 })();
