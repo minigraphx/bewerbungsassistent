@@ -77,6 +77,12 @@ test("on Einrichtung the switch stands right of the heading and wraps under it b
   assert.match(css, /@media \(max-width: 599px\) \{ \.setup__title \{ flex-direction: column; align-items: flex-start; \}/);
 });
 
+test("on Einrichtung the names are body size, the sidebar keeps 14 px (#446)", () => {
+  const css = read("stil.css");
+  assert.match(css, /\.setup__language \.language-switch__option \{ font-size: 16px; line-height: 24px; \}/);
+  assert.match(css, /\.language-switch__option \{[^}]*font: 400 14px\/20px/);
+});
+
 test("the guide names the switch in the sidebar, in Einrichtung and for sprachen.yaml", () => {
   const guide = fs.readFileSync(path.join(ROOT, "docs", "installation.md"), "utf8");
   assert.ok(guide.includes("ganz unten **Einstellungen**. Darunter wechseln Sie die Sprache der App: **Deutsch**, **Français** oder **English**; im schmalen Fenster steht die Wahl unter **Menü**."));
