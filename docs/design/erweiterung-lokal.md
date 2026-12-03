@@ -1,6 +1,6 @@
 # Erweiterung und App über den lokalen Server
 
-Stand 23.11.2026. Board-Item #357, nur Entwurf, kein Code. Andy hat am 16.11.2026 entschieden, das Paket für den Microsoft Store auf 0.4 zu verschieben: Deinstallieren soll nichts zurücklassen, und unter Linux sollen auch Browser als Snap und Flatpak gehen. Hintergrund ist `docs/design/msix-versuch.md`, «Folgen für #47», Punkt 1, dritter Weg: Die Erweiterung spricht ohne Native Messaging mit der App, über den lokalen Server, den die App ohnehin betreibt.
+Stand 23.11.2026, ergänzt am 3.12.2026 um die erste Kopplung ohne Native Messaging (#465). Board-Item #357, nur Entwurf, kein Code. Andy hat am 16.11.2026 entschieden, das Paket für den Microsoft Store auf 0.4 zu verschieben: Deinstallieren soll nichts zurücklassen, und unter Linux sollen auch Browser als Snap und Flatpak gehen. Hintergrund ist `docs/design/msix-versuch.md`, «Folgen für #47», Punkt 1, dritter Weg: Die Erweiterung spricht ohne Native Messaging mit der App, über den lokalen Server, den die App ohnehin betreibt.
 
 ## Heute
 
@@ -14,7 +14,7 @@ Die Erweiterung hat schon `http://127.0.0.1/*` in `host_permissions` und läuft 
 ## Vorschlag in Kürze
 
 1. Die App lauscht zuerst auf einem von zehn festen Ports. Die Erweiterung probiert den zuletzt bekannten Port und dann diese zehn.
-2. Die Erweiterung koppelt sich einmal mit der App, ohne Code und ohne Klick: Bestätigt wird die Kopplung von der Seite der App, die die Person ohnehin offen hat. Danach hat jede Erweiterung ein eigenes Geheimnis.
+2. Die Erweiterung koppelt sich einmal mit der App, ohne Code und ohne Klick: Bestätigt wird die Kopplung von der Seite der App, die die Person ohnehin offen hat. Danach hat jede Erweiterung ein eigenes Geheimnis. Ohne Native Messaging braucht die erste Kopplung in einem Browser den Klick auf «App öffnen» oder «Verbinden» oder einen getippten Code (#465, «Erste Kopplung ohne Native Messaging»).
 3. Vor jeder Sitzung beweist die App der Erweiterung, dass sie dieses Geheimnis kennt. Erst dann schickt die Erweiterung Daten.
 4. Die App nimmt mit dem Geheimnis nur die Routen an, die heute der Host erlaubt.
 5. Läuft die App nicht, startet sie die Erweiterung nicht mehr selbst. Das Popup bietet «App öffnen» über den Link `bewerbungsbegleiter://`.
@@ -54,6 +54,82 @@ Die Erweiterung hat schon `http://127.0.0.1/*` in `host_permissions` und läuft 
 4. Die App speichert Kennung, Geheimnis, Browser und Datum in `erweiterungen.json` im App-Ordner, Modus 0600 wie `instanz.json`. Die Kopplung überdauert Neustarts von App und Browser.
 
 Das Geheimnis geht nie durch die Seite. Bestätigt wird nur die Kennung, die die echte Erweiterung über ihr Inhaltsskript meldet; eine offene Anfrage eines anderen Kontos bestätigt niemand. Die Person sieht davon nichts, ausser der Zeile «verbunden» (Abschnitt «Sichtbare Schritte»).
+
+#### Erste Kopplung ohne Native Messaging (#465, G137)
+
+**Die Lücke.** Die Kopplung oben braucht eine Seite der App, der die Erweiterung vertraut. `senderKind` (`erweiterung/lib/senders.js`) vertraut einer Seite auf `127.0.0.1` aber nur, wenn ihr Server mit dem Schlüssel bewiesen hat, dass er die App ist, oder wenn Native Messaging den Port meldet. Vor der ersten Kopplung gibt es keinen Schlüssel. Ohne Native Messaging, also im Store-Paket (#410) und überall nach #412, kann sich eine neue Erweiterung so nie koppeln.
+
+Andy hat am 3.12.2026 zwei Wege entschieden: Der Normalfall ist ein Zufallscode im Link von «App öffnen» und «Verbinden», den nur die eingetragene App erhält. Klappt das nicht, zeigt die App einen Code, den die Person im Popup eintippt. Danach gilt G128: Jede weitere Verbindung in diesem Browser kommt ohne Code aus. Auch nach «Trennen» oder wenn `erweiterungen.json` verloren ist, koppelt sich die Erweiterung neu auf einem dieser Wege.
+
+**Gemeinsam für beide Wege**
+
+- **Zwei Routen** für beide Wege, mit `weg` = `link` oder `code`. K ist der Schlüssel des Codes (unten je Weg), `<port>` der Port, auf dem der Server selbst lauscht, nie der aus dem Header `Host`.
+  1. `POST /api/erweiterung/erstkopplung` mit `{weg, kennung, zufall, browser}`, beim Link dazu `codekennung`. Die App beweist, dass sie den Code kennt: `beweis` = HMAC-SHA256(K, `bewerbungsbegleiter-<weg>-app:<port>:<zufall>:<kennung>`), hex. Das Geheimnis schickt die Erweiterung hier noch nicht.
+  2. `POST /api/erweiterung/erstkopplung/abschluss` mit `{weg, kennung, geheimnis, browser, nachweis}`, beim Link dazu `codekennung`. Die Erweiterung schickt das nur an den Port, der Schritt 1 bestanden hat. `nachweis` = HMAC-SHA256(K, `bewerbungsbegleiter-<weg>-erweiterung:<port>:<kennung>:<geheimnis>`). Die App antwortet mit `bestaetigung` und `siegel` = HMAC-SHA256(K, `bewerbungsbegleiter-<weg>-bestaetigung:<port>:<kennung>:<bestaetigung>`).
+- **Danach wie oben:** Beide Seiten leiten den Schlüssel mit `derive_key` aus Geheimnis und `bestaetigung` ab. Die Erweiterung speichert ihn erst, wenn das Siegel stimmt und `hallo` auf diesem Port mit dem neuen Schlüssel den Beweis liefert.
+- **An den Port gebunden:** Ein fremder Server, der die Frage an die App weiterreicht, bekommt einen Beweis für deren Port. Zu seinem eigenen passt er nicht; das gilt schon für `hallo`.
+- **Zwei Beweise:** Beweisen zwei oder mehr Ports denselben Code, koppelt sich die Erweiterung mit keinem (Schritt 19). Das kommt nur vor, wenn der Code nach aussen gelangt ist. Darum wartet die Erweiterung in jeder Runde die Antworten aller Ports ab, bevor sie wählt.
+- **Welche Ports:** die zehn festen und dazu jeder Port, auf dem in diesem Browser eine Seite von `127.0.0.1` offen ist (gemeldet von `app-bridge.js`). Den Ausschlag gibt der Beweis, nie die Seite. So findet die Erweiterung die App auch, wenn ein fremdes Programm alle zehn Ports besetzt.
+- **Nur für die Erweiterung:** Origin einer ID aus `EXTENSION_IDS` wie bei `kopplung`, Antworten ohne CORS-Header. Ein falscher Beweis oder Nachweis ergibt 403 mit `REFUSED`, ohne zu sagen, was nicht stimmte. Verglichen wird mit `secrets.compare_digest`, in der Erweiterung mit `same`.
+- **Einmal:** Nach dem Abschluss ist ein Code verbraucht. Die App behält ihn bis zum Ablauf mit der Kennung, die ihn verbraucht hat.
+  - Dieselbe Kennung nochmals, etwa weil die Antwort verloren ging: dieselbe `bestaetigung`.
+  - Eine andere Kennung mit gültigem Nachweis: Der Code war zwei Erweiterungen bekannt. Die App löscht die Kopplung aus dem ersten Abschluss, lehnt den zweiten ab und schreibt eine Warnung ins Protokoll, ohne Code und ohne Kennung. Beim getippten Code zeigt die Seite Schritt 18 mit einem neuen Code.
+  - Schritt 1 beweist einen verbrauchten Code bis zu seinem Ablauf weiter. So kommt eine zweite Erweiterung bis zum Abschluss, und die App sieht den doppelten Gebrauch.
+- **Keine Zählung:** Fehlversuche verwerfen keinen Code. Gegen Raten über die Routen schützt die Länge der Codes (unten). Ein Zähler liesse dagegen jedes fremde Programm den Code der Person verbrennen.
+- **Nie in Protokoll oder Adresse:** Code, `codekennung`, `nachweis`, `beweis`, `siegel` und Geheimnis stehen nur im Body von POST-Anfragen. Der Server protokolliert nur den Pfad (`server.py`). Die App protokolliert den Link nie; `start.py` schreibt nur, dass er kam. Keine Seite der App trägt einen Code in ihrer Adresse.
+
+**Code im Link**
+
+1. Klickt die Person im Popup auf «App öffnen» oder «Verbinden», solange die Erweiterung nicht gekoppelt ist, erzeugt das Popup einen Code L aus 32 Zufallsbytes (`crypto.getRandomValues`, base64url, 43 Zeichen). Es öffnet `bewerbungsbegleiter://oeffnen?browser=chrome&koppeln=<L>`. Das Popup erzeugt L selbst, damit `window.open` in der Geste des Klicks bleibt. Danach gibt es L mit `app-warten` dem Service Worker. Der hält ihn nur in `chrome.storage.session`, also im Speicher, bis zum Erfolg oder bis die 40 Sekunden um sind.
+2. Den Link erhält nur das Programm, das für `bewerbungsbegleiter://` eingetragen ist. Ein anderes Konto kann für diese Person keinen Eintrag setzen: HKCU, Launch Services und `~/.local/share/applications` gehören ihr.
+3. Läuft die App schon, reicht der zweite Start L weiter und beendet sich: `POST /api/app/kopplungslink` mit dem Token aus `instanz.json`, wie `instance.forward_code` die Einladung. Sonst behält die startende App L selbst.
+4. Die App hält höchstens drei Codes aus Links, je 120 Sekunden (wie `OPEN_SECONDS`); ein vierter verdrängt den ältesten. `codekennung` ist SHA-256 über `bewerbungsbegleiter-link-id:` und L, hex; sie verrät L nicht.
+5. K ist L selbst, als Bytes. 256 Bit errät niemand, darum braucht dieser Weg keine langsame Ableitung.
+6. **Bestätigung durch die Seite:** Eine Kopplung über den Link gilt zuerst nur für `hallo`. Wie bei `koppeln=1` öffnet die App ihre Seite in diesem Browser (`start.link_page`). Die Erweiterung vertraut dieser Seite nun, denn ihr Server hat bewiesen, dass er die App ist. Sie meldet der Seite ihre Kennung, und die Seite bestätigt sie mit ihrem Token über `kopplung/bestaetigen`. Erst dann erreicht die Erweiterung die Routen aus `ALLOWED`. Unbestätigt verfällt die Kopplung nach 120 Sekunden. Grund: Eine Webseite kann einen eigenen Code in den Link setzen (unten, «Was ein fremder Server kann»).
+7. `koppeln=1` bleibt für Erweiterungen vor #465 gültig und öffnet die Seite wie bisher.
+
+**Wo der Link sichtbar wird**
+
+- **Windows** übergibt ihn als Argument (`"%1"` in `urlscheme.register_windows`, im Paket `windows.protocol`). Die Befehlszeile eines Prozesses lesen nach der Vorgabe von Windows nur sein Konto und Administratoren. Item 11 prüft das mit einem zweiten Konto.
+- **macOS** übergibt ihn als Apple Event, nicht als Argument. Die Argumente eines Prozesses sieht ein anderes Konto ohnehin nicht. Item 11 prüft beides.
+- **Linux** übergibt ihn als Argument (`%u` im Menüeintrag), und `/proc/<pid>/cmdline` ist für jedes Konto lesbar, ausser `/proc` ist mit `hidepid` eingehängt. Ein anderes Konto könnte L dort lesen und sich mit einem Server auf einem festen Port als App ausgeben, bevor die App selbst antwortet.
+  - Darum nimmt die App unter Linux einen Code aus dem Link nur an, wenn `/proc` mit `hidepid=1`, `hidepid=2`, `invisible` oder `noaccess` eingehängt ist.
+  - Sonst verwirft sie ihn und schreibt das ins Protokoll, ohne Code. Auf Schritt 1 antwortet sie mit 409 und `art: "code-eingeben"`, und das Popup bietet gleich den getippten Code (Schritt 14).
+  - Später kann D-Bus-Aktivierung (`DBusActivatable`) den Link unter Linux ohne Argument übergeben; das gehört nicht zu 0.4.
+- **Im Browser:** Ob er den Link im Verlauf oder in einem leeren Tab stehen lässt, ist ungeprüft (#404 liess das offen). Item 12 prüft es. Steht er dort, ist L schon verbraucht oder abgelaufen, und lesen könnte ihn nur, wer das Profil der Person liest.
+
+**Code zum Eintippen**
+
+- **Wo er steht:** Die App zeigt ihn auf Wunsch auf ihrer Seite (Schritte 16 und 17), geholt mit `POST /api/erweiterung/code` und dem Token der Seite. Diese Antwort ist der einzige Ort, an dem er steht. Die App behält nur K und das Salz, im Speicher.
+- **Zeichen:** 10 Zeichen aus 27: `23456789ACDEFGHJKMNPQRTVWXY`. Es fehlen 0, O, 1, I, L, B, S, Z und U. Gezeigt in zwei Gruppen zu fünf, etwa «ACD4F-7KMXQ», mit geschütztem Bindestrich. Gezogen mit `secrets.choice`. Das ergibt 47,5 Bit.
+- **Eingabe:** Gross- und Kleinschreibung gelten gleich, Leerzeichen und Bindestriche fallen weg. S zählt als 5, Z als 2, B als 8, U als V. Enthält die Eingabe 0, O, 1, I oder L, sagt das Popup, welche Zeichen vorkommen (Schritt 15).
+- **Ableitung:** K = PBKDF2-HMAC-SHA256 über die 10 Zeichen, mit dem Salz `bewerbungsbegleiter-code:v1:` und `salz`, 600 000 Runden, 32 Bytes. `salz` sind 16 Zufallsbytes, die die App mit dem Code zieht; Schritt 1 schickt sie mit dem Beweis. Die App rechnet K einmal beim Erzeugen (`hashlib.pbkdf2_hmac`), die Erweiterung einmal je Salz (`crypto.subtle.deriveBits` mit `PBKDF2`). Auf einem gewöhnlichen Rechner dauert das unter einer Sekunde. 600 000 Runden empfiehlt OWASP für PBKDF2-HMAC-SHA256 (https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html).
+- **Gültig:** 10 Minuten, nur einmal, immer nur einer. «Neuer Code» macht den alten ungültig.
+- **Keine Bestätigung durch die Seite:** Den Code sieht nur, wer den Bildschirm sieht. Eine Kopplung mit ihm gilt sofort ganz.
+
+**Warum das gegen Raten reicht.** Ein fremder Server kann die App mit eigener Kennung und eigener Zufallszahl nach einem Beweis fragen. Mit diesem Beweis rät er offline: einen Kandidaten nehmen, K ableiten, HMAC vergleichen. Bei einem kurzen Code mit HMAC allein dauert das Millisekunden.
+
+- Hier kostet jeder Kandidat 600 000 Runden HMAC-SHA256. Eine starke Grafikkarte schafft damit grob 10 000 bis 20 000 Kandidaten pro Sekunde (Schätzung nach öffentlichen Messungen von hashcat für PBKDF2-HMAC-SHA256).
+- Für die Hälfte der 27^10 Codes braucht sie so über 150 Jahre. In den 10 Minuten, die ein Code gilt, trifft sie mit einer Wahrscheinlichkeit von etwa 6 zu 100 Millionen.
+- Das Salz pro Code verhindert, dass sich Rechenarbeit von einem Code auf den nächsten übertragen lässt.
+- Raten über die Routen scheitert an den 47,5 Bit, auch ohne Zähler.
+
+**Warum kein PAKE.** Ein PAKE wie SPAKE2 oder CPace liesse auch einen kurzen Code zu, denn wer mitlauscht oder fragt, bekommt nichts zum Raten. WebCrypto kann die nötigen Rechnungen auf der Kurve aber nicht. Die Erweiterung bräuchte eine Bibliothek wie `@noble/curves`, die App ein Paket wie `spake2` (das `hkdf` mitbringt) oder eigene Kurvenrechnung über `cryptography`. Das wären zwei neue Abhängigkeiten in Code, der die Sicherheit trägt, um zwei bis drei Zeichen zu sparen. PBKDF2 gibt es auf beiden Seiten schon.
+
+**Was ein fremder Server auf einem anderen festen Port kann**
+
+| | Er kann | Er kann nicht |
+| --- | --- | --- |
+| Beide Wege | sehen, dass eine Erweiterung sucht (Kennung, Zufallszahl, Browser; nichts davon ist geheim); Verbindungen bis `PROBE_MS` offen halten; alle zehn Ports besetzen, dann findet die Erweiterung die App nur über eine offene Seite | das Geheimnis bekommen, denn die Erweiterung schickt es nur an den bewiesenen Port; einen Beweis der App für seinen eigenen Port verwenden |
+| Code im Link | 409 `code-eingeben` vortäuschen, was nur den getippten Code früher anbietet | L kennen, ausser unter Linux ohne `hidepid`, wo die App den Code darum nicht annimmt |
+| Getippter Code | Beweise der App holen und damit offline raten (oben) | den Code verbrennen, denn Fehlversuche zählen nicht; abschliessen ohne den Code |
+
+**Restrisiko: ein Link von einer Webseite.** Eine Webseite kann `bewerbungsbegleiter://oeffnen?…&koppeln=<eigener Code>` öffnen. Der Browser fragt dann «Eine Website möchte diese Anwendung öffnen.», und erlaubt die Person das, hält die App einen Code, den die Webseite kennt.
+
+- Die Webseite selbst kann nicht abschliessen: Sie setzt den Origin der Erweiterung nicht und liest keine Antwort.
+- Ein Programm eines anderen Kontos, dem die Webseite den Code gibt, kann abschliessen, denn es setzt jeden Origin. Seine Kopplung bleibt aber unbestätigt: Die Seite der App bestätigt nur Kennungen, die die Erweiterung in diesem Browser über ihr Inhaltsskript meldet (Punkt 6 oben). Sie erreicht nur `hallo` und verfällt nach 120 Sekunden.
+
+**Firefox (G136):** Der Ablauf gilt dort gleich, mit dem Origin `moz-extension://` und PBKDF2 aus WebCrypto. Ob `window.open` aus dem Popup den Link in Firefox öffnet, ist ungeprüft.
 
 ### Jede Sitzung
 
@@ -181,6 +257,71 @@ Verbindlicher Entscheid der UI/UX-Prüfung 23.11.2026. Wo «Sie» steht, gilt im
 
 Unsichtbar bleiben das Entfernen der alten Einträge und der Wechsel des Ports.
 
+### Erste Kopplung ohne Native Messaging (#465)
+
+Entwurf für die UI/UX-Prüfung; ihr Entscheid steht unten, sobald er vorliegt. Die Schritte 13–20 gelten, wo die Erweiterung ohne Native Messaging koppelt: im Store-Paket und überall nach #412. Bis dahin bleibt es ausserhalb des Store-Pakets bei den Schritten 1–12.
+
+13. **Popup, «App öffnen» oder «Verbinden» ohne Kopplung:** Knöpfe und Texte der Schritte 7–10 bleiben. Der Klick trägt jetzt den Code im Link; sichtbar ändert sich nichts. Die App öffnet ihre Seite in diesem Browser, und diese sagt nach der Kopplung wie in Schritt 9 «Die Erweiterung ist mit der App verbunden. Im Popup der Erweiterung geht es jetzt weiter.»
+14. **Popup, wann es den Code anbietet:**
+    - App offen, nicht gekoppelt (Schritt 8): unter «Verbinden» der unauffällige Knopf «Mit Code verbinden».
+    - Nach dem Klick auf «Verbinden» oder «App öffnen», wenn die App nach 40 Sekunden läuft, die Kopplung aber nicht bestätigt hat: «Die App hat die Verbindung nicht bestätigt.», Hauptknopf «Mit Code verbinden», «Verbinden» als zweiter Knopf.
+    - Antwortet die App, dass sie keinen Code aus dem Link annimmt (Linux ohne `hidepid`): gleich die Ansicht aus Schritt 15, darüber «Auf diesem Computer verbindet sich die Erweiterung mit einem Code aus der App.»
+    - App nicht offen, auch nach 40 Sekunden nicht: kein Angebot, denn ohne laufende App hilft kein Code. Es bleibt Schritt 10.
+15. **Popup, Ansicht «Mit Code verbinden»:** Titel «Mit Code verbinden». Text «Den Code zeigt die App unter Einstellungen bei «Browser-Erweiterung» und in der Einrichtung.» Ein Feld mit der Beschriftung «Code aus der App», ohne Platzhalter, ohne Autokorrektur und ohne Vorschläge des Browsers. Hauptknopf «Verbinden», daneben «Abbrechen».
+    - Während der Prüfung: «Code wird geprüft …» mit dem Balken für «beschäftigt».
+    - Falsche Länge oder Zeichen, die nicht vorkommen: «Der Code hat 10 Zeichen aus Ziffern und Buchstaben. 0, 1, I, L und O kommen darin nicht vor.» Der Fokus bleibt im Feld, die Eingabe bleibt stehen.
+    - Kein Port beweist den Code: «Dieser Code passt zu keiner offenen App. Bitte prüfen oder in der App einen neuen Code anzeigen lassen.»
+    - Die App lehnt ab, weil der Code verbraucht oder abgelaufen ist: «Dieser Code gilt nicht mehr. Bitte in der App einen neuen anzeigen lassen und eintippen.»
+    - Erfolg: Der Kopf sagt «verbunden», darunter «Verbunden. Ab jetzt verbindet sich die Erweiterung von selbst.» Danach zeigt das Popup wieder seine gewohnte Ansicht.
+    - Der Code steht nirgends ausser im Feld und verschwindet mit dem Popup. Schliesst sich das Popup, weil die Person zur App wechselt, um den Code zu lesen, bietet es beim nächsten Öffnen wieder «Mit Code verbinden» an.
+16. **Einstellungen, Karte «Browser-Erweiterung»:** unter den Zeilen der Kopplungen der unauffällige Knopf «Code zum Verbinden anzeigen». Der Klick zeigt den Code gross in Festbreitenschrift, etwa «ACD4F-7KMXQ», darunter «Wählen Sie im Popup der Erweiterung «Mit Code verbinden» und tippen Sie diesen Code ein. Er gilt 10 Minuten und nur einmal.» und den Knopf «Neuer Code». Screenreader lesen den Code Zeichen für Zeichen.
+    - Verbindet sich eine Erweiterung mit dem Code: «Die Erweiterung in Chrome ist verbunden.» an der Stelle des Codes, die neue Zeile der Kopplung erscheint wie in Schritt 4.
+    - Nach 10 Minuten: «Der Code ist abgelaufen.» an der Stelle des Codes, wieder mit «Code zum Verbinden anzeigen».
+17. **Einrichtung, Schritt «Browser-Erweiterung laden»:**
+    - Schritt 2 im selben Browser: «Die Erweiterung ist da, aber noch nicht mit der App verbunden. Klicken Sie im Popup der Erweiterung auf «Verbinden».» statt «Seite neu laden», denn ohne Native Messaging koppelt das Neuladen nicht. Darunter «Code zum Verbinden anzeigen» wie in Schritt 16.
+    - «Klappt es nicht?» (Schritt 3) bekommt am Ende «Oder mit einem Code verbinden:» und denselben Knopf.
+18. **Code doppelt verwendet:** In der Box des Codes, auf jeder offenen Seite mit dieser Box: «Dieser Code wurde zweimal verwendet. Zur Sicherheit gilt keine Verbindung damit. Bitte den neuen Code eintippen.» und gleich ein neuer Code. Im Popup der abgelehnten Erweiterung steht der Text aus Schritt 15 zum Code, der nicht mehr gilt.
+19. **Popup, mehr als ein Port beweist den Code:**
+    - Code im Link: «Mehr als ein Programm gibt sich als die App aus. Die Erweiterung verbindet sich darum nicht über den Link. Bitte mit einem Code aus der App verbinden.» und gleich die Ansicht aus Schritt 15.
+    - Getippter Code: der Text aus Schritt 15 zum Code, der nicht mehr gilt.
+20. **Popup, die App lehnt den Schlüssel ab** (der Satz aus dem Entscheid zu #406, jetzt mit Abhilfe): «Die App lässt diese Anfrage der Erweiterung nicht zu. Bitte «Verbinden» wählen; die Erweiterung verbindet sich dann neu.»
+
+**Texte.** Wo «Sie» steht, gilt im Textsatz mit «du» die Du-Form. Das Popup spricht niemanden an, wie die Schritte 7–11. Im Französischen steht vor «:», «?» und innerhalb von «» ein geschütztes Leerzeichen wie im Katalog; hier fehlt es, damit keine Datei das Zeichen roh enthält.
+
+| Schritt | Deutsch | Français | English |
+| --- | --- | --- | --- |
+| 14, 15 Knopf | Mit Code verbinden | Connecter avec un code | Connect with a code |
+| 14 | Die App hat die Verbindung nicht bestätigt. | L'app n'a pas confirmé la connexion. | The app did not confirm the connection. |
+| 14 | Auf diesem Computer verbindet sich die Erweiterung mit einem Code aus der App. | Sur cet ordinateur, l'extension se connecte avec un code de l'app. | On this computer, the extension connects with a code from the app. |
+| 15 | Den Code zeigt die App unter Einstellungen bei «Browser-Erweiterung» und in der Einrichtung. | L'app affiche le code dans Paramètres, sous «Extension du navigateur», et dans la configuration. | The app shows the code under Settings, “Browser extension”, and in the setup. |
+| 15 Feld | Code aus der App | Code de l'app | Code from the app |
+| 15 Knöpfe | Verbinden · Abbrechen | Connecter · Annuler | Connect · Cancel |
+| 15 | Code wird geprüft … | Vérification du code… | Checking the code… |
+| 15 | Der Code hat 10 Zeichen aus Ziffern und Buchstaben. 0, 1, I, L und O kommen darin nicht vor. | Le code compte 10 caractères, chiffres et lettres. 0, 1, I, L et O n'y figurent pas. | The code has 10 characters, digits and letters. It never contains 0, 1, I, L or O. |
+| 15 | Dieser Code passt zu keiner offenen App. Bitte prüfen oder in der App einen neuen Code anzeigen lassen. | Ce code ne correspond à aucune app ouverte. Merci de le vérifier ou d'afficher un nouveau code dans l'app. | This code does not match any open app. Please check it, or show a new code in the app. |
+| 15, 18, 19 | Dieser Code gilt nicht mehr. Bitte in der App einen neuen anzeigen lassen und eintippen. | Ce code n'est plus valable. Merci d'en afficher un nouveau dans l'app et de le saisir. | This code no longer works. Please show a new one in the app and type it in. |
+| 15 | Verbunden. Ab jetzt verbindet sich die Erweiterung von selbst. | Connectée. Désormais, l'extension se connecte toute seule. | Connected. From now on, the extension connects by itself. |
+| 16, 17 Knopf | Code zum Verbinden anzeigen | Afficher un code de connexion | Show a connection code |
+| 16 Sie | Wählen Sie im Popup der Erweiterung «Mit Code verbinden» und tippen Sie diesen Code ein. Er gilt 10 Minuten und nur einmal. | Dans le popup de l'extension, choisissez «Connecter avec un code» et saisissez ce code. Il est valable 10 minutes, une seule fois. | In the extension's popup, choose “Connect with a code” and type in this code. It works once, for 10 minutes. |
+| 16 du | Wähle im Popup der Erweiterung «Mit Code verbinden» und tippe diesen Code ein. Er gilt 10 Minuten und nur einmal. | Dans le popup de l'extension, choisis «Connecter avec un code» et saisis ce code. Il est valable 10 minutes, une seule fois. | wie Sie |
+| 16 Knopf | Neuer Code | Nouveau code | New code |
+| 16 | Die Erweiterung in {browser} ist verbunden. | L'extension dans {browser} est connectée. | The extension in {browser} is connected. |
+| 16 | Der Code ist abgelaufen. | Le code a expiré. | The code has expired. |
+| 17 Sie | Die Erweiterung ist da, aber noch nicht mit der App verbunden. Klicken Sie im Popup der Erweiterung auf «Verbinden». | L'extension est là, mais pas encore connectée à l'app. Dans le popup de l'extension, cliquez sur «Connecter». | The extension is there, but not yet connected to the app. In the extension's popup, click “Connect”. |
+| 17 du | … Klicke im Popup der Erweiterung auf «Verbinden». | … Dans le popup de l'extension, clique sur «Connecter». | wie Sie |
+| 17 | Oder mit einem Code verbinden: | Ou connecter avec un code : | Or connect with a code: |
+| 18 | Dieser Code wurde zweimal verwendet. Zur Sicherheit gilt keine Verbindung damit. Bitte den neuen Code eintippen. | Ce code a été utilisé deux fois. Par sécurité, aucune connexion faite avec lui n'est valable. Merci de saisir le nouveau code. | This code was used twice. To be safe, no connection made with it counts. Please type in the new code. |
+| 19 | Mehr als ein Programm gibt sich als die App aus. Die Erweiterung verbindet sich darum nicht über den Link. Bitte mit einem Code aus der App verbinden. | Plus d'un programme se fait passer pour l'app. L'extension ne se connecte donc pas par le lien. Merci de la connecter avec un code de l'app. | More than one program claims to be the app, so the extension does not connect through the link. Please connect with a code from the app. |
+| 20 | Die App lässt diese Anfrage der Erweiterung nicht zu. Bitte «Verbinden» wählen; die Erweiterung verbindet sich dann neu. | L'app n'accepte pas cette demande de l'extension. Merci de choisir «Connecter» : l'extension se reconnecte alors. | The app does not accept this request from the extension. Please choose “Connect”; the extension then connects again. |
+
+**Muss:**
+
+- Der Code nur über `textContent`, nie in einer Adresse, einem Titel, einer Meldung des Browsers oder im Protokoll.
+- Den geschützten Bindestrich im gezeigten Code baut das Skript mit `String.fromCharCode`; das Feld nimmt ihn wie jeden Bindestrich an.
+- Keine sichtbaren Zähler für die 10 Minuten.
+
+**UI/UX-Entscheid:** steht aus.
+
 ## Ergebnis des Prototyps (#404)
 
 Getestet am 2.12.2026 auf macOS mit Chrome 156 und Edge 158, je der stabilen Version, und einer Person, die jede Abfrage des Browsers mitlas. Der Aufbau liegt in `docs/design/prototyp-lokal/`:
@@ -218,6 +359,9 @@ Die Knöpfe heissen «Abbrechen» und «<Name des Programms> öffnen». Edge ver
 - Ob der Link aus Snap und Flatpak die App startet.
 - Ob Snap und Flatpak `127.0.0.1` des Rechners erreichen.
 - Wie sich ein bestehender App-Ordner von Inno Setup unter dem Store-Paket verhält, und wohin der Eintrag für Claude Desktop ohne Ordner `Claude` geht.
+- Ob ein anderes Konto unter Windows die Befehlszeile der App lesen kann und ob macOS den Link wirklich nur als Apple Event übergibt (Item 11).
+- Ob der Browser den Link mit dem Code im Verlauf oder in einem leeren Tab stehen lässt (Item 12).
+- Ob `window.open` aus dem Popup den Link in Firefox öffnet (G136).
 
 ## Entwurf der Spec-Zeilen
 
@@ -235,6 +379,11 @@ Nur Text, für Andy. Nicht angelegt.
 
 Alle in der Lane `app`. Was die Anleitung oder die Webseite zeigt (Schritte 1–12), bekommt ein Begleit-Item auf dem Board von `minigraphx/bewerbungsbegleiter-webseite` (Item 10). Was an KI, Vermittlung und Update-Server geht, ändert sich nicht; die Datenschutzerklärung bleibt, ausser sie nennt Native Messaging.
 
+**Folgen von #465 für die Items oben:**
+
+- **Item 7, Store-Paket (#410):** Im Paket gibt es kein Native Messaging. Eine neue Erweiterung koppelt sich dort nur über die Items 11–14; #410 wartet darum auch auf sie.
+- **Item 9, alte Einträge entfernen (#412):** Danach koppelt sich jede Erweiterung zum ersten Mal in einem Browser über den Link oder den getippten Code. Die Kopplung allein über die Seite hat dann keinen Anker mehr. #412 entfernt sie: `kopplung` ohne vorherigen Abschluss, den Zweig `pair` in `greet` und «Seite neu laden» in Schritt 2. `kopplung/bestaetigen` bleibt für die Bestätigung einer Kopplung über den Link.
+
 | # | Item | Kriterium in einem Satz | Hängt ab von |
 | --- | --- | --- | --- |
 | 1 | Prototyp: Service Worker an 127.0.0.1 | Ein Test lädt die entpackte Erweiterung in Chrome und Edge (stabil) und hält fest, dass eine Anfrage des Service Worker mit `X-Erweiterung` an `127.0.0.1` ohne Vorabanfrage und ohne Abfrage ankommt und welchen `Origin` sie trägt, ob «App öffnen» eine schon gekoppelte App ohne neue Seite starten und offen halten kann und ob der Browser beim Link «Immer erlauben» anbietet; die Ergebnisse stehen in diesem Dokument. | Freigabe E1 |
@@ -246,4 +395,8 @@ Alle in der Lane `app`. Was die Anleitung oder die Webseite zeigt (Schritte 1–
 | 7 | Store-Paket ohne Fähigkeit | `manifest.py` baut `store` wie `standard`, die App meldet sich im Paket nicht als Host an, zeigt die Schritte 3 und 12, trägt Claude Desktop nur bei bestehender Datei ein, und `msix-versuch.yml` zeigt mit der Variante `standard` die Erweiterung über den Server, den Link und das Deinstallieren ohne Rest. | 3, 4 |
 | 8 | Linux mit Snap und Flatpak | Auf einem Linux-Rechner (Andy, Hold) erreicht die Erweiterung aus dem Store die App aus Chromium als Snap und aus einem Browser als Flatpak; das Ergebnis steht in diesem Dokument. | 4 |
 | 9 | Alte Einträge entfernen | Beim Start entfernt die App Schlüssel, Manifeste und Startskripte beider Namen, die Erweiterung verliert `nativeMessaging` und den Rückweg; erst nach Andys Freigabe, wenn Erweiterung 0.4 in beiden Stores steht. | 4, Hold |
-| 10 | Anleitung, Bilder und Webseite | `docs/installation.md` (Schritt zur Erweiterung, Karte in den Einstellungen, «Häufige Fehler», Satz zu Claude Desktop im Store-Paket), `erweiterung/README.md` und `desktop/README.md` beschreiben den neuen Weg, die Bilder mit alten Texten in `docs/bilder/` sind neu aufgenommen, und das Begleit-Item auf dem Board der Webseite wartet mit `--after` auf dieses Item. | 5, 6, 7 |
+| 10 | Anleitung, Bilder und Webseite | `docs/installation.md` (Schritt zur Erweiterung, Karte in den Einstellungen, «Häufige Fehler», Satz zu Claude Desktop im Store-Paket), `erweiterung/README.md` und `desktop/README.md` beschreiben den neuen Weg, die Bilder mit alten Texten in `docs/bilder/` sind neu aufgenommen, und das Begleit-Item auf dem Board der Webseite wartet mit `--after` auf dieses Item. | 5, 6, 7, 11–14 |
+| 11 | Code im Link: App | `urlscheme` liest `koppeln=<Code>`, ein zweiter Start reicht ihn über `POST /api/app/kopplungslink` weiter, die App hält höchstens drei Codes je 120 Sekunden und nur einmal, `erstkopplung` und `erstkopplung/abschluss` arbeiten mit `weg: link` wie unter «Erste Kopplung ohne Native Messaging» beschrieben, samt doppeltem Gebrauch und Bestätigung durch die Seite; unter Linux nur mit `hidepid`, sonst 409 `code-eingeben`; ein Test fängt das Protokoll einer ganzen Kopplung und findet darin keinen Code; mit einem zweiten Konto unter Windows und macOS ist geprüft, dass es die Befehlszeile der App nicht liest. | – |
+| 12 | Code im Link: Erweiterung | Das Popup legt den Code im Klick in den Link, der Service Worker prüft den Beweis aller Ports samt der Ports offener Seiten, schickt das Geheimnis nur dem bewiesenen, koppelt sich bei zwei Beweisen nicht (Schritt 19) und lässt die Seite die Kennung bestätigen; `node --test` deckt einen fremden Server ab, der die Frage an die App weiterreicht; geprüft ist, ob der Link im Verlauf oder in einem Tab stehen bleibt (Schritte 13, 14, 19, 20). | 11 |
+| 13 | Getippter Code: App | `POST /api/erweiterung/code` gibt mit dem Token einen Code aus 10 der 27 Zeichen, die App behält nur K aus PBKDF2 (600 000 Runden, Salz pro Code) im Speicher, `erstkopplung` mit `weg: code` gilt 10 Minuten und einmal, doppelter Gebrauch löscht die Kopplung und zeigt einen neuen Code; Einstellungen und Einrichtung zeigen die Schritte 16–18 in drei Sprachen; Prüfwerte für PBKDF2 und HMAC stehen in einer gemeinsamen Datei, die Python und JavaScript gleich rechnen. | 11 |
+| 14 | Getippter Code: Erweiterung | Das Popup bietet «Mit Code verbinden» nach Schritt 14 an, nimmt die Eingabe nach den Regeln oben an, leitet K mit WebCrypto ab, prüft Beweis und Siegel und zeigt Schritt 15 in drei Sprachen; `node --test` rechnet die gemeinsamen Prüfwerte und deckt falsche Zeichen, keinen Beweis, zwei Beweise und einen verbrauchten Code ab. | 12, 13 |
