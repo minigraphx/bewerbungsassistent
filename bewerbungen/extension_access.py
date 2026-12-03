@@ -15,6 +15,10 @@ Each session:
   extension asked, so a server passing the question on to the app gets a proof that does not fit its own port.
 - Then every request carries `X-Erweiterung: <kennung>:<key>` and reaches only the routes in ALLOWED and hallo. With the
   header, hallo also returns `einstieg`, the app's address with a one-time code that starts one session of the pages.
+
+The pages of the app (#408): `GET /api/erweiterung/stand` lists the pairings for Einstellungen and, for the setup, the
+browsers an unpaired extension asked from in the last OPEN_SECONDS (a pairing request, or a hallo naming its browser);
+`POST /api/erweiterung/trennen` {kennung} ends a pairing. Both need the token, never the extension's key.
 """
 import dataclasses
 import datetime
@@ -37,6 +41,8 @@ ORIGIN_PREFIX = "chrome-extension://"
 HELLO_PATH = "/api/erweiterung/hallo"
 PAIRING_PATH = "/api/erweiterung/kopplung"
 CONFIRM_PATH = "/api/erweiterung/kopplung/bestaetigen"
+STATE_PATH = "/api/erweiterung/stand"
+PART_PATH = "/api/erweiterung/trennen"
 ENTRY_PARAMETER = "e"
 # Moved here from desktop/native_host.py: what the extension may ask of the app, on either way it reaches it
 ALLOWED = frozenset({
@@ -83,6 +89,12 @@ class Refused(Exception):
 @dataclasses.dataclass(frozen=True)
 class Pending:
     geheimnis: str
+    browser: str
+    since: float
+
+
+@dataclasses.dataclass(frozen=True)
+class Seen:
     browser: str
     since: float
 
@@ -167,6 +179,7 @@ class ExtensionAccess:
         self._lock = threading.Lock()
         self._open: dict[str, Pending] = {}
         self._entries: dict[str, float] = {}
+        self._seen: dict[str, Seen] = {}  # hallo without a pairing, for the setup's step 2
         self._paired = load(store)
 
     def origin_allowed(self, origin: str | None, method: str) -> bool:
@@ -218,9 +231,40 @@ class ExtensionAccess:
         kennung = _field(body, "kennung", KENNUNG)
         zufall = _field(body, "zufall", ZUFALL)
         pairing = self._paired.get(kennung)
+        if pairing is None and isinstance(body, dict) and body.get("browser") in BROWSERS:
+            self._saw(kennung, body["browser"])
         if pairing is None or (caller is not None and caller != kennung):
             raise Refused(REFUSED, 403)
         return {"beweis": proof(pairing.key, port, zufall), "version": self.version}
+
+    def overview(self, body: Any = None) -> dict:
+        """For the pages of the app: the pairings, and the browsers an unpaired extension asked from lately."""
+        with self._lock:
+            paired = dict(self._paired)
+            asking = {**self._current_seen(), **{kennung: Seen(entry.browser, entry.since)
+                                                for kennung, entry in self._current_open().items()}}
+        pairings = [{"kennung": kennung, "browser": pairing.browser, "seit": pairing.since}
+                    for kennung, pairing in sorted(paired.items(), key=lambda item: item[1].since)]
+        browsers = sorted({seen.browser for kennung, seen in asking.items() if kennung not in paired})
+        return {"kopplungen": pairings, "anfragen": [{"browser": browser} for browser in browsers]}
+
+    def remove(self, body: Any) -> dict:
+        """„Trennen“ in Einstellungen: the app answers this kennung with 403, and the extension pairs again."""
+        kennung = _field(body, "kennung", KENNUNG)
+        with self._lock:
+            if kennung not in self._paired:
+                raise Refused(NOT_FOUND, 404)
+            paired = {other: pairing for other, pairing in self._paired.items() if other != kennung}
+            save(self.store, paired)
+            self._paired = paired
+        return {}
+
+    def _saw(self, kennung: str, browser: str) -> None:
+        with self._lock:
+            current = self._current_seen()
+            kept = dict(sorted(current.items(), key=lambda item: item[1].since)[-(MAX_OPEN - 1):]) if current else {}
+            self._seen = {**{other: seen for other, seen in kept.items() if other != kennung},
+                          kennung: Seen(browser, self._clock())}
 
     def entry_code(self) -> str:
         code = secrets.token_urlsafe(32)
@@ -244,6 +288,10 @@ class ExtensionAccess:
     def _current_open(self) -> dict[str, Pending]:
         now = self._clock()
         return {kennung: entry for kennung, entry in self._open.items() if now - entry.since <= OPEN_SECONDS}
+
+    def _current_seen(self) -> dict[str, "Seen"]:
+        now = self._clock()
+        return {kennung: seen for kennung, seen in self._seen.items() if now - seen.since <= OPEN_SECONDS}
 
     def _current_entries(self) -> dict[str, float]:
         now = self._clock()

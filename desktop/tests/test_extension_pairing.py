@@ -276,6 +276,71 @@ def test_the_pairing_is_kept_for_the_person_alone_and_without_the_secret(tmp_pat
         assert hello(broken.server_address[1], extension, "y" * 24)[0] == 403
 
 
+STATE, PART = "/api/erweiterung/stand", "/api/erweiterung/trennen"
+
+
+def state(opened) -> dict:
+    status, raw, _ = call(opened.server_address[1], "GET", f"{STATE}?t={opened.token}")
+    assert status == 200, raw
+    return answer(raw)
+
+
+def test_settings_list_each_pairing_and_trennen_ends_it(real, store):
+    port = real.server_address[1]
+    assert state(real) == {"kopplungen": [], "anfragen": []}
+    first, second = Extension(), Extension()
+    pair(real, first)
+    pair(real, second)
+    listed = state(real)["kopplungen"]
+    assert sorted(entry["kennung"] for entry in listed) == sorted([first.kennung, second.kennung]), "two profiles"
+    assert all(set(entry) == {"kennung", "browser", "seit"} and entry["browser"] == "chrome" for entry in listed)
+    assert first.key not in json.dumps(listed)
+
+    assert call(port, "POST", PART, {"kennung": first.kennung}, {"X-Token": real.token})[0] == 200
+    assert [entry["kennung"] for entry in state(real)["kopplungen"]] == [second.kennung]
+    assert first.kennung not in store.read_text(encoding="utf-8")
+    assert hello(port, first, "z" * 24, first.header())[0] == 403, "the extension then pairs again"
+    assert call(port, *WORKS_EMPTY, {}, second.header())[0] == 200
+    assert call(port, "POST", PART, {"kennung": first.kennung}, {"X-Token": real.token})[0] == 404
+
+
+def test_only_a_page_of_the_app_reads_or_ends_the_pairings(real):
+    extension = Extension()
+    pair(real, extension)
+    port = real.server_address[1]
+    assert call(port, "GET", STATE)[0] == 403
+    assert call(port, "GET", STATE, headers=extension.header())[0] == 403
+    assert call(port, "POST", PART, {"kennung": extension.kennung}, {"X-Token": "falsch"})[0] == 403
+    assert call(port, "POST", PART, {"kennung": extension.kennung}, extension.header())[0] == 403
+    assert [entry["kennung"] for entry in state(real)["kopplungen"]] == [extension.kennung]
+
+
+def test_the_setup_hears_of_an_extension_that_is_not_paired_and_its_browser(real, clock):
+    """Step 2 of «Sichtbare Schritte»: an extension in another browser says hallo without a key; its browser shows."""
+    port = real.server_address[1]
+    elsewhere = Extension()
+    status, _, _ = call(port, "POST", HELLO, {"kennung": elsewhere.kennung, "zufall": "z" * 24, "browser": "edge"},
+                        {"Origin": OUR_ORIGIN})
+    assert status == 403
+    assert state(real)["anfragen"] == [{"browser": "edge"}]
+    call(port, "POST", HELLO, {"kennung": Extension().kennung, "zufall": "z" * 24, "browser": "<b>Firefox</b>"},
+         {"Origin": OUR_ORIGIN})
+    assert state(real)["anfragen"] == [{"browser": "edge"}], "only a browser the extension exists for"
+
+    here = Extension()
+    call(port, "POST", PAIRING, here.pairing_request(), {"Origin": OUR_ORIGIN})
+    assert state(real)["anfragen"] == [{"browser": "chrome"}, {"browser": "edge"}]
+    confirm(real, here.kennung)
+    assert state(real)["anfragen"] == [{"browser": "edge"}], "a paired extension asks no more"
+    clock.now += extension_access.OPEN_SECONDS + 1
+    assert state(real)["anfragen"] == []
+
+    for _ in range(extension_access.MAX_OPEN + 3):
+        call(port, "POST", HELLO, {"kennung": Extension().kennung, "zufall": "z" * 24, "browser": "chrome"},
+             {"Origin": OUR_ORIGIN})
+    assert len(real.extension._seen) == extension_access.MAX_OPEN
+
+
 def test_secrets_are_compared_in_constant_time(real, monkeypatch):
     extension = Extension()
     pair(real, extension)

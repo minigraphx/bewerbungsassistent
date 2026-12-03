@@ -209,7 +209,61 @@
     return age >= 0 && age <= maxAge && (renews === null || now < renews);
   }
 
-  const logic = { BUDGET_MAX_AGE_MS, NEARLY_USED_SHARE, HITS_CHANGED, activeTarget, badges, budgetView, currencyOf, isFresh };
+  // Pairing on the app pages (#408, G128): the extension's messages come through app-bridge.js.
+  const EXTENSION_SOURCE = "bewerbungsbegleiter-erweiterung";
+  // Sent on the document whenever the chip changes, with { state }: connected, unpaired or missing
+  const EXTENSION_CHANGED = "bewerbungsbegleiter:erweiterung-stand";
+  // The same form bewerbungen/extension_access.py accepts; anything else is never sent to the app.
+  const KENNUNG = /^[A-Za-z0-9_-]{16,64}$/;
+
+  function fromExtension(message) {
+    return Boolean(message) && typeof message === "object" && message.quelle === EXTENSION_SOURCE;
+  }
+
+  /** The kennung a pairing request of the extension names, or null for any other message. */
+  function pairingRequest(message) {
+    if (!fromExtension(message) || message.art !== "kopplung") return null;
+    return typeof message.kennung === "string" && KENNUNG.test(message.kennung) ? message.kennung : null;
+  }
+
+  /**
+   * The extension's state after one more message: "announced" when it is there and has said nothing about a
+   * pairing yet, "connected" or "unpaired" once it has. A message that says nothing keeps the state.
+   */
+  function extensionState(state, message) {
+    if (!fromExtension(message)) return state;
+    if (message.art === "verbindung") return message.gekoppelt === true ? "connected" : "unpaired";
+    if (message.art === "antwort" && message.frage === "kopplung-bestaetigt") {
+      return message.antwort && message.antwort.gekoppelt === true ? "connected" : "unpaired";
+    }
+    if (message.art === "da") return state || "announced";
+    return state;
+  }
+
+  /**
+   * The state once the wait is over. An extension that announced itself but never spoke of a pairing is one from
+   * before #407: it reaches the app through Native Messaging only, which counts as connected.
+   */
+  function settledExtension(state) {
+    if (state === "announced") return "connected";
+    return state || "missing";
+  }
+
+  /**
+   * What the chip says (UI/UX ruling on #357): "Verbinden" reloads the page, which pairs; "Einrichten" sets up.
+   * On the setup page its notice „Seite neu laden“ is the one control for that, so the chip has no "Verbinden" (#408).
+   */
+  function extensionView(state, page = "") {
+    const Texte = texts();
+    if (state === "connected") return { state: "connected", text: Texte.t("Erweiterung verbunden"), action: null };
+    const reload = page === "/einrichtung" ? null : "reload";
+    return { state: "missing", text: Texte.t("Erweiterung nicht verbunden"), action: state === "unpaired" ? reload : "setup" };
+  }
+
+  const logic = {
+    BUDGET_MAX_AGE_MS, NEARLY_USED_SHARE, HITS_CHANGED, EXTENSION_CHANGED, EXTENSION_SOURCE, activeTarget, badges, budgetView, currencyOf,
+    extensionState, extensionView, isFresh, pairingRequest, settledExtension,
+  };
   if (typeof module !== "undefined") module.exports = logic;
   else global.SidebarLogic = logic;
 })(typeof window !== "undefined" ? window : globalThis);

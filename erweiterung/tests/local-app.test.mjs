@@ -246,6 +246,47 @@ test('pairing: the secret goes to the one port of the page, and only the confirm
   assert.equal((await local.find()).port, TEST_PORTS[2]);
 });
 
+test('a page of the app hears whether the extension is paired with its app, and a new one is asked to pair (#408)', async () => {
+  const { net, local } = setup();
+  const app = fakeApp(net, TEST_PORTS[1]);
+
+  const first = await local.greet(TEST_PORTS[1]);
+  assert.equal(first.length, 2);
+  assert.deepEqual(first[0], { art: 'verbindung', gekoppelt: false, browser: 'chrome' });
+  assert.equal(first[1].art, 'kopplung');
+  assert.equal(first[1].kennung, (await local.state()).kennung);
+
+  assert.equal(await local.confirmed(TEST_PORTS[1], first[1].kennung, await app.confirm(first[1].kennung)), true);
+  assert.deepEqual(await local.greet(TEST_PORTS[1]), [{ art: 'verbindung', gekoppelt: true, browser: 'chrome' }]);
+  assert.deepEqual(await local.greet(TEST_PORTS[2]), [{ art: 'verbindung', gekoppelt: false, browser: 'chrome' }],
+    'no app behind that port: nothing to pair with');
+});
+
+test('unpaired, the extension names its browser in a hallo, so a setup open in another browser knows of it (#408)', async () => {
+  const { net, local } = setup();
+  fakeApp(net, TEST_PORTS[0]);
+  assert.equal(await local.find(), null);
+  const hellos = net.calls.filter((call) => call.path === '/api/erweiterung/hallo');
+  assert.deepEqual(hellos.map((call) => call.port).sort(), [...TEST_PORTS].sort());
+  for (const call of hellos) {
+    assert.deepEqual(Object.keys(call.body).sort(), ['browser', 'kennung', 'zufall']);
+    assert.equal(call.body.browser, 'chrome');
+    assert.equal(call.credentials, 'omit');
+  }
+  assert.deepEqual(withHeader(net.calls), []);
+  assert.ok(net.calls.every((call) => !JSON.stringify(call.body).includes('geheimnis')), 'no secret in a hallo');
+
+  await local.find();
+  assert.equal(net.calls.filter((call) => call.path === '/api/erweiterung/hallo').length, hellos.length,
+    'once a minute at most');
+});
+
+test('the worker greets every page of the app and tells all of them once a pairing is confirmed', () => {
+  const worker = readFileSync(new URL('../background.js', import.meta.url), 'utf8');
+  assert.match(worker, /for \(const message of await local\.greet\(pagePort\)\) send\(port, message\)/);
+  assert.match(worker, /if \(gekoppelt\) for \(const page of appPorts\) send\(page, \{ art: 'verbindung', gekoppelt, browser: local\.browser \}\)/);
+});
+
 test('a refusal of the proved app ends the pairing; the request then goes over Native Messaging instead of failing', async () => {
   const { net, local } = setup();
   const app = fakeApp(net, TEST_PORTS[0]);

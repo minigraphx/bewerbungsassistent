@@ -153,10 +153,12 @@ class Server(ThreadingHTTPServer):
         self.extension = extension
         self.routen_post = routen_post
         if extension is not None:
-            self.routen_post = {**routen_post, extension_access.CONFIRM_PATH: access_route(extension.confirm)}
+            self.routen_get = {**routen_get, extension_access.STATE_PATH: access_route(extension.overview)}
+            self.routen_post = {**routen_post, extension_access.CONFIRM_PATH: access_route(extension.confirm),
+                                extension_access.PART_PATH: access_route(extension.remove)}
             self.grenzen = {**self.grenzen, **{path: extension_access.BODY_LIMIT for path in
                                                (extension_access.HELLO_PATH, extension_access.PAIRING_PATH,
-                                                extension_access.CONFIRM_PATH)}}
+                                                extension_access.CONFIRM_PATH, extension_access.PART_PATH)}}
         self.hidden_links = hidden_links  # links in the fixed menu of the pages to pages that are switched off
         # page -> (route it needs, file shown while that route is missing); decided per request, since the
         # desktop app and its tests register routes after the server is built (#308)

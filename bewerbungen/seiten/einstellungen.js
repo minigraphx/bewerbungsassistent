@@ -221,12 +221,7 @@
   });
 
   // ---------- Other sections ----------
-  async function showExtension() {
-    const connected = await (window.Sidebar?.extension ?? Promise.resolve(hatErweiterung()));
-    $("erweiterung-stand").dataset.state = connected ? "connected" : "missing";
-    $("erweiterung-stand").textContent = connected
-      ? Texte.t("Die Erweiterung ist verbunden.") : Texte.t("Die Erweiterung ist nicht verbunden.");
-  }
+  // The card „Browser-Erweiterung“ says its state with the pairings (#408, erweiterung-kopplungen.js)
 
   async function showChoice() {
     try {
@@ -258,6 +253,5 @@
   new MutationObserver(() => showSection(location.hash)).observe($("ueber-link"), { attributes: true, attributeFilter: ["hidden"] });
   showSection(location.hash, { scroll: true });
   loadAccess().finally(loadCosts);
-  showExtension();
   showChoice();
 })();

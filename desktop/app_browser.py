@@ -128,6 +128,11 @@ def _started(browser: str, address: str, system: System) -> bool:
     return True
 
 
+def open_in(browser: str, address: str, system: System) -> bool:
+    """Open `address` in this browser only, with no default browser stepping in; whether it started."""
+    return _started(browser, address, system)
+
+
 def open_app(choice: str, address: str, system: System) -> str | None:
     """Open the app in the chosen browser; the browser that failed when the default browser had to step in."""
     if choice == DEFAULT_BROWSER or choice not in BROWSER_CHOICES:

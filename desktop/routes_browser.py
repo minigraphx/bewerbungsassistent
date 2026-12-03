@@ -10,10 +10,17 @@ import app_browser
 import settings
 
 
+EXTENSION_BROWSERS = ("chrome", "edge")
+# The pages that open in the extension's browser (#408): setup step 2 and the card «Erweiterung», both at its anchor
+OPENED_PAGES = ("einrichtung", "einstellungen")
+OPENED_ANCHOR = "#erweiterung"
+
+
 @dataclasses.dataclass(frozen=True)
 class BrowserRoutes:
     paths: settings.Paths
     system: Callable[[], app_browser.System] = app_browser.current_system
+    entry: Callable[[str], str] | None = None  # page -> its address with the token, once the server runs
 
 
 def _state(routes: BrowserRoutes) -> dict:
@@ -38,4 +45,17 @@ def make_routes(routes: BrowserRoutes) -> tuple[dict, dict]:
         settings.set_app_browser(routes.paths, choice)
         return json_antwort(_state(routes))
 
-    return {"/api/app/browser": show}, {"/api/app/browser": choose}
+    def open_in(k, parameter, body):
+        """„In Chrome weitermachen“, „App in Edge öffnen“: the page there pairs the extension; the choice stays."""
+        browser = body.get("browser") if isinstance(body, dict) else None
+        page = body.get("seite") if isinstance(body, dict) else None
+        if browser not in EXTENSION_BROWSERS or page not in OPENED_PAGES or routes.entry is None:
+            raise ValueError("Diesen Browser kennt die App nicht.")
+        system = routes.system()
+        if app_browser.command(browser, "", system) is None:
+            raise ValueError("Dieser Browser wurde auf diesem Computer nicht gefunden.")
+        if not app_browser.open_in(browser, routes.entry(page) + OPENED_ANCHOR, system):
+            raise ValueError("Der Browser liess sich nicht öffnen.")
+        return json_antwort({})
+
+    return {"/api/app/browser": show}, {"/api/app/browser": choose, "/api/app/browser/oeffnen": open_in}

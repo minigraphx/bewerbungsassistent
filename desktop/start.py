@@ -250,7 +250,8 @@ def serve(paths: settings.Paths, code: str | None, open_browser: bool = True) ->
     setup_get, setup_post = routes_setup.make_routes(state)
     angaben_get, angaben_post, limits = routes_angaben.make_routes(state)
     claude_get, claude_post = routes_claude.make_routes(claude_routes(paths))
-    browser_get, browser_post = routes_browser.make_routes(routes_browser.BrowserRoutes(paths=paths))
+    entry = lambda page: f"{holder['server'].url}{page}?t={holder['server'].token}"
+    browser_get, browser_post = routes_browser.make_routes(routes_browser.BrowserRoutes(paths=paths, entry=entry))
     pages = presence.Presence()
     pages_get, pages_post = presence.make_routes(pages)
     get = {**app_get, **setup_get, **angaben_get, **claude_get, **browser_get, **pages_get}

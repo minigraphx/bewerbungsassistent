@@ -36,6 +36,27 @@
   },
 
   "Claude mit eigenem Abo": {"fr": "Claude avec un abonnement personnel", "en": "Claude with your own subscription"},
+  "Noch keine Erweiterung verbunden.": {"fr": "Aucune extension connectée pour l'instant.", "en": "No extension connected yet."},
+  "verbunden seit {datum}": {"fr": "connectée depuis le {datum}", "en": "connected since {datum}"},
+  "Trennen": {"fr": "Déconnecter", "en": "Disconnect"},
+  "App in {browser} öffnen": {"fr": "Ouvrir l'app dans {browser}", "en": "Open the app in {browser}"},
+  "Ist die Erweiterung dort hinzugefügt, verbindet sie sich von selbst.": {
+    "fr": "Si l'extension y est ajoutée, elle se connecte d'elle-même.",
+    "en": "If the extension has been added there, it connects by itself."
+  },
+  "Verbindung mit {browser} trennen?": {"fr": "Déconnecter {browser}\u00a0?", "en": "Disconnect {browser}?"},
+  "Die Verbindung mit {browser} ist getrennt.": {"fr": "La connexion avec {browser} est coupée.", "en": "Disconnected from {browser}."},
+  "Die App ist in {browser} geöffnet.": {"fr": "L'app est ouverte dans {browser}.", "en": "The app is open in {browser}."},
+  "texte:erweiterung.trennen-text": {
+    "fr": {
+      "sie": "L'extension se reconnecte dès que vous ouvrez l'app dans {browser}. Elle n'est vraiment supprimée que lorsque vous la retirez de {browser}.",
+      "du": "L'extension se reconnecte dès que tu ouvres l'app dans {browser}. Elle n'est vraiment supprimée que lorsque tu la retires de {browser}."
+    },
+    "en": {
+      "sie": "The extension connects again as soon as you open the app in {browser}. It is only gone once you remove it from {browser}.",
+      "du": "The extension connects again as soon as you open the app in {browser}. It is only gone once you remove it from {browser}."
+    }
+  },
   "texte:einstellungen.abo": {
     "fr": {
       "sie": "Si vous avez un abonnement chez Anthropic, Claude peut lui-même chercher, évaluer et rédiger des lettres de motivation, puis écrire le résultat ici dans l'app. Les boutons IA de l'app ne fonctionnent pas avec cet abonnement, car Anthropic ne permet pas d'utiliser un abonnement dans d'autres apps.",
@@ -270,10 +291,7 @@
     "fr": "L'extension cherche sur les portails et remplit les formulaires de candidature. Elle n'envoie jamais rien.",
     "en": "The extension searches the portals and fills in application forms. It never sends them."
   },
-  "Die App fragt nach der Erweiterung …": {"fr": "L'app interroge l'extension…", "en": "The app is asking for the extension…"},
   "Erweiterung einrichten": {"fr": "Configurer l'extension", "en": "Set up the extension"},
-  "Die Erweiterung ist verbunden.": {"fr": "L'extension est connectée.", "en": "The extension is connected."},
-  "Die Erweiterung ist nicht verbunden.": {"fr": "L'extension n'est pas connectée.", "en": "The extension is not connected."},
   "Browser der App": {"fr": "Navigateur de l'app", "en": "App browser"},
   "Die App öffnet sich in": {"fr": "L'app s'ouvre dans", "en": "The app opens in"},
   "Die Browser-Erweiterung läuft in Chrome und Edge. Ist ein anderer Browser der Standard, öffnet sich die App besser gleich in Chrome oder Edge.": {
@@ -408,6 +426,7 @@
     "en": "Please choose: two or three pages for the CV."
   },
   "Diesen Browser kennt die App nicht.": {"fr": "L'app ne connaît pas ce navigateur.", "en": "The app does not know this browser."},
+  "Der Browser liess sich nicht öffnen.": {"fr": "Le navigateur n'a pas pu être ouvert.", "en": "The browser could not be opened."},
   "Dieser Browser wurde auf diesem Computer nicht gefunden.": {
     "fr": "Ce navigateur n'a pas été trouvé sur cet ordinateur.",
     "en": "This browser was not found on this computer."

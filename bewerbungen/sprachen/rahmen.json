@@ -16,6 +16,7 @@
   "Einrichten": {"fr": "Configurer", "en": "Set up"},
   "Erweiterung verbunden": {"fr": "Extension connectée", "en": "Extension connected"},
   "Erweiterung nicht verbunden": {"fr": "Extension non connectée", "en": "Extension not connected"},
+  "Verbinden": {"fr": "Connecter", "en": "Connect"},
 
   "Meine Angaben gibt es nur in der installierten App.": {
     "fr": "La page Mes informations n'existe que dans l'app installée.",

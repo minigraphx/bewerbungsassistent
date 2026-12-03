@@ -106,6 +106,10 @@
       <p class="progress__note">Zurück in diesem Tab geht es von selbst weiter.</p>
     </div>
     <p id="erweiterung-zustand" class="status-line" role="status" aria-live="polite"></p>
+    <div id="erweiterung-kopplung" class="notice notice--warning" hidden>
+      <p class="notice__body" id="erweiterung-kopplung-text"></p>
+      <div class="notice__actions"><button type="button" class="btn btn--sm" id="erweiterung-kopplung-knopf"></button></div>
+    </div>
     <div class="btn-row setup__actions setup__actions--split"><button type="button" class="btn btn--quiet" id="erweiterung-spaeter">Später einrichten</button><button type="button" class="btn btn--primary" id="erweiterung-weiter" disabled>Weiter</button></div>
   </section>
 
@@ -134,6 +138,7 @@
 <script src="/einwilligung.js"></script>
 <script src="/ki-zugang.js"></script>
 <script src="/ki-fenster.js"></script>
+<script src="/erweiterung-kopplung-logik.js"></script>
 <script src="/einrichtung-logik.js"></script>
 <script src="/einrichtung.js"></script>
 </body>

@@ -167,9 +167,22 @@
   <section class="card" aria-labelledby="erweiterung-titel">
     <h2 id="erweiterung-titel">Browser-Erweiterung</h2>
     <p class="field__hint">Die Erweiterung sucht auf den Portalen und füllt Bewerbungsformulare aus. Abschicken macht sie nie.</p>
-    <p class="settings__state" id="erweiterung-stand" data-state="unknown">Die App fragt nach der Erweiterung …</p>
+    <div id="kopplungen-karte" hidden>
+      <ul class="pairings" id="kopplungen" hidden></ul>
+      <p class="field__hint" id="kopplungen-leer" hidden>Noch keine Erweiterung verbunden.</p>
+      <div class="pairings__open" id="kopplungen-oeffnen-gruppe" hidden>
+        <div class="btn-row" id="kopplungen-oeffnen"></div>
+        <p class="field__hint">Ist die Erweiterung dort hinzugefügt, verbindet sie sich von selbst.</p>
+      </div>
+      <div id="kopplungen-meldung" class="status" role="status" aria-live="polite"></div>
+    </div>
     <div class="btn-row"><a class="btn" href="/einrichtung#erweiterung">Erweiterung einrichten</a></div>
   </section>
+  <dialog class="dialog" id="trennen-dialog" aria-labelledby="trennen-titel" aria-describedby="trennen-text">
+    <h2 class="dialog__title" id="trennen-titel"></h2>
+    <p class="dialog__text" id="trennen-text"></p>
+    <div class="dialog__actions"><button type="button" class="btn" id="trennen-abbrechen" autofocus>Abbrechen</button><button type="button" class="btn" id="trennen-ok">Trennen</button></div>
+  </dialog>
 
   <section class="card" id="browser" aria-labelledby="browser-titel" hidden>
     <h2 id="browser-titel">Browser der App</h2>
@@ -254,6 +267,8 @@
 <script src="/vorabversionen.js"></script>
 <script src="/browser-wahl-logik.js"></script>
 <script src="/browser-wahl.js"></script>
+<script src="/erweiterung-kopplung-logik.js"></script>
+<script src="/erweiterung-kopplungen.js"></script>
 <script src="/seitengrenze.js"></script>
 <script src="/sprache.js"></script>
 </body>
