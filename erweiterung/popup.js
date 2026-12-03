@@ -6,7 +6,7 @@ import { lastSearch, portalRows, textSet, words } from './lib/popup-view.js';
 import { START_KEY, openLink, startView } from './lib/app-start.js';
 import { browserName } from './lib/local-app.js';
 import { popupLanguage, startWords, systemHint } from './lib/start-words.js';
-import { showOpenPage } from './page-panel.js';
+import { lockPage, showOpenPage } from './page-panel.js';
 
 const $ = (id) => document.getElementById(id);
 let plan = null;
@@ -104,7 +104,7 @@ async function showClosed(answer) {
   link = { browser: answer.browser || link.browser, pair: answer.zustand === 'nicht-gekoppelt' || !answer.gekoppelt };
   setConnection('fehlt', said.notConnected);
   $('fehlt').hidden = false;
-  $('oeffnen').hidden = true;
+  $('fuss').hidden = true;
   showNotice(answer, await system());
   $('suche').hidden = false;
   $('suchen').disabled = true;
@@ -113,7 +113,10 @@ async function showClosed(answer) {
 }
 
 async function connect() {
+  // While the popup checks, nothing may look as if the app answered (#409)
   setConnection('', (said || wordsFor(null)).checking);
+  $('suchen').disabled = true;
+  lockPage(true);
   const answer = await chrome.runtime.sendMessage({ art: 'status' }).catch(() => null);
   if (!answer || !answer.verbunden) {
     await showClosed(answer || { zustand: 'nicht-offen', gekoppelt: false, start: null, lauf: null });
@@ -126,7 +129,7 @@ async function connect() {
   const set = textSet(plan);
   setConnection('ok', said.connected);
   $('fehlt').hidden = true;
-  $('oeffnen').hidden = false;
+  $('fuss').hidden = false;
   $('suche').hidden = false;
   $('suche-titel').textContent = plan && plan.art === 'lehrstelle' ? describePlan(plan).button : words(set).title;
   // Not storage.session: a worker the browser stopped leaves „laeuft“ there; status() says what the page sees (#148).
@@ -182,6 +185,11 @@ chrome.storage.onChanged.addListener((changes, area) => {
   if (changes[START_KEY] && changes[START_KEY].newValue && changes[START_KEY].newValue.zustand !== 'wartet') connect();
   if (!changes.lauf) return;
   const run = changes.lauf.newValue;
+  // A broken run may mean the app is gone: check at once, so the header never says «verbunden» beside the break
+  if (run && run.zustand === 'fehler') {
+    connect();
+    return;
+  }
   $('suchen').disabled = !connected || Boolean(run && run.zustand === 'laeuft');
   $('abbrechen').disabled = false;
   showRun(run);

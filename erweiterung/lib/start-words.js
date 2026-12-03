@@ -4,8 +4,11 @@
 
 export const LANGUAGES = ['de', 'fr', 'en'];
 const BROWSER_NAMES = { chrome: 'Chrome', edge: 'Edge' }; // product names, the same in every language
-// French puts a no-break space inside its quotes; written as a char code so no file holds the raw character
-const NB = String.fromCharCode(0xa0);
+// A non-breaking hyphen keeps the address in one piece; written as a char code so no file holds the raw character
+const NB_HYPHEN = String.fromCharCode(0x2011);
+// Only Chrome's dialog was recorded (#404), and only in German: Edge, French and English get no such line yet
+const ALWAYS_ALLOW_CHROME = `Im Fenster von Chrome steht «chrome${NB_HYPHEN}extension://…»: Das ist diese Erweiterung. `
+  + 'Mit dem Häkchen bei «… immer erlauben …» fragt Chrome künftig nicht mehr.';
 
 const WORDS = {
   de: {
@@ -17,9 +20,7 @@ const WORDS = {
     unpairedTitle: 'Noch nicht mit der App verbunden',
     unpairedText: 'Die App ist offen, die Erweiterung aber noch nicht mit ihr verbunden.',
     connectButton: 'Verbinden',
-    browserAsks: '{browser} fragt dann, ob es den Bewerbungsbegleiter öffnen darf. Bitte erlauben.',
-    alwaysAllow: 'Mit dem Häkchen bei «… immer erlauben» fragt {browser} künftig nicht mehr. Die Erweiterung heisst dort «chrome-extension://…».',
-    waiting: 'Die App wird geöffnet …',
+    browserAsks: '{browser} fragt dann, ob es den Bewerbungsbegleiter öffnen darf. Bitte erlauben.',    waiting: 'Die App wird geöffnet …',
     silent: 'Die App hat sich nicht gemeldet.',
     win: 'Bitte den Bewerbungsbegleiter selbst öffnen, etwa über das Startmenü.',
     mac: 'Bitte den Bewerbungsbegleiter selbst öffnen, etwa über das Dock oder den Ordner Programme.',
@@ -34,9 +35,7 @@ const WORDS = {
     unpairedTitle: "Pas encore connectée à l'app",
     unpairedText: "L'app est ouverte, mais l'extension n'y est pas encore connectée.",
     connectButton: 'Connecter',
-    browserAsks: "{browser} demande ensuite s'il peut ouvrir Bewerbungsbegleiter. Merci d'autoriser.",
-    alwaysAllow: `Avec la case «${NB}Toujours autoriser…${NB}», {browser} ne demandera plus. L'extension y figure sous «${NB}chrome-extension://…${NB}».`,
-    waiting: "Ouverture de l'app…",
+    browserAsks: "{browser} demande ensuite s'il peut ouvrir Bewerbungsbegleiter. Merci d'autoriser.",    waiting: "Ouverture de l'app…",
     silent: "L'app ne s'est pas manifestée.",
     win: "Merci d'ouvrir Bewerbungsbegleiter directement, par exemple depuis le menu Démarrer.",
     mac: "Merci d'ouvrir Bewerbungsbegleiter directement, par exemple depuis le Dock ou le dossier Applications.",
@@ -51,9 +50,7 @@ const WORDS = {
     unpairedTitle: 'Not connected to the app yet',
     unpairedText: 'The app is open, but the extension is not connected to it yet.',
     connectButton: 'Connect',
-    browserAsks: '{browser} then asks whether it may open Bewerbungsbegleiter. Please allow it.',
-    alwaysAllow: 'With the box “Always allow…” ticked, {browser} stops asking. The extension is named “chrome-extension://…” there.',
-    waiting: 'Opening the app…',
+    browserAsks: '{browser} then asks whether it may open Bewerbungsbegleiter. Please allow it.',    waiting: 'Opening the app…',
     silent: 'The app did not respond.',
     win: 'Please open Bewerbungsbegleiter yourself, for example from the Start menu.',
     mac: 'Please open Bewerbungsbegleiter yourself, for example from the Dock or the Applications folder.',
@@ -72,11 +69,13 @@ export function browserLabel(browser) {
   return BROWSER_NAMES[browser] || BROWSER_NAMES.chrome;
 }
 
-/** The words of the start in this language, with the browser's name filled in. */
+/** The words of the start in this language, with the browser's name filled in; `alwaysAllow` may be empty. */
 export function startWords(language, browser) {
-  const words = WORDS[language] || WORDS.de;
+  const known = LANGUAGES.includes(language) ? language : 'de';
   const name = browserLabel(browser);
-  return Object.fromEntries(Object.entries(words).map(([key, text]) => [key, text.replace('{browser}', name)]));
+  const filled = Object.entries(WORDS[known]).map(([key, text]) => [key, text.replace('{browser}', name)]);
+  const alwaysAllow = known === 'de' && name === BROWSER_NAMES.chrome ? ALWAYS_ALLOW_CHROME : '';
+  return { ...Object.fromEntries(filled), alwaysAllow };
 }
 
 /** How to open the app by hand on this system (chrome.runtime.getPlatformInfo().os); Linux for the rest. */

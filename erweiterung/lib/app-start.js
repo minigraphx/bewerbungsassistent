@@ -34,15 +34,18 @@ export function startView(start, now) {
 /**
  * Probes until the app is reached or the 40 seconds are over, and keeps the outcome for the popup, which the browser
  * may have closed for its own dialog. An app that runs unpaired is found, and probed on while its page pairs.
+ * `cancelled` turns true when a new click started the 40 seconds anew; this wait then ends with null and saves nothing.
  */
-export async function waitForApp({ check, now, sleep, save, limit = START_WAIT_MS, every = PROBE_EVERY_MS }) {
+export async function waitForApp({ check, now, sleep, save, limit = START_WAIT_MS, every = PROBE_EVERY_MS, cancelled = () => false }) {
   const since = now();
   await save({ zustand: 'wartet', seit: since });
   let state = await check();
   while (state !== 'verbunden' && now() - since < limit) {
+    if (cancelled()) return null;
     await sleep(every);
     state = await check();
   }
+  if (cancelled()) return null;
   await save({ zustand: state === 'nicht-offen' ? 'still' : 'gefunden', seit: since });
   return state;
 }

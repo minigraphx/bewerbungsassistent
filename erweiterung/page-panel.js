@@ -58,6 +58,11 @@ function setBusy(busy) {
   $('seite-speichern').disabled = busy;
 }
 
+/** Keeps «Stelle prüfen» and «Stelle speichern» shut while the popup checks the app (#409). */
+export function lockPage(locked) {
+  setBusy(locked);
+}
+
 async function ask(art, anzeige) {
   const answer = await chrome.runtime.sendMessage({ art, anzeige });
   if (!answer || answer.fehler) throw new Error((answer && answer.fehler) || 'Die App antwortet nicht.');

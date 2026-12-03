@@ -281,12 +281,15 @@ async function appLanguage(hello) {
   return (await chrome.storage.local.get(LANGUAGE_KEY))[LANGUAGE_KEY] || null;
 }
 
-let waitingForApp = false;
+let waitRound = 0;
 
-/** After «App öffnen» in the popup, which opened the link itself: probe for 40 seconds; the popup reads the outcome. */
+/**
+ * After «App öffnen» in the popup, which opened the link itself: probe for 40 seconds; the popup reads the outcome.
+ * Another click starts the 40 seconds anew and replaces the wait that runs.
+ */
 async function waitForStart() {
-  if (waitingForApp) return { wartet: true };
-  waitingForApp = true;
+  waitRound += 1;
+  const round = waitRound;
   const check = async () => {
     const app = connectApp();
     try {
@@ -296,12 +299,11 @@ async function waitForStart() {
     }
   };
   const save = (value) => chrome.storage.session.set({ [START_KEY]: value });
-  waitForApp({ check, now: () => Date.now(), sleep, save })
+  waitForApp({ check, now: () => Date.now(), sleep, save, cancelled: () => round !== waitRound })
     .catch((error) => {
       console.warn('waiting for the app failed:', error && error.message);
-      return save({ zustand: 'still', seit: Date.now() });
-    })
-    .finally(() => { waitingForApp = false; });
+      return round === waitRound ? save({ zustand: 'still', seit: Date.now() }) : null;
+    });
   return { wartet: true };
 }
 

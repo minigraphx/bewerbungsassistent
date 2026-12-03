@@ -63,6 +63,18 @@ test('after 40 seconds without an app the outcome is „still“; an unpaired ap
   assert.deepEqual(saved.at(-1), { zustand: 'gefunden', seit: 50000 });
 });
 
+test('a new click starts the 40 seconds anew: the earlier wait stops without a verdict of its own', async () => {
+  const { now, sleep } = clock();
+  const saved = [];
+  let checks = 0;
+  const state = await waitForApp({
+    check: async () => { checks += 1; return 'nicht-offen'; }, now, sleep, save: async (v) => saved.push(v), cancelled: () => checks >= 3,
+  });
+  assert.equal(state, null);
+  assert.deepEqual(saved, [{ zustand: 'wartet', seit: 50000 }], 'no «still» from the wait a new click replaced');
+  assert.match(WORKER, /cancelled: \(\) => round !== waitRound/, 'the worker replaces a running wait instead of ignoring the click');
+});
+
 function storage(initial = {}) {
   const values = { ...initial };
   return { values, async get(key) { return key in values ? { [key]: values[key] } : {}; }, async set(e) { Object.assign(values, e); } };
@@ -106,11 +118,20 @@ test('the words of steps 7–10 in German as the UI/UX ruling has them, and in F
   for (const language of ['fr', 'en']) {
     const words = startWords(language, 'chrome');
     for (const [key, text] of Object.entries(words)) {
+      if (key === 'alwaysAllow') continue;
       assert.notEqual(text, startWords('de', 'chrome')[key], `${language}.${key} is translated`);
       assert.doesNotMatch(text, /\{browser\}/);
     }
   }
-  assert.equal(startWords('fr', 'chrome').alwaysAllow.includes(`«${String.fromCharCode(0xa0)}Toujours`), true);
+});
+
+test('the line on «immer erlauben» only in German and only for Chrome, whose wording #404 recorded', () => {
+  const hyphen = String.fromCharCode(0x2011); // non-breaking, so the address never splits
+  assert.equal(startWords('de', 'chrome').alwaysAllow, `Im Fenster von Chrome steht «chrome${hyphen}extension://…»: Das ist diese `
+    + 'Erweiterung. Mit dem Häkchen bei «… immer erlauben …» fragt Chrome künftig nicht mehr.');
+  assert.equal(startWords('de', 'edge').alwaysAllow, '', 'Edge\'s wording was never recorded');
+  assert.equal(startWords('fr', 'chrome').alwaysAllow, '');
+  assert.equal(startWords('en', 'chrome').alwaysAllow, '');
 });
 
 test('a break during a run says only that the connection broke; the browser\'s words go to the log', () => {
@@ -150,16 +171,20 @@ function fakeDocument() {
 }
 
 let loads = 0;
+/** `answer` is the worker's answer to `status`; a list gives one answer per call, the last one for every further call. */
 async function popupWith(answer, { os = 'mac', ui = 'de-CH' } = {}) {
   const document = fakeDocument();
   const sent = [];
   const opened = [];
+  const changed = [];
+  const answers = Array.isArray(answer) ? [...answer] : [answer];
+  const nextStatus = () => (answers.length > 1 ? answers.shift() : answers[0]);
   globalThis.document = document;
   globalThis.window = { close() {}, open: (url) => { opened.push(url); return null; } };
   globalThis.chrome = {
-    storage: { session: { get: async () => ({}) }, local: { set: async () => {} }, onChanged: { addListener: () => {} } },
+    storage: { session: { get: async () => ({}) }, local: { set: async () => {} }, onChanged: { addListener: (f) => changed.push(f) } },
     runtime: {
-      sendMessage: async (message) => { sent.push(message); return message.art === 'status' ? answer : { wartet: true }; },
+      sendMessage: async (message) => { sent.push(message); return message.art === 'status' ? nextStatus() : { wartet: true }; },
       getPlatformInfo: async () => ({ os }),
     },
     i18n: { getUILanguage: () => ui },
@@ -169,10 +194,17 @@ async function popupWith(answer, { os = 'mac', ui = 'de-CH' } = {}) {
   await import(`../popup.js?state=${loads}`);
   await new Promise((resolve) => setTimeout(resolve, 0));
   await new Promise((resolve) => setTimeout(resolve, 0));
-  return { $: (id) => document.elements.get(id), sent, opened };
+  const settle = async () => {
+    for (let i = 0; i < 4; i += 1) await new Promise((resolve) => setTimeout(resolve, 0));
+  };
+  const change = async (changes, area = 'session') => {
+    for (const listener of changed) listener(changes, area);
+  };
+  return { $: (id) => document.elements.get(id), sent, opened, change, settle };
 }
 
 const CLOSED = { verbunden: false, zustand: 'nicht-offen', gekoppelt: true, browser: 'chrome', start: null, lauf: null };
+const CONNECTED = { verbunden: true, version: '0.4.0', app: 'http://127.0.0.1:31470/', plan: null, lauf: null, sprache: 'de' };
 
 test('step 7: the app is not open, «App öffnen» leads and the three buttons wait for the app', async () => {
   const { $, sent, opened } = await popupWith(CLOSED);
@@ -183,7 +215,8 @@ test('step 7: the app is not open, «App öffnen» leads and the three buttons w
   assert.equal($('fehlt-dialog').textContent, 'Chrome fragt dann, ob es den Bewerbungsbegleiter öffnen darf. Bitte erlauben.');
   assert.equal($('suche').hidden, false);
   assert.equal($('suchen').disabled, true, '«Suche starten» is locked');
-  assert.equal($('oeffnen').hidden, true, 'no second way that starts the app');
+  assert.equal($('fuss').hidden, true, 'no second way that starts the app, and no empty band below');
+  assert.match($('fehlt-immer').textContent, /^Im Fenster von Chrome steht/);
 
   await $('verbinden').listeners.click();
   assert.deepEqual(opened, ['bewerbungsbegleiter://oeffnen?browser=chrome']);
@@ -196,6 +229,7 @@ test('step 8: the app is open but not paired, «Verbinden» asks the app for its
   assert.equal($('fehlt-text').textContent, 'Die App ist offen, die Erweiterung aber noch nicht mit ihr verbunden.');
   assert.equal($('verbinden').textContent, 'Verbinden');
   assert.equal($('fehlt-dialog').textContent, 'Edge fragt dann, ob es den Bewerbungsbegleiter öffnen darf. Bitte erlauben.');
+  assert.equal($('fehlt-immer').textContent, '', 'no line on «immer erlauben» for Edge');
   assert.equal($('suchen').disabled, true);
   await $('verbinden').listeners.click();
   assert.deepEqual(opened, ['bewerbungsbegleiter://oeffnen?browser=edge&koppeln=1']);
@@ -224,8 +258,38 @@ test('the popup speaks French or English when the app does', async () => {
 });
 
 test('once the app answers the popup is as before: no notice, the search can start', async () => {
-  const { $ } = await popupWith({ verbunden: true, version: '0.4.0', app: 'http://127.0.0.1:31470/', plan: null, lauf: null, sprache: 'de' });
+  const { $ } = await popupWith(CONNECTED);
   assert.equal($('fehlt').hidden, true);
   assert.equal($('suchen').disabled, false);
-  assert.equal($('oeffnen').hidden, false);
+  assert.equal($('fuss').hidden, false);
+});
+
+const BROKEN = { zustand: 'fehler', fehler: 'Verbindung zur App unterbrochen.' };
+
+test('a run that breaks makes the popup check at once; without an answer it is step 7 with the break under the search', async () => {
+  let release;
+  const held = new Promise((resolve) => { release = resolve; });
+  const popup = await popupWith([CONNECTED, held]);
+  await popup.change({ lauf: { newValue: BROKEN } });
+  assert.equal(popup.$('verbindung').textContent, 'wird geprüft …', 'no «verbunden» beside the break');
+  assert.equal(popup.$('suchen').disabled, true);
+  release({ ...CLOSED, lauf: BROKEN });
+  await popup.settle();
+  assert.equal(popup.sent.filter((m) => m.art === 'status').length, 2);
+  assert.equal(popup.$('verbindung').textContent, 'nicht verbunden');
+  assert.equal(popup.$('fehlt-titel').textContent, 'Die App ist nicht geöffnet');
+  assert.equal(popup.$('verbinden').textContent, 'App öffnen');
+  assert.equal(popup.$('suche-zeile').textContent, 'Verbindung zur App unterbrochen.');
+  assert.equal(popup.$('fuss').hidden, true);
+});
+
+test('a run that breaks while the app still answers: the check says «verbunden» and the search unlocks', async () => {
+  const popup = await popupWith([CONNECTED, { ...CONNECTED, lauf: BROKEN }]);
+  await popup.change({ lauf: { newValue: BROKEN } });
+  await popup.settle();
+  assert.equal(popup.sent.filter((m) => m.art === 'status').length, 2);
+  assert.equal(popup.$('verbindung').textContent, 'verbunden');
+  assert.equal(popup.$('fehlt').hidden, true);
+  assert.equal(popup.$('suchen').disabled, false);
+  assert.equal(popup.$('suche-zeile').textContent, 'Verbindung zur App unterbrochen.');
 });
