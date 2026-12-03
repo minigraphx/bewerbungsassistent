@@ -117,7 +117,8 @@
       case "vorlage": return nebentextVorlage();
       case "erweiterung":
         if (!info?.erweiterung) return Texte.t("nur in der installierten App");
-        if (erweiterungGeladen()) return Texte.t("geladen");
+        // Only there is not done yet: the line keeps its time until the extension is paired (#408)
+        if (erweiterungGeladen() && erweiterungVerbunden()) return Texte.t("verbunden");
         return sitzung.uebersprungen.erweiterung ? Texte.t("später") : Texte.t("1 bis 2\u00a0Minuten");
       default: return "";
     }
@@ -534,9 +535,11 @@
                                   since: ersteSpur, now: Date.now() });
     const kasten = $("erweiterung-kopplung");
     kasten.hidden = schritt.kind !== "same" && schritt.kind !== "other";
+    const anderer = schritt.kind === "other";
+    // „In … weitermachen“ is then the step's only primary button; the store button steps back (#408)
+    $("store-haupt").className = anderer ? "btn" : "btn btn--primary";
     if (kasten.hidden) return;
     const knopf = $("erweiterung-kopplung-knopf");
-    const anderer = schritt.kind === "other";
     $("erweiterung-kopplung-text").textContent = anderer ? kopplungsText(schritt)
       : Texte.t("Die Erweiterung ist da, aber noch nicht mit der App verbunden.");
     knopf.textContent = anderer ? Texte.t("In {browser} weitermachen", { browser: K.browserName(schritt.browser) })

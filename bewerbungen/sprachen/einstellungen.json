@@ -42,10 +42,10 @@
   "App in {browser} öffnen": {"fr": "Ouvrir l'app dans {browser}", "en": "Open the app in {browser}"},
   "Ist die Erweiterung dort hinzugefügt, verbindet sie sich von selbst.": {
     "fr": "Si l'extension y est ajoutée, elle se connecte d'elle-même.",
-    "en": "If the extension is added there, it connects by itself."
+    "en": "If the extension has been added there, it connects by itself."
   },
-  "Verbindung mit {browser} trennen?": {"fr": "Déconnecter {browser} ?", "en": "Disconnect {browser}?"},
-  "Die Verbindung mit {browser} ist getrennt.": {"fr": "{browser} est déconnecté.", "en": "{browser} is disconnected."},
+  "Verbindung mit {browser} trennen?": {"fr": "Déconnecter {browser}\u00a0?", "en": "Disconnect {browser}?"},
+  "Die Verbindung mit {browser} ist getrennt.": {"fr": "La connexion avec {browser} est coupée.", "en": "Disconnected from {browser}."},
   "Die App ist in {browser} geöffnet.": {"fr": "L'app est ouverte dans {browser}.", "en": "The app is open in {browser}."},
   "texte:erweiterung.trennen-text": {
     "fr": {
@@ -53,8 +53,8 @@
       "du": "L'extension se reconnecte dès que tu ouvres l'app dans {browser}. Elle n'est vraiment supprimée que lorsque tu la retires de {browser}."
     },
     "en": {
-      "sie": "The extension connects again as soon as you open the app in {browser}. It is only gone once you remove it in {browser}.",
-      "du": "The extension connects again as soon as you open the app in {browser}. It is only gone once you remove it in {browser}."
+      "sie": "The extension connects again as soon as you open the app in {browser}. It is only gone once you remove it from {browser}.",
+      "du": "The extension connects again as soon as you open the app in {browser}. It is only gone once you remove it from {browser}."
     }
   },
   "texte:einstellungen.abo": {
@@ -291,10 +291,7 @@
     "fr": "L'extension cherche sur les portails et remplit les formulaires de candidature. Elle n'envoie jamais rien.",
     "en": "The extension searches the portals and fills in application forms. It never sends them."
   },
-  "Die App fragt nach der Erweiterung …": {"fr": "L'app interroge l'extension…", "en": "The app is asking for the extension…"},
   "Erweiterung einrichten": {"fr": "Configurer l'extension", "en": "Set up the extension"},
-  "Die Erweiterung ist verbunden.": {"fr": "L'extension est connectée.", "en": "The extension is connected."},
-  "Die Erweiterung ist nicht verbunden.": {"fr": "L'extension n'est pas connectée.", "en": "The extension is not connected."},
   "Browser der App": {"fr": "Navigateur de l'app", "en": "App browser"},
   "Die App öffnet sich in": {"fr": "L'app s'ouvre dans", "en": "The app opens in"},
   "Die Browser-Erweiterung läuft in Chrome und Edge. Ist ein anderer Browser der Standard, öffnet sich die App besser gleich in Chrome oder Edge.": {

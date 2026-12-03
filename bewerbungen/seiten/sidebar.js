@@ -105,7 +105,7 @@
 
   // The chip (UI/UX ruling on #357): connected, there but not connected with „Verbinden“, missing with „Einrichten“.
   function showExtension(state) {
-    const view = S.extensionView(state);
+    const view = S.extensionView(state, location.pathname);
     const line = $("nav-extension");
     line.dataset.state = view.state;
     $("nav-extension-text").textContent = view.text;

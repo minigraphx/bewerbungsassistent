@@ -107,3 +107,62 @@ test("every page confirms the pairing with its token and hands the confirmation 
   assert.match(source, /location\.reload\(\)/, "„Verbinden“ loads the page again, which pairs");
   assert.doesNotMatch(source, /innerHTML/);
 });
+
+// The UI/UX ruling on the first build of #408
+const readCatalog = name => JSON.parse(fs.readFileSync(path.join(__dirname, "..", "sprachen", name), "utf8"));
+
+test("the settings card says its state only with the pairings, without the old line and its dot", () => {
+  const page = fs.readFileSync(path.join(PAGES, "einstellungen.html"), "utf8");
+  assert.doesNotMatch(page, /erweiterung-stand|settings__state/);
+  assert.match(page, /id="kopplungen-leer" hidden>Noch keine Erweiterung verbunden\.</);
+  assert.doesNotMatch(fs.readFileSync(path.join(PAGES, "einstellungen.js"), "utf8"), /erweiterung-stand/);
+  const catalog = readCatalog("einstellungen.json");
+  for (const old of ["Die Erweiterung ist verbunden.", "Die Erweiterung ist nicht verbunden.", "Die App fragt nach der Erweiterung …"]) {
+    assert.equal(catalog[old], undefined, old);
+  }
+});
+
+test("„Trennen“ never breaks inside, and the quiet buttons of the card start at its text", () => {
+  const css = fs.readFileSync(path.join(PAGES, "einstellungen.css"), "utf8");
+  assert.match(css, /\.pairings__row \{[^}]*flex-wrap: wrap;[^}]*gap: 0 var\(--space-2\);/);
+  assert.match(css, /\.pairings \.btn--quiet, \.pairings__open \.btn--quiet \{ white-space: nowrap; padding-inline-start: 0; \}/);
+});
+
+test("the setup step's line says „verbunden“ once paired and keeps its time before, never „geladen“", () => {
+  const source = fs.readFileSync(path.join(PAGES, "einrichtung.js"), "utf8");
+  assert.match(source, /if \(erweiterungGeladen\(\) && erweiterungVerbunden\(\)\) return Texte\.t\("verbunden"\);\n\s*return sitzung\.uebersprungen\.erweiterung \? Texte\.t\("später"\) : Texte\.t\("1 bis 2/);
+  assert.doesNotMatch(source, /Texte\.t\("geladen"\)/);
+  const catalog = readCatalog("einrichtung.json");
+  assert.deepEqual(catalog["verbunden"], { fr: "connectée", en: "connected" });
+  assert.equal(catalog["geladen"], undefined);
+});
+
+test("with the extension in another browser, „In … weitermachen“ is the step's only primary button", () => {
+  const source = fs.readFileSync(path.join(PAGES, "einrichtung.js"), "utf8");
+  assert.match(source, /\$\("store-haupt"\)\.className = anderer \? "btn" : "btn btn--primary";\n\s*if \(kasten\.hidden\) return;/,
+               "set before the early return, so the store button is primary again once the notice goes");
+  assert.match(source, /knopf\.className = anderer \? "btn btn--primary btn--sm" : "btn btn--sm";/);
+});
+
+test("on the setup page the chip has no „Verbinden“: the notice's „Seite neu laden“ is the one control", () => {
+  assert.deepEqual(sidebar.extensionView("unpaired", "/einrichtung"),
+                   { state: "missing", text: "Erweiterung nicht verbunden", action: null });
+  assert.equal(sidebar.extensionView("unpaired", "/einstellungen").action, "reload");
+  assert.equal(sidebar.extensionView("missing", "/einrichtung").action, "setup");
+  assert.match(fs.readFileSync(path.join(PAGES, "sidebar.js"), "utf8"), /S\.extensionView\(state, location\.pathname\)/);
+});
+
+test("disconnecting reads right in French and English", () => {
+  const raw = fs.readFileSync(path.join(__dirname, "..", "sprachen", "einstellungen.json"), "utf8");
+  assert.ok(raw.includes("Déconnecter {browser}" + "\\" + "u00a0?"), "the no-break space is written as its escape");
+  const catalog = JSON.parse(raw);
+  const noBreak = String.fromCharCode(0xa0);
+  assert.deepEqual(catalog["Verbindung mit {browser} trennen?"], { fr: `Déconnecter {browser}${noBreak}?`, en: "Disconnect {browser}?" });
+  assert.deepEqual(catalog["Die Verbindung mit {browser} ist getrennt."],
+                   { fr: "La connexion avec {browser} est coupée.", en: "Disconnected from {browser}." });
+  assert.equal(catalog["Ist die Erweiterung dort hinzugefügt, verbindet sie sich von selbst."].en,
+               "If the extension has been added there, it connects by itself.");
+  for (const form of ["sie", "du"]) {
+    assert.match(catalog["texte:erweiterung.trennen-text"].en[form], / It is only gone once you remove it from \{browser\}\.$/);
+  }
+});

@@ -249,11 +249,15 @@
     return state || "missing";
   }
 
-  /** What the chip says (UI/UX ruling on #357): "Verbinden" reloads the page, which pairs; "Einrichten" sets up. */
-  function extensionView(state) {
+  /**
+   * What the chip says (UI/UX ruling on #357): "Verbinden" reloads the page, which pairs; "Einrichten" sets up.
+   * On the setup page its notice „Seite neu laden“ is the one control for that, so the chip has no "Verbinden" (#408).
+   */
+  function extensionView(state, page = "") {
     const Texte = texts();
     if (state === "connected") return { state: "connected", text: Texte.t("Erweiterung verbunden"), action: null };
-    return { state: "missing", text: Texte.t("Erweiterung nicht verbunden"), action: state === "unpaired" ? "reload" : "setup" };
+    const reload = page === "/einrichtung" ? null : "reload";
+    return { state: "missing", text: Texte.t("Erweiterung nicht verbunden"), action: state === "unpaired" ? reload : "setup" };
   }
 
   const logic = {
