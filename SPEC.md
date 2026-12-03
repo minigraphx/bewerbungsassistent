@@ -136,6 +136,7 @@ Write each requirement as one row under its section, in this format. The fence k
 - G122 [draft, must] Das Paket für den Microsoft Store braucht keine eingeschränkte Fähigkeit. Nach dem Deinstallieren bleiben nur der Datenordner und, falls eingetragen, der Eintrag in Claude Desktop. | gate: review
 - G135 [approved, must] Ändert sich der Stand einer Bewerbung, merkt sich die App das Datum. Auf der Seite Bewerbungen lässt sich die Liste danach sortieren, damit man sieht, welche Änderungen im Job-Room noch nachzuführen sind. | gate: review
 - G136 [approved, must] Die Browser-Erweiterung läuft auch in Firefox: Suche auf den Portalen, Formulare ausfüllen und Eintrag im Job-Room wie in Chrome und Edge, verbunden mit der App über die lokale Verbindung. Sie wird für Firefox signiert über addons.mozilla.org angeboten; Einrichtung, Anleitung und Webseite nennen Firefox neben Chrome und Edge. | gate: review
+- G137 [approved, must] Ohne Native Messaging erkennt die Erweiterung die App bei der ersten Kopplung in einem Browser an einem Zufallscode im Link von «App öffnen» oder «Verbinden», den nur die eingetragene App erhält. Klappt das nicht, zeigt die App einen Code, den die Person im Popup eintippt. Danach verbindet sich die Erweiterung wie in G128 ohne Code. | gate: review
 
 ## K · Constraints
 
