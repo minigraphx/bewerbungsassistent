@@ -1,7 +1,8 @@
 // Service worker of the extension: starts a search when the person asks for it (popup or page of the app),
 // reports the progress to the popup (storage) and to open pages of the app (ports of app-bridge.js).
 
-import { AppConnection, explain } from './lib/app.js';
+import { explain } from './lib/app.js';
+import { AppLink, LocalApp, browserName } from './lib/local-app.js';
 import { runSearch } from './lib/search.js';
 import { followKey, readOpenPage } from './lib/sites.js';
 import { adKey } from './lib/page-ad.js';
@@ -29,6 +30,34 @@ let searchCancelled = false;
 let versionChecked = false;
 let watchedTab = null; // with „Zuschauen“ (MIN-370): the visible tab of the search
 const searchTabs = new SearchTabs();
+// The app over its local server, Native Messaging when no paired app proves itself (#407)
+const local = new LocalApp({ fetch: (url, init) => fetch(url, init), storage: chrome.storage.local, browser: browserName() });
+
+function connectApp() {
+  return new AppLink({ local });
+}
+
+function portOf(url) {
+  try {
+    const address = new URL(url);
+    return address.hostname === '127.0.0.1' && address.port ? Number(address.port) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** A trusted page of the app is open: pair with the app behind its port, unless that app already proves it holds the
+ * key. The secret goes to this one port; the page confirms with its token and hands back the confirmation. */
+async function pairWithPage(port) {
+  const pagePort = portOf(port.sender && port.sender.url);
+  if (!pagePort || await local.proves(pagePort, await local.state())) return;
+  const pairing = await local.pair(pagePort);
+  if (pairing) send(port, { art: 'kopplung', kennung: pairing.kennung });
+}
+
+async function confirmPairing(message, sender) {
+  return { gekoppelt: await local.confirmed(portOf(sender.url), message.kennung, message.bestaetigung) };
+}
 
 // Pages of the app that were already open when the extension was loaded get the bridge now, so the setup page
 // shows „bereit“ without a reload. app-bridge.js itself checks that the page belongs to the app.
@@ -192,7 +221,7 @@ async function startSearch() {
   running = true;
   searchCancelled = false;
   searchTabs.clear();
-  const app = new AppConnection();
+  const app = connectApp();
   const started = new Date().toISOString();
   await publish({ zustand: 'laeuft', beginn: started, schritt: { phase: 'start' } });
   (async () => {
@@ -218,7 +247,7 @@ async function stopSearch() {
 
 async function status() {
   const lauf = await runNow();
-  const app = new AppConnection();
+  const app = connectApp();
   try {
     const hello = await app.hello();
     // Only a running app is asked for the plan: opening the popup should not start it.
@@ -261,7 +290,7 @@ async function fetchAdsAtStart(pageUrl) {
   if (running || fetchingAds || origin === adsCheckedOrigin) return;
   adsCheckedOrigin = origin;
   fetchingAds = true;
-  const app = new AppConnection();
+  const app = connectApp();
   try {
     const hello = await app.hello();
     const last = (await chrome.storage.session.get(ADS_FETCHED_FOR))[ADS_FETCHED_FOR] || null;
@@ -279,7 +308,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 /** „Alle prüfen“ (#209): the texts of these hits before the AI rates them, after any loading that already runs. */
 function fetchAdsForHits(message) {
   return adLoads.run(async () => {
-    const app = new AppConnection();
+    const app = connectApp();
     try {
       const report = (stand) => { for (const port of appPorts) send(port, { art: 'inserate-stand', stand }); };
       return await fetchHitAds(message, { app, browser: adTabs, sleep, report, searching: () => running });
@@ -293,12 +322,12 @@ function fetchAdsForHits(message) {
 function checkVersionOnce() {
   if (versionChecked) return;
   versionChecked = true;
-  const app = new AppConnection();
+  const app = connectApp();
   app.hello().then(followAppVersion).catch(() => {}).finally(() => app.close()); // popup and setup page will tell
 }
 
 async function openApp() {
-  const app = new AppConnection();
+  const app = connectApp();
   try {
     // A request starts the app if it does not run; afterwards hello knows its address.
     await app.request('GET', '/api/suche/plan').catch(() => null);
@@ -315,7 +344,7 @@ async function openApp() {
 async function appUrl(pageUrl) {
   const { app } = await chrome.storage.session.get('app');
   if (app && pageUrl && pageUrl.startsWith(app)) return app;
-  const connection = new AppConnection();
+  const connection = connectApp();
   try {
     const hello = await connection.hello();
     await chrome.storage.session.set({ app: hello.app || null });
@@ -338,7 +367,7 @@ async function trusted(sender) {
 async function pageAd(message, path, kept) {
   const ad = message.anzeige;
   if (!ad || typeof ad !== 'object' || typeof ad.text !== 'string') throw new Error('Das Inserat fehlt.');
-  const app = new AppConnection();
+  const app = connectApp();
   try {
     const answer = await app.request('POST', path, ad);
     const { seite } = await chrome.storage.session.get('seite');
@@ -352,7 +381,7 @@ async function pageAd(message, path, kept) {
 }
 
 async function askApp(method, path, data) {
-  const app = new AppConnection();
+  const app = connectApp();
   try {
     return await app.request(method, path, data);
   } finally {
@@ -561,13 +590,14 @@ chrome.runtime.onMessage.addListener((message, sender, reply) => {
     'zugriff-abgeben': () => siteAccess.release(),
     'kununu-pruefen': checkKununu,
     'inserate-holen': fetchAdsForHits,
+    'kopplung-bestaetigt': confirmPairing,
   };
   const action = message && actions[message.art];
   if (!action) return false;
   trusted(sender)
     .then((kind) => {
       if (!kind || !ALLOWED[kind].has(message.art)) throw new Error('Nur die App und das Popup dürfen die Suche starten.');
-      return action(message);
+      return action(message, sender);
     })
     .then(reply, (error) => reply({ fehler: error.message }));
   return true; // answer comes later
@@ -589,5 +619,6 @@ chrome.runtime.onConnect.addListener((port) => {
     runNow().then((lauf) => { if (lauf && lauf.zustand === 'laeuft') send(port, { art: 'lauf', lauf }); });
     checkVersionOnce();
     fetchAdsAtStart(port.sender && port.sender.url).catch(() => {}); // what was not loaded the app names itself
+    pairWithPage(port).catch(() => {}); // an app without pairing (older than 0.4) stays on Native Messaging
   });
 });

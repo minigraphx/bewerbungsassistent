@@ -1,0 +1,270 @@
+// The extension reaches the app through its local server (#407, G127, G129; docs/design/erweiterung-lokal.md):
+// it probes the fixed ports, checks the app's proof, sends nothing to a server that fails it and falls back to Native
+// Messaging when no app answers. The app here is a fake that follows bewerbungen/extension_access.py; values invented.
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { test } from 'node:test';
+
+import { AppLink, HEADER, LocalApp, PORTS, deriveKey, proofFor } from '../lib/local-app.js';
+
+const TEST_PORTS = [41001, 41002, 41003];
+const ORIGIN = 'chrome-extension://abcdefghijklmnopabcdefghijklmnop';
+
+/** Requests reach a handler by port, as on 127.0.0.1; a port without one refuses at once. */
+function network() {
+  const handlers = new Map();
+  const calls = [];
+  async function fetch(url, init = {}) {
+    const address = new URL(url);
+    const headers = Object.fromEntries(Object.entries(init.headers || {}).map(([k, v]) => [k.toLowerCase(), v]));
+    const call = { port: Number(address.port), path: address.pathname, query: address.search, method: init.method || 'GET',
+      headers, body: init.body ? JSON.parse(init.body) : null, credentials: init.credentials };
+    calls.push(call);
+    const handler = handlers.get(call.port);
+    if (!handler) throw new TypeError('Failed to fetch');
+    const { status, body } = await handler(call);
+    return { ok: status >= 200 && status < 300, status, json: async () => body };
+  }
+  return { handlers, calls, fetch };
+}
+
+/** The app's side as #406 built it: pairing, confirmation by its page, proof on its own port, X-Erweiterung. */
+function fakeApp(net, port) {
+  const app = { pending: new Map(), keys: new Map(), served: [] };
+  app.confirm = async (kennung) => {
+    const open = app.pending.get(kennung);
+    const bestaetigung = `bestaetigung-${kennung}-erfunden`;
+    app.keys.set(kennung, await deriveKey(open.geheimnis, bestaetigung));
+    return bestaetigung;
+  };
+  net.handlers.set(port, async (call) => {
+    const header = call.headers[HEADER.toLowerCase()];
+    const caller = header && [...app.keys].find(([kennung, key]) => header === `${kennung}:${key}`);
+    if (header && !caller) return { status: 403, body: { fehler: 'Diese Anfrage ist für die Erweiterung nicht erlaubt.' } };
+    if (call.path === '/api/erweiterung/kopplung') {
+      app.pending.set(call.body.kennung, call.body);
+      return { status: 200, body: {} };
+    }
+    if (call.path === '/api/erweiterung/hallo') {
+      const key = app.keys.get(call.body.kennung);
+      if (!key) return { status: 403, body: { fehler: 'Diese Anfrage ist für die Erweiterung nicht erlaubt.' } };
+      const beweis = await proofFor(key, port, call.body.zufall);
+      const answer = { beweis, version: '9.9.9', app: `http://127.0.0.1:${port}/` };
+      return { status: 200, body: caller ? { ...answer, einstieg: `http://127.0.0.1:${port}/?e=einmal` } : answer };
+    }
+    if (!caller) return { status: 403, body: { fehler: 'Diese Anfrage ist für die Erweiterung nicht erlaubt.' } };
+    app.served.push(call);
+    if (call.path === '/api/suche/plan') return { status: 200, body: { plan: { quelle: 'server' } } };
+    if (call.path === '/api/inserate/holen') return { status: 200, body: { laden: [] } };
+    return { status: 404, body: { fehler: 'Nicht gefunden' } };
+  });
+  return app;
+}
+
+/** Another account's server on an earlier port: it keeps what it gets and passes it on to the real app. */
+function rogue(net, port, realPort) {
+  const caught = [];
+  net.handlers.set(port, async (call) => {
+    caught.push(call);
+    return net.handlers.get(realPort)({ ...call, port: realPort });
+  });
+  return caught;
+}
+
+function storage(initial = {}) {
+  const values = { ...initial };
+  return {
+    values,
+    async get(key) { return key in values ? { [key]: values[key] } : {}; },
+    async set(entries) { Object.assign(values, structuredClone(entries)); },
+    async remove(key) { delete values[key]; },
+  };
+}
+
+/** Native Messaging of an app that runs (or of the host that starts it). */
+function nativeRuntime() {
+  const sent = [];
+  let listener = null;
+  return {
+    sent,
+    connected: () => sent.length > 0,
+    connectNative() {
+      return {
+        onMessage: { addListener: (fn) => { listener = fn; } },
+        onDisconnect: { addListener: () => {} },
+        postMessage(message) {
+          sent.push(message);
+          const daten = message.art === 'hallo'
+            ? { version: '0.3.4', app: 'http://127.0.0.1:52000/', einstieg: 'http://127.0.0.1:52000/?t=erfunden' }
+            : { quelle: 'native', pfad: message.pfad };
+          queueMicrotask(() => listener({ id: message.id, ok: true, daten }));
+        },
+        disconnect() {},
+      };
+    },
+  };
+}
+
+function setup({ paired = null, store = storage() } = {}) {
+  const net = network();
+  const local = new LocalApp({ fetch: net.fetch, storage: store, crypto: globalThis.crypto, ports: TEST_PORTS, browser: 'chrome' });
+  return { net, local, store, paired };
+}
+
+async function pairWith(local, app, port) {
+  const { kennung } = await local.pair(port);
+  const bestaetigung = await app.confirm(kennung);
+  assert.equal(await local.confirmed(port, kennung, bestaetigung), true);
+}
+
+function link(local, runtime) {
+  return new AppLink({ local, runtime });
+}
+
+const withHeader = (calls) => calls.filter((call) => call.headers[HEADER.toLowerCase()] !== undefined);
+
+test('the extension probes the same ten ports the app listens on (desktop/ports.py)', () => {
+  const source = readFileSync(new URL('../../desktop/ports.py', import.meta.url), 'utf8');
+  const first = Number(source.match(/^FIRST_PORT = (\d+)$/m)[1]);
+  const count = Number(source.match(/^PORT_COUNT = (\d+)$/m)[1]);
+  assert.deepEqual(PORTS, Array.from({ length: count }, (_, i) => first + i));
+});
+
+test('key and proof are those of the app (values from bewerbungen/extension_access.py)', async () => {
+  const key = await deriveKey('g'.repeat(43), 'bestaetigung-erfunden-0123456789abcdefghijk');
+  assert.equal(key, '58e451e175428cbe2575b7af6c2f2480cd2b666738cd6cf6a80d525c5b8757da');
+  assert.equal(await proofFor(key, 31470, 'z'.repeat(24)), 'fe6e27cced90155a5adb5378fdc6da7e2377469bf571f9fcbbb6b805ee3a517e');
+  assert.equal(await proofFor(key, 31471, 'z'.repeat(24)), '086354e8e8c77a4764cac2bf10113b2912838296ac3f6a6617332410c4f20d62');
+});
+
+test('app found: the paired app proves itself and gets the requests with X-Erweiterung, Native Messaging stays idle', async () => {
+  const { net, local } = setup();
+  const app = fakeApp(net, TEST_PORTS[1]);
+  await pairWith(local, app, TEST_PORTS[1]);
+  const runtime = nativeRuntime();
+  const connection = link(local, runtime);
+
+  const hello = await connection.hello();
+  assert.deepEqual(hello, { version: '9.9.9', app: `http://127.0.0.1:${TEST_PORTS[1]}/`, einstieg: `http://127.0.0.1:${TEST_PORTS[1]}/?e=einmal` });
+  assert.deepEqual(await connection.request('GET', '/api/suche/plan', { ort: 'Musterstadt' }), { plan: { quelle: 'server' } });
+  assert.deepEqual(await connection.request('POST', '/api/inserate/holen', {}), { laden: [] });
+
+  assert.equal(runtime.connected(), false);
+  assert.deepEqual(app.served.map((call) => [call.method, call.path, call.query]),
+    [['GET', '/api/suche/plan', '?ort=Musterstadt'], ['POST', '/api/inserate/holen', '']]);
+  assert.ok(withHeader(net.calls).every((call) => call.port === TEST_PORTS[1]), 'the key only goes to the proved app');
+  assert.ok(net.calls.every((call) => call.credentials === 'omit'), 'no cookie of 127.0.0.1 rides along (#404)');
+});
+
+test('the last port that proved itself is asked first', async () => {
+  const { net, local } = setup();
+  const app = fakeApp(net, TEST_PORTS[2]);
+  await pairWith(local, app, TEST_PORTS[2]);
+  net.calls.length = 0;
+
+  assert.equal((await local.find()).port, TEST_PORTS[2]);
+  assert.deepEqual(net.calls.map((call) => call.port), [TEST_PORTS[2]], 'no other port when the last one proves itself');
+});
+
+test('wrong proof: a server whose proof does not fit gets nothing, and the extension falls back to Native Messaging', async () => {
+  const { net, local } = setup();
+  const app = fakeApp(net, TEST_PORTS[0]);
+  await pairWith(local, app, TEST_PORTS[0]);
+  // The app is gone and another program answers on its port with a made-up proof
+  net.handlers.set(TEST_PORTS[0], async (call) => ({ status: 200, body: { beweis: 'ab'.repeat(32), version: '9.9.9', app: 'x' } }));
+  net.calls.length = 0;
+  const runtime = nativeRuntime();
+  const connection = link(local, runtime);
+
+  assert.deepEqual(await connection.request('GET', '/api/suche/plan'), { quelle: 'native', pfad: '/api/suche/plan' });
+  assert.deepEqual(withHeader(net.calls), [], 'no X-Erweiterung without a proof');
+  assert.ok(net.calls.every((call) => call.path === '/api/erweiterung/hallo' && !('geheimnis' in call.body)));
+  assert.equal(runtime.sent[0].art, 'anfrage');
+});
+
+test('rogue server: on an earlier port it passes the questions on to the app, yet its proof fails and it gets nothing', async () => {
+  const { net, local } = setup();
+  const app = fakeApp(net, TEST_PORTS[1]);
+  await pairWith(local, app, TEST_PORTS[1]);
+  const caught = rogue(net, TEST_PORTS[0], TEST_PORTS[1]);
+  await local.storage.set({ [local.storeKey]: { ...(await local.state()), port: TEST_PORTS[0] } }); // asked first
+  const runtime = nativeRuntime();
+  const connection = link(local, runtime);
+
+  assert.equal((await connection.hello()).app, `http://127.0.0.1:${TEST_PORTS[1]}/`);
+  await connection.request('POST', '/api/inserate/holen', {});
+  const state = await local.state();
+  assert.ok(caught.length > 0, 'the rogue was asked');
+  for (const call of caught) {
+    assert.equal(call.path, '/api/erweiterung/hallo');
+    assert.equal(call.headers[HEADER.toLowerCase()], undefined);
+    assert.ok(!JSON.stringify(call).includes(state.schluessel) && !JSON.stringify(call).includes(state.geheimnis));
+  }
+  assert.equal(state.port, TEST_PORTS[1], 'the proved port is kept');
+  assert.equal(runtime.connected(), false);
+});
+
+test('no app: nothing answers on the ports, so Native Messaging carries the request (older app, or the host starts it)', async () => {
+  const { net, local } = setup();
+  const runtime = nativeRuntime();
+  const connection = link(local, runtime);
+
+  assert.deepEqual(await connection.hello(), { version: '0.3.4', app: 'http://127.0.0.1:52000/', einstieg: 'http://127.0.0.1:52000/?t=erfunden' });
+  assert.deepEqual(await connection.request('GET', '/api/suche/plan'), { quelle: 'native', pfad: '/api/suche/plan' });
+  assert.deepEqual(runtime.sent.map((m) => m.art), ['hallo', 'anfrage']);
+  assert.deepEqual(withHeader(net.calls), []);
+});
+
+test('fallback: an app that runs but is not paired yet is reached over Native Messaging, its port gets no key', async () => {
+  const { net, local } = setup();
+  fakeApp(net, TEST_PORTS[0]);
+  const runtime = nativeRuntime();
+
+  assert.deepEqual(await link(local, runtime).request('POST', '/api/inserate/holen', {}), { quelle: 'native', pfad: '/api/inserate/holen' });
+  assert.deepEqual(withHeader(net.calls), []);
+  assert.ok(net.calls.every((call) => !JSON.stringify(call.body).includes('geheimnis')), 'the secret only goes out to pair');
+});
+
+test('pairing: the secret goes to the one port of the page, and only the confirmation of its app makes a key', async () => {
+  const { net, local } = setup();
+  const app = fakeApp(net, TEST_PORTS[2]);
+  const { kennung } = await local.pair(TEST_PORTS[2]);
+  const sent = net.calls.filter((call) => call.path === '/api/erweiterung/kopplung');
+  assert.deepEqual(sent.map((call) => [call.port, call.method, call.credentials]), [[TEST_PORTS[2], 'POST', 'omit']]);
+  assert.deepEqual(Object.keys(sent[0].body).sort(), ['browser', 'geheimnis', 'kennung']);
+  assert.match(sent[0].body.kennung, /^[A-Za-z0-9_-]{16,64}$/);
+  assert.match(sent[0].body.geheimnis, /^[A-Za-z0-9_-]{43,128}$/);
+  assert.equal(sent[0].body.browser, 'chrome');
+
+  assert.equal(await local.confirmed(TEST_PORTS[2], 'x'.repeat(22), 'b'.repeat(24)), false, 'another kennung');
+  assert.equal(await local.confirmed(TEST_PORTS[1], kennung, 'b'.repeat(24)), false, 'not the port it went to');
+  assert.equal(await local.confirmed(TEST_PORTS[2], kennung, 'erfunden-ohne-app'), false, 'a confirmation the app never gave');
+  assert.equal((await local.state()).schluessel, undefined);
+
+  const bestaetigung = await app.confirm(kennung);
+  assert.equal(await local.confirmed(TEST_PORTS[2], kennung, bestaetigung), true);
+  assert.equal((await local.find()).port, TEST_PORTS[2]);
+});
+
+test('a refusal of the proved app ends the pairing; the request then goes over Native Messaging instead of failing', async () => {
+  const { net, local } = setup();
+  const app = fakeApp(net, TEST_PORTS[0]);
+  await pairWith(local, app, TEST_PORTS[0]);
+  const connection = link(local, nativeRuntime());
+  await connection.hello();
+  app.keys.clear(); // „Trennen“ in the app
+
+  assert.deepEqual(await connection.request('POST', '/api/inserate/holen', {}), { quelle: 'native', pfad: '/api/inserate/holen' });
+  const state = await local.state();
+  assert.equal(state.schluessel, undefined, 'the extension pairs again once a page of the app is open');
+  assert.notEqual(state.geheimnis, undefined);
+});
+
+test('every request to the app comes from the service worker, never from a content script', () => {
+  const manifest = JSON.parse(readFileSync(new URL('../manifest.json', import.meta.url), 'utf8'));
+  const scripts = manifest.content_scripts.flatMap((entry) => entry.js);
+  for (const file of scripts) {
+    const source = readFileSync(new URL(`../${file}`, import.meta.url), 'utf8');
+    assert.doesNotMatch(source, /\bfetch\s*\(|XMLHttpRequest|WebSocket|EventSource/, file);
+  }
+});
