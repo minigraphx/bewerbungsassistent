@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { AppConnection, APP_MISSING, explain } from '../lib/app.js';
+import { AppConnection, CONNECTION_LOST, explain } from '../lib/app.js';
 import { describePlan, describeRun } from '../lib/progress.js';
 import { buildQueries, chunks } from '../lib/queries.js';
 import { runSearch, searchPortal, SEND_SIZE } from '../lib/search.js';
@@ -242,12 +242,13 @@ test('answers are matched to their request by id', async () => {
   assert.deepEqual(runtime.posted[0], { art: 'anfrage', methode: 'GET', pfad: '/api/suche/plan', daten: undefined, id: 1 });
 });
 
-test('a missing app is explained', async () => {
+// Step 11 of «Sichtbare Schritte» (#409): APP_MISSING is gone; the popup offers «App öffnen» instead
+test('a missing app or a broken connection says only that the connection broke', async () => {
   const runtime = fakeRuntime();
   const pending = new AppConnection(runtime).hello();
   runtime.drop('Specified native messaging host not found.');
-  await assert.rejects(pending, (error) => error.message === APP_MISSING);
-  assert.match(explain('Native host has exited.'), /nicht gefunden/);
+  await assert.rejects(pending, (error) => error.message === CONNECTION_LOST);
+  assert.equal(explain('Native host has exited.'), 'Verbindung zur App unterbrochen.');
 });
 
 test('only the popup and the page of the running app are trusted', async () => {

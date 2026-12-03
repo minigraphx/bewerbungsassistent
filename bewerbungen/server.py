@@ -325,7 +325,9 @@ class Handler(BaseHTTPRequestHandler):
 
     def _hello(self, body: Any, caller: str | None) -> dict:
         access = self.server.extension
-        answer = {**access.hello(body, self.server.server_address[1], caller), "app": self.server.url}
+        # The popup speaks the app's language (#409); only a proved app tells it
+        answer = {**access.hello(body, self.server.server_address[1], caller), "app": self.server.url,
+                  "sprache": ui_texts.sprache(self.server.kontext)}
         if caller is None:
             return answer
         return {**answer, "einstieg": f"{self.server.url}?{extension_access.ENTRY_PARAMETER}={access.entry_code()}"}

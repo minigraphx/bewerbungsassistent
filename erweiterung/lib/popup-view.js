@@ -13,23 +13,17 @@ const WORDS = {
     title: 'Stellen suchen',
     keepBrowsing: 'Sie können den Browser weiter benutzen. Der Tab der Suche bleibt offen.',
     noAd: 'Auf dieser Seite ist keine Stellenanzeige erkannt.',
-    save: 'Stelle speichern',
-    appMissing: 'Starten Sie den Bewerbungsbegleiter auf diesem Computer. Danach verbindet sich die Erweiterung von selbst.',
-  },
+    save: 'Stelle speichern',  },
   'stelle-du': {
     title: 'Stellen suchen',
     keepBrowsing: 'Du kannst den Browser weiter benutzen. Der Tab der Suche bleibt offen.',
     noAd: 'Auf dieser Seite ist keine Stellenanzeige erkannt.',
-    save: 'Stelle speichern',
-    appMissing: 'Starte den Bewerbungsbegleiter auf diesem Computer. Danach verbindet sich die Erweiterung von selbst.',
-  },
+    save: 'Stelle speichern',  },
   'lehrstelle-du': {
     title: 'Lehrstellen suchen',
     keepBrowsing: 'Du kannst den Browser weiter benutzen. Der Tab der Suche bleibt offen.',
     noAd: 'Auf dieser Seite ist keine Lehrstelle erkannt.',
-    save: 'Lehrstelle speichern',
-    appMissing: 'Starte den Bewerbungsbegleiter auf diesem Computer. Danach verbindet sich die Erweiterung von selbst.',
-  },
+    save: 'Lehrstelle speichern',  },
 };
 
 /** @param {string} set  from textSet */

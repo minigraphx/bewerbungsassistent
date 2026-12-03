@@ -17,6 +17,10 @@
   "Erweiterung verbunden": {"fr": "Extension connectée", "en": "Extension connected"},
   "Erweiterung nicht verbunden": {"fr": "Extension non connectée", "en": "Extension not connected"},
   "Verbinden": {"fr": "Connecter", "en": "Connect"},
+  "Die Erweiterung ist mit der App verbunden. Im Popup der Erweiterung geht es jetzt weiter.": {
+    "fr": "L'extension est connectée à l'app. La suite se passe dans le popup de l'extension.",
+    "en": "The extension is connected to the app. Carry on in the extension's popup."
+  },
 
   "Meine Angaben gibt es nur in der installierten App.": {
     "fr": "La page Mes informations n'existe que dans l'app installée.",

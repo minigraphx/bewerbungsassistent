@@ -166,3 +166,19 @@ test("disconnecting reads right in French and English", () => {
     assert.match(catalog["texte:erweiterung.trennen-text"].en[form], / It is only gone once you remove it from \{browser\}\.$/);
   }
 });
+
+// «App öffnen» from the popup (#409, step 9): the app opened this page with kopplung=popup so the extension pairs here
+test("a page opened for the popup says, once paired, that it goes on in the popup, and only then", () => {
+  assert.equal(sidebar.pairedForPopup("?t=erfunden&kopplung=popup", "unpaired", "connected"), true);
+  assert.equal(sidebar.pairedForPopup("?kopplung=popup", null, "connected"), true);
+  assert.equal(sidebar.pairedForPopup("?kopplung=popup", "connected", "connected"), false, "said once");
+  assert.equal(sidebar.pairedForPopup("?kopplung=popup", "unpaired", "unpaired"), false);
+  assert.equal(sidebar.pairedForPopup("?t=erfunden", "unpaired", "connected"), false, "a page the person opened");
+  const source = fs.readFileSync(path.join(PAGES, "sidebar.js"), "utf8");
+  assert.match(source, /S\.pairedForPopup\(location\.search, before, state\)/);
+  assert.match(source, /Texte\.t\("Die Erweiterung ist mit der App verbunden\. Im Popup der Erweiterung geht es jetzt weiter\."\)/);
+  assert.deepEqual(readCatalog("rahmen.json")["Die Erweiterung ist mit der App verbunden. Im Popup der Erweiterung geht es jetzt weiter."], {
+    fr: "L'extension est connectée à l'app. La suite se passe dans le popup de l'extension.",
+    en: "The extension is connected to the app. Carry on in the extension's popup.",
+  });
+});

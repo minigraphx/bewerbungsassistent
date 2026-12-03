@@ -2,6 +2,7 @@
 
   Bewerbungsbegleiter.exe                         start, or open the running app
   Bewerbungsbegleiter.exe bewerbungsbegleiter://einladung?code=…   also redeem an invitation
+  Bewerbungsbegleiter.exe bewerbungsbegleiter://oeffnen?browser=…  «App öffnen» of the extension (#409)
   Bewerbungsbegleiter.exe --selbsttest            build a CV and a letter from example data, then exit
   Bewerbungsbegleiter.exe chrome-extension://…/    started by the browser for the extension (Native Messaging)
 """
@@ -83,6 +84,34 @@ def open_app(paths: settings.Paths, address: str) -> None:
         log.warning("App im Standardbrowser geöffnet, %s liess sich nicht starten", failed)
 
 
+def paired_browsers(paths: settings.Paths) -> frozenset[str]:
+    """The browsers with an extension paired to this app; an unreadable file counts as none (#406)."""
+    import extension_access
+    return frozenset(pairing.browser for pairing in extension_access.load(paths.extensions).values())
+
+
+def link_page(paths: settings.Paths, request: urlscheme.OpenRequest, entry_url: str) -> None:
+    """«App öffnen» of the extension (#409): a browser already paired needs no page, the app just runs (as #404 found);
+    otherwise the page opens in that browser, where the extension pairs without a click."""
+    if not request.pair and request.browser in paired_browsers(paths):
+        log.info("App über den Link der Erweiterung gestartet, ohne Seite (%s ist verbunden)", request.browser)
+        return
+    address = f"{entry_url}&{urlscheme.PAIRING_PAGE}"
+    if app_browser.open_in(request.browser, address, app_browser.current_system()):
+        return
+    log.warning("%s liess sich für die Kopplung nicht starten, die App öffnet sich im gewählten Browser", request.browser)
+    open_app(paths, address)
+
+
+def first_page(paths: settings.Paths, entry_url: str, code: str | None, open_browser: bool,
+               opening: urlscheme.OpenRequest | None) -> None:
+    """What the app shows after its start: what the extension's link asks for, else its page unless told not to."""
+    if opening is not None:
+        link_page(paths, opening, entry_url)
+    elif open_browser:
+        open_app(paths, browser_address(entry_url, code))
+
+
 def _adopt_keychain() -> None:
     from ai.connection import adopt_old_keychain
     log.info("App-Ordner unter dem neuen Namen übernommen")
@@ -132,15 +161,15 @@ def main(argv: list[str] | None = None) -> int:
     if adopted:
         _adopt_keychain()
     code = urlscheme.invitation_code(args.link)
+    opening = urlscheme.open_request(args.link)
     running = instance.find(paths)
     if running is not None:
         problem = instance.forward_code(running, code) if code else None
         if problem:
             log.warning("Einladung nicht eingelöst: %s", problem)
-        if not args.kein_browser:
-            open_app(paths, browser_address(running.entry_url, code))
+        first_page(paths, running.entry_url, code, not args.kein_browser, opening)
         return 0
-    return serve(paths, code, open_browser=not args.kein_browser)
+    return serve(paths, code, open_browser=not args.kein_browser and opening is None, opening=opening)
 
 
 def _install_dir() -> pathlib.Path:
@@ -228,7 +257,8 @@ def folder_switch(holder: dict) -> Callable[[pathlib.Path], "Kontext"]:
     return switch
 
 
-def serve(paths: settings.Paths, code: str | None, open_browser: bool = True) -> int:
+def serve(paths: settings.Paths, code: str | None, open_browser: bool = True,
+          opening: urlscheme.OpenRequest | None = None) -> int:
     import app  # the existing interface (bewerbungen/app.py)
     import version
     from extension_access import ExtensionAccess
@@ -271,8 +301,8 @@ def serve(paths: settings.Paths, code: str | None, open_browser: bool = True) ->
     if code:
         _redeem(server.kontext, code)
     log.info("Bewerbungsbegleiter läuft auf %s, Daten in %s", server.url, data)
-    if open_browser:
-        open_app(paths, browser_address(server.entry_url, code))
+    # Without a page the extension's requests hold the app; its probing after «App öffnen» comes within the minute
+    first_page(paths, server.entry_url, code, open_browser, opening)
     watchdog = presence.Watchdog(pages, lambda: routes_app.quit_app_now(controls))
     watchdog.start()
     try:
