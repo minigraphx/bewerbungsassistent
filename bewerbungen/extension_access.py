@@ -1,0 +1,250 @@
+"""Who may speak for the browser extension on the local server (#406, G128, G129; docs/design/erweiterung-lokal.md).
+
+Pairing, as the extension (#407) carries it out:
+1. `POST /api/erweiterung/kopplung` with {kennung, geheimnis, browser} and the Origin of one of our extension ids. The
+   app holds it open, at most MAX_OPEN at once and OPEN_SECONDS each.
+2. A page of the app confirms the kennung with its token: `POST /api/erweiterung/kopplung/bestaetigen` {kennung}. The
+   answer holds `bestaetigung`, which the page hands to the extension through its content script.
+3. Both sides derive the key: HMAC-SHA256(key=geheimnis, "bewerbungsbegleiter-kopplung:" + bestaetigung), as hex.
+   The app keeps only this key, never the geheimnis. Whoever caught the pairing request on a port before the app's
+   (another account on this computer) knows the geheimnis but not the bestaetigung, which only the page sees.
+
+Each session:
+- `POST /api/erweiterung/hallo` {kennung, zufall}: the app proves itself with
+  HMAC-SHA256(key=bytes.fromhex(key), "bewerbungsbegleiter-app:<port>:" + zufall), as hex. The port is the one the
+  extension asked, so a server passing the question on to the app gets a proof that does not fit its own port.
+- Then every request carries `X-Erweiterung: <kennung>:<key>` and reaches only the routes in ALLOWED and hallo. With the
+  header, hallo also returns `einstieg`, the app's address with a one-time code that starts one session of the pages.
+"""
+import dataclasses
+import datetime
+import hashlib
+import hmac
+import json
+import logging
+import os
+import pathlib
+import re
+import secrets
+import threading
+import time
+from typing import Any, Callable, Iterable
+
+import ui_texts
+
+HEADER = "X-Erweiterung"
+ORIGIN_PREFIX = "chrome-extension://"
+HELLO_PATH = "/api/erweiterung/hallo"
+PAIRING_PATH = "/api/erweiterung/kopplung"
+CONFIRM_PATH = "/api/erweiterung/kopplung/bestaetigen"
+ENTRY_PARAMETER = "e"
+# Moved here from desktop/native_host.py: what the extension may ask of the app, on either way it reaches it
+ALLOWED = frozenset({
+    ("GET", "/api/suche/plan"), ("POST", "/api/suche/sichten"), ("POST", "/api/suche/treffer"),
+    ("POST", "/api/suche/abschluss"), ("POST", "/api/suche/seite-lesen"), ("POST", "/api/seite/pruefen"),
+    ("POST", "/api/seite/speichern"),
+    ("POST", "/api/bewerben/start"), ("GET", "/api/bewerben/daten"), ("GET", "/api/bewerben/datei"),
+    ("POST", "/api/bewerben/stand"), ("POST", "/api/bewerben/abgeschickt"),
+    ("POST", "/api/bewerben/felder"), ("POST", "/api/bewerben/ordner"),
+    ("POST", "/api/rav/start"), ("GET", "/api/rav/angaben"), ("POST", "/api/rav/eingetragen"),
+    ("POST", "/api/firmen/kununu"),  # what the extension read at kununu on the person's click (#189)
+    ("POST", "/api/inserate/holen"), ("POST", "/api/inserate/texte"),  # missing ad texts at the start (G37)
+})
+OPEN_SECONDS = 120
+MAX_OPEN = 5
+ENTRY_SECONDS = 120
+MAX_ENTRIES = 5
+BODY_LIMIT = 4096
+BROWSERS = ("chrome", "edge")
+KENNUNG = re.compile(r"[A-Za-z0-9_-]{16,64}")
+GEHEIMNIS = re.compile(r"[A-Za-z0-9_-]{43,128}")  # 32 random bytes or more, base64url
+ZUFALL = re.compile(r"[A-Za-z0-9_-]{16,128}")
+KEY = re.compile(r"[0-9a-f]{64}")
+PAIRING_LABEL = "bewerbungsbegleiter-kopplung:"
+PROOF_LABEL = "bewerbungsbegleiter-app:{port}:{zufall}"
+STORE_VERSION = 1
+# Compared against when the kennung is unknown, so an unknown one takes as long as a wrong key
+NO_KEY = "0" * 64
+TOO_MANY_OPEN = 429
+# The wording the native host has used; one sentence for every refusal, so none tells which check failed
+REFUSED = ui_texts.T("Diese Anfrage ist für die Erweiterung nicht erlaubt.")
+UNKNOWN_FORM = ui_texts.T("Die Anfrage hat eine unbekannte Form.")
+NOT_FOUND = ui_texts.T("Nicht gefunden")
+log = logging.getLogger("bewerbungsbegleiter")
+
+
+class Refused(Exception):
+    def __init__(self, message: str, status: int) -> None:
+        super().__init__(message)
+        self.message = message
+        self.status = status
+
+
+@dataclasses.dataclass(frozen=True)
+class Pending:
+    geheimnis: str
+    browser: str
+    since: float
+
+
+@dataclasses.dataclass(frozen=True)
+class Pairing:
+    key: str
+    browser: str
+    since: str
+
+
+def derive_key(geheimnis: str, bestaetigung: str) -> str:
+    return hmac.new(geheimnis.encode("utf-8"), (PAIRING_LABEL + bestaetigung).encode("utf-8"), hashlib.sha256).hexdigest()
+
+
+def proof(key: str, port: int, zufall: str) -> str:
+    message = PROOF_LABEL.format(port=port, zufall=zufall).encode("utf-8")
+    return hmac.new(bytes.fromhex(key), message, hashlib.sha256).hexdigest()
+
+
+def _field(body: Any, name: str, pattern: re.Pattern) -> str:
+    value = body.get(name) if isinstance(body, dict) else None
+    if not isinstance(value, str) or not pattern.fullmatch(value):
+        raise Refused(UNKNOWN_FORM, 400)
+    return value
+
+
+def _browser(body: dict) -> str:
+    value = body.get("browser")
+    if value not in BROWSERS:
+        raise Refused(UNKNOWN_FORM, 400)
+    return value
+
+
+def _valid_entry(kennung: Any, entry: Any) -> bool:
+    return (isinstance(kennung, str) and KENNUNG.fullmatch(kennung) is not None and isinstance(entry, dict)
+            and isinstance(entry.get("schluessel"), str) and KEY.fullmatch(entry["schluessel"]) is not None
+            and entry.get("browser") in BROWSERS and isinstance(entry.get("seit"), str))
+
+
+def load(store: pathlib.Path) -> dict[str, Pairing]:
+    """The pairings kept in the app folder; an unreadable file counts as none, so the extension pairs again."""
+    try:
+        data = json.loads(store.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return {}
+    except (OSError, ValueError) as error:
+        log.warning("Kopplungen der Erweiterung nicht lesbar (%s), sie gelten als keine", type(error).__name__)
+        return {}
+    kept = data.get("kopplungen") if isinstance(data, dict) else None
+    if not isinstance(kept, dict):
+        log.warning("Kopplungen der Erweiterung in unbekannter Form, sie gelten als keine")
+        return {}
+    return {kennung: Pairing(entry["schluessel"], entry["browser"], entry["seit"])
+            for kennung, entry in kept.items() if _valid_entry(kennung, entry)}
+
+
+def save(store: pathlib.Path, paired: dict[str, Pairing]) -> None:
+    """Written readable by the person alone (like instanz.json), first beside the file, then put in its place."""
+    data = {"version": STORE_VERSION, "kopplungen": {
+        kennung: {"schluessel": pairing.key, "browser": pairing.browser, "seit": pairing.since}
+        for kennung, pairing in paired.items()}}
+    store.parent.mkdir(parents=True, exist_ok=True)
+    fresh = store.with_name(store.name + ".neu")
+    fresh.unlink(missing_ok=True)
+    # O_EXCL: a file or link left in its place never decides who may read the keys
+    fd = os.open(fresh, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8") as handle:
+        json.dump(data, handle)
+    os.replace(fresh, store)
+
+
+class ExtensionAccess:
+    def __init__(self, store: pathlib.Path, extension_ids: Iterable[str], version: str = "",
+                 clock: Callable[[], float] = time.monotonic,
+                 today: Callable[[], datetime.date] = datetime.date.today) -> None:
+        self.store = store
+        self.origins = frozenset(ORIGIN_PREFIX + known for known in extension_ids)
+        self.version = version
+        self._clock = clock
+        self._today = today
+        self._lock = threading.Lock()
+        self._open: dict[str, Pending] = {}
+        self._entries: dict[str, float] = {}
+        self._paired = load(store)
+
+    def origin_allowed(self, origin: str | None, method: str) -> bool:
+        """A POST of the extension names its origin; its service worker's GET carries none (#404). Then the key decides,
+        and a web page cannot set the header without a preflight the server never answers."""
+        if origin is None:
+            return method == "GET"
+        return origin in self.origins
+
+    def open_pairing(self, body: Any) -> dict:
+        kennung = _field(body, "kennung", KENNUNG)
+        pending = Pending(_field(body, "geheimnis", GEHEIMNIS), _browser(body), self._clock())
+        with self._lock:
+            current = self._current_open()
+            if kennung not in current and len(current) >= MAX_OPEN:
+                raise Refused(REFUSED, TOO_MANY_OPEN)
+            self._open = {**current, kennung: pending}  # asked again: the newer request counts
+        return {}
+
+    def confirm(self, body: Any) -> dict:
+        """Called by a page of the app with its token: the pairing counts from now on."""
+        kennung = _field(body, "kennung", KENNUNG)
+        with self._lock:
+            current = self._current_open()
+            pending = current.get(kennung)
+            if pending is None:
+                self._open = current
+                raise Refused(NOT_FOUND, 404)
+            bestaetigung = secrets.token_urlsafe(32)
+            pairing = Pairing(derive_key(pending.geheimnis, bestaetigung), pending.browser, self._today().isoformat())
+            paired = {**self._paired, kennung: pairing}
+            save(self.store, paired)
+            self._paired = paired
+            self._open = {other: entry for other, entry in current.items() if other != kennung}
+        return {"kennung": kennung, "browser": pairing.browser, "bestaetigung": bestaetigung}
+
+    def authorized(self, header: str | None) -> str | None:
+        """The kennung whose key the header carries, or None."""
+        kennung, separator, key = (header or "").partition(":")
+        if not separator or not KENNUNG.fullmatch(kennung) or not KEY.fullmatch(key):
+            return None
+        pairing = self._paired.get(kennung)
+        expected = pairing.key if pairing else NO_KEY
+        matches = secrets.compare_digest(key.encode("utf-8"), expected.encode("utf-8"))
+        return kennung if matches and pairing is not None else None
+
+    def hello(self, body: Any, port: int, caller: str | None) -> dict:
+        """The app's proof for the extension's zufall, on the port it was asked on."""
+        kennung = _field(body, "kennung", KENNUNG)
+        zufall = _field(body, "zufall", ZUFALL)
+        pairing = self._paired.get(kennung)
+        if pairing is None or (caller is not None and caller != kennung):
+            raise Refused(REFUSED, 403)
+        return {"beweis": proof(pairing.key, port, zufall), "version": self.version}
+
+    def entry_code(self) -> str:
+        code = secrets.token_urlsafe(32)
+        with self._lock:
+            current = self._current_entries()
+            kept = dict(sorted(current.items(), key=lambda item: item[1])[-(MAX_ENTRIES - 1):]) if current else {}
+            self._entries = {**kept, code: self._clock()}
+        return code
+
+    def redeem(self, code: str | None) -> bool:
+        """Whether the code was handed out and still holds; it holds once."""
+        if not code:
+            return False
+        given = code.encode("utf-8")
+        with self._lock:
+            current = self._current_entries()
+            found = [known for known in current if secrets.compare_digest(given, known.encode("utf-8"))]
+            self._entries = {known: since for known, since in current.items() if known not in found}
+        return bool(found)
+
+    def _current_open(self) -> dict[str, Pending]:
+        now = self._clock()
+        return {kennung: entry for kennung, entry in self._open.items() if now - entry.since <= OPEN_SECONDS}
+
+    def _current_entries(self) -> dict[str, float]:
+        now = self._clock()
+        return {code: since for code, since in self._entries.items() if now - since <= ENTRY_SECONDS}

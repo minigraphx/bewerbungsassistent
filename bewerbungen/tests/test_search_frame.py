@@ -172,6 +172,8 @@ def test_neither_the_extension_nor_claude_can_change_the_frame():
     desktop = pathlib.Path(__file__).resolve().parents[2] / "desktop"
     for name in ("native_host.py", "mcp_tools.py"):
         assert "/api/suche/rahmen" not in (desktop / name).read_text(encoding="utf-8"), name
+    import extension_access  # the extension's list, moved there from native_host.py (#406)
+    assert not any("/api/suche/rahmen" in path for _, path in extension_access.ALLOWED)
 
 
 def test_the_cards_are_edited_on_the_page_instead_of_in_meine_angaben():

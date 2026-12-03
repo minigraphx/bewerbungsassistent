@@ -172,3 +172,6 @@ def test_neither_the_extension_nor_claude_reach_the_list():
         text = (desktop / name).read_text(encoding="utf-8")
         assert "/api/firmen/ausgeschlossen" not in text and "/api/firmen/ausschliessen" not in text
         assert "/api/firmen/wieder-zeigen" not in text
+    import extension_access  # the extension's list, moved there from native_host.py (#406)
+    reached = {path for _, path in extension_access.ALLOWED}
+    assert not reached & {"/api/firmen/ausgeschlossen", "/api/firmen/ausschliessen", "/api/firmen/wieder-zeigen"}

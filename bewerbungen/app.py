@@ -51,6 +51,7 @@ import build as lebenslauf_modul
 from ablage import Ablage
 from dateien import sichere_gitignore
 from kontext import Kontext
+from extension_access import ExtensionAccess
 from server import Activity, Server
 from versionen import waehle
 
@@ -209,9 +210,11 @@ def erstelle_kontext(daten: pathlib.Path, build: pathlib.Path | None = None) -> 
 
 def erstelle_server(daten: pathlib.Path, build: pathlib.Path | None = None, port: int = 0, kontext: Kontext | None = None,
                     extra_routes: tuple[dict, dict] = ({}, {}), body_limits: dict[str, int] | None = None,
-                    questions_page: bool = False, activity: Activity | None = None) -> Server:
+                    questions_page: bool = False, activity: Activity | None = None,
+                    extension: ExtensionAccess | None = None) -> Server:
     """extra_routes: (GET, POST) of the desktop app, e.g. version and update (MIN-342).
-    questions_page: the page „Fragen“ (MIN-376); without it neither page, route nor menu entry exist, so no question reaches the AI."""
+    questions_page: the page „Fragen“ (MIN-376); without it neither page, route nor menu entry exist, so no question reaches the AI.
+    extension: pairing and access of the browser extension (#406); without it the server has no way in for it."""
     k = kontext or erstelle_kontext(daten, build)
     routen_get = {**routen_bewerbungen.GET, **routen_ablage.GET, **routen_foto.GET, **routen_inhalte.GET,
                   **routes_ai.GET, **routes_dossier.GET, **routes_mark.GET, **(routes_chat.GET if questions_page else {}), **routes_own_key.GET, **routes_own_files.GET, **routes_cv_creation.GET, **routes_sites.GET, **routes_search.GET, **routes_search_yield.GET, **routes_term_pairs.GET, **routes_place_notices.GET,**routes_rate_all.GET, **routes_adopt_by_grade.GET, **routes_adopt_exclusion.GET,**routes_backup.GET, **routes_certificates.GET, **routes_apply.GET, **routes_rav.GET, **routes_career.GET, **routes_preferences.GET, **routes_page_limit.GET, **routes_language_settings.GET,**routes_companies.GET, **routes_terms.GET, **routes_window.GET, **routes_frame.GET, **routes_dismissed_words.GET, **routes_ai_exclusions.GET, **extra_routes[0]}
@@ -220,9 +223,9 @@ def erstelle_server(daten: pathlib.Path, build: pathlib.Path | None = None, port
     limits = {**routes_own_files.BODY_LIMITS, **routen_foto.BODY_LIMITS, **routes_mark.BODY_LIMITS, **(body_limits or {})}
     if questions_page:
         return Server(k, routen_get, routen_post, {**SEITEN, **QUESTIONS_PAGES}, port, limits, activity=activity,
-                      stand_ins=DESKTOP_PAGES)
+                      stand_ins=DESKTOP_PAGES, extension=extension)
     return Server(k, routen_get, routen_post, SEITEN, port, limits, hidden_links=(QUESTIONS_LINK,), activity=activity,
-                  stand_ins=DESKTOP_PAGES)
+                  stand_ins=DESKTOP_PAGES, extension=extension)
 
 
 def main(argv: list[str] | None = None) -> None:

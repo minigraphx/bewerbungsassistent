@@ -62,6 +62,8 @@ def test_neither_the_extension_nor_claude_reach_the_setting():
     desktop = pathlib.Path(__file__).resolve().parents[2] / "desktop"
     for name in ("native_host.py", "mcp_tools.py"):
         assert "/api/unterlagen/seitengrenze" not in (desktop / name).read_text(encoding="utf-8")
+    import extension_access  # the extension's list, moved there from native_host.py (#406)
+    assert not any("/api/unterlagen/seitengrenze" in path for _, path in extension_access.ALLOWED)
 
 
 # The builds take the setting

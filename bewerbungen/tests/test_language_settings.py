@@ -125,3 +125,5 @@ def test_the_page_gets_a_german_error_for_a_bad_value_and_nothing_is_written(ser
 def test_neither_the_extension_nor_claude_reach_the_setting():
     for name in ("native_host.py", "mcp_tools.py"):
         assert "/api/sprachen" not in (DESKTOP / name).read_text(encoding="utf-8")
+    import extension_access  # the extension's list, moved there from native_host.py (#406)
+    assert not any("/api/sprachen" in path for _, path in extension_access.ALLOWED)

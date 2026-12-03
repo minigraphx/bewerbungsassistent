@@ -16,6 +16,7 @@ SUGGESTED_DATA_FOLDER = "Bewerbungsbegleiter"
 SETTINGS_FILE = "einstellungen.json"
 INSTANCE_FILE = "instanz.json"
 LOG_FILE = "protokoll.txt"
+EXTENSIONS_FILE = "erweiterungen.json"
 CLAUDE_ACCESS = "claude_zugang"
 QUESTIONS_PAGE = "fragen_seite"
 BETA_UPDATES = "vorabversionen"
@@ -40,6 +41,11 @@ class Paths:
     @property
     def log(self) -> pathlib.Path:
         return self.app_dir / LOG_FILE
+
+    @property
+    def extensions(self) -> pathlib.Path:
+        """The pairings with the browser extension (#406), readable by the person alone like instanz.json."""
+        return self.app_dir / EXTENSIONS_FILE
 
 
 def app_dir(environ: dict | None = None, platform: str = sys.platform,
