@@ -183,6 +183,18 @@ def save(k, values) -> Settings:
     return load(k.daten)
 
 
+def keep_system_language(folder: pathlib.Path, language: str) -> bool:
+    """The system's language as the app language on the placeholder folder of a fresh start (#446), so Einrichtung
+    comes in it and choosing a data folder carries it along. Only French or English, and only while nothing is stored:
+    German is the default anyway, and a choice in the switch stays. Whether it wrote."""
+    stored = _stored(folder)
+    if language not in APP_LANGUAGES or language == DEFAULT_APP or APP_KEY in stored:
+        return False
+    merged = {**stored, APP_KEY: language}
+    schreibe_atomar(folder / FILE, _file_text({key: merged[key] for key in CHECKS if key in merged}).encode("utf-8"))
+    return True
+
+
 # What became of the app language chosen before a data folder existed (#435), for the note of Einrichtung.
 CARRIED = "uebernommen"
 OWN = "eigene"
