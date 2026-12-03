@@ -123,7 +123,7 @@ def test_start_adopts_folder_and_keychain_before_it_logs(tmp_path, monkeypatch):
     monkeypatch.setattr(start.settings, "app_dir", lambda: new)
     monkeypatch.setattr(rename_migration, "stop_old_app", _not_running)
     monkeypatch.setattr("ai.connection.adopt_old_keychain", lambda: adopted.append(True))
-    monkeypatch.setattr(start, "serve", lambda paths, code, open_browser=True: 7)
+    monkeypatch.setattr(start, "serve", lambda paths, code, open_browser=True, opening=None: 7)
     assert start.main(["--kein-browser"]) == 7
     assert (new / settings.SETTINGS_FILE).is_file() and adopted == [True]
 
@@ -134,7 +134,7 @@ def test_later_starts_leave_the_keychain_alone(tmp_path, monkeypatch):
     adopted = []
     monkeypatch.setattr(start.settings, "app_dir", lambda: new)
     monkeypatch.setattr("ai.connection.adopt_old_keychain", lambda: adopted.append(True))
-    monkeypatch.setattr(start, "serve", lambda paths, code, open_browser=True: 7)
+    monkeypatch.setattr(start, "serve", lambda paths, code, open_browser=True, opening=None: 7)
     assert start.main(["--kein-browser"]) == 7
     assert adopted == []
 
