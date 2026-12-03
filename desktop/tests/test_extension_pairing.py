@@ -153,6 +153,18 @@ def test_a_paired_extension_gets_the_apps_proof_and_reaches_its_routes(real):
     assert call(port, *WORKS_EMPTY, {}, extension.header())[0] == 200
 
 
+def test_the_proved_app_names_its_language_for_the_popup(real, monkeypatch):
+    """#409: the popup speaks the app's language; while the switch of #95 is off that is German."""
+    extension = Extension()
+    pair(real, extension)
+    port = real.server_address[1]
+
+    assert answer(hello(port, extension, "z" * 24)[1])["sprache"] == "de"
+    monkeypatch.setattr(server.ui_texts, "sprache", lambda k: "fr")
+    assert answer(hello(port, extension, "z" * 24)[1])["sprache"] == "fr"
+    assert "sprache" not in answer(hello(port, Extension(), "z" * 24)[1]), "nothing for an extension the app does not know"
+
+
 def test_the_pairing_needs_one_of_the_apps_extension_origins(real):
     port = real.server_address[1]
     for origin in (f"chrome-extension://{OTHER_ID}", "https://example.ch", "null", f"{OUR_ORIGIN}.example.ch", None):

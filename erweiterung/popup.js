@@ -1,12 +1,37 @@
 // Popup of the extension (design: Erweiterung-Popups, MIN-369): connection to the app, the search with its last result
-// or its progress per portal, the ad of the open page. Texts follow the setup of the app (popup-view.js).
+// or its progress per portal, the ad of the open page. Texts follow the setup of the app (popup-view.js); the words of
+// «App öffnen» follow the app's language (start-words.js, #409).
 import { describePlan, describeRun } from './lib/progress.js';
 import { lastSearch, portalRows, textSet, words } from './lib/popup-view.js';
-import { showOpenPage } from './page-panel.js';
+import { START_KEY, openLink, startView } from './lib/app-start.js';
+import { browserName } from './lib/local-app.js';
+import { popupLanguage, startWords, systemHint } from './lib/start-words.js';
+import { lockPage, showOpenPage } from './page-panel.js';
 
 const $ = (id) => document.getElementById(id);
 let plan = null;
 let appRunning = false;
+let connected = false;
+// What «App öffnen» opens and in which language the popup speaks: both from the last answer of the worker
+let link = { browser: browserName(), pair: false };
+let said = null;
+
+function browserLanguage() {
+  return chrome.i18n && chrome.i18n.getUILanguage ? chrome.i18n.getUILanguage() : '';
+}
+
+function wordsFor(answer) {
+  const language = popupLanguage(answer && answer.sprache, browserLanguage());
+  return startWords(language, (answer && answer.browser) || link.browser);
+}
+
+async function system() {
+  const info = await chrome.runtime.getPlatformInfo().catch((error) => {
+    console.info('platform of the browser unknown:', error && error.message);
+    return null;
+  });
+  return info ? info.os : '';
+}
 
 function el(tag, className, text) {
   const node = document.createElement(tag);
@@ -22,7 +47,8 @@ function setConnection(state, text) {
 
 function showLine(run) {
   const last = lastSearch(run);
-  const line = last.text || (appRunning ? describePlan(plan).text : 'Die App startet bei der Suche.');
+  // Without the app nothing is known of the plan, and the notice above says what to do (#409)
+  const line = last.text || (appRunning ? describePlan(plan).text : '');
   $('suche-zeile').textContent = line;
   $('suche-zeile').classList.toggle('fehler', last.problem);
 }
@@ -55,24 +81,55 @@ function showRun(run) {
   $('hinweise').replaceChildren(...lines.map((line) => el('li', line.problem ? 'fehler' : '', line.text)));
 }
 
+/** The notice of steps 7, 8 and 10: what stands, and the one button that opens the app's link. */
+function showNotice(answer, os) {
+  const view = startView(answer.start, Date.now());
+  const unpaired = answer.zustand === 'nicht-gekoppelt';
+  let title = unpaired ? said.unpairedTitle : said.closedTitle;
+  let text = unpaired ? said.unpairedText : '';
+  if (view === 'wartet') [title, text] = [said.waiting, ''];
+  if (view === 'still') [title, text] = [said.silent, systemHint(said, os)];
+  $('fehlt-titel').textContent = title;
+  $('fehlt-text').textContent = text;
+  $('fehlt-warten').hidden = view !== 'wartet';
+  $('verbinden').textContent = unpaired && view !== 'still' ? said.connectButton : said.openButton;
+  $('fehlt-dialog').textContent = said.browserAsks;
+  $('fehlt-immer').textContent = said.alwaysAllow;
+}
+
+/** Without an app the search and the page stay in view, their buttons locked until the app answers (step 7). */
+async function showClosed(answer) {
+  connected = false;
+  said = wordsFor(answer);
+  link = { browser: answer.browser || link.browser, pair: answer.zustand === 'nicht-gekoppelt' || !answer.gekoppelt };
+  setConnection('fehlt', said.notConnected);
+  $('fehlt').hidden = false;
+  $('fuss').hidden = true;
+  showNotice(answer, await system());
+  $('suche').hidden = false;
+  $('suchen').disabled = true;
+  showRun(answer.lauf || null);
+  await showOpenPage(null, textSet(plan), { locked: true });
+}
+
 async function connect() {
-  setConnection('', 'wird geprüft …');
+  // While the popup checks, nothing may look as if the app answered (#409)
+  setConnection('', (said || wordsFor(null)).checking);
+  $('suchen').disabled = true;
+  lockPage(true);
   const answer = await chrome.runtime.sendMessage({ art: 'status' }).catch(() => null);
   if (!answer || !answer.verbunden) {
-    setConnection('fehlt', 'nicht verbunden');
-    $('fehlt').hidden = false;
-    $('suche').hidden = true;
-    $('seite').hidden = true;
-    // Without an answer the setup is unknown: the most frequent form of address.
-    $('fehlt-text').textContent = (answer && answer.fehler && !/nicht gefunden/.test(answer.fehler))
-      ? answer.fehler : words(textSet(null)).appMissing;
+    await showClosed(answer || { zustand: 'nicht-offen', gekoppelt: false, start: null, lauf: null });
     return;
   }
+  connected = true;
+  said = wordsFor(answer);
   plan = answer.plan;
   appRunning = Boolean(answer.app);
   const set = textSet(plan);
-  setConnection('ok', 'verbunden');
+  setConnection('ok', said.connected);
   $('fehlt').hidden = true;
+  $('fuss').hidden = false;
   $('suche').hidden = false;
   $('suche-titel').textContent = plan && plan.art === 'lehrstelle' ? describePlan(plan).button : words(set).title;
   // Not storage.session: a worker the browser stopped leaves „laeuft“ there; status() says what the page sees (#148).
@@ -98,13 +155,24 @@ $('abbrechen').addEventListener('click', async () => {
   await chrome.runtime.sendMessage({ art: 'suche-stoppen' }).catch(() => null);
 });
 
-$('verbinden').addEventListener('click', connect);
+// window.open, not a new tab: only a link from the popup lets the browser offer to always allow it (#404).
+// The browser's dialog may close the popup, so the worker probes and keeps the outcome for the next one.
+$('verbinden').addEventListener('click', async () => {
+  window.open(openLink(link.browser, link.pair));
+  $('fehlt-titel').textContent = (said || wordsFor(null)).waiting;
+  $('fehlt-text').textContent = '';
+  $('fehlt-warten').hidden = false;
+  await chrome.runtime.sendMessage({ art: 'app-warten' }).catch((error) => {
+    console.warn('app-warten not sent to the worker:', error && error.message);
+  });
+});
 
 $('oeffnen').addEventListener('click', async () => {
   const answer = await chrome.runtime.sendMessage({ art: 'app-oeffnen' });
   if (answer && answer.fehler) {
-    setConnection('fehlt', 'nicht verbunden');
+    setConnection('fehlt', (said || wordsFor(null)).notConnected);
     $('fehlt').hidden = false;
+    $('fehlt-titel').textContent = '';
     $('fehlt-text').textContent = answer.fehler;
   } else {
     window.close();
@@ -112,9 +180,17 @@ $('oeffnen').addEventListener('click', async () => {
 });
 
 chrome.storage.onChanged.addListener((changes, area) => {
-  if (area !== 'session' || !changes.lauf) return;
+  if (area !== 'session') return;
+  // The worker found the app or gave up: show what stands now
+  if (changes[START_KEY] && changes[START_KEY].newValue && changes[START_KEY].newValue.zustand !== 'wartet') connect();
+  if (!changes.lauf) return;
   const run = changes.lauf.newValue;
-  $('suchen').disabled = Boolean(run && run.zustand === 'laeuft');
+  // A broken run may mean the app is gone: check at once, so the header never says «verbunden» beside the break
+  if (run && run.zustand === 'fehler') {
+    connect();
+    return;
+  }
+  $('suchen').disabled = !connected || Boolean(run && run.zustand === 'laeuft');
   $('abbrechen').disabled = false;
   showRun(run);
 });

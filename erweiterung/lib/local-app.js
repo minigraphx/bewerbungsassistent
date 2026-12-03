@@ -4,6 +4,7 @@
 // Only the service worker talks to the app; content scripts never do.
 
 import { AppConnection, explain } from './app.js';
+import { LANGUAGES } from './start-words.js';
 
 // Must match desktop/ports.py (FIRST_PORT, PORT_COUNT); tests/local-app.test.mjs fails when they drift apart
 export const FIRST_PORT = 31470;
@@ -149,6 +150,21 @@ export class LocalApp {
     }));
   }
 
+  /** Whether an app of 0.4 or later runs that does not know this extension (#409): it refuses the kennung on `hallo`.
+   * Only kennung, zufall and browser go out, so this is also the announcement for a setup page in another browser. */
+  async running() {
+    this.announcedAt = this.now();
+    const { kennung } = await this.identity();
+    const answers = await Promise.all(this.ports.map((port) => {
+      const body = { kennung, zufall: randomToken(ZUFALL_BYTES, this.crypto), browser: this.browser };
+      return this.call(port, 'POST', HELLO_PATH, { body, timeout: PROBE_MS }).catch((error) => {
+        console.debug(`hallo on port ${port}: no app`, error && error.message); // a closed port is the usual case
+        return null;
+      });
+    }));
+    return answers.some((reply) => reply && reply.status === 403 && reply.answer && typeof reply.answer.fehler === 'string');
+  }
+
   /** The port of the paired app: the last one that proved itself first, then the fixed ones. Null without a pairing. */
   async find() {
     const state = await this.state();
@@ -171,7 +187,8 @@ export class LocalApp {
     if (!answer) return null;
     const app = appAddress(found.port);
     const einstieg = typeof answer.einstieg === 'string' && answer.einstieg.startsWith(app) ? answer.einstieg : null;
-    return { version: answer.version, app, einstieg };
+    const sprache = LANGUAGES.includes(answer.sprache) ? answer.sprache : null; // the popup's language (#409)
+    return { version: answer.version, app, einstieg, sprache };
   }
 
   async request(found, method, path, data) {

@@ -260,7 +260,16 @@
     return { state: "missing", text: Texte.t("Erweiterung nicht verbunden"), action: state === "unpaired" ? reload : "setup" };
   }
 
+  /**
+   * The app opened this page for the popup's «App öffnen» (#409, desktop/urlscheme.py PAIRING_PAGE): once the pairing
+   * holds, the page says that it goes on in the popup, the moment it changes to connected.
+   */
+  function pairedForPopup(search, before, after) {
+    return new URLSearchParams(search).get("kopplung") === "popup" && before !== "connected" && after === "connected";
+  }
+
   const logic = {
+    pairedForPopup,
     BUDGET_MAX_AGE_MS, NEARLY_USED_SHARE, HITS_CHANGED, EXTENSION_CHANGED, EXTENSION_SOURCE, activeTarget, badges, budgetView, currencyOf,
     extensionState, extensionView, isFresh, pairingRequest, settledExtension,
   };

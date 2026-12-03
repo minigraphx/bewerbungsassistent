@@ -1,7 +1,6 @@
 // Service worker of the extension: starts a search when the person asks for it (popup or page of the app),
 // reports the progress to the popup (storage) and to open pages of the app (ports of app-bridge.js).
 
-import { explain } from './lib/app.js';
 import { AppLink, LocalApp, browserName } from './lib/local-app.js';
 import { runSearch } from './lib/search.js';
 import { followKey, readOpenPage } from './lib/sites.js';
@@ -16,11 +15,13 @@ import { reloadForAppVersion, siteAccessControl } from './lib/reload.js';
 import { SearchTabs, currentRun } from './lib/run-state.js';
 import { checkCompany, structuredData } from './lib/kununu.js';
 import { adQueue, fetchHitAds, fetchMissingAds, isNewStart } from './lib/missing-ads.js';
+import { START_KEY, appState, waitForApp } from './lib/app-start.js';
 
 const LOAD_TIMEOUT_MS = 30000;
 const RELOAD_DELAY_MS = 300;
 const RELOADED_FOR = 'neu-geladen-fuer';
 const ADS_FETCHED_FOR = 'inserate-geholt-fuer';
+const LANGUAGE_KEY = 'sprache'; // the app's language for the popup (#409)
 const appPorts = new Set();
 let running = false;
 let fetchingAds = false;
@@ -251,11 +252,74 @@ async function stopSearch() {
   return { abgebrochen: running };
 }
 
+/**
+ * How the app stands for this extension (#409): a paired app that proves itself, an app of 0.4 or later that does not
+ * know the extension, or an older app over Native Messaging. Native Messaging's hallo never starts the app.
+ */
+async function reach(app) {
+  const found = await app.route();
+  const proven = found ? await local.hello(found).catch((error) => {
+    console.info('hallo of the paired app failed:', error && error.message);
+    return null;
+  }) : null;
+  if (proven) return { zustand: 'verbunden', hello: proven };
+  const serverRunning = await local.running();
+  const native = serverRunning ? null : await app.nativeConnection().hello().catch((error) => {
+    console.info('hallo over Native Messaging failed:', error && error.message);
+    return null;
+  });
+  const zustand = appState({ proven: false, serverRunning, nativeApp: Boolean(native && native.app) });
+  return { zustand, hello: zustand === 'verbunden' ? native : null };
+}
+
+/** The language the app named last; the popup uses it before the app answers again. */
+async function appLanguage(hello) {
+  if (hello && hello.sprache) {
+    await chrome.storage.local.set({ [LANGUAGE_KEY]: hello.sprache });
+    return hello.sprache;
+  }
+  return (await chrome.storage.local.get(LANGUAGE_KEY))[LANGUAGE_KEY] || null;
+}
+
+let waitRound = 0;
+
+/**
+ * After «App öffnen» in the popup, which opened the link itself: probe for 40 seconds; the popup reads the outcome.
+ * Another click starts the 40 seconds anew and replaces the wait that runs.
+ */
+async function waitForStart() {
+  waitRound += 1;
+  const round = waitRound;
+  const check = async () => {
+    const app = connectApp();
+    try {
+      return (await reach(app)).zustand;
+    } finally {
+      app.close();
+    }
+  };
+  const save = (value) => chrome.storage.session.set({ [START_KEY]: value });
+  waitForApp({ check, now: () => Date.now(), sleep, save, cancelled: () => round !== waitRound })
+    .catch((error) => {
+      console.warn('waiting for the app failed:', error && error.message);
+      return round === waitRound ? save({ zustand: 'still', seit: Date.now() }) : null;
+    });
+  return { wartet: true };
+}
+
 async function status() {
   const lauf = await runNow();
+  const start = (await chrome.storage.session.get(START_KEY))[START_KEY] || null;
   const app = connectApp();
   try {
-    const hello = await app.hello();
+    const reached = await reach(app);
+    if (reached.zustand !== 'verbunden') {
+      const { schluessel } = await local.state();
+      return { verbunden: false, zustand: reached.zustand, gekoppelt: Boolean(schluessel), browser: local.browser,
+        start, lauf, sprache: await appLanguage(null) };
+    }
+    const { hello } = reached;
+    if (start) await chrome.storage.session.remove(START_KEY);
     // Only a running app is asked for the plan: opening the popup should not start it.
     const plan = hello.app ? await app.request('GET', '/api/suche/plan').then((answer) => answer.plan, () => null) : null;
     await followKey(plan, siteAccess);
@@ -263,9 +327,10 @@ async function status() {
     if (plan) await chrome.storage.local.set({ textsatz: textSet(plan) });
     // Staying on the old version is no reason to report the connection as lost.
     await followAppVersion(hello).catch(() => false);
-    return { verbunden: true, version: hello.version, app: hello.app, plan, lauf };
+    return { verbunden: true, version: hello.version, app: hello.app, plan, sprache: await appLanguage(hello), lauf };
   } catch (error) {
-    return { verbunden: false, fehler: error.message || explain(''), lauf };
+    console.warn('status of the app failed:', error && error.message);
+    return { verbunden: false, zustand: 'nicht-offen', gekoppelt: false, browser: local.browser, start, lauf };
   } finally {
     app.close();
   }
@@ -587,6 +652,7 @@ chrome.runtime.onMessage.addListener((message, sender, reply) => {
     'suche-stoppen': stopSearch,
     status,
     'app-oeffnen': openApp,
+    'app-warten': waitForStart,
     'seite-pruefen': (m) => pageAd(m, '/api/seite/pruefen', 'pruefung'),
     'seite-speichern': (m) => pageAd(m, '/api/seite/speichern', 'gespeichert'),
     'bewerben-starten': (m) => applyRun.start(m),

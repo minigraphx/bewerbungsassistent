@@ -99,6 +99,14 @@ button.link:hover { background: none; color: var(--accent); }
 
 .notice { padding: 10px 12px; border-radius: 6px; background: var(--warn-soft); color: var(--text-strong); }
 .notice__title { margin: 0 0 2px; font-weight: 700; color: var(--warn); }
+#fehlt-text:empty, #fehlt-dialog:empty, #fehlt-immer:empty { display: none; }
+#fehlt .line { margin: 6px 0 0; }
+
+/* «beschäftigt» while the app opens (#409, step 10): no count, only movement */
+.busy { position: relative; height: 4px; margin: 8px 0 2px; overflow: hidden; border-radius: 2px; background: var(--track); }
+.busy span { position: absolute; top: 0; bottom: 0; width: 40%; border-radius: 2px; background: var(--accent); animation: busy 1.4s ease-in-out infinite; }
+@keyframes busy { from { left: -40%; } to { left: 100%; } }
+@media (prefers-reduced-motion: reduce) { .busy span { width: 100%; animation: none; opacity: 0.5; } }
 
 .progress { display: flex; gap: 3px; margin: 6px 0 8px; }
 .progress span { flex: 1; height: 6px; border-radius: 1px; background: var(--track); }

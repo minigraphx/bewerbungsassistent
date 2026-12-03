@@ -115,8 +115,22 @@
     action.textContent = view.action === "reload" ? window.Texte.t("Verbinden") : window.Texte.t("Einrichten");
     line.hidden = false;
     reportExtension(view.state === "connected");
+    const before = shownExtension;
     shownExtension = state;
+    if (S.pairedForPopup(location.search, before, state)) tellPopupGoesOn();
     document.dispatchEvent(new CustomEvent(S.EXTENSION_CHANGED, { detail: { state } }));  // the setup step listens
+  }
+
+  // Step 9 of «Sichtbare Schritte» (#409): the person came from the popup and goes back there
+  function tellPopupGoesOn() {
+    const notice = document.createElement("div");
+    notice.className = "notice notice--success";
+    notice.setAttribute("role", "status");
+    const body = document.createElement("p");
+    body.className = "notice__body";
+    body.textContent = window.Texte.t("Die Erweiterung ist mit der App verbunden. Im Popup der Erweiterung geht es jetzt weiter.");
+    notice.append(body);
+    document.querySelector("main")?.prepend(notice);
   }
 
   // „Verbinden“ loads the page again: the extension then asks to pair, and the page confirms it without a click.

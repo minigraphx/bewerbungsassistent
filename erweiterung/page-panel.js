@@ -6,6 +6,7 @@ import { ratingView, words } from './lib/popup-view.js';
 const UNREADABLE = 'Diese Seite lässt sich nicht lesen. Falls sie noch lädt: kurz warten und die Erweiterung nochmals öffnen.';
 const $ = (id) => document.getElementById(id);
 let apprenticeship = false;
+let wired = false;
 
 function el(tag, className, text) {
   const node = document.createElement(tag);
@@ -55,6 +56,11 @@ function savedText(answer) {
 function setBusy(busy) {
   $('seite-pruefen').disabled = busy;
   $('seite-speichern').disabled = busy;
+}
+
+/** Keeps «Stelle prüfen» and «Stelle speichern» shut while the popup checks the app (#409). */
+export function lockPage(locked) {
+  setBusy(locked);
 }
 
 async function ask(art, anzeige) {
@@ -115,8 +121,11 @@ function connectButtons(ad, kept) {
   $('seite-speichern').addEventListener('click', () => run(true, 'Wird gespeichert …', (answer) => say(savedText(answer))));
 }
 
-/** Show the ad of the open tab; results of an earlier click on the same page stay visible. */
-export async function showOpenPage(appUrl, set) {
+/**
+ * Show the ad of the open tab; results of an earlier click on the same page stay visible. `locked` keeps «Stelle
+ * prüfen» and «Stelle speichern» shut until the app answers (#409, step 7); the popup calls this again then.
+ */
+export async function showOpenPage(appUrl, set, { locked = false } = {}) {
   apprenticeship = set === 'lehrstelle-du';
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   $('seite').hidden = false;
@@ -145,5 +154,8 @@ export async function showOpenPage(appUrl, set) {
   showNames();
   if (kept.pruefung) showCheck(kept.pruefung);
   say(kept.gespeichert ? savedText(kept.gespeichert) : sourceHint(ad.quelle));
-  connectButtons(ad, kept);
+  // The popup shows the same tab again once the app answers; the buttons keep their first listeners.
+  if (!wired) connectButtons(ad, kept);
+  wired = true;
+  setBusy(locked);
 }

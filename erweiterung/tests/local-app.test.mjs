@@ -145,7 +145,7 @@ test('app found: the paired app proves itself and gets the requests with X-Erwei
   const connection = link(local, runtime);
 
   const hello = await connection.hello();
-  assert.deepEqual(hello, { version: '9.9.9', app: `http://127.0.0.1:${TEST_PORTS[1]}/`, einstieg: `http://127.0.0.1:${TEST_PORTS[1]}/?e=einmal` });
+  assert.deepEqual(hello, { version: '9.9.9', app: `http://127.0.0.1:${TEST_PORTS[1]}/`, einstieg: `http://127.0.0.1:${TEST_PORTS[1]}/?e=einmal`, sprache: null });
   assert.deepEqual(await connection.request('GET', '/api/suche/plan', { ort: 'Musterstadt' }), { plan: { quelle: 'server' } });
   assert.deepEqual(await connection.request('POST', '/api/inserate/holen', {}), { laden: [] });
 

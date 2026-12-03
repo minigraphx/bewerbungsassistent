@@ -1,14 +1,13 @@
 // Connection to the app over Native Messaging: one port per search, answers matched by id.
 
 export const HOST = 'bewerbungsbegleiter';
-const MISSING = /not found|nicht gefunden|forbidden|exited|beendet/i;
-export const APP_MISSING =
-  'Die App Bewerbungsbegleiter wurde nicht gefunden. Bitte die App installieren und einmal starten; '
-  + 'sie meldet sich dabei beim Browser an.';
+// Step 11 of «Sichtbare Schritte» (#409): a missing app is the popup's «App öffnen», not an error text
+export const CONNECTION_LOST = 'Verbindung zur App unterbrochen.';
 
-/** Readable message for an error of the browser's Native Messaging. */
+/** The one sentence for a broken way to the app; what the browser said (e.g. „Failed to fetch“) goes to the log. */
 export function explain(message) {
-  return MISSING.test(message || '') ? APP_MISSING : `Verbindung zur App unterbrochen (${message || 'unbekannt'}).`;
+  console.warn('Verbindung zur App:', message || 'unbekannt');
+  return CONNECTION_LOST;
 }
 
 export class AppConnection {
