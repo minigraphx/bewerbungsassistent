@@ -221,11 +221,18 @@
   });
 
   // ---------- Other sections ----------
-  async function showExtension() {
-    const connected = await (window.Sidebar?.extension ?? Promise.resolve(hatErweiterung()));
+  function writeExtension(connected) {
     $("erweiterung-stand").dataset.state = connected ? "connected" : "missing";
     $("erweiterung-stand").textContent = connected
       ? Texte.t("Die Erweiterung ist verbunden.") : Texte.t("Die Erweiterung ist nicht verbunden.");
+  }
+
+  async function showExtension() {
+    writeExtension(await (window.Sidebar?.extension ?? Promise.resolve(hatErweiterung())));
+    // A pairing confirmed later on this page changes the sidebar's chip; the line follows it (#408)
+    if (window.SidebarLogic) {
+      document.addEventListener(window.SidebarLogic.EXTENSION_CHANGED, event => writeExtension(event.detail.state === "connected"));
+    }
   }
 
   async function showChoice() {

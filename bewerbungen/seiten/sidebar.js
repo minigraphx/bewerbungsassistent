@@ -82,6 +82,7 @@
   // Asked once per page; Heute reads the same answers for its first step (#260).
   const aiAnswer = aiStatus().catch(() => null);  // the app is closing: no budget, and the first step stays open
   let reportExtension = () => {};
+  let shownExtension = null;  // connected, unpaired or missing once the chip shows
   const extensionAnswer = new Promise(resolve => { reportExtension = resolve; });
 
   async function fillBudget() {
@@ -102,31 +103,71 @@
     $("nav-budget-fill").style.width = `${view.percent || 0}%`;
   }
 
-  function showExtension(connected) {
+  // The chip (UI/UX ruling on #357): connected, there but not connected with „Verbinden“, missing with „Einrichten“.
+  function showExtension(state) {
+    const view = S.extensionView(state);
     const line = $("nav-extension");
-    line.dataset.state = connected ? "connected" : "missing";
-    $("nav-extension-text").textContent = connected ? window.Texte.t("Erweiterung verbunden")
-      : window.Texte.t("Erweiterung nicht verbunden");
-    $("nav-extension-setup").hidden = connected;
+    line.dataset.state = view.state;
+    $("nav-extension-text").textContent = view.text;
+    const action = $("nav-extension-setup");
+    action.hidden = !view.action;
+    action.dataset.action = view.action || "";
+    action.textContent = view.action === "reload" ? window.Texte.t("Verbinden") : window.Texte.t("Einrichten");
     line.hidden = false;
-    reportExtension(connected);
+    reportExtension(view.state === "connected");
+    shownExtension = state;
+    document.dispatchEvent(new CustomEvent(S.EXTENSION_CHANGED, { detail: { state } }));  // the setup step listens
+  }
+
+  // „Verbinden“ loads the page again: the extension then asks to pair, and the page confirms it without a click.
+  function reloadToPair(event) {
+    if (event.currentTarget.dataset.action !== "reload") return;
+    event.preventDefault();
+    location.reload();
+  }
+
+  // Pairing on the app pages (#408, G128): only a page with the token can confirm what the extension asked the app
+  // for, and the confirmation goes back to the extension through app-bridge.js (erweiterung/lib/local-app.js).
+  const confirming = new Set();
+  async function confirmPairing(kennung) {
+    if (confirming.has(kennung)) return;
+    confirming.add(kennung);
+    let answer;
+    try {
+      answer = await window.App.senden("/api/erweiterung/kopplung/bestaetigen", { kennung });
+    } catch {
+      return;  // expired or refused: the chip stays „nicht verbunden“, and „Verbinden“ asks again
+    }
+    const message =
+      { quelle: "bewerbungsbegleiter-seite", art: "kopplung-bestaetigt", kennung, bestaetigung: answer.bestaetigung };
+    window.postMessage(message, location.origin);
   }
 
   function watchExtension() {
-    let announced = Boolean(document.documentElement.dataset.bewerbungsbegleiterErweiterung);
-    if (announced) return showExtension(true);
+    const marked = () => Boolean(document.documentElement.dataset.bewerbungsbegleiterErweiterung);
+    let state = marked() ? "announced" : null;
+    let settled = false;
+    $("nav-extension-setup").addEventListener("click", reloadToPair);
     window.addEventListener("message", event => {
       if (event.source !== window || event.origin !== location.origin || event.data?.quelle !== EXTENSION_SOURCE) return;
-      announced = true;
-      showExtension(true);
+      const kennung = S.pairingRequest(event.data);
+      if (kennung) confirmPairing(kennung);
+      const next = S.extensionState(state, event.data);
+      if (next === state) return;
+      state = next;
+      // Before the wait is over only „verbunden“ shows: a page that is pairing would otherwise flicker.
+      if (settled || state === "connected") showExtension(S.settledExtension(state));
     });
     setTimeout(() => {
-      if (!announced && !document.documentElement.dataset.bewerbungsbegleiterErweiterung) showExtension(false);
+      settled = true;
+      if (!state && marked()) state = "announced";
+      showExtension(S.settledExtension(state));
     }, EXTENSION_WAIT_MS);
   }
 
   // The currency of AI costs on this page: CHF with the mediation, USD with an own key (G46).
-  window.Sidebar = { aiStatus: aiAnswer, extension: extensionAnswer, currency: aiAnswer.then(S.currencyOf) };
+  window.Sidebar = { aiStatus: aiAnswer, extension: extensionAnswer, currency: aiAnswer.then(S.currencyOf),
+                     extensionState: () => shownExtension };
   markCurrent();
   menu();
   watchExtension();

@@ -248,6 +248,11 @@
       sie: "Für die Verarbeitung gilt Ihr eigener Vertrag mit Anthropic, auch in den USA.",
       du: "Für die Verarbeitung gilt dein eigener Vertrag mit Anthropic, auch in den USA.",
     },
+    // „Trennen“ in the card of the extension (#408, step 5 of «Sichtbare Schritte»), below the question as title
+    "erweiterung.trennen-text": {
+      sie: "Die Erweiterung verbindet sich wieder, sobald Sie die App in {browser} öffnen. Ganz weg ist sie erst, wenn Sie sie in {browser} entfernen.",
+      du: "Die Erweiterung verbindet sich wieder, sobald du die App in {browser} öffnest. Ganz weg ist sie erst, wenn du sie in {browser} entfernst.",
+    },
     "einstellungen.abo": {
       sie: "Haben Sie ein Abo bei Anthropic, dann kann Claude selbst suchen, bewerten und Anschreiben entwerfen und das Ergebnis hier in die App schreiben. Die KI-Knöpfe der App laufen damit nicht, denn Anthropic erlaubt nicht, ein Abo in anderen Apps zu nutzen.",
       du: "Hast du ein Abo bei Anthropic, dann kann Claude selbst suchen, bewerten und Anschreiben entwerfen und das Ergebnis hier in die App schreiben. Die KI-Knöpfe der App laufen damit nicht, denn Anthropic erlaubt nicht, ein Abo in anderen Apps zu nutzen.",

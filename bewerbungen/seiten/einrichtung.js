@@ -29,6 +29,10 @@
   const DATEIEN = { zip: "einstieg.zip", json: "einstieg.json" };
   const SPEICHER = "bewerbungsassistent-einrichtung";
 
+  const KOPPLUNG_FRAGEN_MS = 2000;  // how often step 2 asks the app which unpaired extensions asked it (#408)
+  const K = window.ErweiterungKopplungLogik;
+  let ersteSpur = null;    // when an extension first showed itself, here or in another browser
+  let anfragen = [];       // browsers whose unpaired extension asked the app lately
   let info = null;         // /api/app/einrichtung; null in the plain app without setup
   let wahl = null;         // /api/einrichtung/wahl, or what the page keeps until there is a folder
   let ki = null;           // /api/ki/status
@@ -81,13 +85,16 @@
   const erweiterungGeladen = () => document.documentElement.dataset.bewerbungsbegleiterErweiterung || "";
   const erweiterungZustand = () => L.erweiterungZustand(erweiterungGeladen(), info?.erweiterung?.version,
                                                                              "bewerbungsbegleiterEntpackt" in document.documentElement.dataset);
+  // Paired with the extension of this browser (#408), as the sidebar settled it; an older extension counts too
+  const erweiterungVerbunden = () => window.Sidebar?.extensionState?.() === "connected";
   const satz = () => wahl ? (wahl.gesucht === "lehrstelle" ? "lehrstelle-du" : `stelle-${wahl.anrede}`) : "stelle-sie";
 
   function erledigt(id) {
     switch (id) {
       case "gesucht": return Boolean(wahl && (wahl.gewaehlt || sitzung.bestaetigt)) && (!info || bereit());
       case "vorlage": return Boolean(info?.lebenslauf || importiert || sitzung.uebersprungen.vorlage);
-      case "erweiterung": return !info?.erweiterung || Boolean(erweiterungGeladen()) || Boolean(sitzung.uebersprungen.erweiterung);
+      case "erweiterung": return !info?.erweiterung || (Boolean(erweiterungGeladen()) && erweiterungVerbunden())
+        || Boolean(sitzung.uebersprungen.erweiterung);
       default: return false;
     }
   }
@@ -489,20 +496,72 @@
     }
     $("erweiterung-ordner").textContent = info.erweiterung.ordner;
     const geladen = erweiterungGeladen();
+    // The bar waits until the extension is there and paired (#408, step 1 of «Sichtbare Schritte»)
+    const verbunden = Boolean(geladen) && erweiterungVerbunden();
     $("erweiterung-hand").hidden = Boolean(geladen);
     $("erweiterung-store").hidden = Boolean(geladen);
-    $("erweiterung-warten").hidden = Boolean(geladen);
-    $("erweiterung-weiter").disabled = !geladen;
-    $("erweiterung-spaeter").hidden = Boolean(geladen);
-    if (!geladen) {
-      meldung($("erweiterung-zustand"), "");
-    } else if (erweiterungZustand() === "veraltet") {
+    $("erweiterung-warten").hidden = verbunden;
+    $("erweiterung-weiter").disabled = !verbunden;
+    $("erweiterung-spaeter").hidden = verbunden;
+    if (geladen && erweiterungZustand() === "veraltet") {
       meldung($("erweiterung-zustand"), Texte.t("Die Erweiterung ist geladen (Version {geladen}), die App bringt Version {version} mit. Bitte unter chrome://extensions bei der Erweiterung auf „Neu laden“ klicken.",
                                                 { geladen, version: info.erweiterung.version }), "warning");
+    } else if (verbunden) {
+      meldung($("erweiterung-zustand"), Texte.t("Erweiterung verbunden."), "success");
     } else {
-      meldung($("erweiterung-zustand"), Texte.t("Die Erweiterung ist bereit (Version {geladen}).", { geladen }), "success");
+      meldung($("erweiterung-zustand"), "");
     }
+    zeigeKopplungHinweis();
   }
+
+  // Step 2 of «Sichtbare Schritte» (#408): 15 seconds after the first sign of an extension that is not paired, say
+  // whether it is in this browser or in another one. The browser's name comes from the app's list or the User-Agent.
+  function kopplungsText(schritt) {
+    const erweiterung = K.browserName(schritt.browser);
+    const seite = K.browserName(L.browserVon(navigator.userAgent));
+    return seite
+      ? Texte.t("Die Erweiterung ist in {erweiterung}, diese Seite aber in {seite}. Verbunden wird sie, wenn die App in {erweiterung} offen ist.",
+                { erweiterung, seite })
+      : Texte.t("Die Erweiterung ist in {erweiterung}, diese Seite aber in einem anderen Browser. Verbunden wird sie, wenn die App in {erweiterung} offen ist.",
+                { erweiterung });
+  }
+
+  function zeigeKopplungHinweis() {
+    if (!K) return;
+    const hier = window.Sidebar?.extensionState?.() ?? null;
+    if (ersteSpur === null && (erweiterungGeladen() || anfragen.length)) ersteSpur = Date.now();
+    const schritt = K.setupStep({ here: hier, asking: anfragen, page: L.browserVon(navigator.userAgent),
+                                  since: ersteSpur, now: Date.now() });
+    const kasten = $("erweiterung-kopplung");
+    kasten.hidden = schritt.kind !== "same" && schritt.kind !== "other";
+    if (kasten.hidden) return;
+    const knopf = $("erweiterung-kopplung-knopf");
+    const anderer = schritt.kind === "other";
+    $("erweiterung-kopplung-text").textContent = anderer ? kopplungsText(schritt)
+      : Texte.t("Die Erweiterung ist da, aber noch nicht mit der App verbunden.");
+    knopf.textContent = anderer ? Texte.t("In {browser} weitermachen", { browser: K.browserName(schritt.browser) })
+      : Texte.t("Seite neu laden");
+    knopf.className = anderer ? "btn btn--primary btn--sm" : "btn btn--sm";
+    knopf.dataset.browser = anderer ? schritt.browser : "";
+  }
+
+  async function frageKopplung() {
+    if (!K || !info?.erweiterung || aktueller() !== "erweiterung" || erweiterungVerbunden()) return;
+    try {
+      anfragen = (await holen("/api/erweiterung/stand")).anfragen.map(anfrage => anfrage.browser);
+    } catch {
+      anfragen = [];  // an app without the extension's server way: only this browser's extension counts
+    }
+    zeigeKopplungHinweis();
+  }
+
+  $("erweiterung-kopplung-knopf").addEventListener("click", async event => {
+    const browser = event.currentTarget.dataset.browser;
+    if (!browser) return location.reload();
+    try { await senden("/api/app/browser/oeffnen", { browser, seite: "einrichtung" }); }
+    catch (fehler) { meldung($("erweiterung-zustand"), fehler.message, "danger"); }
+  });
+  setInterval(frageKopplung, KOPPLUNG_FRAGEN_MS);
 
   async function kopiere(inhalt, knopf) {
     try {
@@ -537,13 +596,21 @@
   });
   $("erweiterung-spaeter").addEventListener("click", () => ueberspringe("erweiterung"));
   $("erweiterung-weiter").addEventListener("click", () => naechster("erweiterung"));
-  window.addEventListener("message", event => {
-    if (event.source !== window || event.origin !== location.origin || event.data?.quelle !== "bewerbungsbegleiter-erweiterung") return;
+  let weiterGeplant = false;
+  function erweiterungMeldetSich() {
     if (aktueller() !== "erweiterung") return zeigeSchritte(aktueller());
     zeigeErweiterung();
     zeigeSchritte("erweiterung");
-    if (erweiterungZustand() === "bereit") setTimeout(() => naechster("erweiterung"), 1200);  // „geht es hier von selbst weiter“
+    if (weiterGeplant || erweiterungZustand() !== "bereit" || !erweiterungVerbunden()) return;
+    weiterGeplant = true;
+    setTimeout(() => { weiterGeplant = false; naechster("erweiterung"); }, 1200);  // „geht es hier von selbst weiter“
+  }
+  window.addEventListener("message", event => {
+    if (event.source !== window || event.origin !== location.origin || event.data?.quelle !== "bewerbungsbegleiter-erweiterung") return;
+    erweiterungMeldetSich();
   });
+  // The sidebar settles whether the extension is paired (#408): connected, unpaired or missing
+  document.addEventListener(window.SidebarLogic.EXTENSION_CHANGED, erweiterungMeldetSich);
 
   // Done
 

@@ -21,6 +21,7 @@ const CONFIRMATION = /^[A-Za-z0-9_-]{16,128}$/;
 const KENNUNG_BYTES = 16;
 const SECRET_BYTES = 32; // as the design says: 32 random bytes
 const ZUFALL_BYTES = 18;
+const ANNOUNCE_MS = 60000;
 
 const encoder = new TextEncoder();
 
@@ -73,8 +74,9 @@ export function browserName(userAgent = globalThis.navigator ? navigator.userAge
 }
 
 export class LocalApp {
-  constructor({ fetch, storage, crypto = globalThis.crypto, ports = PORTS, browser = 'chrome' }) {
+  constructor({ fetch, storage, crypto = globalThis.crypto, ports = PORTS, browser = 'chrome', now = () => Date.now() }) {
     this.fetch = fetch;
+    this.now = now;
     this.storage = storage;
     this.crypto = crypto;
     this.ports = ports;
@@ -133,10 +135,27 @@ export class LocalApp {
     }
   }
 
+  /** Unpaired, the extension says hallo with its browser on every port, without key or secret: a setup page open in
+   * another browser then knows the extension is there and in which browser (#408). At most once a minute. */
+  async announce() {
+    const now = this.now();
+    if (this.announcedAt !== undefined && now - this.announcedAt < ANNOUNCE_MS) return;
+    this.announcedAt = now;
+    const { kennung, schluessel } = await this.identity();
+    if (schluessel) return;
+    await Promise.all(this.ports.map((port) => {
+      const body = { kennung, zufall: randomToken(ZUFALL_BYTES, this.crypto), browser: this.browser };
+      return this.call(port, 'POST', HELLO_PATH, { body, timeout: PROBE_MS }).catch(() => null);
+    }));
+  }
+
   /** The port of the paired app: the last one that proved itself first, then the fixed ones. Null without a pairing. */
   async find() {
     const state = await this.state();
-    if (!state.schluessel) return null;
+    if (!state.schluessel) {
+      await this.announce();
+      return null;
+    }
     if (state.port && await this.proves(state.port, state)) return { port: state.port };
     const others = this.ports.filter((port) => port !== state.port);
     const answers = await Promise.all(others.map((port) => this.proves(port, state)));
@@ -187,6 +206,15 @@ export class LocalApp {
     if (!ok) return null;
     await this.save({ ...(await this.state()), offen: port });
     return { kennung: state.kennung };
+  }
+
+  /** What a page of the app on this port hears when it connects (#408): whether the extension is paired with its
+   * app, and if not, the kennung of a new pairing for the page to confirm with its token. */
+  async greet(port) {
+    const said = (gekoppelt) => ({ art: 'verbindung', gekoppelt, browser: this.browser });
+    if (await this.proves(port, await this.state())) return [said(true)];
+    const pairing = await this.pair(port).catch(() => null); // an app older than 0.4 knows no pairing
+    return pairing ? [said(false), { art: 'kopplung', kennung: pairing.kennung }] : [said(false)];
   }
 
   /** The page of the app confirmed the pairing: the key counts once the app on that port proves it holds it. */

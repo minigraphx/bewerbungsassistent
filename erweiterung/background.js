@@ -33,6 +33,9 @@ const searchTabs = new SearchTabs();
 // The app over its local server, Native Messaging when no paired app proves itself (#407)
 const local = new LocalApp({ fetch: (url, init) => fetch(url, init), storage: chrome.storage.local, browser: browserName() });
 
+// Just added or woken: a setup page of the app may be waiting in another browser (#408).
+local.announce().catch(() => {});
+
 function connectApp() {
   return new AppLink({ local });
 }
@@ -46,17 +49,20 @@ function portOf(url) {
   }
 }
 
-/** A trusted page of the app is open: pair with the app behind its port, unless that app already proves it holds the
- * key. The secret goes to this one port; the page confirms with its token and hands back the confirmation. */
+/** A trusted page of the app is open: tell it whether the extension is paired with its app, and if not, pair with
+ * the app behind its port. The secret goes to this one port; the page confirms with its token and hands back the
+ * confirmation. */
 async function pairWithPage(port) {
   const pagePort = portOf(port.sender && port.sender.url);
-  if (!pagePort || await local.proves(pagePort, await local.state())) return;
-  const pairing = await local.pair(pagePort);
-  if (pairing) send(port, { art: 'kopplung', kennung: pairing.kennung });
+  if (!pagePort) return;
+  for (const message of await local.greet(pagePort)) send(port, message);
 }
 
 async function confirmPairing(message, sender) {
-  return { gekoppelt: await local.confirmed(portOf(sender.url), message.kennung, message.bestaetigung) };
+  const gekoppelt = await local.confirmed(portOf(sender.url), message.kennung, message.bestaetigung);
+  // Other open pages of the app show „Erweiterung verbunden“ too, without loading again.
+  if (gekoppelt) for (const page of appPorts) send(page, { art: 'verbindung', gekoppelt, browser: local.browser });
+  return { gekoppelt };
 }
 
 // Pages of the app that were already open when the extension was loaded get the bridge now, so the setup page

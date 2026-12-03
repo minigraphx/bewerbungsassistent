@@ -24,6 +24,11 @@
 .settings__state::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: var(--radius-full); background: var(--line-strong); }
 .settings__state[data-state="connected"]::before { background: var(--success); }
 .settings__state[data-state="missing"]::before { background: var(--warning); }
+/* One row per pairing of the extension (#408): the line, then the quiet „Trennen“ */
+.pairings { list-style: none; margin: var(--space-3) 0; padding: 0; }
+.pairings__row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); padding: var(--space-1) 0; }
+.pairings__open { margin: var(--space-3) 0; }
+.pairings__open .btn-row { margin-bottom: var(--space-1); }
 
 /* Browser der App (G99, #369): a browser not found says so in words with the full text colour, not only greyed */
 .browser-choice__legend { padding: 0; margin: 0 0 var(--space-1); color: var(--text-strong); font-weight: 700; }

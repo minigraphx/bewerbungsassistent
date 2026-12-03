@@ -206,10 +206,21 @@
     "fr": "L'extension est chargée (version {geladen}), l'app fournit la version {version}. Merci de cliquer sur «\u00a0Actualiser\u00a0» pour l'extension sous chrome://extensions.",
     "en": "The extension is loaded (version {geladen}); the app ships version {version}. Please click “Reload” on the extension under chrome://extensions."
   },
-  "Die Erweiterung ist bereit (Version {geladen}).": {
-    "fr": "L'extension est prête (version {geladen}).",
-    "en": "The extension is ready (version {geladen})."
+  "Erweiterung verbunden.": {"fr": "Extension connectée.", "en": "Extension connected."},
+  "Die Erweiterung ist da, aber noch nicht mit der App verbunden.": {
+    "fr": "L'extension est là, mais pas encore connectée à l'app.",
+    "en": "The extension is there, but not yet connected to the app."
   },
+  "Seite neu laden": {"fr": "Recharger la page", "en": "Reload the page"},
+  "Die Erweiterung ist in {erweiterung}, diese Seite aber in {seite}. Verbunden wird sie, wenn die App in {erweiterung} offen ist.": {
+    "fr": "L'extension est dans {erweiterung}, mais cette page est dans {seite}. Elle se connecte quand l'app est ouverte dans {erweiterung}.",
+    "en": "The extension is in {erweiterung}, but this page is in {seite}. It connects when the app is open in {erweiterung}."
+  },
+  "Die Erweiterung ist in {erweiterung}, diese Seite aber in einem anderen Browser. Verbunden wird sie, wenn die App in {erweiterung} offen ist.": {
+    "fr": "L'extension est dans {erweiterung}, mais cette page est dans un autre navigateur. Elle se connecte quand l'app est ouverte dans {erweiterung}.",
+    "en": "The extension is in {erweiterung}, but this page is in another browser. It connects when the app is open in {erweiterung}."
+  },
+  "In {browser} weitermachen": {"fr": "Continuer dans {browser}", "en": "Continue in {browser}"},
 
   "Fast fertig": {"fr": "Presque terminé", "en": "Almost done"},
   "Alles eingerichtet": {"fr": "Tout est configuré", "en": "All set up"},

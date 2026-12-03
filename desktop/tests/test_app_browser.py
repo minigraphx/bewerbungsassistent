@@ -290,6 +290,47 @@ def test_saving_a_browser_that_is_not_there_or_unknown_is_refused(paths, body):
     assert settings.app_browser(paths) == "standard"
 
 
+# ---------- opening the app in the browser of the extension (#408) ----------
+
+def opener(paths, current):
+    entry = lambda page: f"http://127.0.0.1:31470/{page}?t=token"
+    _, post = routes_browser.make_routes(routes_browser.BrowserRoutes(paths=paths, system=lambda: current, entry=entry))
+    return post["/api/app/browser/oeffnen"]
+
+
+@pytest.mark.parametrize("page, address", [
+    ("einrichtung", "http://127.0.0.1:31470/einrichtung?t=token#erweiterung"),
+    ("einstellungen", "http://127.0.0.1:31470/einstellungen?t=token#erweiterung"),
+])
+def test_the_app_opens_its_page_in_the_browser_the_extension_is_in(paths, page, address):
+    recorder = Recorder(exit_code=None)
+    open_in = opener(paths, system("darwin", recorder, apps=["/Applications/Google Chrome.app"]))
+
+    assert answer(open_in(None, {}, {"browser": "chrome", "seite": page})) == {}
+    assert recorder.launched == [["open", "-a", "Google Chrome", address]]
+    assert recorder.defaults == [] and settings.app_browser(paths) == "standard", "the choice of the app stays"
+
+
+@pytest.mark.parametrize("body", [{"browser": "standard", "seite": "einrichtung"}, {"browser": "chrome", "seite": "/"},
+                                  {"browser": "chrome", "seite": "https://example.ch"}, {"browser": "chrome"}, None])
+def test_only_chrome_or_edge_and_only_the_two_pages_open(paths, body):
+    recorder = Recorder()
+    open_in = opener(paths, system("darwin", recorder, apps=["/Applications/Google Chrome.app"]))
+    with pytest.raises(ValueError):
+        open_in(None, {}, body)
+    assert recorder.launched == []
+
+
+def test_a_browser_not_found_or_that_fails_says_so_and_opens_nothing_else(paths):
+    recorder = Recorder(exit_code=1)
+    open_in = opener(paths, system("darwin", recorder, apps=["/Applications/Google Chrome.app"]))
+    with pytest.raises(ValueError, match="nicht gefunden"):
+        open_in(None, {}, {"browser": "edge", "seite": "einrichtung"})
+    with pytest.raises(ValueError, match="liess sich nicht öffnen"):
+        open_in(None, {}, {"browser": "chrome", "seite": "einrichtung"})
+    assert recorder.defaults == []
+
+
 # ---------- start and second start ----------
 
 def test_the_start_opens_the_chosen_browser(paths, monkeypatch):
