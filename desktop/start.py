@@ -26,6 +26,7 @@ import presence
 import rename_migration
 import settings
 import setup
+import system_language
 import updates_macos
 import urlscheme
 
@@ -199,14 +200,28 @@ def prepare_extension(paths: settings.Paths) -> pathlib.Path | None:
         return None
 
 
-def start_folder(paths: settings.Paths) -> pathlib.Path:
-    """The chosen data folder, or a placeholder until one is chosen (or when it is gone, e.g. a USB stick)."""
+def start_folder(paths: settings.Paths, system: Callable[[], str] = system_language.detect) -> pathlib.Path:
+    """The chosen data folder, or a placeholder until one is chosen (or when it is gone, e.g. a USB stick). Before any
+    folder was chosen, the placeholder takes the system's language for Einrichtung (#446)."""
     chosen = settings.chosen_data_dir(paths)
     if chosen is not None and chosen.is_dir():
         return chosen
     if chosen is not None:
         log.warning("Datenordner nicht gefunden: %s", chosen)
-    return setup.placeholder_dir(paths)
+        return setup.placeholder_dir(paths)
+    placeholder = setup.placeholder_dir(paths)
+    _keep_system_language(placeholder, system)
+    return placeholder
+
+
+def _keep_system_language(placeholder: pathlib.Path, system: Callable[[], str]) -> None:
+    import language_settings  # bewerbungen/, on the path once the app runs
+    try:
+        language = system()
+        if language_settings.keep_system_language(placeholder, language):
+            log.info("Sprache der Einrichtung aus dem System: %s", language)
+    except OSError as error:
+        log.warning("Sprache des Systems nicht übernommen, die Einrichtung bleibt deutsch: %s", error)
 
 
 def adopt_claude_entry(config: pathlib.Path, command: list[str]) -> None:
