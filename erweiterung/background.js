@@ -1,7 +1,6 @@
 // Service worker of the extension: starts a search when the person asks for it (popup or page of the app),
 // reports the progress to the popup (storage) and to open pages of the app (ports of app-bridge.js).
 
-import { explain } from './lib/app.js';
 import { AppLink, LocalApp, browserName } from './lib/local-app.js';
 import { runSearch } from './lib/search.js';
 import { followKey, readOpenPage } from './lib/sites.js';
@@ -259,10 +258,16 @@ async function stopSearch() {
  */
 async function reach(app) {
   const found = await app.route();
-  const proven = found ? await local.hello(found).catch(() => null) : null;
+  const proven = found ? await local.hello(found).catch((error) => {
+    console.info('hallo of the paired app failed:', error && error.message);
+    return null;
+  }) : null;
   if (proven) return { zustand: 'verbunden', hello: proven };
   const serverRunning = await local.running();
-  const native = serverRunning ? null : await app.nativeConnection().hello().catch(() => null);
+  const native = serverRunning ? null : await app.nativeConnection().hello().catch((error) => {
+    console.info('hallo over Native Messaging failed:', error && error.message);
+    return null;
+  });
   const zustand = appState({ proven: false, serverRunning, nativeApp: Boolean(native && native.app) });
   return { zustand, hello: zustand === 'verbunden' ? native : null };
 }
@@ -292,7 +297,10 @@ async function waitForStart() {
   };
   const save = (value) => chrome.storage.session.set({ [START_KEY]: value });
   waitForApp({ check, now: () => Date.now(), sleep, save })
-    .catch(() => save({ zustand: 'still', seit: Date.now() }))
+    .catch((error) => {
+      console.warn('waiting for the app failed:', error && error.message);
+      return save({ zustand: 'still', seit: Date.now() });
+    })
     .finally(() => { waitingForApp = false; });
   return { wartet: true };
 }
@@ -319,7 +327,7 @@ async function status() {
     await followAppVersion(hello).catch(() => false);
     return { verbunden: true, version: hello.version, app: hello.app, plan, sprache: await appLanguage(hello), lauf };
   } catch (error) {
-    explain(error && error.message);
+    console.warn('status of the app failed:', error && error.message);
     return { verbunden: false, zustand: 'nicht-offen', gekoppelt: false, browser: local.browser, start, lauf };
   } finally {
     app.close();

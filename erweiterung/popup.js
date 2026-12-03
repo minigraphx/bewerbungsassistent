@@ -26,7 +26,10 @@ function wordsFor(answer) {
 }
 
 async function system() {
-  const info = await chrome.runtime.getPlatformInfo().catch(() => null);
+  const info = await chrome.runtime.getPlatformInfo().catch((error) => {
+    console.info('platform of the browser unknown:', error && error.message);
+    return null;
+  });
   return info ? info.os : '';
 }
 
@@ -156,7 +159,9 @@ $('verbinden').addEventListener('click', async () => {
   $('fehlt-titel').textContent = (said || wordsFor(null)).waiting;
   $('fehlt-text').textContent = '';
   $('fehlt-warten').hidden = false;
-  await chrome.runtime.sendMessage({ art: 'app-warten' }).catch(() => null);
+  await chrome.runtime.sendMessage({ art: 'app-warten' }).catch((error) => {
+    console.warn('app-warten not sent to the worker:', error && error.message);
+  });
 });
 
 $('oeffnen').addEventListener('click', async () => {

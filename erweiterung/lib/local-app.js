@@ -157,7 +157,10 @@ export class LocalApp {
     const { kennung } = await this.identity();
     const answers = await Promise.all(this.ports.map((port) => {
       const body = { kennung, zufall: randomToken(ZUFALL_BYTES, this.crypto), browser: this.browser };
-      return this.call(port, 'POST', HELLO_PATH, { body, timeout: PROBE_MS }).catch(() => null);
+      return this.call(port, 'POST', HELLO_PATH, { body, timeout: PROBE_MS }).catch((error) => {
+        console.debug(`hallo on port ${port}: no app`, error && error.message); // a closed port is the usual case
+        return null;
+      });
     }));
     return answers.some((reply) => reply && reply.status === 403 && reply.answer && typeof reply.answer.fehler === 'string');
   }
