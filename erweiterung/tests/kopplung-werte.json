@@ -24,5 +24,25 @@
       "siegel": "1ad0e9c689a7f81babc7d4656aa3497f9bbf26c3175c436a66f133847d9ee2c5",
       "abschied": "de2cbfbb87b38b2628ff3619f87b7b1582f38d006d63a78be6124ff0ccf7241c"
     }
-  ]
+  ],
+  "link": {
+    "zweck": "First pairing by the code in the link (#468): K is the code's UTF-8 bytes; geheimnis, bestaetigung and zufall are the ones above.",
+    "code": "Link-Code-erfunden_0123456789abcdefghijklmn",
+    "kennung": "kennung-erfunden-0123",
+    "codekennung": "d5ac6db0f7f996e613abbc68469dba11f48eb7180437d3af5014c681a727ebc6",
+    "ports": [
+      {
+        "port": 31470,
+        "beweis": "d36856ec1ce8c8e0b0864cab180c13b6c8baee19915bc95c290ebe285b1a11e4",
+        "nachweis": "be0b66f110008bcea432a0deef6a52b38dbe38a781d240f05293935247db6208",
+        "siegel": "0e7caedd3c4b13969aeac551dc7c1dbb26bd4d52ee8e4baed70617d83f472f1e"
+      },
+      {
+        "port": 31471,
+        "beweis": "1631df686fef71bc4e893068573a8ccbb3f296b1fb99a8c763e488e64897c882",
+        "nachweis": "3cd8229c84ceaa565ddb31dd5634b2e503548ccd22da5c13f68789c8149df2fc",
+        "siegel": "6bd56a5a37adf03cf804e92f98c5c88734e5370e11034cc35f4a77ad7daf1f74"
+      }
+    ]
+  }
 }

@@ -22,10 +22,13 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any, Callable, ContextManager
 
 import extension_access
+import link_pairing
 import page_translation
 import translation_catalog
 import ui_texts
 from extension_access import ExtensionAccess
+
+FIRST_PAIRING_PATHS = (link_pairing.FIRST_PATH, link_pairing.FINISH_PATH)
 
 SEITEN = pathlib.Path(__file__).resolve().parent / "seiten"
 MAX_BODY = 2 * 1024 * 1024
@@ -157,10 +160,12 @@ class Server(ThreadingHTTPServer):
         if extension is not None:
             self.routen_get = {**routen_get, extension_access.STATE_PATH: access_route(extension.overview)}
             self.routen_post = {**routen_post, extension_access.CONFIRM_PATH: access_route(extension.confirm),
-                                extension_access.PART_PATH: access_route(extension.remove)}
+                                extension_access.PART_PATH: access_route(extension.remove),
+                                link_pairing.LINK_PATH: access_route(extension.take_link_code)}
             self.grenzen = {**self.grenzen, **{path: extension_access.BODY_LIMIT for path in
                                                (extension_access.HELLO_PATH, extension_access.PAIRING_PATH,
-                                                extension_access.CONFIRM_PATH, extension_access.PART_PATH)}}
+                                                extension_access.CONFIRM_PATH, extension_access.PART_PATH,
+                                                link_pairing.LINK_PATH, *FIRST_PAIRING_PATHS)}}
         self.hidden_links = hidden_links  # links in the fixed menu of the pages to pages that are switched off
         # page -> (route it needs, file shown while that route is missing); decided per request, since the
         # desktop app and its tests register routes after the server is built (#308)
@@ -297,7 +302,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def _for_extension(self, path: str) -> bool:
         return (self.headers.get(extension_access.HEADER) is not None
-                or path in (extension_access.HELLO_PATH, extension_access.PAIRING_PATH))
+                or path in (extension_access.HELLO_PATH, extension_access.PAIRING_PATH, *FIRST_PAIRING_PATHS))
 
     def _refuse_extension(self) -> None:
         self._fehler(HTTPStatus.FORBIDDEN, extension_access.REFUSED)
@@ -313,6 +318,8 @@ class Handler(BaseHTTPRequestHandler):
             if header is not None:
                 return self._refuse_extension()
             return self._extension_body_route(path, access_route(access.open_pairing))
+        if path in FIRST_PAIRING_PATHS:
+            return self._first_pairing(method, path, header)
         found = access.session(header) if header is not None else None
         if header is not None and found is None:
             return self._refuse_extension()
@@ -334,11 +341,21 @@ class Handler(BaseHTTPRequestHandler):
         if body is not NO_BODY:
             self._ausfuehren(route, parameter or {}, body)
 
+    def _first_pairing(self, method: str, path: str, header: str | None) -> None:
+        """The first pairing by the code in the link (#468): before any key, so never with X-Erweiterung."""
+        access, port = self.server.extension, self.server.server_address[1]
+        if method != "POST" or header is not None:
+            return self._refuse_extension()
+        act = access.first_pairing if path == link_pairing.FIRST_PATH else access.finish_first_pairing
+        self._extension_body_route(path, access_route(lambda body: act(body, port)))
+
     def _hello(self, body: Any, caller: str | None) -> dict:
         access = self.server.extension
+        proved = access.hello(body, self.server.server_address[1], caller)
+        if "zufall_app" not in proved:
+            return proved  # a provisional link pairing (#468): the proof alone, nothing that starts a session
         # The popup speaks the app's language (#409); only a proved app tells it
-        answer = {**access.hello(body, self.server.server_address[1], caller), "app": self.server.url,
-                  "sprache": ui_texts.sprache(self.server.kontext)}
+        answer = {**proved, "app": self.server.url, "sprache": ui_texts.sprache(self.server.kontext)}
         if caller is None:
             return answer
         return {**answer, "einstieg": f"{self.server.url}?{extension_access.ENTRY_PARAMETER}={access.entry_code()}"}

@@ -14,6 +14,7 @@ import sys
 from typing import TYPE_CHECKING, Callable
 
 import app_browser
+import apple_events
 import extension
 import instance
 import linux_desktop
@@ -114,6 +115,27 @@ def first_page(paths: settings.Paths, entry_url: str, code: str | None, open_bro
         open_app(paths, browser_address(entry_url, code))
 
 
+def hold_link_code(access, opening: urlscheme.OpenRequest | None) -> None:
+    """The code of the extension's first pairing (#468) stays in this app; the log says only that it came."""
+    if access is None or opening is None or opening.link_code is None:
+        return
+    access.hold_link_code(opening.link_code)
+    log.info("Code für die erste Kopplung der Erweiterung erhalten")
+
+
+def received_link(paths: settings.Paths, server, link: str) -> None:
+    """A link the running app receives itself: on macOS the system hands it over as an Apple Event (#468)."""
+    code = urlscheme.invitation_code(link)
+    opening = urlscheme.open_request(link)
+    if code is None and opening is None:
+        log.warning("Link vom System nicht erkannt")
+        return
+    hold_link_code(server.extension, opening)
+    if code:
+        _redeem(server.kontext, code)
+    first_page(paths, server.entry_url, code, True, opening)
+
+
 def _adopt_keychain() -> None:
     from ai.connection import adopt_old_keychain
     log.info("App-Ordner unter dem neuen Namen übernommen")
@@ -169,6 +191,8 @@ def main(argv: list[str] | None = None) -> int:
         problem = instance.forward_code(running, code) if code else None
         if problem:
             log.warning("Einladung nicht eingelöst: %s", problem)
+        if opening is not None and opening.link_code and not instance.forward_link_code(running, opening.link_code):
+            log.warning("Code der Erweiterung nicht an die laufende App übergeben")
         first_page(paths, running.entry_url, code, not args.kein_browser, opening)
         return 0
     return serve(paths, code, open_browser=not args.kein_browser and opening is None, opening=opening)
@@ -315,23 +339,44 @@ def serve(paths: settings.Paths, code: str | None, open_browser: bool = True,
     redirect_page.remove(paths.app_dir)  # a page left by a crash holds a token of an earlier run
     instance.write(paths, server.server_address[1], server.token)
     updates_macos.confirm_started(controls.app)
+    hold_link_code(access, opening)
     if code:
         _redeem(server.kontext, code)
     log.info("Bewerbungsbegleiter läuft auf %s, Daten in %s", server.url, data)
-    # Without a page the extension's requests hold the app; its probing after «App öffnen» comes within the minute
-    first_page(paths, server.entry_url, code, open_browser, opening)
     watchdog = presence.Watchdog(pages, lambda: routes_app.quit_app_now(controls))
-    watchdog.start()
-    try:
-        server.serve_forever()
-    except KeyboardInterrupt:
-        pass
-    finally:
-        watchdog.stop()
-        server.server_close()
-        instance.remove(paths)
-        redirect_page.remove(paths.app_dir)
+
+    def work() -> None:
+        watchdog.start()
+        try:
+            server.serve_forever()
+        except KeyboardInterrupt:
+            pass
+        finally:
+            watchdog.stop()
+            server.server_close()
+            instance.remove(paths)
+            redirect_page.remove(paths.app_dir)
+
+    # Without a page the extension's requests hold the app; its probing after «App öffnen» comes within the minute
+    show_first = lambda: first_page(paths, server.entry_url, code, open_browser, opening)
+    if apple_events.wanted():
+        _with_apple_events(paths, server, work, show_first)
+    else:
+        show_first()
+        work()
     return 0
+
+
+def _with_apple_events(paths: settings.Paths, server, work: Callable[[], None], show_first: Callable[[], None]) -> None:
+    """macOS (#468): the main thread takes links as Apple Events. A link that started the app comes before the launch is
+    done and opens what it asks for, so the start page stays shut, as a link argument keeps it shut elsewhere."""
+    came: list[str] = []
+
+    def on_link(link: str) -> None:
+        came.append("link")
+        received_link(paths, server, link)
+
+    apple_events.run(work, on_link, lambda: None if came else show_first())
 
 
 if __name__ == "__main__":

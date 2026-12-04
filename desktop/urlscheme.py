@@ -5,7 +5,9 @@ same and removes it again on uninstall. On macOS the app bundle declares it (Inf
 entry that the AppImage writes on every start (linux_desktop.py, #73).
 
 The extension's popup opens `bewerbungsbegleiter://oeffnen?browser=chrome|edge` with «App öffnen» (#409, G130); with
-`koppeln=1` the extension asks for the page it pairs on.
+`koppeln=1` the extension asks for the page it pairs on. With `koppeln=<code>` (#468, G137) it also brings the code of
+its first pairing (bewerbungen/link_pairing.py): only the app gets it, so it never goes into a log, an argument or an
+address, and the request's repr leaves it out.
 """
 import dataclasses
 import re
@@ -18,6 +20,7 @@ REGISTRY_KEY = rf"Software\Classes\{SCHEME}"
 SETUP_REQUEST = "ki=einrichten"  # the page opens the window „KI einrichten“ (G60) for an invitation link
 OPEN_BROWSERS = ("chrome", "edge")  # the browsers of the extension, as in bewerbungen/extension_access.py
 PAIR_PARAMETER = "koppeln"
+LINK_CODE = re.compile(r"[A-Za-z0-9_-]{43}")  # as link_pairing.LINK_CODE: 32 random bytes, base64url
 # The page opened for pairing tells the person, once paired, to go on in the popup (step 9 of «Sichtbare Schritte»)
 PAIRING_PAGE = "kopplung=popup"
 
@@ -26,6 +29,7 @@ PAIRING_PAGE = "kopplung=popup"
 class OpenRequest:
     browser: str
     pair: bool
+    link_code: str | None = dataclasses.field(default=None, repr=False)
 
 
 def _parts(argument: str | None, host: str) -> dict[str, list[str]] | None:
@@ -55,7 +59,9 @@ def open_request(argument: str | None) -> OpenRequest | None:
     browser = query.get("browser", [""])[-1]
     if browser not in OPEN_BROWSERS:
         return None
-    return OpenRequest(browser=browser, pair=query.get(PAIR_PARAMETER, [""])[-1] == "1")
+    pair = query.get(PAIR_PARAMETER, [""])[-1]
+    code = pair if LINK_CODE.fullmatch(pair) else None
+    return OpenRequest(browser=browser, pair=pair == "1" or code is not None, link_code=code)
 
 
 def register_windows(executable: str) -> bool:
