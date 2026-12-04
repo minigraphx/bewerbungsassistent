@@ -111,7 +111,7 @@ Die Sicherheitsprüfung vom 4.12.2026 hat den ersten Entwurf geprüft; ihre Befu
 - Jede Probe der 40 Sekunden ist eine Runde von `LinkPairing.step()`. Gefragt werden die zehn festen Ports und die Ports aller offenen Seiten mit `app-bridge.js`. Seiten, denen noch kein Beweis vertraut, hält der Service Worker dafür offen, statt die Verbindung zu trennen. Sie erfahren nur die Kennung, und nur auf dem bewiesenen Port.
 - Jeder Versuch zieht eine neue Kennung und ein neues Geheimnis und verwirft einen Schlüssel, den die App nicht mehr annimmt. So trifft er nie auf eine vorläufige Kopplung aus einem früheren Versuch.
 - Gespeichert wird nach dem Abschluss nur `vorlaeufig` {port, schluessel}. Die Seite auf diesem Port darf in dieser Zeit nur `kopplung-bestaetigt` schicken (`pairingPageKind`). Ganz gilt die Kopplung, wenn `hallo` danach eine Sitzung liefert, also erst nach der Bestätigung durch die Seite.
-- Schritt 14 nach 40 Sekunden, 19 und 20 zeigt das Popup mit den Texten aus der Tabelle unten. «Mit Code verbinden» steht im Popup, bleibt aber verborgen, bis die Ansicht aus Schritt 15 gebaut ist (#471); bis dahin führen Schritt 19 und Linux auf «Verbinden».
+- Schritt 14 nach 40 Sekunden, 19 und 20 zeigt das Popup mit den Texten aus der Tabelle unten. «Mit Code verbinden» und die Ansicht aus Schritt 15 kamen mit #471 dazu (unten).
 
 **Wo der Link sichtbar wird**
 
@@ -140,6 +140,17 @@ Die Sicherheitsprüfung vom 4.12.2026 hat den ersten Entwurf geprüft; ihre Befu
 - Screenreader lesen den Code aus einem versteckten Text mit Leerzeichen zwischen den Zeichen; der sichtbare Code ist für sie verborgen.
 - «10 Minuten» steht mit geschütztem Leerzeichen, wie jede Dauer der App (G45); die Tabelle «Texte» schreibt es, wie beim Französischen, ohne.
 - Einrichtung: Im selben Browser ersetzt der Text aus Schritt 17 den Knopf «Seite neu laden»; darunter steht die Box. «Oder mit einem Code verbinden:» und die zweite Box stehen nur, wenn die App den Weg der Erweiterung zum Server hat.
+
+**Gebaut auf der Seite der Erweiterung (#471):** `erweiterung/lib/code-input.js` liest die Eingabe und sagt, wann das Popup den Code anbietet; `erweiterung/lib/code-pairing.js` koppelt im Service Worker. Beide ohne DOM und `chrome.*`.
+
+- Das Popup prüft die Eingabe selbst und schickt nur einen gültigen Code, schon gelesen wie die App ihn zog, mit `code-verbinden` an den Service Worker. Nur das Popup darf das (`ALLOWED.popup`); der Service Worker liest ihn noch einmal.
+- Ein Versuch zieht eine neue Kennung und ein neues Geheimnis, fragt Schritt 1 auf den zehn festen Ports und den Ports offener Seiten, rechnet K je Salz mit WebCrypto und schickt das Geheimnis nur an den einen bewiesenen Port. Gilt danach das Siegel nicht oder liefert das erste hallo keine Sitzung, verwirft er das Geheimnis. Ein Versuch mit dem Code beendet ein Warten auf die Kopplung über den Link.
+- Ein abgelaufener Code und einer, den die App nie zeigte, sehen für die Erweiterung gleich aus: Schritt 1 lehnt beide ab, das Popup sagt «Dieser Code passt nicht.».
+- Nach der Kopplung gehören die offenen Seiten auf dem Port zur App, und jede Seite der App hört «verbindung»; so schaltet der Chip in der Seitenleiste sofort. Dieselbe Meldung schickt der Service Worker nach einer bestätigten Kopplung über den Link (`announcePaired`).
+- Die Zeit, seit der die Ansicht offen ist, steht unter `code-ansicht` in `chrome.storage.session`; den Code selbst speichert das Popup nirgends. Nach «Verbunden. …» zeigt das Popup nach zwei Sekunden wieder seine gewohnte Ansicht.
+- «Mit Code verbinden» gibt es zweimal im Popup: zuletzt und unauffällig, 6 px unter den Zeilen wie diese unter dem Knopf, und nach 40 Sekunden ohne Kopplung als Hauptknopf über «Verbinden», das dann als zweiter Knopf steht. Schritt 19 und Linux zeigen gleich die Ansicht, mit ihrer Zeile darüber.
+- Nach «Abbrechen» in Schritt 19 bietet der Hinweis den Code zuerst an, wie nach 40 Sekunden. Unter der Linux-Zeile gibt es kein «Abbrechen», «Verbinden» steht allein über die ganze Breite. Unter Linux fehlen im Hinweis die Zeilen zur Abfrage des Browsers, denn «Verbinden» öffnet dort keinen Link.
+- Steht eine Meldung unter dem Feld, trägt es `aria-invalid="true"`, bis wieder getippt wird. Nach «Dieser Code gilt nicht mehr.» ist die Eingabe markiert, damit der neue Code sie ersetzt.
 
 **Raten wird teuer, nicht unmöglich.** Ein fremder Server kann die App mit eigener Kennung und eigener Zufallszahl nach einem Beweis fragen; ein einziger Beweis genügt ihm. Damit rät er offline: einen Kandidaten nehmen, K ableiten, HMAC vergleichen. Bei einem kurzen Code mit HMAC allein dauert das Millisekunden. Ausschliessen lässt sich das ohne PAKE nicht; die Ableitung macht es pro Angreifer teuer:
 
@@ -400,6 +411,8 @@ Die Schritte folgen dem UI/UX-Entscheid vom 4.12.2026 (unten) und der Sicherheit
 - Datenschutzerklärung: keine Änderung.
 
 **UI/UX-Entscheid zum Bau von #469 (4.12.2026):** Schritt 20 bekommt den Titel «Nicht mehr mit der App verbunden» (Zeile «20 Titel» oben); Schritt 19 behält «Noch nicht mit der App verbunden». «Mit Code verbinden» bleibt verborgen, bis #471 die Ansicht aus Schritt 15 baut; #469 wird nur zusammen mit #471 ausgeliefert, ohne Zwischentexte.
+
+**UI/UX-Entscheid zu #471 (4.12.2026):** Nach einer Kopplung mit dem Code hören die offenen Seiten der App «verbindung», damit der Chip sofort schaltet. «Mit Code verbinden» steht so weit unter den Zeilen wie diese unter dem Knopf; nach 40 Sekunden ist es der Hauptknopf und «Verbinden» der zweite. Schritt 19 und Linux führen gleich zur Ansicht aus Schritt 15. Nach dem Bau dazu: Schritt 19 nach «Abbrechen» wie nach 40 Sekunden; unter Linux keine Zeilen zur Abfrage des Browsers und unter der Linux-Zeile kein «Abbrechen»; die Eingabe markiert nach einem Code, der nicht mehr gilt; `aria-invalid` am Feld, solange eine Meldung steht.
 
 ## Ergebnis des Prototyps (#404)
 

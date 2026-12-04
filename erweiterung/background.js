@@ -11,6 +11,8 @@ import {
   ALLOWED, BAR_ACTIONS, FORM_ACTIONS, RAV_ACTIONS, WATCH_ACTION, isRavSender, pairingPageKind, senderKind,
 } from './lib/senders.js';
 import { LINK_CODE, LinkPairing } from './lib/link-pairing.js';
+import { CodePairing, announcePaired } from './lib/code-pairing.js';
+import { readCode } from './lib/code-input.js';
 import { ALL_PAGES, ApplyRun } from './lib/apply.js';
 import { RavRun, isRavPage } from './lib/rav.js';
 import { showHits } from './lib/app-tab.js';
@@ -71,18 +73,25 @@ async function pairWithPage(port) {
 async function confirmPairing(message, sender) {
   const port = portOf(sender.url);
   const gekoppelt = await local.confirmed(port, message.kennung, message.bestaetigung);
-  if (gekoppelt) adoptPages(port);
   // Other open pages of the app show „Erweiterung verbunden“ too, without loading again.
-  if (gekoppelt) for (const page of appPorts) send(page, { art: 'verbindung', gekoppelt, browser: local.browser });
+  if (gekoppelt) announcePaired({ port, trusted: appPorts, seen: pagesSeen, portOf, send, browser: local.browser });
   return { gekoppelt };
 }
 
-/** A page that waited on the port of a pairing by the link belongs to the app once the pairing is confirmed (#469). */
-function adoptPages(port) {
-  for (const page of [...pagesSeen].filter((seen) => portOf(seen.sender.url) === port)) {
-    pagesSeen.delete(page);
-    appPorts.add(page);
+/**
+ * «Mit Code verbinden» in the popup (#471): one attempt with the typed code, read again here, since the worker trusts
+ * no input. A wait for a pairing by the link stops, as both would renew the same identity.
+ */
+async function connectByCode(message) {
+  const typed = readCode(message && message.code);
+  if (!typed.code) return { stand: 'passt-nicht' };
+  waitRound += 1;
+  await chrome.storage.session.remove(LINK_KEY);
+  const outcome = await new CodePairing({ local, pages: pagePorts }).run(typed.code);
+  if (outcome.stand === 'verbunden') {
+    announcePaired({ port: outcome.port, trusted: appPorts, seen: pagesSeen, portOf, send, browser: local.browser });
   }
+  return { stand: outcome.stand };
 }
 
 /** The ports of open pages with the bridge, trusted or not: the app may listen there when others hold the fixed ones. */
@@ -706,6 +715,7 @@ chrome.runtime.onMessage.addListener((message, sender, reply) => {
     status,
     'app-oeffnen': openApp,
     'app-warten': waitForStart,
+    'code-verbinden': connectByCode,
     'seite-pruefen': (m) => pageAd(m, '/api/seite/pruefen', 'pruefung'),
     'seite-speichern': (m) => pageAd(m, '/api/seite/speichern', 'gespeichert'),
     'bewerben-starten': (m) => applyRun.start(m),

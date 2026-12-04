@@ -101,6 +101,27 @@ button.link:hover { background: none; color: var(--accent); }
 .notice__title { margin: 0 0 2px; font-weight: 700; color: var(--warn); }
 #fehlt-text:empty, #fehlt-dialog:empty, #fehlt-immer:empty { display: none; }
 #fehlt .line { margin: 6px 0 0; }
+/* Last and quiet, as far below the lines as they are below the button (UI/UX ruling on #469) */
+#mit-code { display: block; margin-top: 6px; }
+#mit-code[hidden] { display: none; }
+
+/* Step 15, «Mit Code verbinden» (#471) */
+#code .notice { margin-bottom: 10px; }
+#code-hinweis-text:empty { display: none; }
+#code-feld {
+  width: calc(11ch + 2 * 12px + 11 * 0.08em + 2px);
+  max-width: 100%;
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font-size: 17px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+#code-meldung { margin: 6px 0 0; font-size: 13px; line-height: 18px; }
+#code-meldung:empty { display: none; }
+#code-pruefung .line { margin: 2px 0 0; }
+.code__knoepfe { display: flex; gap: 8px; }
+.code__knoepfe button { flex: 1; }
+.code__erfolg { margin: 8px 0 0; font-weight: 500; color: var(--good); }
 
 /* «beschäftigt» while the app opens (#409, step 10): no count, only movement */
 .busy { position: relative; height: 4px; margin: 8px 0 2px; overflow: hidden; border-radius: 2px; background: var(--track); }

@@ -7,10 +7,14 @@ import { START_KEY, openLink, startView } from './lib/app-start.js';
 import { browserName } from './lib/local-app.js';
 import { LINK_SYSTEMS, newLinkCode } from './lib/link-pairing.js';
 import { popupLanguage, startWords, systemHint } from './lib/start-words.js';
+import { CODE_VIEW_KEY, codeOffer, readCode, reopens } from './lib/code-input.js';
 import { lockPage, showOpenPage } from './page-panel.js';
 
 const $ = (id) => document.getElementById(id);
+const CODE_DONE_MS = 2000; // «Verbunden. …» stays this long, then the popup is as usual (step 15)
+const INTRO_WORDS = { linux: 'linuxCode', unsicher: 'linkUnsafe' }; // the line above the view (steps 14 and 19)
 let plan = null;
+let codeInstead = false; // unpaired under Linux: «Verbinden» opens the view instead of a link
 let appRunning = false;
 let connected = false;
 // What «App öffnen» opens and in which language the popup speaks: both from the last answer of the worker
@@ -91,8 +95,7 @@ function unpairedNotice(answer, view, os) {
 }
 
 /** The notice of steps 7, 8, 10, 14, 19 and 20: what stands, and the one button that opens the app's link. */
-function showNotice(answer, os) {
-  const view = startView(answer.start, Date.now());
+function showNotice(answer, os, view) {
   const unpaired = answer.zustand === 'nicht-gekoppelt';
   let [title, text] = unpaired ? unpairedNotice(answer, view, os) : [said.closedTitle, ''];
   if (view === 'wartet') [title, text] = [said.waiting, ''];
@@ -103,7 +106,45 @@ function showNotice(answer, os) {
   $('verbinden').textContent = unpaired && view !== 'still' ? said.connectButton : said.openButton;
   $('fehlt-dialog').textContent = said.browserAsks;
   $('fehlt-immer').textContent = said.alwaysAllow;
-  $('mit-code').textContent = said.codeButton;
+}
+
+/** Step 14: «Mit Code verbinden» last and quiet, or first with «Verbinden» second, or not at all. */
+function showOffer(offer) {
+  for (const id of ['mit-code-oben', 'mit-code']) $(id).textContent = said.codeButton;
+  $('mit-code-oben').hidden = offer !== 'zuerst';
+  $('mit-code').hidden = offer !== 'leise';
+  $('verbinden').classList.toggle('zweitrangig', offer === 'zuerst');
+}
+
+async function codeViewSince() {
+  const kept = await chrome.storage.session.get(CODE_VIEW_KEY).catch((error) => {
+    console.info('time of the code view unknown:', error && error.message);
+    return {};
+  });
+  return kept[CODE_VIEW_KEY];
+}
+
+/** The notice, or the view of step 15 when the state asks for it; a view already open keeps what is typed. */
+async function showOfferOrView(answer, os, view) {
+  const offer = codeOffer({
+    zustand: answer.zustand, gekoppelt: Boolean(answer.gekoppelt), view, os, reopened: reopens(await codeViewSince(), Date.now()),
+  });
+  codeInstead = answer.zustand === 'nicht-gekoppelt' && os === 'linux';
+  // «Verbinden» opens no link then, so the browser asks nothing
+  $('fehlt-dialog').hidden = codeInstead;
+  $('fehlt-immer').hidden = codeInstead;
+  showOffer(offer.offer);
+  const open = !$('code').hidden;
+  if (offer.show === 'code' && open) {
+    $('fehlt').hidden = true;
+    return;
+  }
+  if (offer.show === 'code') {
+    await openCodeView(offer.intro);
+    return;
+  }
+  if (!(open && answer.zustand === 'nicht-gekoppelt')) $('code').hidden = true;
+  $('fehlt').hidden = !$('code').hidden;
 }
 
 /** Without an app the search and the page stay in view, their buttons locked until the app answers (step 7). */
@@ -113,9 +154,10 @@ async function showClosed(answer) {
   const os = await system();
   link = { browser: answer.browser || link.browser, pair: answer.zustand === 'nicht-gekoppelt' || !answer.gekoppelt, os };
   setConnection('fehlt', said.notConnected);
-  $('fehlt').hidden = false;
   $('fuss').hidden = true;
-  showNotice(answer, os);
+  const view = startView(answer.start, Date.now());
+  showNotice(answer, os, view);
+  await showOfferOrView(answer, os, view);
   $('suche').hidden = false;
   $('suchen').disabled = true;
   showRun(answer.lauf || null);
@@ -139,6 +181,7 @@ async function connect() {
   const set = textSet(plan);
   setConnection('ok', said.connected);
   $('fehlt').hidden = true;
+  $('code').hidden = true;
   $('fuss').hidden = false;
   $('suche').hidden = false;
   $('suche-titel').textContent = plan && plan.art === 'lehrstelle' ? describePlan(plan).button : words(set).title;
@@ -170,6 +213,11 @@ $('abbrechen').addEventListener('click', async () => {
 // Unpaired, the code goes into the link inside the click (#469), never under Linux, where the link becomes an
 // argument every account can read; the worker gets the same code and keeps it in storage.session only.
 $('verbinden').addEventListener('click', async () => {
+  // Step 20 under Linux, where no link carries a code: «Verbinden» leads to the view of step 15
+  if (codeInstead) {
+    await openCodeView(null);
+    return;
+  }
   const code = link.pair && LINK_SYSTEMS.includes(link.os) ? newLinkCode() : null;
   window.open(openLink(link.browser, link.pair, code));
   $('fehlt-titel').textContent = (said || wordsFor(null)).waiting;
@@ -178,6 +226,107 @@ $('verbinden').addEventListener('click', async () => {
   await chrome.runtime.sendMessage(code ? { art: 'app-warten', code } : { art: 'app-warten' }).catch((error) => {
     console.warn('app-warten not sent to the worker:', error && error.message);
   });
+});
+
+/** Step 15: the view with the field, empty and in focus; the time it opened lets it open again for 10 minutes. */
+async function openCodeView(intro) {
+  $('fehlt').hidden = true;
+  $('code').hidden = false;
+  $('code-hinweis').hidden = !intro;
+  $('code-hinweis-titel').textContent = intro ? said.unpairedTitle : '';
+  $('code-hinweis-text').textContent = intro ? said[INTRO_WORDS[intro]] : '';
+  $('code-titel').textContent = said.codeButton;
+  $('code-wo').textContent = said.codeWhere;
+  $('code-label').textContent = said.codeLabel;
+  $('code-verbinden').textContent = said.connectButton;
+  $('code-abbrechen').textContent = said.codeCancel;
+  // Under the Linux line the view is the only way to pair, so nothing to go back to
+  $('code-abbrechen').hidden = intro === 'linux';
+  $('code-pruefung-text').textContent = said.codeChecking;
+  $('code-wo').hidden = false;
+  $('code-form').hidden = false;
+  $('code-erfolg').hidden = true;
+  $('code-feld').value = '';
+  codeMessage('');
+  checking(false);
+  $('code-feld').focus();
+  await chrome.storage.session.set({ [CODE_VIEW_KEY]: Date.now() }).catch((error) => {
+    console.info('the code view will not open again:', error && error.message);
+  });
+}
+
+function checking(on) {
+  $('code-pruefung').hidden = !on;
+  $('code-verbinden').disabled = on;
+  $('code-abbrechen').disabled = on;
+  $('code-feld').readOnly = on;
+}
+
+/** The line under the field; while it stands, the field is marked invalid for screen readers. */
+function codeMessage(text) {
+  $('code-meldung').textContent = text;
+  if (text) $('code-feld').setAttribute('aria-invalid', 'true');
+  else $('code-feld').removeAttribute('aria-invalid');
+}
+
+/**
+ * What is wrong goes under the field; the input stays for another look, the focus in the field. A spent code is
+ * selected, so the new one replaces it.
+ */
+function codeProblem(text, { replace = false } = {}) {
+  codeMessage(text);
+  $('code-feld').focus();
+  if (replace) $('code-feld').select();
+}
+
+async function forgetCodeView() {
+  await chrome.storage.session.remove(CODE_VIEW_KEY).catch((error) => {
+    console.info('the code view may open again:', error && error.message);
+  });
+}
+
+async function showCodePaired() {
+  setConnection('ok', said.connected);
+  $('code-hinweis').hidden = true;
+  $('code-wo').hidden = true;
+  $('code-form').hidden = true;
+  $('code-feld').value = '';
+  $('code-erfolg').textContent = said.codeDone;
+  $('code-erfolg').hidden = false;
+  await forgetCodeView();
+  setTimeout(connect, CODE_DONE_MS);
+}
+
+for (const id of ['mit-code', 'mit-code-oben']) $(id).addEventListener('click', () => openCodeView(null));
+
+$('code-feld').addEventListener('input', () => codeMessage(''));
+
+$('code-form').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const typed = readCode($('code-feld').value);
+  if (!typed.code) {
+    codeProblem(typed.fehler === 'laenge' ? said.codeLength.replace('{anzahl}', String(typed.anzahl)) : said.codeCharacters);
+    return;
+  }
+  codeMessage('');
+  checking(true);
+  const answer = await chrome.runtime.sendMessage({ art: 'code-verbinden', code: typed.code }).catch((error) => {
+    console.warn('code-verbinden not answered by the worker:', error && error.message);
+    return null;
+  });
+  checking(false);
+  if (answer && answer.stand === 'verbunden') {
+    await showCodePaired();
+    return;
+  }
+  const spent = Boolean(answer && answer.stand === 'gilt-nicht-mehr');
+  codeProblem(spent ? said.codeSpent : said.codeNoMatch, { replace: spent });
+});
+
+$('code-abbrechen').addEventListener('click', async () => {
+  $('code').hidden = true;
+  $('fehlt').hidden = false;
+  await forgetCodeView();
 });
 
 $('oeffnen').addEventListener('click', async () => {
