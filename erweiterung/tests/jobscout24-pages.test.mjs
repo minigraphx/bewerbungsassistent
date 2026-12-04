@@ -172,6 +172,30 @@ test('a detail page without readable text gives an empty text, an unknown page a
   }
 });
 
+// #478: about a third of the ad pages carry only a JobPosting, next to a BreadcrumbList, and no WebPage
+test('the ad text is the description of a JobPosting when the page has no WebPage', () => {
+  const html = '<p>Die Muster AG sucht eine <strong>Kursplanerin</strong> ab sofort.</p><ul><li>mit Erfahrung</li></ul>';
+  const posting = { '@type': 'JobPosting', title: 'Kursplanerin', description: html, hiringOrganization: { '@type': 'Organization', name: 'Muster AG' } };
+  const shapes = [
+    [{ '@context': 'https://schema.org', '@graph': [{ '@type': 'BreadcrumbList' }, posting] }],
+    [[{ '@context': 'https://schema.org', '@type': 'BreadcrumbList' }, { '@context': 'https://schema.org', ...posting }]],
+    [{ '@type': 'BreadcrumbList' }, { '@context': 'https://schema.org', ...posting, '@type': ['JobPosting'] }],
+  ];
+  for (const scripts of shapes) {
+    const { text } = jobscout24.parseDetails(detail(scripts));
+    assert.match(text, /Die Muster AG sucht eine Kursplanerin ab sofort\./);
+    assert.match(text, /mit Erfahrung/);
+    assert.doesNotMatch(text, /<|>/);
+  }
+});
+
+test('a JobPosting with an empty description gives an empty text, as a WebPage does (#462)', () => {
+  const empty = detail([{ '@type': 'BreadcrumbList' }, { '@type': 'JobPosting', title: 'Kursplanerin', description: ' ' }]);
+  assert.deepEqual(jobscout24.parseDetails(empty), { text: '' });
+  const noField = detail([{ '@type': 'JobPosting', title: 'Kursplanerin' }]);
+  assert.throws(() => jobscout24.parseDetails(noField), (error) => error.changed === true, 'no description at all is another shape');
+});
+
 // The tab runs an adapter method like background.js: a thrown error comes back as { ok: false }.
 function inTab(call) {
   try {
