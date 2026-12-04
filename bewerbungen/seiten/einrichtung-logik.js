@@ -23,6 +23,27 @@
     return /\b(?:Chrome|Chromium)\//.test(ua) ? "chrome" : "andere";
   }
 
+  // The browsers of our extension, in the order step 3 names them.
+  const PAKET_BROWSER = ["chrome", "edge"];
+
+  /** «Klappt es nicht?» (#410, step 3): in the Store package there is no folder to load by hand, only the app opened
+   *  in the installed Chrome or Edge (`gefunden` from /api/app/browser), never in `seite`, the browser of this page;
+   *  elsewhere the steps with the folder stay. */
+  function handWeg(erweiterung, gefunden, seite = "andere") {
+    if (!erweiterung || !erweiterung.paket) return { paket: false, browser: [] };
+    const da = new Set((gefunden || []).filter(eintrag => eintrag && eintrag.gefunden).map(eintrag => eintrag.wert));
+    return { paket: true, browser: PAKET_BROWSER.filter(browser => da.has(browser) && browser !== seite) };
+  }
+
+  /** „chrome“ or „edge“ only when the page is sure (`navigator.userAgentData.brands`, or «Edg/» in the user agent);
+   *  otherwise „andere“, and step 3 keeps both browsers. Other Chromium browsers carry «Chrome/» too. */
+  function seitenBrowser(marken, userAgent) {
+    const namen = new Set((marken || []).map(marke => marke && marke.brand));
+    if (namen.has("Microsoft Edge")) return "edge";
+    if (namen.has("Google Chrome")) return "chrome";
+    return /\bEdg\//.test(String(userAgent || "")) ? "edge" : "andere";
+  }
+
   /** One main store button: the own browser's, Chrome where the browser is another. */
   function storeKnoepfe(browser) {
     return browser === "edge" ? { haupt: "edge", leise: "chrome" } : { haupt: "chrome", leise: "edge" };
@@ -93,7 +114,7 @@
              ordner: typeof kept.ordner === "string" ? kept.ordner : null };
   }
 
-  const logik = { erweiterungZustand, startWahl, zuErsetzen, zeilenZeichen, schritte, browserVon, storeKnoepfe, offenePunkte,
+  const logik = { erweiterungZustand, startWahl, zuErsetzen, zeilenZeichen, schritte, browserVon, storeKnoepfe, handWeg, seitenBrowser, offenePunkte,
                   abschlussTitel, zusammenfassung, keptChoice };
   if (typeof module !== "undefined") module.exports = logik;
   else global.EinrichtungLogik = logik;

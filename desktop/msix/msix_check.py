@@ -201,7 +201,7 @@ def post(port: int, token: str, path: str, body: dict) -> dict:
         return json.loads(response.read())
 
 
-def _holds_entry(path: pathlib.Path) -> bool:
+def holds_entry(path: pathlib.Path) -> bool:
     try:
         return SERVER_NAME in json.loads(path.read_text(encoding="utf-8-sig")).get("mcpServers", {})
     except (OSError, ValueError, AttributeError):
@@ -220,8 +220,8 @@ def check_claude(roaming: pathlib.Path, local: pathlib.Path, family: str, send: 
         return Result("claude", False, f"App in {folder}, Eintragen fehlgeschlagen: {error}")
     real = roaming / CLAUDE_CONFIG
     redirected = local / "Packages" / family / "LocalCache" / "Roaming" / CLAUDE_CONFIG
-    where = [f"{place} {'mit' if _holds_entry(place) else 'ohne'} Eintrag" for place in (real, redirected)]
-    return Result("claude", _holds_entry(real), f"App-Ordner {folder}; App meldet {said}; " + "; ".join(where))
+    where = [f"{place} {'mit' if holds_entry(place) else 'ohne'} Eintrag" for place in (real, redirected)]
+    return Result("claude", holds_entry(real),f"App-Ordner {folder}; App meldet {said}; " + "; ".join(where))
 
 
 def keep_open(roaming: pathlib.Path, local: pathlib.Path, family: str, send: Callable = post) -> None:

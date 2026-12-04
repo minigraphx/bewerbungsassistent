@@ -278,6 +278,8 @@ Was Windows mit eingeschalteter Virtualisierung tut (https://learn.microsoft.com
 
 Nach dem Deinstallieren bleiben damit nur der Datenordner, den die Person gewählt hat, und, falls eingetragen, der Eintrag in Claude Desktop.
 
+**Gebaut (#410):** `STORE_VARIANT` ist `standard`. Im Paket meldet `start.prepare_extension` keinen Host an und packt keine Erweiterung aus; die Einrichtung bekommt `{"paket": true}` und zeigt unter «Klappt es nicht?» Schritt 3 statt der Schritte mit dem Ordner (`einrichtung-logik.handWeg`). `claude_setup.enter_in_desktop(…, only_existing=True)` legt keine Datei an, `/api/claude/stand` meldet `desktop_fehlt`, und die Einstellungen zeigen Schritt 12 (`einstellungen-logik.desktopKnopf`). `msix-versuch.yml` mit der Variante `standard` ruft `desktop/msix/store_check.py` auf: Ein Ersatz für die Erweiterung öffnet den Link mit einem neuen Code, koppelt über den Server auf den festen Ports, lässt die Seite bestätigen und schickt eine Anfrage mit Siegel; nach dem Deinstallieren prüft es Schlüssel, App-Ordner, Paketdaten und Alias.
+
 ## Sichtbare Schritte
 
 Verbindlicher Entscheid der UI/UX-Prüfung 23.11.2026. Wo «Sie» steht, gilt im Textsatz mit «du» die Du-Form.

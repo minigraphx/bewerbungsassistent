@@ -200,8 +200,25 @@
   /** The month whose rows per task the card shows: the mediation's month of the budget, or null for this clock's. */
   const costMonth = ki => (budgetMonth(ki) ? ki.monat : null);
 
+  /** «In Claude Desktop eintragen» from /api/claude/stand. In the Store package the app only adds to a settings file
+   *  Claude Desktop made itself (#410, step 12): until then the button stays visible but disabled, and says why. */
+  function desktopKnopf(stand) {
+    const Texte = texts();
+    if (stand.desktop_veraltet) {
+      return { text: Texte.t("Eintrag in Claude Desktop erneuern"), eintragen: true, gesperrt: false,
+               stand: Texte.t("Der Eintrag zeigt auf einen alten Ort der App.") };
+    }
+    if (stand.desktop_eingetragen) {
+      return { text: Texte.t("Aus Claude Desktop entfernen"), eintragen: false, gesperrt: false,
+               stand: Texte.t("Eingetragen. Claude Desktop einmal ganz beenden und neu öffnen.") };
+    }
+    const fehlt = Boolean(stand.desktop_fehlt);
+    return { text: Texte.t("In Claude Desktop eintragen"), eintragen: true, gesperrt: fehlt,
+             stand: fehlt ? Texte.t("Claude Desktop ist auf diesem Computer noch nicht eingerichtet. Bitte Claude Desktop einmal öffnen und wieder schliessen; danach geht es hier.") : "" };
+  }
+
   const logic = { SECTIONS, WAY_CARDS, sectionOf, wayOf, currentWay, invitationState, invitationActive, invitationUsedUp,
-                  budgetView, costMonth };
+                  budgetView, costMonth, desktopKnopf };
   if (typeof module !== "undefined") module.exports = logic;
   else global.EinstellungenLogik = logic;
 })(typeof window !== "undefined" ? window : globalThis);

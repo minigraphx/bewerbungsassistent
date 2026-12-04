@@ -212,8 +212,14 @@ def _host_executable(paths: settings.Paths) -> pathlib.PurePath:
     return native_messaging.launcher(paths, sys.platform, bundle_dir(), pathlib.Path(sys.executable))
 
 
-def prepare_extension(paths: settings.Paths) -> pathlib.Path | None:
-    """Register the Native Messaging host and provide the extension folder; the app runs without them too."""
+def prepare_extension(paths: settings.Paths, packaged: bool | None = None) -> pathlib.Path | None:
+    """Register the Native Messaging host and provide the extension folder; the app runs without them too.
+
+    The Store package does neither (#410): the host's keys needed a restricted capability the Store refused, and the
+    extension comes from the stores there, pairing over the local server by the link or a typed code."""
+    if msix_package.running_packaged() if packaged is None else packaged:
+        log.info("Store-Paket: kein Native Messaging, die Erweiterung kommt aus den Stores")
+        return None
     frozen = getattr(sys, "frozen", False)
     try:
         native_messaging.forget_old_host()
@@ -259,13 +265,16 @@ def adopt_claude_entry(config: pathlib.Path, command: list[str]) -> None:
         log.warning("Eintrag in Claude Desktop nicht übernommen: %s", error)
 
 
-def claude_routes(paths: settings.Paths) -> "routes_claude.ClaudeRoutes":
+def claude_routes(paths: settings.Paths, packaged: bool | None = None) -> "routes_claude.ClaudeRoutes":
     import claude_setup
     import routes_claude
     command = claude_setup.server_command(_host_executable(paths))
     config = claude_setup.desktop_config(sys.platform, dict(os.environ), pathlib.Path.home())
     adopt_claude_entry(config, command)
-    return routes_claude.ClaudeRoutes(paths=paths, config=config, command=tuple(command), skills=claude_setup.skills_folder(bundle_dir()))
+    # In the package a new file would land in its private copy of AppData, where Claude Desktop never looks (#410)
+    only_existing = msix_package.running_packaged() if packaged is None else packaged
+    return routes_claude.ClaudeRoutes(paths=paths, config=config, command=tuple(command),
+                                      skills=claude_setup.skills_folder(bundle_dir()), only_existing=only_existing)
 
 
 def register_link(platform: str = sys.platform) -> None:
@@ -315,7 +324,8 @@ def serve(paths: settings.Paths, code: str | None, open_browser: bool = True,
                                    paths=paths)
     switch = folder_switch(holder)
     state = routes_setup.Setup(paths=paths, switch=switch, suggestion=settings.documents_dir() / settings.SUGGESTED_DATA_FOLDER,
-                               forbidden=(paths.app_dir, _install_dir()), extension_dir=prepare_extension(paths))
+                               forbidden=(paths.app_dir, _install_dir()), extension_dir=prepare_extension(paths),
+                               store_package=msix_package.running_packaged())
     app_get, app_post = routes_app.make_routes(controls)
     setup_get, setup_post = routes_setup.make_routes(state)
     angaben_get, angaben_post, limits = routes_angaben.make_routes(state)

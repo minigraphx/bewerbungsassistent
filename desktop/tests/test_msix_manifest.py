@@ -46,7 +46,7 @@ def test_an_unknown_variant_is_refused():
         manifest.fill(TEMPLATE, "0.2.19", "alles")
 
 
-# The Store package (#343, G6): the variant #256 proved, with the real identity from the repo variables.
+# The Store package (#343, G6): the standard variant since #410, with the real identity from the repo variables.
 UAP3 = "{http://schemas.microsoft.com/appx/manifest/uap/windows10/3}"
 DESKTOP = "{http://schemas.microsoft.com/appx/manifest/desktop/windows10}"
 REAL = {"MSIX_IDENTITY_NAME": "12345Erfunden.Bewerbungsbegleiter",
@@ -71,13 +71,17 @@ def test_the_store_package_carries_the_identity_from_the_variables():
     assert "Versuch" not in root.find(f"{FOUNDATION}Properties/{FOUNDATION}DisplayName").text
 
 
-def test_the_store_package_turns_off_both_virtualizations_with_the_restricted_capability():
+def test_the_store_package_keeps_virtualization_and_asks_for_no_restricted_capability():
+    """Without Native Messaging the package needs neither switch (#410, G133); the Store refused the capability."""
     root = store_root({**REAL, **TAG})
-    properties = root.find(f"{FOUNDATION}Properties")
+    text = manifest.fill_store(TEMPLATE, "0.3.0", manifest.store_identity({**REAL, **TAG}))
 
-    assert capabilities(root) == ["runFullTrust", "unvirtualizedResources"]
-    assert properties.find(f"{DESKTOP6}RegistryWriteVirtualization").text == "disabled"
-    assert properties.find(f"{DESKTOP6}FileSystemWriteVirtualization").text == "disabled"
+    assert manifest.STORE_VARIANT == "standard"
+    assert capabilities(root) == ["runFullTrust"]
+    assert root.find(f"{FOUNDATION}Properties/{DESKTOP6}RegistryWriteVirtualization") is None
+    assert root.find(f"{FOUNDATION}Properties/{DESKTOP6}FileSystemWriteVirtualization") is None
+    assert 'Name="unvirtualizedResources"' not in text and "desktop6:" not in text
+    assert 'MinVersion="10.0.17763.0"' in text
 
 
 def test_the_store_package_declares_the_link_and_the_alias():
@@ -102,7 +106,7 @@ def test_main_without_the_variables_falls_back_to_the_trial_identity():
     identity = root.find(f"{FOUNDATION}Identity")
 
     assert (identity.get("Name"), identity.get("Publisher")) == ("BewerbungsbegleiterVersuch", "CN=Bewerbungsbegleiter Versuch")
-    assert capabilities(root) == ["runFullTrust", "unvirtualizedResources"]
+    assert capabilities(root) == ["runFullTrust"]
 
 
 @pytest.mark.parametrize("variable, value", [("MSIX_IDENTITY_NAME", "mit Leerzeichen"),

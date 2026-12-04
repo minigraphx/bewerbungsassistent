@@ -118,6 +118,10 @@
   "Eintrag in Claude Desktop erneuern": {"fr": "Renouveler l'entrée dans Claude Desktop", "en": "Renew the entry in Claude Desktop"},
   "Aus Claude Desktop entfernen": {"fr": "Retirer de Claude Desktop", "en": "Remove from Claude Desktop"},
   "In Claude Desktop eintragen": {"fr": "Ajouter à Claude Desktop", "en": "Add to Claude Desktop"},
+  "Claude Desktop ist auf diesem Computer noch nicht eingerichtet. Bitte Claude Desktop einmal öffnen und wieder schliessen; danach geht es hier.": {
+    "fr": "Claude Desktop n'est pas encore configuré sur cet ordinateur. Merci d'ouvrir Claude Desktop une fois, puis de le refermer\u00a0; ensuite, cela fonctionnera ici.",
+    "en": "Claude Desktop is not set up on this computer yet. Please open Claude Desktop once and close it again; then it works here."
+  },
   "Der Eintrag zeigt auf einen alten Ort der App.": {
     "fr": "L'entrée pointe vers un ancien emplacement de l'app.",
     "en": "The entry points to an old location of the app."

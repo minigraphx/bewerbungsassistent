@@ -12,12 +12,11 @@
   function zeige(stand) {
     $("abo-aus").hidden = stand.zugang;
     $("abo-an").hidden = !stand.zugang;
-    const veraltet = stand.desktop_veraltet;
-    $("abo-desktop").textContent = veraltet ? Texte.t("Eintrag in Claude Desktop erneuern")
-      : stand.desktop_eingetragen ? Texte.t("Aus Claude Desktop entfernen") : Texte.t("In Claude Desktop eintragen");
-    $("abo-desktop").dataset.eintragen = veraltet || !stand.desktop_eingetragen ? "ja" : "nein";
-    $("abo-desktop-stand").textContent = veraltet ? Texte.t("Der Eintrag zeigt auf einen alten Ort der App.")
-      : stand.desktop_eingetragen ? Texte.t("Eingetragen. Claude Desktop einmal ganz beenden und neu öffnen.") : "";
+    const knopf = window.EinstellungenLogik.desktopKnopf(stand);
+    $("abo-desktop").textContent = knopf.text;
+    $("abo-desktop").dataset.eintragen = knopf.eintragen ? "ja" : "nein";
+    $("abo-desktop").disabled = knopf.gesperrt;
+    $("abo-desktop-stand").textContent = knopf.stand;
     $("abo-code").textContent = stand.code_befehl;
     $("abo-text").textContent = stand.desktop_text;
     $("abo-datei").textContent = stand.desktop_datei;
@@ -48,5 +47,8 @@
       eintragen ? Texte.t("In Claude Desktop eingetragen.") : Texte.t("Aus Claude Desktop entfernt."));
   });
 
-  holen("/api/claude/stand").then(zeige, () => {});  // the app without the desktop part has no such section
+  const laden = () => holen("/api/claude/stand").then(zeige, () => {});  // the app without the desktop part has no such section
+  laden();
+  // Store package (#410, step 12): after Claude Desktop was opened once, coming back to the page frees the button
+  window.addEventListener("focus", () => { if ($("abo-desktop").disabled) laden(); });
 })();
