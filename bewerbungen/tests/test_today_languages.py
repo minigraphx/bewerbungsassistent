@@ -55,6 +55,8 @@ def preview(monkeypatch):
 
 @pytest.fixture
 def no_preview(monkeypatch):
+    """The switch off and no preview, the app as before #434: German whatever language is stored."""
+    monkeypatch.setattr(ui_texts, "SWITCH_ON", False)
     monkeypatch.delenv(ui_texts.PREVIEW_ENV, raising=False)
 
 

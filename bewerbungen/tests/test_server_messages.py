@@ -213,6 +213,7 @@ def test_errors_and_hints_stay_german_when_the_app_speaks_german(serve, folder, 
 
 
 def test_errors_and_hints_stay_german_with_the_preview_off(serve, folder, fixture_catalog, monkeypatch):
+    monkeypatch.setattr(ui_texts, "SWITCH_ON", False)
     monkeypatch.delenv(ui_texts.PREVIEW_ENV, raising=False)
     store_language(folder, "fr")
 

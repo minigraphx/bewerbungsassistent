@@ -25,7 +25,7 @@ class Limit:
 def _form() -> dict:
     path = next((p for p in FORM_PATHS if p.is_file()), None)
     if path is None:
-        raise FileNotFoundError(f"form.json is missing: looked in {', '.join(map(str, FORM_PATHS))}")
+        raise FileNotFoundError(f"form.json is missing: looked in {', '.join(map(str, FORM_PATHS))}")  # kein UI-Text
     return json.loads(path.read_text(encoding="utf-8"))
 
 
@@ -35,7 +35,7 @@ def of(section_id: str, field_id: str) -> Limit:
     section = next((s for s in form["sections"] if s["id"] == section_id), None)
     field = next((f for f in section["fields"] if f["id"] == field_id), None) if section else None
     if field is None:
-        raise LookupError(f"{section_id}.{field_id}")
+        raise LookupError(f"{section_id}.{field_id}")  # kein UI-Text
     limits = form["limits"]
     return Limit(field.get("maxItems", limits["listItems"]),
                  field.get("max", limits["textarea" if field["type"] == "textarea" else "text"]))

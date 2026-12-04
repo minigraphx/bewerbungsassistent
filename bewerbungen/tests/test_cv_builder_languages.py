@@ -133,7 +133,9 @@ def test_the_form_names_its_sections_in_english(server, preview):  # noqa: F811
 
     answer = form(server)
 
-    assert section(answer, "work")["titel"] == "Work experience"
+    # The headings as the printed CV writes them in English (lebenslauf/themes/common.typ, #434)
+    assert section(answer, "work")["titel"] == "Experience"
+    assert section(answer, "education")["titel"] == "Education & training"
     assert section(answer, "work")["stationen"][0]["zeit"] == "03.2019 – today"
 
 
@@ -226,6 +228,7 @@ def test_the_cuts_are_refused_in_french_and_stay_german_without_the_preview(serv
     assert refused(server, "/api/kuerzungen", {"id": BRIEF_ID, "weglassen": []})["fehler"] == (
         "Merci de cocher au moins une coupe ou d'autoriser trois pages.")
     assert refused(server, "/api/kuerzungen", [])["fehler"] == "id attendu"
+    monkeypatch.setattr(ui_texts, "SWITCH_ON", False)
     monkeypatch.delenv(ui_texts.PREVIEW_ENV)
     assert refused(server, "/api/kuerzungen", {"id": BRIEF_ID, "weglassen": []})["fehler"] == cut_choice.NONE_CHOSEN
 

@@ -55,7 +55,7 @@ def _load(path: pathlib.Path, standard: object) -> object:
     try:
         return lies_yaml(path, standard)
     except yaml.YAMLError as error:
-        raise ValueError(f"{path.name} lässt sich nicht lesen. Bitte die Datei prüfen.") from error
+        raise ValueError(f"{path.name} lässt sich nicht lesen. Bitte die Datei prüfen.") from error  # kein UI-Text: skill
 
 
 def _target_languages(fields: list[tuple[str, str, dict]]) -> tuple[str, ...]:
@@ -68,7 +68,7 @@ def _target_languages(fields: list[tuple[str, str, dict]]) -> tuple[str, ...]:
 
 def _entries(data_dir: pathlib.Path) -> list[dict]:
     if not data_dir.is_dir():
-        raise ValueError(f"Den Datenordner {data_dir} gibt es nicht.")
+        raise ValueError(f"Den Datenordner {data_dir} gibt es nicht.")  # kein UI-Text: said to the skill bewerbung
     fields = [(source.relative_to(data_dir).as_posix(), path, field)
               for source in _sources(data_dir) for path, field in _fields(_load(source, None))]
     languages = _target_languages(fields)
@@ -94,7 +94,7 @@ def _record(data_dir: pathlib.Path) -> dict:
     record = _load(data_dir / RECORD, {})
     checked = record.get("geprueft", {}) if isinstance(record, dict) else None
     if not isinstance(checked, dict):
-        raise ValueError(f"{RECORD} lässt sich nicht lesen. Bitte die Datei prüfen oder löschen; dann wird alles neu geprüft.")
+        raise ValueError(f"{RECORD} lässt sich nicht lesen. Bitte die Datei prüfen oder löschen; dann wird alles neu geprüft.")  # kein UI-Text
     return checked
 
 

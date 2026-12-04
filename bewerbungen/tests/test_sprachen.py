@@ -49,6 +49,12 @@ def test_every_file_in_fertig_has_each_text_in_french_and_english():
     assert [str(gap) for gap in sprachen_pruefen.gaps(sprachen_pruefen.FERTIG, catalog)] == []
 
 
+def test_fertig_covers_every_source_of_the_app_so_a_new_text_needs_french_and_english():
+    missing = sorted(str(path) for path in set(sprachen_pruefen.app_sources()) - set(sprachen_pruefen.FERTIG))
+
+    assert missing == []
+
+
 def test_the_fixture_catalog_is_consistent_and_has_no_orphans():
     sources = (*COMPLETE_FIXTURES, FIXTURES / "probe.html")
     sets = language_sources.text_sets()
@@ -161,6 +167,48 @@ def test_a_sentence_that_starts_with_a_space_is_a_gap(tmp_path):
     gaps = sprachen_pruefen.gaps((script,), fixture_catalog())
 
     assert [(gap.line, gap.text) for gap in gaps] == [(2, " Die Erweiterung gibt den Zugriff später ab.")]
+
+
+def test_a_sentence_that_starts_lowercase_or_with_a_colon_is_a_gap_while_classes_and_selectors_are_not(tmp_path):
+    # Builders of #418–#423 found such texts by hand (#434); the scanner names them now
+    script = tmp_path / "seite.js"
+    script.write_text('"use strict";\n'
+                      'const a = "zuletzt geprüft am …";\n'
+                      'const b = ": wird bei kununu geprüft";\n'
+                      'const c = "wird bei kununu gesucht und gezählt";\n'
+                      'const d = ", danach die übrigen.";\n'
+                      'const e = el("p", { class: "notice notice--warning" }, "x");\n'
+                      'const f = "dialog einwilligung";\n'
+                      'const g = "input, textarea, select";\n'
+                      'const h = "(max-width: 900px)";\n'
+                      'const i = `design-tile__sheet design-tile__sheet--${id}`;\n'
+                      'const j = "xMidYMid meet";\n'
+                      'const k = `translate(${x} 0)`;\n', encoding="utf-8")
+
+    gaps = sprachen_pruefen.gaps((script,), fixture_catalog())
+
+    assert [(gap.line, gap.text) for gap in gaps] == [(2, "zuletzt geprüft am …"), (3, ": wird bei kununu geprüft"),
+                                                      (4, "wird bei kununu gesucht und gezählt"),
+                                                      (5, ", danach die übrigen.")]
+
+
+def test_an_error_built_outside_a_raise_is_a_gap_while_a_path_of_a_field_is_not(tmp_path):
+    # invitation._http_error returns its errors for the caller to raise; the scanner only saw raise and T (#434)
+    module = tmp_path / "vermittlung.py"
+    module.write_text("BUSY = 'Zu viele Versuche. Bitte später.'\n\n\n"
+                      "def error_of(status, cid):\n"
+                      "    if status == 429:\n"
+                      "        return AiError(BUSY)\n"
+                      "    if status == 400:\n"
+                      "        return InputRefused('Der Code gilt nicht.')\n"
+                      "    problems = [ValidationError(f'documents.{cid}'), ValidationError('format')]\n"
+                      "    return AiError(f'Status {status} unbekannt')\n", encoding="utf-8")
+
+    gaps = sprachen_pruefen.gaps((module,), fixture_catalog())
+
+    assert [(gap.line, gap.text, gap.missing) for gap in gaps] == [
+        (6, "Zu viele Versuche. Bitte später.", ("fr", "en")), (8, "Der Code gilt nicht.", ("fr", "en")),
+        (10, "Status {status} unbekannt", ("T",))]
 
 
 def test_a_template_of_placeholders_only_has_no_words_to_translate(tmp_path):

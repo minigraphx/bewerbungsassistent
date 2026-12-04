@@ -209,6 +209,7 @@ def test_greeting_and_thanks_are_refused_in_french_and_stay_german_without_the_p
         "L'accueil et les remerciements comptent chacun 2000 caractères au maximum.")
     store_language(server.kontext.daten, "en")
     assert refused(server, "/api/dossier/texte", {"gruss": 5}, id=BRIEF_ID) == "Welcome and thanks must be text."
+    monkeypatch.setattr(ui_texts, "SWITCH_ON", False)
     monkeypatch.delenv(ui_texts.PREVIEW_ENV)
     assert refused(server, "/api/dossier/texte", too_long, id=BRIEF_ID) == (
         "Begrüssung und Dank haben je höchstens 2000 Zeichen.")

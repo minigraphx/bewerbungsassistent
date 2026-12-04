@@ -206,7 +206,7 @@ def erstelle_kontext(daten: pathlib.Path, build: pathlib.Path | None = None) -> 
     """State for one data folder; the desktop app swaps it when the person chooses another folder."""
     daten = daten.resolve()
     if not daten.is_dir():
-        raise ValueError(f"Datenordner nicht gefunden: {daten}")
+        raise ValueError(f"Datenordner nicht gefunden: {daten}")  # kein UI-Text: the log of the start, setup checks first
     sichere_gitignore(daten, GITIGNORE)
     return Kontext(daten=daten, build=(build or daten / ".build").resolve(), ablage=Ablage(daten),
                    versionierung=waehle(daten))

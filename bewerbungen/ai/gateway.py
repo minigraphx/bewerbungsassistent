@@ -42,11 +42,16 @@ class Answer:
     cost_usd: float | None
 
 
+def _said(error: Exception) -> str:
+    """The message itself, a T kept as T, so the app says it in its language; str() would make it German."""
+    return error.args[0] if error.args else str(error)
+
+
 class Gateway:
     def __init__(self, client, pseudonymizer: Pseudonymizer, log: UsageLog,
                  now=lambda: datetime.datetime.now().astimezone()) -> None:
         if not isinstance(pseudonymizer, Pseudonymizer):
-            raise TypeError("Gateway needs a Pseudonymizer; there are no calls without one")
+            raise TypeError("Gateway needs a Pseudonymizer; there are no calls without one")  # kein UI-Text
         self._client = client
         self._pseudonymizer = pseudonymizer
         self._log = log
@@ -58,7 +63,7 @@ class Gateway:
         try:
             pseudonymizer.check_clean([context, prompt])
         except PseudonymError as error:
-            raise errors.AnswerError(str(error)) from error
+            raise errors.AnswerError(_said(error)) from error
         try:
             response = self._client.messages.create(**self._payload(request, context, prompt))
         except anthropic.AnthropicError as error:
@@ -71,7 +76,7 @@ class Gateway:
         try:
             return self._answer(request, pseudonymizer, response, model, usage)
         except errors.AnswerError as error:
-            raise errors.AnswerError(str(error), cost_usd=cost_usd(model, usage)) from error
+            raise errors.AnswerError(_said(error), cost_usd=cost_usd(model, usage)) from error
 
     def preview(self, request: Request) -> str:
         """What `ask` would send, masked the same way, without sending it (G15): read before a call, costs nothing."""
@@ -115,4 +120,4 @@ class Gateway:
         except json.JSONDecodeError as error:
             raise errors.AnswerError(errors.BAD_ANSWER) from error
         except PseudonymError as error:
-            raise errors.AnswerError(str(error)) from error
+            raise errors.AnswerError(_said(error)) from error

@@ -38,6 +38,9 @@ JS_TOKEN = re.compile(r"""//[^\n]*|/\*.*?\*/|"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\
 JS_ESCAPE = re.compile(r"\\(u\{[0-9a-fA-F]+\}|u[0-9a-fA-F]{4}|.)", re.S)
 JS_ESCAPES = {"n": "\n", "t": "\t", "r": "\r", "b": "\b", "f": "\f", "v": "\v", "0": "\0"}
 T_CALL = re.compile(r"\bTexte\.t\(\s*$")
+# An error built to be raised elsewhere (#434): by its class name; only a sentence, since some take the path of a field
+ERROR_CLASS = re.compile(r"(?:Error|Refused|Problem|Exception)$")
+SENTENCE = re.compile(r"\S\s+\S")
 # texte.js calls its own t (#416): there the same catalog lookup has no „Texte.“ before it; the scripts of Meine
 # Angaben call T, which is Texte.t in the app and gives the German back in the file for sharing (#431).
 OWN_T_CALL = re.compile(r"(?<![\w.$])t\(\s*$")
@@ -52,6 +55,15 @@ KEY_AFTER = re.compile(r"^\s*:")
 TERNARY_BEFORE = re.compile(r"\?\s*$")
 # A leftover is a sentence (with a space) or one capitalised word such as „Speichern“; code rarely looks like either.
 TEXT_LIKE = re.compile(r"[A-ZÄÖÜ][^\s]*\s+\S.*|[A-ZÄÖÜ][a-zäöüß]+[.!?:…]?", re.S)
+# A text may also start lowercase or with punctuation, joining a sentence before it („zuletzt geprüft am …“, #434).
+# It counts when it has a German letter, ends or starts like a sentence part, or holds a common German word: class
+# lists („notice notice--warning“), selectors and SVG values have none of these.
+LOWER_TEXT = re.compile(r"[a-zäöüß][^\s]*\s+\S.*|[:;,–—…]\s*\S.*", re.S)
+SENTENCE_SIGN = re.compile(r"[äöüßÄÖÜ]|[.!?…:]$|^[:;,–—…]")
+CODE_SIGN = re.compile(r"[{}()\[\]=<>]")  # code, or what is left of a template whose ${…} holds braces
+GERMAN_WORDS = frozenset({"und", "oder", "nicht", "wird", "werden", "bei", "mit", "für", "von", "der", "die", "das",
+                          "ist", "sind", "noch", "am", "im", "zu", "auf", "ein", "eine", "nach", "aus", "den", "dem",
+                          "sich", "nur", "schon", "auch", "bis", "als", "wie", "es", "sie", "du", "ihr", "kein", "keine"})
 # A bare address is code; a sentence that names one („unter chrome://extensions … klicken“) is still a text (#418).
 CODE_LIKE = re.compile(r"^[a-z][\w-]*://\S*$|^[/#.]")
 # A template literal is judged by its own words: `Version ${v} ist verfügbar.` is a text, `/treffer?${q}` is not (#416).
@@ -126,9 +138,14 @@ def _js_item(path: pathlib.Path, source: str, found: re.Match) -> Item | None:
     if (COMPARED_BEFORE.search(before) or SET_FORM_BEFORE.search(before) or COMPARED_AFTER.match(after) or is_key
             or CODE_LIKE.search(value) or CODE_LIKE.search(words)):
         return None
-    if TEXT_LIKE.fullmatch(words) and needs_translation(words):
+    if (TEXT_LIKE.fullmatch(words) or _lower_text(words)) and needs_translation(words):
         return Item(path, line, value, "leftover")
     return None
+
+
+def _lower_text(words: str) -> bool:
+    return bool(LOWER_TEXT.fullmatch(words)) and not CODE_SIGN.search(words) and (bool(SENTENCE_SIGN.search(words))
+                                                  or not GERMAN_WORDS.isdisjoint(words.casefold().split()))
 
 
 def _interpolations(source: str, token: re.Match) -> Iterator[tuple[int, int]]:
@@ -201,15 +218,24 @@ def _text_or_leftover(node: ast.expr, constants: dict[str, ast.expr]) -> tuple[s
     return (("leftover" if isinstance(_resolved(node, constants), ast.JoinedStr) else "text"), text) if text else None
 
 
-def _messages(node: ast.AST, constants: dict[str, ast.expr]) -> Iterator[tuple[ast.AST, tuple[str, str] | None]]:
+def _built_error(node: ast.Call, callee: str, constants: dict[str, ast.expr]) -> tuple[str, str] | None:
+    message = _text_or_leftover(node.args[0], constants) if ERROR_CLASS.search(callee) else None
+    return message if message and SENTENCE.search(message[1]) else None
+
+
+def _messages(node: ast.AST, constants: dict[str, ast.expr],
+              raised: frozenset[int] = frozenset()) -> Iterator[tuple[ast.AST, tuple[str, str] | None]]:
     """Each (node, (kind, text)) of a message: "text" for the catalog, "leftover" for a formatted one that only T can
     translate, since the server matches a plain message as a whole and the filled-in values are never in the catalog.
     A raise with a list, as ImportRejected takes one message per problem (#433), gives each of its messages; a T in
-    the list is found as a call of its own."""
+    the list is found as a call of its own. An error built outside a raise counts with a sentence; `raised` holds the
+    ids of the calls a raise makes, which the raise names itself."""
     if isinstance(node, ast.Call) and node.args:
         callee = node.func.id if isinstance(node.func, ast.Name) else getattr(node.func, "attr", "")
         if callee == "T":
             yield node, _text_or_leftover(node.args[0], constants)
+        elif id(node) not in raised and (built := _built_error(node, callee, constants)):
+            yield node, built
     if isinstance(node, ast.Raise) and isinstance(node.exc, ast.Call) and node.exc.args:
         first = node.exc.args[0]
         if isinstance(first, ast.List):
@@ -222,8 +248,9 @@ def _python_items(path: pathlib.Path, source: str) -> Iterator[Item]:
     tree = ast.parse(source, filename=str(path))
     constants = _module_constants(tree)
     marked = _marked_lines(source)
+    raised = frozenset(id(node.exc) for node in ast.walk(tree) if isinstance(node, ast.Raise) and node.exc is not None)
     for node in ast.walk(tree):
-        for place, message in _messages(node, constants):
+        for place, message in _messages(node, constants, raised):
             lines = range(getattr(place, "lineno", 0), getattr(place, "end_lineno", 0) + 1)
             if message and needs_translation(message[1]) and not marked.intersection(lines):
                 yield Item(path, place.lineno, message[1], message[0])
@@ -297,7 +324,7 @@ def _set_forms(block: str, start: int, key: str) -> tuple[dict[str, str], int]:
         position = found.end()
     end = SET_END.match(block, position)
     if not end:
-        raise ValueError(f"texte.js: the entry {key} is not plain text forms")
+        raise ValueError(f"texte.js: the entry {key} is not plain text forms")  # kein UI-Text
     return forms, end.end()
 
 
@@ -305,7 +332,7 @@ def text_sets(path: pathlib.Path = TEXTE_JS) -> dict[str, dict[str, str]]:
     """TEXTE of texte.js without running it: key -> {sie, du, lehrstelle?}."""
     block = SETS_BLOCK.search(path.read_text(encoding="utf-8"))
     if not block:
-        raise ValueError(f"{path.name}: no TEXTE block")
+        raise ValueError(f"{path.name}: no TEXTE block")  # kein UI-Text
     sets = {}
     position = 0
     while found := SET_KEY.search(block[1], position):

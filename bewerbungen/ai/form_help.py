@@ -13,6 +13,7 @@ from ai.errors import AiError, AnswerError, BAD_ANSWER
 from ai.gateway import Gateway, Request
 from ai.personal import secrets_from_building_blocks, secrets_from_cv
 from ai.pseudonym import Pseudonymizer
+from ui_message import T
 
 KEYS = {
     "full_name": "Vor- und Nachname zusammen in einem Feld", "first_name": "Vorname", "last_name": "Nachname",
@@ -43,7 +44,7 @@ REF = re.compile(r"f\d{1,6}")
 # A name is what a person signs with; a short number or a user name can be an ordinary word in a text.
 ALLOWED_IN_DRAFTS = ("NAME", "POSTAL_CODE", "PROFILE_USER")
 UNKNOWN_FORM = "Die Felder haben eine unbekannte Form."
-TOO_MANY = f"Pro Anfrage gehen höchstens {MAX_FIELDS} Felder."
+TOO_MANY = T("Pro Anfrage gehen höchstens {anzahl} Felder.", anzahl=MAX_FIELDS)
 NO_AD = "Für Textentwürfe fehlt das Inserat. Offene Fragen bleiben leer."
 NO_MATERIAL = "Für Textentwürfe fehlt noch {name}. Offene Fragen bleiben leer."
 SUSPICIOUS = "Im Formular stehen Zeilen, die sich an eine KI richten. Entwürfe bitte besonders genau prüfen."
