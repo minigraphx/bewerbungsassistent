@@ -6,13 +6,13 @@ returns plain data. Writing files is left to the caller, so it can save drafts (
 import dataclasses
 import datetime
 import pathlib
-import secrets
 
 import yaml
 
 from ai import prompts
 from ai.errors import BAD_ANSWER, AiError, AnswerError
 from ai.gateway import Answer, Gateway, Request
+from ai.labels import new as new_label
 from ai.personal import secrets_from_application, secrets_from_building_blocks, secrets_from_cv
 from ai.pseudonym import Pseudonymizer
 from ai.usage import UsageLog
@@ -45,7 +45,6 @@ GRADES = {g / 2 for g in range(2, 13)}  # 1, 1.5, … 6
 MAX_AD_CHARS = 30_000
 PACKAGE_SIZE = 10
 MAX_PACKAGE_AD_CHARS = 12_000  # ten long ads must not cost as much as a book; ads are rarely longer
-LABEL_BYTES = 2
 MISSING = "Für die KI fehlt noch {name}. Zuerst Meine Angaben abschliessen."
 CV_UNREADABLE = T("cv.yaml lässt sich nicht lesen.")
 
@@ -172,7 +171,7 @@ def rate_package(gateway: Gateway, material: Material, ads: list[tuple[str, str]
     aim at another ad, and a rating belongs to an id only through its label. Ids without a usable answer are `missing`."""
     if not 1 <= len(ads) <= PACKAGE_SIZE:
         raise ValueError(T("Ein Paket hat 1 bis {anzahl} Inserate.", anzahl=PACKAGE_SIZE))
-    labels = [f"T{number}-{secrets.token_hex(LABEL_BYTES)}" for number in range(1, len(ads) + 1)]
+    labels = [new_label("T", number) for number in range(1, len(ads) + 1)]
     by_label = {label: ad_id for label, (ad_id, _) in zip(labels, ads)}
     texts = [(label, _ad(text[:MAX_PACKAGE_AD_CHARS])) for label, (_, text) in zip(labels, ads)]
     instructions = prompts.RATE_PACKAGE_APPRENTICESHIP if material.minor else prompts.RATE_PACKAGE

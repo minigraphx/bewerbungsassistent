@@ -7,13 +7,13 @@ hit only through a label of this request. `cleaned` keeps what holds: a known ca
 a title word that their titles really have, and nothing the profile already excludes or the search looks for.
 """
 import dataclasses
-import secrets
 
 import dismissed_words
 import rate_all
 import rating_exclusion
 import title_filter
 from ai import prompts, tasks
+from ai.labels import new as new_label
 from ai.errors import BAD_ANSWER, AnswerError
 from ai.gateway import Gateway, Request
 from ui_message import T
@@ -24,7 +24,6 @@ MAX_HITS = 80  # the most recent ones; enough to see a pattern, and the request 
 MIN_HITS = 2  # a reason one hit shows is no pattern
 MAX_PROPOSALS = 5
 MAX_REASON = 300
-LABEL_BYTES = 2
 EXPECTED_OUTPUT_TOKENS = 1500  # a few short proposals, and some room for thinking
 SENT = (("stelle", "Titel"), ("firma", "Firma"), ("ort", "Ort"), ("pensum", "Pensum"))  # all the AI gets of a hit
 UNKNOWN_COMPANY = "unbekannt"  # what hits.validate stores without a company
@@ -87,7 +86,7 @@ def dismissed(hits: list[dict], title_exclude: tuple[str, ...]) -> list[dict]:
 
 def labelled(hits: list[dict]) -> dict[str, dict]:
     """A new label per hit and request, so a text in a title cannot aim at another hit."""
-    return {f"T{number}-{secrets.token_hex(LABEL_BYTES)}": hit for number, hit in enumerate(hits, 1)}
+    return {new_label("T", number): hit for number, hit in enumerate(hits, 1)}
 
 
 def _value(hit: dict, key: str) -> str:

@@ -3,12 +3,14 @@ import concurrent.futures
 import datetime
 import json
 import pathlib
+import secrets
 import shutil
 import types
 
 import anthropic
 import httpx2
 import pytest
+import yaml
 
 from ai import errors, prompts, tasks
 from ai.personal import secrets_from_cv
@@ -348,7 +350,7 @@ def test_a_language_one_level_short_is_a_hook_and_only_a_clearly_missing_one_cap
 
 def test_a_rating_belongs_to_its_ad_even_in_another_order(daten):
     grades = {"T1": 6, "T2": 2, "T3": 4}
-    client = PackageClient(lambda labels: [rating_entry(label, grades[label.split("-")[0]]) for label in reversed(labels)])
+    client = PackageClient(lambda labels: [rating_entry(label, grades[label.split("_")[0]]) for label in reversed(labels)])
     gateway, material = gateway_for(daten, client)
     result = tasks.rate_package(gateway, material, ADS)
     assert {key: value["grade"] for key, value in result["ratings"].items()} == {"job-a": 6, "job-b": 2, "job-c": 4}
@@ -361,7 +363,7 @@ def test_a_rating_belongs_to_its_ad_even_in_another_order(daten):
 def test_missing_unknown_and_doubled_labels_leave_ads_unrated(daten):
     def build(labels):
         return [rating_entry(labels[0]), rating_entry(labels[1]), rating_entry(labels[1], 2), rating_entry("job-c"),
-                rating_entry("T9-ffff")]
+                rating_entry("T9_ffff")]
 
     gateway, material = gateway_for(daten, PackageClient(build))
     result = tasks.rate_package(gateway, material, ADS)
@@ -373,6 +375,22 @@ def test_a_bad_grade_only_costs_its_own_ad(daten, grade):
     gateway, material = gateway_for(daten, PackageClient(lambda labels: [rating_entry(labels[0], grade), rating_entry(labels[1])]))
     result = tasks.rate_package(gateway, material, ADS[:2])
     assert list(result["ratings"]) == ["job-b"] and result["missing"] == ["job-a"]
+
+
+def postal_code(daten) -> str:
+    return str(yaml.safe_load((daten / "cv.yaml").read_text(encoding="utf-8"))["basics"]["location"]["postalCode"])
+
+
+def test_a_label_whose_random_part_reads_like_the_postal_code_is_sent_unmasked_and_keeps_its_rating(daten, monkeypatch):
+    # The random part of a label is hex: four digits such as the person's postal code were masked inside it (#481)
+    postal = postal_code(daten)
+    monkeypatch.setattr(secrets, "token_hex", lambda nbytes: postal)
+    client = PackageClient(lambda labels: [rating_entry(label) for label in labels])
+    gateway, material = gateway_for(daten, client)
+    result = tasks.rate_package(gateway, material, ADS)
+    assert list(result["ratings"]) == ["job-a", "job-b", "job-c"] and result["missing"] == []
+    prompt = client.messages.calls[0]["messages"][0]["content"]
+    assert all(f'kennung="{label}"' in prompt and postal in label for label in package_labels(client.messages.calls[0]))
 
 
 def test_labels_are_new_for_each_call_so_an_ad_cannot_aim_at_another(daten):
