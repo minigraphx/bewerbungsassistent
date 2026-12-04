@@ -39,7 +39,7 @@ function fromHex(text) {
   return Uint8Array.from(text.match(/../g) || [], (pair) => parseInt(pair, 16));
 }
 
-async function hmac(keyBytes, message) {
+export async function hmac(keyBytes, message) {
   const subtle = globalThis.crypto.subtle;
   const key = await subtle.importKey('raw', keyBytes, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
   return hex(await subtle.sign('HMAC', key, encoder.encode(message)));
@@ -79,7 +79,7 @@ export function partingProof(parting, port, zufall) {
   return hmac(fromHex(parting), `bewerbungsbegleiter-getrennt:${port}:${zufall}`);
 }
 
-function same(left, right) {
+export function same(left, right) {
   if (typeof left !== 'string' || left.length !== right.length) return false;
   let differs = 0;
   for (let i = 0; i < left.length; i += 1) differs |= left.charCodeAt(i) ^ right.charCodeAt(i);
@@ -111,7 +111,8 @@ export class LocalApp {
     this.storeKey = STORE_KEY;
   }
 
-  /** {kennung, geheimnis, schluessel?, port?, offen?} in chrome.storage.local: this profile only, never synced. */
+  /** {kennung, geheimnis, schluessel?, port?, offen?, vorlaeufig?} in chrome.storage.local: this profile only, never
+   * synced. `vorlaeufig` {port, schluessel} is a pairing by the link that the app's page has not confirmed yet. */
   async state() {
     return (await this.storage.get(STORE_KEY))[STORE_KEY] || {};
   }
@@ -136,6 +137,7 @@ export class LocalApp {
         method,
         credentials: 'omit', // the app's session cookie for 127.0.0.1 never rides along (#404)
         cache: 'no-store',
+        redirect: 'error', // a server on 127.0.0.1 must not send the extension's requests elsewhere (#469)
         signal: controller.signal,
         headers: body === undefined ? headers : { 'Content-Type': 'application/json', ...headers },
         body: body === undefined ? undefined : JSON.stringify(body),
@@ -285,8 +287,22 @@ export class LocalApp {
 
   /** The app proved it no longer knows the key („Trennen“): a new secret for the next pairing. */
   async forget() {
-    const { schluessel, port, offen, ...kept } = await this.state();
+    const { schluessel, port, offen, vorlaeufig, ...kept } = await this.state();
     await this.save({ ...kept, geheimnis: randomToken(SECRET_BYTES, this.crypto) });
+  }
+
+  /** A pairing by the link starts over with a new kennung (#469): one still provisional at the app would make the
+   * same kennung with a new code a conflict there, and a key the app no longer accepts is of no use. */
+  async renewIdentity() {
+    const fresh = { kennung: randomToken(KENNUNG_BYTES, this.crypto), geheimnis: randomToken(SECRET_BYTES, this.crypto) };
+    await this.save(fresh);
+    return fresh;
+  }
+
+  /** The port of a pairing by the link that waits for the app's page to confirm it, else null. */
+  async provisionalPort() {
+    const { vorlaeufig } = await this.state();
+    return vorlaeufig ? vorlaeufig.port : null;
   }
 
   /** Asks the app behind this page's port to hold a pairing open; the secret goes to this one port only. */
@@ -311,11 +327,23 @@ export class LocalApp {
   /** The page of the app confirmed the pairing: the key counts once the app on that port proves it holds it. */
   async confirmed(port, kennung, bestaetigung) {
     const state = await this.state();
+    if (state.vorlaeufig) return this.confirmedLink(state, port, kennung);
     if (state.offen !== port || kennung !== state.kennung || typeof bestaetigung !== 'string' || !CONFIRMATION.test(bestaetigung)) return false;
     const candidate = { ...state, schluessel: await deriveKey(state.geheimnis, bestaetigung) };
     if (!(await this.proves(port, candidate))) return false;
     const { offen, ...kept } = candidate;
     await this.save({ ...kept, port });
+    return true;
+  }
+
+  /** A pairing by the link (#469): the page confirms only the kennung, the key came from the finish. It counts once
+   * the app on that port proves it in full, with a session, which it gives only to a confirmed pairing. */
+  async confirmedLink(state, port, kennung) {
+    const { vorlaeufig, offen, ...kept } = state;
+    if (vorlaeufig.port !== port || kennung !== state.kennung) return false;
+    const candidate = { ...kept, schluessel: vorlaeufig.schluessel };
+    if (!(await this.proves(port, candidate))) return false;
+    await this.save({ ...candidate, port });
     return true;
   }
 }

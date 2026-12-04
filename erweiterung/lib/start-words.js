@@ -6,6 +6,8 @@ export const LANGUAGES = ['de', 'fr', 'en'];
 const BROWSER_NAMES = { chrome: 'Chrome', edge: 'Edge' }; // product names, the same in every language
 // A non-breaking hyphen keeps the address in one piece; written as a char code so no file holds the raw character
 const NB_HYPHEN = String.fromCharCode(0x2011);
+// French puts a non-breaking space inside «», as the app's catalog does (#469)
+const NBSP = String.fromCharCode(0xa0);
 // Only Chrome's dialog was recorded (#404), and only in German: Edge, French and English get no such line yet
 const ALWAYS_ALLOW_CHROME = `Im Fenster von Chrome steht «chrome${NB_HYPHEN}extension://…»: Das ist diese Erweiterung. `
   + 'Mit dem Häkchen bei «… immer erlauben …» fragt Chrome künftig nicht mehr.';
@@ -25,6 +27,13 @@ const WORDS = {
     win: 'Bitte den Bewerbungsbegleiter selbst öffnen, etwa über das Startmenü.',
     mac: 'Bitte den Bewerbungsbegleiter selbst öffnen, etwa über das Dock oder den Ordner Programme.',
     linux: 'Bitte den Bewerbungsbegleiter selbst öffnen, etwa über das Anwendungsmenü.',
+    // Steps 14, 19 and 20 of «Erste Kopplung ohne Native Messaging» (#469)
+    codeButton: 'Mit Code verbinden',
+    linkFailed: 'Die Verbindung hat nicht geklappt.',
+    linuxCode: 'Unter Linux verbindet sich die Erweiterung mit einem Code aus der App.',
+    linkUnsafe: 'Ein anderes Programm auf diesem Computer antwortet wie die App. Zur Sicherheit verbindet sich die Erweiterung '
+      + 'darum nicht über den Link. Bitte mit einem Code aus der App verbinden.',
+    keyRefused: 'Die App lässt die Erweiterung nicht mehr zu. Mit «Verbinden» verbindet sie sich neu.',
   },
   fr: {
     checking: 'vérification…',
@@ -40,6 +49,12 @@ const WORDS = {
     win: "Merci d'ouvrir Bewerbungsbegleiter directement, par exemple depuis le menu Démarrer.",
     mac: "Merci d'ouvrir Bewerbungsbegleiter directement, par exemple depuis le Dock ou le dossier Applications.",
     linux: "Merci d'ouvrir Bewerbungsbegleiter directement, par exemple depuis le menu des applications.",
+    codeButton: 'Connecter avec un code',
+    linkFailed: "La connexion n'a pas abouti.",
+    linuxCode: "Sous Linux, l'extension se connecte avec un code de l'app.",
+    linkUnsafe: "Un autre programme sur cet ordinateur répond comme l'app. Par sécurité, l'extension ne se connecte donc pas "
+      + "par le lien. Merci de la connecter avec un code de l'app.",
+    keyRefused: `L'app n'accepte plus l'extension. Avec «${NBSP}Connecter${NBSP}», elle se reconnecte.`,
   },
   en: {
     checking: 'checking…',
@@ -55,6 +70,12 @@ const WORDS = {
     win: 'Please open Bewerbungsbegleiter yourself, for example from the Start menu.',
     mac: 'Please open Bewerbungsbegleiter yourself, for example from the Dock or the Applications folder.',
     linux: 'Please open Bewerbungsbegleiter yourself, for example from the applications menu.',
+    codeButton: 'Connect with a code',
+    linkFailed: 'The connection did not work.',
+    linuxCode: 'On Linux, the extension connects with a code from the app.',
+    linkUnsafe: 'Another program on this computer answers like the app. To be safe, the extension does not connect through '
+      + 'the link. Please connect with a code from the app.',
+    keyRefused: 'The app no longer accepts the extension. “Connect” connects it again.',
   },
 };
 

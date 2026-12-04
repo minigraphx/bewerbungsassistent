@@ -5,6 +5,7 @@ import { describePlan, describeRun } from './lib/progress.js';
 import { lastSearch, portalRows, textSet, words } from './lib/popup-view.js';
 import { START_KEY, openLink, startView } from './lib/app-start.js';
 import { browserName } from './lib/local-app.js';
+import { LINK_SYSTEMS, newLinkCode } from './lib/link-pairing.js';
 import { popupLanguage, startWords, systemHint } from './lib/start-words.js';
 import { lockPage, showOpenPage } from './page-panel.js';
 
@@ -13,7 +14,7 @@ let plan = null;
 let appRunning = false;
 let connected = false;
 // What «App öffnen» opens and in which language the popup speaks: both from the last answer of the worker
-let link = { browser: browserName(), pair: false };
+let link = { browser: browserName(), pair: false, os: '' };
 let said = null;
 
 function browserLanguage() {
@@ -81,12 +82,19 @@ function showRun(run) {
   $('hinweise').replaceChildren(...lines.map((line) => el('li', line.problem ? 'fehler' : '', line.text)));
 }
 
-/** The notice of steps 7, 8 and 10: what stands, and the one button that opens the app's link. */
+/** Title and text of the notice for an app that runs but does not know this extension (steps 8, 14, 19 and 20). */
+function unpairedNotice(answer, view, os) {
+  if (view === 'nicht-geklappt') return [said.linkFailed, ''];
+  if (view === 'unsicher') return [said.unpairedTitle, said.linkUnsafe];
+  if (answer.gekoppelt) return [said.unpairedTitle, said.keyRefused];
+  return [said.unpairedTitle, os === 'linux' ? said.linuxCode : said.unpairedText];
+}
+
+/** The notice of steps 7, 8, 10, 14, 19 and 20: what stands, and the one button that opens the app's link. */
 function showNotice(answer, os) {
   const view = startView(answer.start, Date.now());
   const unpaired = answer.zustand === 'nicht-gekoppelt';
-  let title = unpaired ? said.unpairedTitle : said.closedTitle;
-  let text = unpaired ? said.unpairedText : '';
+  let [title, text] = unpaired ? unpairedNotice(answer, view, os) : [said.closedTitle, ''];
   if (view === 'wartet') [title, text] = [said.waiting, ''];
   if (view === 'still') [title, text] = [said.silent, systemHint(said, os)];
   $('fehlt-titel').textContent = title;
@@ -95,17 +103,19 @@ function showNotice(answer, os) {
   $('verbinden').textContent = unpaired && view !== 'still' ? said.connectButton : said.openButton;
   $('fehlt-dialog').textContent = said.browserAsks;
   $('fehlt-immer').textContent = said.alwaysAllow;
+  $('mit-code').textContent = said.codeButton;
 }
 
 /** Without an app the search and the page stay in view, their buttons locked until the app answers (step 7). */
 async function showClosed(answer) {
   connected = false;
   said = wordsFor(answer);
-  link = { browser: answer.browser || link.browser, pair: answer.zustand === 'nicht-gekoppelt' || !answer.gekoppelt };
+  const os = await system();
+  link = { browser: answer.browser || link.browser, pair: answer.zustand === 'nicht-gekoppelt' || !answer.gekoppelt, os };
   setConnection('fehlt', said.notConnected);
   $('fehlt').hidden = false;
   $('fuss').hidden = true;
-  showNotice(answer, await system());
+  showNotice(answer, os);
   $('suche').hidden = false;
   $('suchen').disabled = true;
   showRun(answer.lauf || null);
@@ -157,12 +167,15 @@ $('abbrechen').addEventListener('click', async () => {
 
 // window.open, not a new tab: only a link from the popup lets the browser offer to always allow it (#404).
 // The browser's dialog may close the popup, so the worker probes and keeps the outcome for the next one.
+// Unpaired, the code goes into the link inside the click (#469), never under Linux, where the link becomes an
+// argument every account can read; the worker gets the same code and keeps it in storage.session only.
 $('verbinden').addEventListener('click', async () => {
-  window.open(openLink(link.browser, link.pair));
+  const code = link.pair && LINK_SYSTEMS.includes(link.os) ? newLinkCode() : null;
+  window.open(openLink(link.browser, link.pair, code));
   $('fehlt-titel').textContent = (said || wordsFor(null)).waiting;
   $('fehlt-text').textContent = '';
   $('fehlt-warten').hidden = false;
-  await chrome.runtime.sendMessage({ art: 'app-warten' }).catch((error) => {
+  await chrome.runtime.sendMessage(code ? { art: 'app-warten', code } : { art: 'app-warten' }).catch((error) => {
     console.warn('app-warten not sent to the worker:', error && error.message);
   });
 });

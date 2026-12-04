@@ -10,6 +10,8 @@ export const ALLOWED = {
   app: new Set(['suche-starten', 'status', 'bewerben-starten', 'rav-starten', 'zugriff-erlauben', 'zugriff-abgeben', 'kununu-pruefen',
     'inserate-holen', 'kopplung-bestaetigt']),
   erlauben: new Set(['bewerben-weiter']),
+  // The page on the port of a pairing by the link that waits for confirmation (#469): it may only confirm
+  kopplung: new Set(['kopplung-bestaetigt']),
 };
 
 /** What a form in a tab of a run may ask for (MIN-346); the buttons of the bar only from the top frame. */
@@ -49,4 +51,18 @@ export function senderKind(sender, extensionId, appUrl) {
   if (sender.tab && sender.url === `chrome-extension://${extensionId}/erlauben.html`) return 'erlauben';
   if (sender.tab && appUrl && origin(sender.url) === origin(appUrl)) return 'app';
   return null;
+}
+
+/**
+ * 'kopplung' for a page on the port where a pairing by the link waits for its page (#469): that port proved the
+ * code, and the first hallo with the new key, so the page there belongs to the app. Before the confirmation no
+ * other check can trust it, since the app gives a session only to a confirmed pairing.
+ * @param {{id?: string, url?: string, tab?: object}} sender
+ * @param {string} extensionId
+ * @param {number|null} port  of the provisional pairing
+ * @returns {'kopplung'|null}
+ */
+export function pairingPageKind(sender, extensionId, port) {
+  if (!port || !sender || sender.id !== extensionId || !sender.tab || !sender.url) return null;
+  return origin(sender.url) === `http://127.0.0.1:${port}` ? 'kopplung' : null;
 }
