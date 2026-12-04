@@ -16,11 +16,36 @@
       <p id="fehlt-text"></p>
       <div id="fehlt-warten" class="busy" aria-hidden="true" hidden><span></span></div>
     </div>
+    <!-- Step 14: «Mit Code verbinden» leads once the link did not work, else it comes last and quiet (#471) -->
+    <button id="mit-code-oben" type="button" hidden></button>
     <button id="verbinden" type="button"></button>
     <p id="fehlt-dialog" class="line"></p>
     <p id="fehlt-immer" class="line klein"></p>
-    <!-- Step 14: last and quiet; hidden until the view to type the code is built (#471) -->
-    <button id="mit-code" type="button" class="link" hidden></button>
+    <button id="mit-code" type="button" class="link"></button>
+  </section>
+  <!-- Step 15: the code the app shows, typed in (#471); it stands nowhere but in the field -->
+  <section id="code" class="part" aria-labelledby="code-titel" hidden>
+    <div id="code-hinweis" class="notice" hidden>
+      <p id="code-hinweis-titel" class="notice__title"></p>
+      <p id="code-hinweis-text"></p>
+    </div>
+    <h2 id="code-titel"></h2>
+    <p id="code-wo" class="line"></p>
+    <form id="code-form" novalidate>
+      <label id="code-label" for="code-feld"></label>
+      <input id="code-feld" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="32"
+        aria-describedby="code-meldung">
+      <p id="code-meldung" class="fehler" role="alert"></p>
+      <div id="code-pruefung" hidden>
+        <div class="busy" aria-hidden="true"><span></span></div>
+        <p id="code-pruefung-text" class="line" role="status"></p>
+      </div>
+      <div class="code__knoepfe">
+        <button id="code-verbinden" type="submit"></button>
+        <button id="code-abbrechen" type="button" class="zweitrangig"></button>
+      </div>
+    </form>
+    <p id="code-erfolg" class="code__erfolg" role="status" hidden></p>
   </section>
   <section id="suche" class="part" aria-labelledby="suche-titel" hidden>
     <h2 id="suche-titel">Stellen suchen</h2>

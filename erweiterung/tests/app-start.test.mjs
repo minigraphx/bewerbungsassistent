@@ -8,8 +8,8 @@ import { START_WAIT_MS, appState, openLink, startView, waitForApp } from '../lib
 import { LocalApp } from '../lib/local-app.js';
 import { explain } from '../lib/app.js';
 import { popupLanguage, startWords, systemHint } from '../lib/start-words.js';
+import { popupWith } from './popup-harness.mjs';
 
-const HTML = readFileSync(new URL('../popup.html', import.meta.url), 'utf8');
 const POPUP = readFileSync(new URL('../popup.js', import.meta.url), 'utf8');
 const WORKER = readFileSync(new URL('../background.js', import.meta.url), 'utf8');
 
@@ -204,61 +204,7 @@ test('the popup opens the link itself with window.open and leaves the probing to
   assert.match(readFileSync(new URL('../lib/senders.js', import.meta.url), 'utf8'), /popup: new Set\(\[[^\]]*'app-warten'/);
 });
 
-// The popup itself, with popup.html as fake elements and the worker's answers stubbed (as popup-run.test.mjs does)
-
-function fakeElement(hidden = false) {
-  const listeners = {};
-  const classes = new Set();
-  return {
-    hidden, disabled: false, textContent: '', className: '', dataset: {}, children: [], listeners,
-    classList: { toggle: (n, on) => (on ? classes.add(n) : classes.delete(n)), add: (n) => classes.add(n), contains: (n) => classes.has(n) },
-    addEventListener: (type, f) => { listeners[type] = f; },
-    replaceChildren(...nodes) { this.children = nodes; },
-    append(...nodes) { this.children = [...this.children, ...nodes]; },
-    setAttribute() {},
-  };
-}
-
-function fakeDocument() {
-  const elements = new Map();
-  for (const [, tag] of HTML.matchAll(/<[a-z0-9]+\s([^>]*\bid="[^"]+"[^>]*)>/g)) {
-    elements.set(tag.match(/\bid="([^"]+)"/)[1], fakeElement(/\bhidden\b/.test(tag)));
-  }
-  return { elements, getElementById: (id) => elements.get(id), createElement: () => fakeElement() };
-}
-
-let loads = 0;
-/** `answer` is the worker's answer to `status`; a list gives one answer per call, the last one for every further call. */
-async function popupWith(answer, { os = 'mac', ui = 'de-CH' } = {}) {
-  const document = fakeDocument();
-  const sent = [];
-  const opened = [];
-  const changed = [];
-  const answers = Array.isArray(answer) ? [...answer] : [answer];
-  const nextStatus = () => (answers.length > 1 ? answers.shift() : answers[0]);
-  globalThis.document = document;
-  globalThis.window = { close() {}, open: (url) => { opened.push(url); return null; } };
-  globalThis.chrome = {
-    storage: { session: { get: async () => ({}) }, local: { set: async () => {} }, onChanged: { addListener: (f) => changed.push(f) } },
-    runtime: {
-      sendMessage: async (message) => { sent.push(message); return message.art === 'status' ? nextStatus() : { wartet: true }; },
-      getPlatformInfo: async () => ({ os }),
-    },
-    i18n: { getUILanguage: () => ui },
-    tabs: { query: async () => [], create: async () => { throw new Error('no tab for the link'); } },
-  };
-  loads += 1;
-  await import(`../popup.js?state=${loads}`);
-  await new Promise((resolve) => setTimeout(resolve, 0));
-  await new Promise((resolve) => setTimeout(resolve, 0));
-  const settle = async () => {
-    for (let i = 0; i < 4; i += 1) await new Promise((resolve) => setTimeout(resolve, 0));
-  };
-  const change = async (changes, area = 'session') => {
-    for (const listener of changed) listener(changes, area);
-  };
-  return { $: (id) => document.elements.get(id), sent, opened, change, settle };
-}
+// The popup itself, with the fake elements and stubbed worker of tests/popup-harness.mjs
 
 const CLOSED = { verbunden: false, zustand: 'nicht-offen', gekoppelt: true, browser: 'chrome', start: null, lauf: null };
 const CONNECTED = { verbunden: true, version: '0.4.0', app: 'http://127.0.0.1:31470/', plan: null, lauf: null, sprache: 'de' };
@@ -314,13 +260,18 @@ test('step 13: the click makes the code, puts it in the link it opens and hands 
   assert.deepEqual(paired.sent.filter((m) => m.art === 'app-warten'), [{ art: 'app-warten' }], 'paired: no code');
 });
 
-test('step 14 on Linux: never a code in the link, and the line that Linux connects with a code from the app', async () => {
+test('step 14 on Linux: never a code in the link, the app open goes straight to the view with the Linux line', async () => {
   const linux = await popupWith(UNPAIRED, { os: 'linux' });
-  assert.equal(linux.$('fehlt-titel').textContent, 'Noch nicht mit der App verbunden');
-  assert.equal(linux.$('fehlt-text').textContent, 'Unter Linux verbindet sich die Erweiterung mit einem Code aus der App.');
-  await linux.$('verbinden').listeners.click();
-  assert.deepEqual(linux.opened, ['bewerbungsbegleiter://oeffnen?browser=chrome&koppeln=1']);
-  assert.deepEqual(linux.sent.filter((m) => m.art === 'app-warten'), [{ art: 'app-warten' }]);
+  assert.equal(linux.$('fehlt').hidden, true);
+  assert.equal(linux.$('code').hidden, false, 'step 15 at once (#471)');
+  assert.equal(linux.$('code-hinweis-titel').textContent, 'Noch nicht mit der App verbunden');
+  assert.equal(linux.$('code-hinweis-text').textContent, 'Unter Linux verbindet sich die Erweiterung mit einem Code aus der App.');
+
+  const closed = await popupWith({ ...CLOSED, gekoppelt: false }, { os: 'linux' });
+  assert.equal(closed.$('code').hidden, true, 'without a running app no code helps');
+  await closed.$('verbinden').listeners.click();
+  assert.deepEqual(closed.opened, ['bewerbungsbegleiter://oeffnen?browser=chrome&koppeln=1']);
+  assert.deepEqual(closed.sent.filter((m) => m.art === 'app-warten'), [{ art: 'app-warten' }]);
 });
 
 test('step 14: 40 seconds after the click the app runs but no pairing came, «Die Verbindung hat nicht geklappt.»', async () => {
@@ -329,16 +280,18 @@ test('step 14: 40 seconds after the click the app runs but no pairing came, «Di
   assert.equal($('fehlt-text').textContent, '');
   assert.equal($('fehlt-warten').hidden, true);
   assert.equal($('verbinden').textContent, 'Verbinden');
-  assert.equal($('mit-code').textContent, 'Mit Code verbinden');
-  assert.equal($('mit-code').hidden, true, 'the view with the code comes with #471');
+  assert.equal($('mit-code-oben').textContent, 'Mit Code verbinden');
+  assert.equal($('mit-code-oben').hidden, false, 'now the primary button (#471)');
+  assert.equal($('mit-code').hidden, true);
 });
 
 test('step 19: another program answers like the app, the extension does not connect through the link', async () => {
   const { $ } = await popupWith({ ...UNPAIRED, start: { zustand: 'unsicher', seit: 1 } });
-  assert.equal($('fehlt-titel').textContent, 'Noch nicht mit der App verbunden');
-  assert.equal($('fehlt-text').textContent, 'Ein anderes Programm auf diesem Computer antwortet wie die App. Zur Sicherheit verbindet '
-    + 'sich die Erweiterung darum nicht über den Link. Bitte mit einem Code aus der App verbinden.');
-  assert.equal($('fehlt-warten').hidden, true);
+  assert.equal($('code-hinweis-titel').textContent, 'Noch nicht mit der App verbunden');
+  assert.equal($('code-hinweis-text').textContent, 'Ein anderes Programm auf diesem Computer antwortet wie die App. Zur Sicherheit '
+    + 'verbindet sich die Erweiterung darum nicht über den Link. Bitte mit einem Code aus der App verbinden.');
+  assert.equal($('code').hidden, false, 'and the view of step 15 at once (#471)');
+  assert.equal($('fehlt').hidden, true);
 });
 
 test('step 20: the app no longer accepts the key, «Verbinden» pairs anew with a code in the link', async () => {
@@ -352,13 +305,13 @@ test('step 20: the app no longer accepts the key, «Verbinden» pairs anew with 
 
 test('steps 14, 19 and 20 in French and English', async () => {
   const fr = await popupWith({ ...UNPAIRED, sprache: 'fr', start: { zustand: 'unsicher', seit: 1 } });
-  assert.equal(fr.$('fehlt-text').textContent, startWords('fr', 'chrome').linkUnsafe);
+  assert.equal(fr.$('code-hinweis-text').textContent, startWords('fr', 'chrome').linkUnsafe);
   const en = await popupWith({ ...UNPAIRED, sprache: 'en', start: { zustand: 'nicht-geklappt', seit: 1 } });
   assert.equal(en.$('fehlt-titel').textContent, 'The connection did not work.');
   const refused = await popupWith({ ...UNPAIRED, gekoppelt: true, sprache: 'en' });
   assert.equal(refused.$('fehlt-titel').textContent, 'No longer connected to the app');
   const unsafe = await popupWith({ ...UNPAIRED, start: { zustand: 'unsicher', seit: 1 } });
-  assert.equal(unsafe.$('fehlt-titel').textContent, 'Noch nicht mit der App verbunden', 'step 19 keeps the title of step 8');
+  assert.equal(unsafe.$('code-hinweis-titel').textContent, 'Noch nicht mit der App verbunden', 'step 19 keeps the title of step 8');
   assert.equal(refused.$('fehlt-text').textContent, 'The app no longer accepts the extension. “Connect” connects it again.');
 });
 

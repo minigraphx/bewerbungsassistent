@@ -326,7 +326,8 @@ test('unpaired, the extension names its browser in a hallo, so a setup open in a
 test('the worker greets every page of the app and tells all of them once a pairing is confirmed', () => {
   const worker = readFileSync(new URL('../background.js', import.meta.url), 'utf8');
   assert.match(worker, /for \(const message of await local\.greet\(pagePort\)\) send\(port, message\)/);
-  assert.match(worker, /if \(gekoppelt\) for \(const page of appPorts\) send\(page, \{ art: 'verbindung', gekoppelt, browser: local\.browser \}\)/);
+  // announcePaired sends «verbindung» to every trusted page: tests/code-pairing.test.mjs
+  assert.match(worker, /if \(gekoppelt\) announcePaired\(\{ port, trusted: appPorts, seen: pagesSeen, portOf, send, browser: local\.browser \}\)/);
 });
 
 test('a refusal with the app\'s proof of parting ends the pairing; the request then goes over Native Messaging', async () => {
