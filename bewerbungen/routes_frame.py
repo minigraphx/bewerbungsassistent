@@ -8,11 +8,13 @@ import logging
 import pathlib
 from typing import Callable
 
+import canton_names
 import excluded_companies
 import jobscout24_regions
 import portal_places
 import search_frame
 import search_plan
+import ui_texts
 from dateien import schreibe_atomar
 from server import json_antwort, message_of
 from ui_texts import T
@@ -35,10 +37,11 @@ HALF_SAVED = T("Die Firmen sind nicht gespeichert, Inserat und Titel sind gespei
 NOT_WRITTEN = T("Die Firmen liessen sich nicht speichern. {kept}", kept=PROFILE_KEPT)
 
 
-def _answer(text: str) -> dict:
+def _answer(k, text: str) -> dict:
     values = search_frame.values(text)
     return {**search_plan.frame(text), "art": search_frame.kind_of(text), "werte": values,
             "laengen": search_frame.lengths(text), "alle_kantone": list(search_plan.CANTONS),
+            "kantone_namen": canton_names.labels(ui_texts.sprache(k)),
             "orte_pro_portal": portal_places.shown(text),
             "alle_regionen": portal_places.region_choices(values["regionen"]),
             "alle_regionen_jobscout24": jobscout24_regions.choices(values[portal_places.JOBSCOUT24_REGIONS])}
@@ -47,7 +50,7 @@ def _answer(text: str) -> dict:
 def frame(k, parameter, body):
     """What the cards show and their fields hold; empty without a profile."""
     path = k.daten / search_plan.PROFILE
-    return json_antwort(_answer(path.read_text(encoding="utf-8") if path.is_file() else ""))
+    return json_antwort(_answer(k, path.read_text(encoding="utf-8") if path.is_file() else ""))
 
 
 def _profile(k) -> pathlib.Path:
@@ -75,7 +78,7 @@ def _write_profile(k, path: pathlib.Path, body: dict) -> tuple[str, str]:
 def change(k, parameter, body):
     path = _profile(k)
     search_frame.with_values(path.read_text(encoding="utf-8"), body)  # refuse before any draft is made
-    return json_antwort(_answer(_write_profile(k, path, body)[1]))
+    return json_antwort(_answer(k, _write_profile(k, path, body)[1]))
 
 
 def _refused(part: str, kept: str, check: Callable):
@@ -114,7 +117,7 @@ def not_wanted(k, parameter, body):
         _take_back(k, path, change, before)
         # A ValueError reaches the page as this text; the server logs nothing for it, hence the log above.
         raise ValueError(NOT_WRITTEN) from error
-    return json_antwort({**_answer(changed), "firmen": companies})
+    return json_antwort({**_answer(k, changed), "firmen": companies})
 
 
 GET = {"/api/suche/rahmen": frame}

@@ -4,8 +4,9 @@ With the preview on and French or English as the app language, the page Suche ei
 labels, hints and buttons in that language, and the routes behind its cards answer in it: the terms, the region and
 workload, the time window, the portals, the offers and the place notices. With the preview off all stays German, byte
 for byte. The grammar of the search profile stays German in every language: Keywords, «Nur …», «(nur mit …)»,
-«(ganzes Wort)», «Nischen (ohne Ort suchen)», portals, cantons and places. What the scripts of part A say at run time is
-tested in tests/search_settings_languages.test.cjs; the cards of part B follow with #425. All data is invented.
+«(ganzes Wort)», «Nischen (ohne Ort suchen)», portals, canton codes and places; a canton's name is said in the app
+language since #449 (tests/test_canton_names.py). What the scripts of part A say at run time is tested in
+tests/search_settings_languages.test.cjs; the cards of part B follow with #425. All data is invented.
 """
 import threading
 
@@ -293,7 +294,7 @@ def test_the_portals_say_what_they_search_in_the_app_language(started, preview):
 # The place notices of the region card
 
 
-def test_the_place_notices_speak_french_with_places_and_cantons_as_they_are(started, preview):
+def test_the_place_notices_speak_french_with_places_as_they_are_and_the_canton_in_french(started, preview):
     server, folder = started
     store_language(folder, "fr")
 
@@ -302,10 +303,10 @@ def test_the_place_notices_speak_french_with_places_and_cantons_as_they_are(star
     back = request(server, "POST", "/api/suche/orte-hinweise/rueckgaengig", {"ort": "Baden", "vorher": removed["rueckgaengig"]})
     kept = request(server, "POST", "/api/suche/orte-hinweise/behalten", {"ort": "Baden"})
 
-    assert notice["text"].startswith("Aarau et Baden se trouvent dans le même canton, Aargau. ")
+    assert notice["text"].startswith("Aarau et Baden se trouvent dans le même canton, Argovie. ")
     assert notice["text"].endswith(" recherches par série de recherches.")
     assert (notice["ort"], notice["knopf"], notice["behalten"]) == ("Baden", "Retirer Baden", "Conserver")
-    assert removed["text"].startswith("Baden retiré. jobs.ch cherche toujours dans tout le canton (Aargau), ")
+    assert removed["text"].startswith("Baden retiré. jobs.ch cherche toujours dans tout le canton (Argovie), ")
     assert back == (200, {"text": "Baden est de nouveau parmi les lieux pour jobs.ch."})
     assert kept == (200, {"text": "Baden reste parmi les lieux pour jobs.ch."})
     assert refused(server, "/api/suche/orte-hinweise/entfernen", {}) == (
