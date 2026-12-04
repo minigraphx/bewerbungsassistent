@@ -371,6 +371,7 @@ Die Schritte folgen dem UI/UX-Entscheid vom 4.12.2026 (unten) und der Sicherheit
 | 18 du | Hast du ihn in zwei Browsern eingetippt, verbinde jeden mit einem eigenen Code. | Si tu l'as saisi dans deux navigateurs, connecte chacun avec son propre code. | wie Sie |
 | 19 | Ein anderes Programm auf diesem Computer antwortet wie die App. Zur Sicherheit verbindet sich die Erweiterung darum nicht über den Link. Bitte mit einem Code aus der App verbinden. | Un autre programme sur cet ordinateur répond comme l'app. Par sécurité, l'extension ne se connecte donc pas par le lien. Merci de la connecter avec un code de l'app. | Another program on this computer answers like the app. To be safe, the extension does not connect through the link. Please connect with a code from the app. |
 | 20 | Die App lässt die Erweiterung nicht mehr zu. Mit «Verbinden» verbindet sie sich neu. | L'app n'accepte plus l'extension. Avec «Connecter», elle se reconnecte. | The app no longer accepts the extension. “Connect” connects it again. |
+| 20 Titel | Nicht mehr mit der App verbunden | Plus connectée à l'app | No longer connected to the app |
 
 **Muss:**
 
@@ -386,6 +387,8 @@ Die Schritte folgen dem UI/UX-Entscheid vom 4.12.2026 (unten) und der Sicherheit
 - Anleitung: Item 10 nimmt in `docs/installation.md` auch den Weg mit Code auf, in «Klappt es nicht?» und bei der Karte in den Einstellungen («Code zum Verbinden anzeigen», «Kopieren», «Neuer Code»). «Häufige Fehler» bekommt Einträge zu «Die Verbindung hat nicht geklappt.», «Dieser Code passt nicht.», «Dieser Code gilt nicht mehr.» und zum Text aus Schritt 19. Neue Bilder zeigen die Code-Ansicht im Popup und die Karte mit einem erfundenen Code.
 - Webseite: Das Begleit-Item wartet auf Item 10.
 - Datenschutzerklärung: keine Änderung.
+
+**UI/UX-Entscheid zum Bau von #469 (4.12.2026):** Schritt 20 bekommt den Titel «Nicht mehr mit der App verbunden» (Zeile «20 Titel» oben); Schritt 19 behält «Noch nicht mit der App verbunden». «Mit Code verbinden» bleibt verborgen, bis #471 die Ansicht aus Schritt 15 baut; #469 wird nur zusammen mit #471 ausgeliefert, ohne Zwischentexte.
 
 ## Ergebnis des Prototyps (#404)
 

@@ -66,7 +66,8 @@ function designRow(label) {
 }
 
 test('the words of steps 14, 19 and 20 in German, French and English as the design has them', () => {
-  const rows = { codeButton: '14, 15 Knopf', linkFailed: '14', linuxCode: '14 Linux', linkUnsafe: '19', keyRefused: '20' };
+  const rows = { codeButton: '14, 15 Knopf', linkFailed: '14', linuxCode: '14 Linux', linkUnsafe: '19', keyRefused: '20',
+    keyRefusedTitle: '20 Titel' };
   for (const [key, label] of Object.entries(rows)) {
     const row = designRow(label);
     for (const language of ['de', 'fr', 'en']) assert.equal(startWords(language, 'chrome')[key], row[language], `${language}.${key}`);
@@ -342,6 +343,7 @@ test('step 19: another program answers like the app, the extension does not conn
 
 test('step 20: the app no longer accepts the key, «Verbinden» pairs anew with a code in the link', async () => {
   const popup = await popupWith({ ...UNPAIRED, gekoppelt: true }, { os: 'mac' });
+  assert.equal(popup.$('fehlt-titel').textContent, 'Nicht mehr mit der App verbunden', 'UI/UX ruling on #469');
   assert.equal(popup.$('fehlt-text').textContent, 'Die App lässt die Erweiterung nicht mehr zu. Mit «Verbinden» verbindet sie sich neu.');
   assert.equal(popup.$('verbinden').textContent, 'Verbinden');
   await popup.$('verbinden').listeners.click();
@@ -354,6 +356,9 @@ test('steps 14, 19 and 20 in French and English', async () => {
   const en = await popupWith({ ...UNPAIRED, sprache: 'en', start: { zustand: 'nicht-geklappt', seit: 1 } });
   assert.equal(en.$('fehlt-titel').textContent, 'The connection did not work.');
   const refused = await popupWith({ ...UNPAIRED, gekoppelt: true, sprache: 'en' });
+  assert.equal(refused.$('fehlt-titel').textContent, 'No longer connected to the app');
+  const unsafe = await popupWith({ ...UNPAIRED, start: { zustand: 'unsicher', seit: 1 } });
+  assert.equal(unsafe.$('fehlt-titel').textContent, 'Noch nicht mit der App verbunden', 'step 19 keeps the title of step 8');
   assert.equal(refused.$('fehlt-text').textContent, 'The app no longer accepts the extension. “Connect” connects it again.');
 });
 

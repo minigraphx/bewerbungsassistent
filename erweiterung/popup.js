@@ -86,7 +86,7 @@ function showRun(run) {
 function unpairedNotice(answer, view, os) {
   if (view === 'nicht-geklappt') return [said.linkFailed, ''];
   if (view === 'unsicher') return [said.unpairedTitle, said.linkUnsafe];
-  if (answer.gekoppelt) return [said.unpairedTitle, said.keyRefused];
+  if (answer.gekoppelt) return [said.keyRefusedTitle, said.keyRefused];
   return [said.unpairedTitle, os === 'linux' ? said.linuxCode : said.unpairedText];
 }
 

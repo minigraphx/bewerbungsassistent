@@ -34,6 +34,7 @@ const WORDS = {
     linkUnsafe: 'Ein anderes Programm auf diesem Computer antwortet wie die App. Zur Sicherheit verbindet sich die Erweiterung '
       + 'darum nicht über den Link. Bitte mit einem Code aus der App verbinden.',
     keyRefused: 'Die App lässt die Erweiterung nicht mehr zu. Mit «Verbinden» verbindet sie sich neu.',
+    keyRefusedTitle: 'Nicht mehr mit der App verbunden',
   },
   fr: {
     checking: 'vérification…',
@@ -55,6 +56,7 @@ const WORDS = {
     linkUnsafe: "Un autre programme sur cet ordinateur répond comme l'app. Par sécurité, l'extension ne se connecte donc pas "
       + "par le lien. Merci de la connecter avec un code de l'app.",
     keyRefused: `L'app n'accepte plus l'extension. Avec «${NBSP}Connecter${NBSP}», elle se reconnecte.`,
+    keyRefusedTitle: "Plus connectée à l'app",
   },
   en: {
     checking: 'checking…',
@@ -76,6 +78,7 @@ const WORDS = {
     linkUnsafe: 'Another program on this computer answers like the app. To be safe, the extension does not connect through '
       + 'the link. Please connect with a code from the app.',
     keyRefused: 'The app no longer accepts the extension. “Connect” connects it again.',
+    keyRefusedTitle: 'No longer connected to the app',
   },
 };
 
