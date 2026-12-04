@@ -193,6 +193,7 @@ test('connected: the header says «verbunden» with the line of step 15, then th
   assert.equal(popup.$('code-erfolg').hidden, false);
   assert.equal(popup.$('code-erfolg').textContent, 'Verbunden. Ab jetzt verbindet sich die Erweiterung von selbst.');
   assert.equal(popup.$('code-form').hidden, true);
+  assert.equal(popup.$('code-wo').hidden, true, 'where to find the code is no longer needed');
   assert.equal(popup.$('code-feld').value, '', 'the code stands nowhere once it is used');
   assert.equal(CODE_VIEW_KEY in popup.stored, false);
   await new Promise((resolve) => setTimeout(resolve, DONE_WAIT_MS));

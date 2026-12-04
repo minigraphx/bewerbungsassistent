@@ -238,6 +238,7 @@ async function openCodeView(intro) {
   $('code-verbinden').textContent = said.connectButton;
   $('code-abbrechen').textContent = said.codeCancel;
   $('code-pruefung-text').textContent = said.codeChecking;
+  $('code-wo').hidden = false;
   $('code-form').hidden = false;
   $('code-erfolg').hidden = true;
   $('code-feld').value = '';
@@ -271,6 +272,7 @@ async function forgetCodeView() {
 async function showCodePaired() {
   setConnection('ok', said.connected);
   $('code-hinweis').hidden = true;
+  $('code-wo').hidden = true;
   $('code-form').hidden = true;
   $('code-feld').value = '';
   $('code-erfolg').textContent = said.codeDone;
