@@ -1,4 +1,4 @@
-"""Where a browser was really sent: through the redirect page of #466 on macOS and Linux, directly on Windows."""
+"""Where a browser was really sent: through the redirect page of #466 on macOS, directly on Windows and Linux."""
 import html.parser
 import pathlib
 import urllib.parse

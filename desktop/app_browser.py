@@ -8,10 +8,12 @@ On Windows the program comes from the App Paths of the registry and gets the add
 cut the address at its "&". A browser that is still running after a short grace counts as started: the first
 instance of Chrome or Edge keeps running, a second one hands the address over and ends.
 
-The address carries the token. On macOS and Linux another account reads the arguments of every process, so there the
+The address carries the token. On macOS another account reads the arguments of every process (`ps`), so there the
 browser gets only a redirect page in the app folder (redirect_page.py, #466). Windows keeps the address: another
 account without administrator rights cannot open a foreign process to read its command line, and in the Store package
-the app folder lies in the package's private store, where no browser outside the package finds a file.
+the app folder lies in the package's private store, where no browser outside the package finds a file. Linux keeps it
+for now: Snap browsers cannot read the hidden app folder, and where such a file can live waits for the check of Snap
+and Flatpak browsers (#472).
 """
 import dataclasses
 import logging
@@ -120,7 +122,7 @@ def with_notice(address: str, browser: str) -> str:
 
 
 def _redirected(system: System) -> bool:
-    return system.platform != "win32"
+    return system.platform == "darwin"
 
 
 def _started(browser: str, address: str, system: System) -> bool:

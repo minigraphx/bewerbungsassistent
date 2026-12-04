@@ -1,8 +1,8 @@
-"""The token never travels in the arguments of a browser, open or xdg-open (#466, HIGH 3 of the review of #465).
+"""On macOS the token never travels in the arguments of a browser or open (#466, HIGH 3 of the review of #465).
 
-Another account reads process arguments with `ps` on macOS and from /proc on Linux. The address with the token goes
-into a redirect page in the app folder, readable by the person alone; the browser only gets that file. No test starts
-a real browser or touches the real app folder; the token is invented.
+Another account reads process arguments with `ps` on macOS. The address with the token goes into a redirect page in
+the app folder, readable by the person alone; the browser only gets that file. Windows and Linux keep the address for
+now (see app_browser.py). No test starts a real browser or touches the real app folder; the token is invented.
 """
 import os
 import pathlib
@@ -56,47 +56,47 @@ def folder(tmp_path):
 
 # ---------- every launch path ----------
 
-@pytest.mark.parametrize("platform", ["darwin", "linux"])
-@pytest.mark.parametrize("browser", ["chrome", "edge"])
-def test_a_named_browser_gets_the_redirect_file_and_never_the_token(folder, platform, browser):
+@pytest.mark.parametrize("browser, name", [("chrome", "Google Chrome"), ("edge", "Microsoft Edge")])
+def test_on_macos_a_named_browser_gets_the_redirect_file_and_never_the_token(folder, browser, name):
     recorder = Recorder()
 
-    assert app_browser.open_in(browser, ADDRESS, system(platform, folder, recorder))
+    assert app_browser.open_in(browser, ADDRESS, system("darwin", folder, recorder))
 
     [command] = recorder.launched
-    assert all(MARK not in argument for argument in command)
+    assert command[:3] == ["open", "-a", name] and all(MARK not in argument for argument in command)
     assert file_of(command[-1]) == folder / redirect_page.FILE_NAME
     assert destination(file_of(command[-1])) == ADDRESS
 
 
-@pytest.mark.parametrize("platform", ["darwin", "linux"])
-def test_the_default_browser_gets_the_redirect_file_as_a_file_address(folder, platform):
+def test_on_macos_the_default_browser_gets_the_redirect_file_as_a_file_address(folder):
     recorder = Recorder()
 
-    assert app_browser.open_app(settings.DEFAULT_BROWSER, ADDRESS, system(platform, folder, recorder)) is None
+    assert app_browser.open_app(settings.DEFAULT_BROWSER, ADDRESS, system("darwin", folder, recorder)) is None
 
     [target] = recorder.defaults
     assert MARK not in target and target.startswith("file:")
     assert destination(file_of(target)) == ADDRESS
 
 
-def test_windows_keeps_the_address_and_writes_no_file(folder):
-    """Another account cannot read a foreign process's command line there, and in the Store package the app folder is
-    private to the package, so a browser would not find the file."""
+@pytest.mark.parametrize("platform, program", [
+    ("win32", WINDOWS_PROGRAMS["msedge.exe"]),  # foreign command lines are closed; the Store package hides the file
+    ("linux", "/usr/bin/microsoft-edge"),  # until the Linux item settles where Snap and Flatpak browsers read a file
+])
+def test_windows_and_linux_keep_the_address_and_write_no_file(folder, platform, program):
     recorder = Recorder()
-    windows = system("win32", folder, recorder)
+    current = system(platform, folder, recorder)
 
-    assert app_browser.open_in("edge", ADDRESS, windows)
-    assert app_browser.open_app(settings.DEFAULT_BROWSER, ADDRESS, windows) is None
+    assert app_browser.open_in("edge", ADDRESS, current)
+    assert app_browser.open_app(settings.DEFAULT_BROWSER, ADDRESS, current) is None
 
-    assert recorder.launched == [[WINDOWS_PROGRAMS["msedge.exe"], ADDRESS]] and recorder.defaults == [ADDRESS]
+    assert recorder.launched == [[program, ADDRESS]] and recorder.defaults == [ADDRESS]
     assert not folder.exists()
 
 
-def test_the_chosen_browser_and_its_fallback_get_no_token(folder):
+def test_on_macos_the_chosen_browser_and_its_fallback_get_no_token(folder):
     recorder = Recorder(exit_code=1)
 
-    assert app_browser.open_app("chrome", ADDRESS, system("linux", folder, recorder)) == "chrome"
+    assert app_browser.open_app("chrome", ADDRESS, system("darwin", folder, recorder)) == "chrome"
 
     assert all(MARK not in argument for command in recorder.launched for argument in command)
     [target] = recorder.defaults
@@ -104,7 +104,7 @@ def test_the_chosen_browser_and_its_fallback_get_no_token(folder):
     assert destination(file_of(target)) == app_browser.with_notice(ADDRESS, "chrome")
 
 
-def test_the_route_that_opens_a_page_in_the_extensions_browser_passes_no_token(folder):
+def test_on_macos_the_route_that_opens_a_page_in_the_extensions_browser_passes_no_token(folder):
     recorder = Recorder()
     entry = lambda page: f"http://127.0.0.1:31470/{page}?t={MARK}"
     _, post = routes_browser.make_routes(routes_browser.BrowserRoutes(
@@ -117,10 +117,10 @@ def test_the_route_that_opens_a_page_in_the_extensions_browser_passes_no_token(f
     assert destination(file_of(command[-1])) == f"{entry('einrichtung')}#erweiterung"
 
 
-def test_the_start_and_the_extensions_link_open_through_the_app_folder(folder, monkeypatch):
+def test_on_macos_the_start_and_the_extensions_link_open_through_the_app_folder(folder, monkeypatch):
     paths = settings.Paths(folder)
     recorder = Recorder()
-    monkeypatch.setattr(app_browser, "current_system", lambda where: system("linux", where, recorder))
+    monkeypatch.setattr(app_browser, "current_system", lambda where: system("darwin", where, recorder))
     settings.set_app_browser(paths, "chrome")
 
     start.open_app(paths, ADDRESS)
@@ -174,7 +174,7 @@ def test_only_an_address_of_this_app_goes_into_the_redirect(folder, address):
     assert not (folder / redirect_page.FILE_NAME).exists()
 
 
-def test_a_stale_file_from_an_earlier_run_never_carries_its_token_past_the_start(folder, monkeypatch):
+def test_on_macos_a_stale_file_from_an_earlier_run_never_carries_its_token_past_the_start(folder, monkeypatch):
     import presence
     import server
 
@@ -193,8 +193,8 @@ def test_a_stale_file_from_an_earlier_run_never_carries_its_token_past_the_start
     (folder / redirect_page.FILE_NAME).write_text(f"http://127.0.0.1:31471/?t={EARLIER_MARK}", encoding="utf-8")
     monkeypatch.delenv("BEWERBUNGSBEGLEITER_KI_URL", raising=False)
     monkeypatch.setattr(presence, "Watchdog", NoWatchdog)
-    monkeypatch.setattr(start.app_browser.webbrowser, "open",
-                        lambda target: seen.append(file_of(target).read_text(encoding="utf-8")) or True)
+    monkeypatch.setattr(app_browser, "current_system", lambda where: app_browser.System(
+        redirect_dir=where, platform="darwin", open_default=lambda target: seen.append(destination(file_of(target))) or True))
     monkeypatch.setattr(start, "prepare_extension", lambda paths: None)
     monkeypatch.setattr(start, "adopt_claude_entry", lambda config, command: None)
     monkeypatch.setattr(start, "_apply_build_defaults", lambda defaults: None)

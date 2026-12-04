@@ -1,9 +1,9 @@
-"""The address with the token reaches the browser through a file, never as an argument (#466).
+"""On macOS the address with the token reaches the browser through a file, never as an argument (#466).
 
-Another account on the computer reads the arguments of a process (`ps` on macOS, /proc on Linux), and a browser that
-starts with an address keeps it in its arguments for its whole life. So the address goes into a page in the app
-folder, readable by the person alone, which sends the browser on; the browser's arguments hold only the file's path,
-as Jupyter does it. The file is overwritten by each opening and removed when the app starts and quits.
+Another account on the computer reads the arguments of a process with `ps`, and a browser that starts with an address
+keeps it in its arguments for its whole life. So the address goes into a page in the app folder, readable by the
+person alone, which sends the browser on; the browser's arguments hold only the file's path, as Jupyter does it. The
+file is overwritten by each opening and removed when the app starts and quits. Which systems use it: app_browser.py.
 """
 import html
 import json
