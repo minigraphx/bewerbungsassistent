@@ -7,6 +7,11 @@ address carries the notice for the first page: never zero windows.
 On Windows the program comes from the App Paths of the registry and gets the address directly; `cmd /c start` would
 cut the address at its "&". A browser that is still running after a short grace counts as started: the first
 instance of Chrome or Edge keeps running, a second one hands the address over and ends.
+
+The address carries the token. On macOS and Linux another account reads the arguments of every process, so there the
+browser gets only a redirect page in the app folder (redirect_page.py, #466). Windows keeps the address: another
+account without administrator rights cannot open a foreign process to read its command line, and in the Store package
+the app folder lies in the package's private store, where no browser outside the package finds a file.
 """
 import dataclasses
 import logging
@@ -17,6 +22,7 @@ import sys
 import webbrowser
 from typing import Callable
 
+import redirect_page
 from dialogs import BROWSERS, LINUX_COMMANDS
 from settings import BROWSER_CHOICES, DEFAULT_BROWSER
 
@@ -67,6 +73,7 @@ def launch(command: list[str], popen: Callable[..., subprocess.Popen] = subproce
 @dataclasses.dataclass(frozen=True)
 class System:
     """What this computer offers; the tests give stand-ins, so no test starts a real browser."""
+    redirect_dir: pathlib.Path  # the app folder, for the redirect page
     platform: str = sys.platform
     home: pathlib.Path = dataclasses.field(default_factory=pathlib.Path.home)
     which: Callable[[str], str | None] = shutil.which
@@ -76,8 +83,8 @@ class System:
     open_default: Callable[[str], bool] = lambda address: webbrowser.open(address)
 
 
-def current_system() -> System:
-    return System()
+def current_system(app_dir: pathlib.Path) -> System:
+    return System(redirect_dir=app_dir)
 
 
 def page_platform(platform: str) -> str:
@@ -112,13 +119,17 @@ def with_notice(address: str, browser: str) -> str:
     return f"{address}{separator}{FALLBACK_PARAMETER}={browser}"
 
 
+def _redirected(system: System) -> bool:
+    return system.platform != "win32"
+
+
 def _started(browser: str, address: str, system: System) -> bool:
-    found = command(browser, address, system)
-    if found is None:
+    if command(browser, "", system) is None:
         log.warning("Browser für die App nicht gefunden: %s", browser)
         return False
     try:
-        exit_code = system.launch(found)
+        target = str(redirect_page.write(system.redirect_dir, address)) if _redirected(system) else address
+        exit_code = system.launch(command(browser, target, system))
     except (OSError, subprocess.SubprocessError) as error:
         log.warning("Browser für die App liess sich nicht starten (%s): %s", browser, error)
         return False
@@ -145,5 +156,10 @@ def open_app(choice: str, address: str, system: System) -> str | None:
 
 
 def _open_default(address: str, system: System) -> None:
-    if not system.open_default(address):
+    try:
+        target = redirect_page.write(system.redirect_dir, address).as_uri() if _redirected(system) else address
+    except OSError as error:
+        log.error("Seite zum Öffnen der App liess sich nicht schreiben: %s", error)
+        return
+    if not system.open_default(target):
         log.error("Kein Browser liess sich öffnen; die App läuft trotzdem und öffnet sich beim nächsten Doppelklick.")

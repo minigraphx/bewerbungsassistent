@@ -12,6 +12,7 @@ import routes_app
 import server
 import settings
 import start
+from redirect_target import address_of
 from signed_update import server as update_server
 
 INSTALLER = b"MZ" + b"x" * 5000
@@ -245,7 +246,7 @@ def test_a_new_start_opens_the_overview_and_watches_the_pages(monkeypatch, tmp_p
         raise KeyboardInterrupt
 
     monkeypatch.setattr(presence, "Watchdog", RecordingWatchdog)
-    monkeypatch.setattr(start.app_browser.webbrowser, "open", opened.append)
+    monkeypatch.setattr(start.app_browser.webbrowser, "open", lambda target: opened.append(address_of(target)))
     monkeypatch.setattr(start, "prepare_extension", lambda paths: None)
     monkeypatch.setattr(start, "adopt_claude_entry", lambda config, command: None)
     monkeypatch.setattr(start, "_apply_build_defaults", lambda defaults: None)

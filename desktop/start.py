@@ -23,6 +23,7 @@ import native_host
 import native_messaging
 import ports
 import presence
+import redirect_page
 import rename_migration
 import settings
 import setup
@@ -80,7 +81,7 @@ def browser_address(entry_url: str, code: str | None) -> str:
 
 def open_app(paths: settings.Paths, address: str) -> None:
     """In the browser chosen under Einstellungen (G99); the default browser steps in when that one fails."""
-    failed = app_browser.open_app(settings.app_browser(paths), address, app_browser.current_system())
+    failed = app_browser.open_app(settings.app_browser(paths), address, app_browser.current_system(paths.app_dir))
     if failed:
         log.warning("App im Standardbrowser geöffnet, %s liess sich nicht starten", failed)
 
@@ -98,7 +99,7 @@ def link_page(paths: settings.Paths, request: urlscheme.OpenRequest, entry_url: 
         log.info("App über den Link der Erweiterung gestartet, ohne Seite (%s ist verbunden)", request.browser)
         return
     address = f"{entry_url}&{urlscheme.PAIRING_PAGE}"
-    if app_browser.open_in(request.browser, address, app_browser.current_system()):
+    if app_browser.open_in(request.browser, address, app_browser.current_system(paths.app_dir)):
         return
     log.warning("%s liess sich für die Kopplung nicht starten, die App öffnet sich im gewählten Browser", request.browser)
     open_app(paths, address)
@@ -311,6 +312,7 @@ def serve(paths: settings.Paths, code: str | None, open_browser: bool = True,
     except (ValueError, OSError) as error:
         log.error("Start nicht möglich: %s", error)
         return 1
+    redirect_page.remove(paths.app_dir)  # a page left by a crash holds a token of an earlier run
     instance.write(paths, server.server_address[1], server.token)
     updates_macos.confirm_started(controls.app)
     if code:
@@ -328,6 +330,7 @@ def serve(paths: settings.Paths, code: str | None, open_browser: bool = True,
         watchdog.stop()
         server.server_close()
         instance.remove(paths)
+        redirect_page.remove(paths.app_dir)
     return 0
 
 
