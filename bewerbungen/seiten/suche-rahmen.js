@@ -9,12 +9,15 @@ window.SucheRahmen = (() => {
   const $ = id => document.getElementById(id);
   const KARTEN = ["region", "nicht", "titelfilter"];
   const JOBSCOUT24 = "regionen_jobscout24";
-  let stand = { werte: {}, laengen: {}, alleKantone: [], alleRegionen: [], alleRegionenJobscout24: [], lehrstelle: false, firmen: [] };
+  let stand = { werte: {}, laengen: {}, alleKantone: [], kantonNamen: {}, alleRegionen: [], alleRegionenJobscout24: [],
+    lehrstelle: false, firmen: [] };
 
+  // In French and English a box names its canton (#449); German sends no names, so its boxes keep the codes
   function kantone(gewaehlt) {
     const an = new Set(gewaehlt || []);
     $("region-kantone").replaceChildren(...stand.alleKantone.map(kanton => el("li", {},
-      el("label", { class: "check" }, el("input", { type: "checkbox", value: kanton, checked: an.has(kanton) }), ` ${kanton}`))));
+      el("label", { class: "check" }, el("input", { type: "checkbox", value: kanton, checked: an.has(kanton) }),
+        ` ${stand.kantonNamen[kanton] || kanton}`))));
   }
 
   function regionen(liste, alle, gewaehlt) {
@@ -131,7 +134,7 @@ window.SucheRahmen = (() => {
    * profile has, for the hint under the cantons (G111). */
   function zeige(rahmen, lehrstelle, firmen = [], nischen = 0) {
     stand = { werte: rahmen.werte || {}, laengen: rahmen.laengen || {}, alleKantone: rahmen.alle_kantone || [],
-      alleRegionen: rahmen.alle_regionen || [], alleRegionenJobscout24: rahmen.alle_regionen_jobscout24 || [], lehrstelle, firmen,
+      kantonNamen: rahmen.kantone_namen || {}, alleRegionen: rahmen.alle_regionen || [], alleRegionenJobscout24: rahmen.alle_regionen_jobscout24 || [], lehrstelle, firmen,
       nischen };
     const proPortal = lehrstelle ? [] : L.proPortalText(rahmen.orte_pro_portal);
     $("portale-orte-titel").hidden = !proPortal.length;

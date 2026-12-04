@@ -8,6 +8,7 @@ term, so several postcodes cost no more searches than one.
 """
 import dataclasses
 
+import canton_names
 import place_cantons
 import search_frame
 import search_plan
@@ -84,7 +85,7 @@ def _same_canton(text: str, plan: search_plan.SearchPlan, kept: list[str]) -> li
             cost = _cost(plan, place)
             if alone == place and place.lower() not in kept and cost:
                 found.append({"ort": place, "kanton": canton, "spart": cost, "text": T(
-                    SAME_CANTON, first=first[canton], place=place, canton=place_cantons.CANTON_NAMES[canton],
+                    SAME_CANTON, first=first[canton], place=place, canton=canton_names.name(canton),
                     cost=_searches(cost)),
                     "knopf": T(REMOVE, place=place), "behalten": T(KEEP)})
     return found
@@ -105,7 +106,7 @@ def removal(text: str, place: str, postal_code: str | None, switched_off: list[s
     if offered is None:
         raise ValueError(GONE)
     rest = [entry for entry in _entries(text) if _alone(entry) != place]
-    done = T(REMOVED, place=place, canton=place_cantons.CANTON_NAMES[offered["kanton"]],
+    done = T(REMOVED, place=place, canton=canton_names.name(offered["kanton"]),
              saved=_searches(offered["spart"]))
     return Removal(search_frame.with_raw_value(text, ORTE, ", ".join(rest)), place, done)
 
