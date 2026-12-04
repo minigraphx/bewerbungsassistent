@@ -18,6 +18,15 @@ SKILLS = ("einstieg", "jobsuche", "bewerbung")
 FIXED_TIME = (1980, 1, 1, 0, 0, 0)  # the same files give the same bytes
 UNREADABLE = "Die Einstellungen von Claude Desktop lassen sich nicht lesen. Bitte den Eintrag selbst vornehmen, wie darunter beschrieben."
 UNKNOWN_SKILL = "Diesen Skill gibt es nicht."
+NOT_SET_UP = ("Claude Desktop ist auf diesem Computer noch nicht eingerichtet. Bitte Claude Desktop einmal öffnen und "
+              "wieder schliessen; danach geht es hier.")
+
+
+class NotSetUp(ValueError):
+    """Claude Desktop has not made its settings file yet; in the Store package we never create it (#410)."""
+
+    def __init__(self) -> None:
+        super().__init__(NOT_SET_UP)
 
 
 def desktop_config(platform: str, environ: dict, home: pathlib.Path) -> pathlib.Path:
@@ -82,7 +91,11 @@ def is_stale(path: pathlib.Path, command: list[str]) -> bool:
     return not isinstance(entry, dict) or any(entry.get(key) != wanted[key] for key in wanted)
 
 
-def enter_in_desktop(path: pathlib.Path, command: list[str]) -> None:
+def enter_in_desktop(path: pathlib.Path, command: list[str], only_existing: bool = False) -> None:
+    """Our entry in the settings of Claude Desktop. With `only_existing` (the Store package) a missing file stays
+    missing: MSIX would put a new one into the package's private AppData, where Claude Desktop never looks."""
+    if only_existing and not path.is_file():
+        raise NotSetUp()
     content = _read(path)
     if path.is_file():
         path.with_name(path.name + BACKUP_SUFFIX).write_bytes(path.read_bytes())

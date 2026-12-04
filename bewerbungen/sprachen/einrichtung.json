@@ -177,6 +177,16 @@
   "Bitte von Hand kopieren": {"fr": "Merci de copier à la main", "en": "Please copy by hand"},
   "In Chrome öffnen": {"fr": "Ouvrir dans Chrome", "en": "Open in Chrome"},
   "In Edge öffnen": {"fr": "Ouvrir dans Edge", "en": "Open in Edge"},
+  "texte:erweiterung.paket-anderer-browser": {
+    "fr": {
+      "sie": "L'extension existe pour Chrome et Edge. Si vous l'avez ajoutée dans un autre navigateur que celui de cette page, ouvrez l'app dans ce navigateur\u00a0:",
+      "du": "L'extension existe pour Chrome et Edge. Si tu l'as ajoutée dans un autre navigateur que celui de cette page, ouvre l'app dans ce navigateur\u00a0:"
+    },
+    "en": {
+      "sie": "The extension is available for Chrome and Edge. If you added it in a browser other than this page's, open the app there:",
+      "du": "The extension is available for Chrome and Edge. If you added it in a browser other than this page's, open the app there:"
+    }
+  },
   "Den {modus} einschalten (Chrome: oben rechts, Edge: links). Das ist für den Pilot nötig und ändert sonst nichts am Browser.": {
     "fr": "Activer le {modus} (Chrome\u00a0: en haut à droite, Edge\u00a0: à gauche). C'est nécessaire pour le pilote et ne change rien d'autre au navigateur.",
     "en": "Turn on {modus} (Chrome: top right, Edge: left). The pilot needs it, and it changes nothing else in the browser."

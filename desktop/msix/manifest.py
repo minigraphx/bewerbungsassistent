@@ -5,7 +5,7 @@
 `standard` keeps what Windows does for every packaged app. `registry` declares the restricted capability
 unvirtualizedResources and turns off the virtualization of registry writes, so the keys of the native messaging host
 land in the real HKCU; `registry-und-dateien` also turns off the virtualization of writes to AppData.
-`store` is `registry-und-dateien` with the identity of Partner Center from the repo variables in the environment.
+`store` is `standard` with the identity of Partner Center from the repo variables in the environment (#410).
 """
 import os
 import pathlib
@@ -25,8 +25,9 @@ MIN_VERSION = ('MinVersion="10.0.17763.0"', 'MinVersion="10.0.19041.0"')
 FULL_TRUST = '<rescap:Capability Name="runFullTrust" />'
 
 IDENTITY_VARIABLES = ("MSIX_IDENTITY_NAME", "MSIX_PUBLISHER", "MSIX_PUBLISHER_DISPLAY_NAME")
-# Only the Store package proven in #256 goes out: the native messaging host needs both switches.
-STORE_VARIANT = "registry-und-dateien"
+# Without Native Messaging in the package the Store package needs no restricted capability (#410, G133): the Store
+# refused unvirtualizedResources, and only the host's keys and manifest needed it.
+STORE_VARIANT = "standard"
 IDENTITY_NAME = re.compile(r"^[A-Za-z0-9.-]{3,50}$")
 MAX_DISPLAY_NAME = 256
 TRIAL_NAMES = {

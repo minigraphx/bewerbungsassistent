@@ -23,6 +23,17 @@
     return /\b(?:Chrome|Chromium)\//.test(ua) ? "chrome" : "andere";
   }
 
+  // The browsers of our extension, in the order step 3 names them.
+  const PAKET_BROWSER = ["chrome", "edge"];
+
+  /** «Klappt es nicht?» (#410, step 3): in the Store package there is no folder to load by hand, only the app opened
+   *  in the installed Chrome or Edge (`gefunden` from /api/app/browser); elsewhere the steps with the folder stay. */
+  function handWeg(erweiterung, gefunden) {
+    if (!erweiterung || !erweiterung.paket) return { paket: false, browser: [] };
+    const da = new Set((gefunden || []).filter(eintrag => eintrag && eintrag.gefunden).map(eintrag => eintrag.wert));
+    return { paket: true, browser: PAKET_BROWSER.filter(browser => da.has(browser)) };
+  }
+
   /** One main store button: the own browser's, Chrome where the browser is another. */
   function storeKnoepfe(browser) {
     return browser === "edge" ? { haupt: "edge", leise: "chrome" } : { haupt: "chrome", leise: "edge" };
@@ -93,7 +104,7 @@
              ordner: typeof kept.ordner === "string" ? kept.ordner : null };
   }
 
-  const logik = { erweiterungZustand, startWahl, zuErsetzen, zeilenZeichen, schritte, browserVon, storeKnoepfe, offenePunkte,
+  const logik = { erweiterungZustand, startWahl, zuErsetzen, zeilenZeichen, schritte, browserVon, storeKnoepfe, handWeg, offenePunkte,
                   abschlussTitel, zusammenfassung, keptChoice };
   if (typeof module !== "undefined") module.exports = logik;
   else global.EinrichtungLogik = logik;

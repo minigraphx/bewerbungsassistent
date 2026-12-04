@@ -262,6 +262,11 @@
       sie: "Die Erweiterung ist da, aber noch nicht mit der App verbunden. Klicken Sie im Popup der Erweiterung auf «Verbinden».",
       du: "Die Erweiterung ist da, aber noch nicht mit der App verbunden. Klicke im Popup der Erweiterung auf «Verbinden».",
     },
+    // «Klappt es nicht?» in the Store package (#410, step 3 of «Sichtbare Schritte»), above «In Chrome/Edge öffnen»
+    "erweiterung.paket-anderer-browser": {
+      sie: "Die Erweiterung gibt es für Chrome und Edge. Haben Sie sie in einem anderen Browser hinzugefügt als diese Seite, öffnen Sie die App dort:",
+      du: "Die Erweiterung gibt es für Chrome und Edge. Hast du sie in einem anderen Browser hinzugefügt als diese Seite, öffne die App dort:",
+    },
     "erweiterung.code-doppelt": {
       sie: "Dieser Code wurde zweimal verwendet. Zur Sicherheit gilt keine Verbindung damit. Bitte den neuen Code eintippen. Haben Sie ihn in zwei Browsern eingetippt, verbinden Sie jeden mit einem eigenen Code.",
       du: "Dieser Code wurde zweimal verwendet. Zur Sicherheit gilt keine Verbindung damit. Bitte den neuen Code eintippen. Hast du ihn in zwei Browsern eingetippt, verbinde jeden mit einem eigenen Code.",

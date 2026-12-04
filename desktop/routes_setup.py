@@ -41,6 +41,7 @@ class Setup:
     downloads: pathlib.Path = dataclasses.field(default_factory=lambda: pathlib.Path.home() / "Downloads")
     today: Callable[[], datetime.date] = datetime.date.today
     extension_dir: pathlib.Path | None = None  # developer add-on to load in the browser (MIN-339)
+    store_package: bool = False  # the Store package: only the stores, no folder to load by hand (#410)
     reveal: Callable[[pathlib.Path], None] = lambda folder: dialogs.reveal(folder, sys.platform)
     open_page: Callable[[str], None] = lambda browser: dialogs.open_extensions_page(browser, sys.platform)
     open_store: Callable[[str], None] = lambda browser: dialogs.open_store_page(browser, sys.platform)
@@ -104,7 +105,7 @@ def make_routes(state: Setup) -> tuple[dict, dict]:
         return json_antwort({"eingerichtet": chosen is not None, "datenordner": str(chosen) if chosen else None,
                              "fehlt": chosen is not None and not chosen.is_dir(), "gewechselt": switched,
                              "vorschlag": str(state.suggestion), "lebenslauf": has_cv,
-                             "erweiterung": _extension(state), "einstieg_datei": str(found) if found else None,
+                             "erweiterung": extension_info(state), "einstieg_datei": str(found) if found else None,
                              "sprache": language})
 
     def check(k, parameter, body):
@@ -155,7 +156,10 @@ def make_routes(state: Setup) -> tuple[dict, dict]:
              "/api/app/erweiterung-store": extension_store})
 
 
-def _extension(state: Setup) -> dict | None:
+def extension_info(state: Setup) -> dict | None:
+    """The step «Browser-Erweiterung laden»: the folder to load by hand, or in the Store package the stores alone."""
+    if state.store_package:
+        return {"paket": True}
     if state.extension_dir is None:
         return None
     return {"ordner": str(state.extension_dir), "version": extension.version(state.extension_dir)}

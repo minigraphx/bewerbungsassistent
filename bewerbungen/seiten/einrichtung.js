@@ -496,7 +496,8 @@
       $("erweiterung-weiter").disabled = false;
       return;
     }
-    $("erweiterung-ordner").textContent = info.erweiterung.ordner;
+    $("erweiterung-ordner").textContent = info.erweiterung.ordner || "";
+    zeigePaketWeg();
     const geladen = erweiterungGeladen();
     // The bar waits until the extension is there and paired (#408, step 1 of «Sichtbare Schritte»)
     const verbunden = Boolean(geladen) && erweiterungVerbunden();
@@ -514,6 +515,34 @@
       meldung($("erweiterung-zustand"), "");
     }
     zeigeKopplungHinweis();
+  }
+
+  // Step 3 of «Sichtbare Schritte» (#410): the Store package has no folder to load by hand, so «Klappt es nicht?» opens
+  // the app in the installed browser that has the extension. The installed browsers are asked for once.
+  const PAKET_KNOPF = { chrome: () => Texte.t("In Chrome öffnen"), edge: () => Texte.t("In Edge öffnen") };
+  let gefundeneBrowser = null;
+  let browserGefragt = false;
+
+  function zeigePaketWeg() {
+    const weg = L.handWeg(info?.erweiterung, gefundeneBrowser);
+    $("erweiterung-paket").hidden = !weg.paket || weg.browser.length === 0;
+    $("erweiterung-hand-hinweis").hidden = weg.paket;
+    $("erweiterung-schritte").hidden = weg.paket;
+    if (!weg.paket) return;
+    $("erweiterung-paket-text").textContent = text("erweiterung.paket-anderer-browser", satz());
+    $("erweiterung-paket-browser").replaceChildren(...weg.browser.map(browser => el("button",
+      { type: "button", class: "btn btn--sm", onclick: () => oeffneEinrichtungIn(browser) }, PAKET_KNOPF[browser]())));
+    if (!browserGefragt) {
+      browserGefragt = true;
+      holen("/api/app/browser")
+        .then(stand => { gefundeneBrowser = stand.browser; }, () => { gefundeneBrowser = []; })
+        .then(zeigePaketWeg);
+    }
+  }
+
+  async function oeffneEinrichtungIn(browser) {
+    try { await senden("/api/app/browser/oeffnen", { browser, seite: "einrichtung" }); }
+    catch (fehler) { meldung($("erweiterung-zustand"), fehler.message, "danger"); }
   }
 
   // Step 2 of «Sichtbare Schritte» (#408): 15 seconds after the first sign of an extension that is not paired, say

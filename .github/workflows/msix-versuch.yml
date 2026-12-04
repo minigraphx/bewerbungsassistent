@@ -1,6 +1,7 @@
 # Trial only (#255): does the app still reach browsers, the invitation link and Claude Desktop once it is an MSIX?
 # Builds like app.yml, packs with a placeholder identity, signs with a throwaway certificate made in this job and
-# trusted only on this runner, installs, starts the app like a person and runs desktop/msix/msix_check.py.
+# trusted only on this runner, installs, starts the app like a person and runs desktop/msix/msix_check.py; the variant
+# standard, which the Store package is since #410, runs desktop/msix/store_check.py instead (no host, link, server).
 # Nothing here is released or kept: no key, certificate or secret leaves the job.
 name: MSIX-Versuch
 
@@ -97,9 +98,14 @@ jobs:
           if ($found) { "App läuft, Instanzdatei: $found" } else { "Keine Instanzdatei nach 120 s; die Prüfungen melden es" }
           Get-Process Bewerbungsbegleiter -ErrorAction SilentlyContinue | Format-Table Id, Path
       - name: Fünf Prüfungen
+        if: env.VARIANTE != 'standard'
         run: python desktop/msix/msix_check.py --family $env:FAMILY --install-location $env:INSTALL_LOCATION
+      # The Store package (#410): no host; the extension pairs by the link and reaches the app over its server
+      - name: Ohne Native Messaging (kein Host, Kopplung über den Link, Server, Claude Desktop)
+        if: env.VARIANTE == 'standard'
+        run: python desktop/msix/store_check.py --family $env:FAMILY
       - name: Auswege ohne Freigabe des Stores (Protokoll und App-Alias aus dem Paketmanifest)
-        if: always()
+        if: always() && env.VARIANTE != 'standard'
         run: |
           "Protokoll, wie Windows es aus dem Paketmanifest einträgt:"
           reg query HKCU\Software\Classes\bewerbungsbegleiter /s
@@ -114,13 +120,20 @@ jobs:
           python desktop/msix/msix_check.py --family $env:FAMILY --install-location $env:INSTALL_LOCATION --alias $alias
           $global:LASTEXITCODE = 0
       - name: Deinstallieren, dann Schlüssel prüfen
-        if: always()
+        if: always() && env.VARIANTE != 'standard'
         run: |
           Get-Process Bewerbungsbegleiter -ErrorAction SilentlyContinue | Stop-Process -Force
           Get-AppxPackage -Name $env:IDENTITY_NAME | Remove-AppxPackage
           "Paket noch da: $([bool](Get-AppxPackage -Name $env:IDENTITY_NAME))"
           python desktop/msix/msix_check.py --after-uninstall | Tee-Object -Variable line
           if ($env:GITHUB_STEP_SUMMARY) { "``````n$line`n``````" >> $env:GITHUB_STEP_SUMMARY }
+      - name: Deinstallieren, dann prüfen, dass nichts bleibt (ausser dem Eintrag in Claude Desktop)
+        if: always() && env.VARIANTE == 'standard'
+        run: |
+          Get-Process Bewerbungsbegleiter -ErrorAction SilentlyContinue | Stop-Process -Force
+          Get-AppxPackage -Name $env:IDENTITY_NAME | Remove-AppxPackage
+          "Paket noch da: $([bool](Get-AppxPackage -Name $env:IDENTITY_NAME))"
+          python desktop/msix/store_check.py --family $env:FAMILY --after-uninstall
       - name: Was MSIX umgeleitet hat
         if: always()
         run: |

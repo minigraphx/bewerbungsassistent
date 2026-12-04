@@ -15,17 +15,24 @@ class ClaudeRoutes:
     config: pathlib.Path
     command: tuple[str, ...]
     skills: pathlib.Path
+    only_existing: bool = False  # the Store package: enter only into a file Claude Desktop already made (#410)
+
+
+def state_of(setup: ClaudeRoutes) -> dict:
+    """What the section shows; `desktop_fehlt` keeps «In Claude Desktop eintragen» disabled until the file exists."""
+    command = list(setup.command)
+    return {"zugang": settings.claude_access(setup.paths), "desktop_eingetragen": claude_setup.is_entered(setup.config),
+            "desktop_veraltet": claude_setup.is_stale(setup.config, command),
+            "desktop_fehlt": setup.only_existing and not setup.config.is_file(),
+            "desktop_datei": str(setup.config), "desktop_text": claude_setup.config_text(command), "code_befehl": claude_setup.code_line(command),
+            "skills": list(claude_setup.SKILLS)}
 
 
 def make_routes(setup: ClaudeRoutes) -> tuple[dict, dict]:
     from server import Antwort, json_antwort, pflicht
 
     def state() -> dict:
-        command = list(setup.command)
-        return {"zugang": settings.claude_access(setup.paths), "desktop_eingetragen": claude_setup.is_entered(setup.config),
-                "desktop_veraltet": claude_setup.is_stale(setup.config, command),
-                "desktop_datei": str(setup.config), "desktop_text": claude_setup.config_text(command), "code_befehl": claude_setup.code_line(command),
-                "skills": list(claude_setup.SKILLS)}
+        return state_of(setup)
 
     def status(k, parameter, body):
         return json_antwort(state())
@@ -44,7 +51,7 @@ def make_routes(setup: ClaudeRoutes) -> tuple[dict, dict]:
         if body["eintragen"] and not settings.claude_access(setup.paths):
             raise ValueError("Bitte zuerst den Zugang einschalten.")
         if body["eintragen"]:
-            claude_setup.enter_in_desktop(setup.config, list(setup.command))
+            claude_setup.enter_in_desktop(setup.config, list(setup.command), only_existing=setup.only_existing)
         else:
             claude_setup.remove_from_desktop(setup.config)
         return json_antwort(state())
