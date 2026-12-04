@@ -7,10 +7,12 @@ before and after and an undo. The AI is simulated; nothing goes to the network.
 import json
 import pathlib
 import re
+import secrets
 import shutil
 
 import anthropic
 import pytest
+import yaml
 
 import routes_ai
 import routes_rate_all
@@ -56,11 +58,11 @@ REPLY = [
     {"category": "titel", "value": "Aussendienst", "reason": "Alle drei Stellen sind im Aussendienst.",
      "hits": [h["stelle"] for h in FIELD]},
     {"category": "branche", "value": "Detailhandel", "reason": "Zwei Stellen sind im Detailhandel.",
-     "hits": [h["stelle"] for h in RETAIL] + ["T99-beef"]},  # a label the AI made up is dropped
+     "hits": [h["stelle"] for h in RETAIL] + ["T99_beef"]},  # a label the AI made up is dropped
     {"category": "pensum", "value": "Pensum unter 80 %", "reason": "Nur eine Stelle.", "hits": [RETAIL[1]["stelle"]]},
     {"category": "titel", "value": "Sales", "reason": "Schon ausgeschlossen.", "hits": [FIELD[0]["stelle"], FIELD[1]["stelle"]]},
     {"category": "titel", "value": "Software", "reason": "Die Suche sucht danach.", "hits": [FIELD[0]["stelle"], FIELD[1]["stelle"]]},
-    {"category": "ort", "value": "Arbeitsort Lyss", "reason": "Erfundene Treffer.", "hits": ["T98-dead", "T97-cafe"]},
+    {"category": "ort", "value": "Arbeitsort Lyss", "reason": "Erfundene Treffer.", "hits": ["T98_dead", "T97_cafe"]},
     {"category": "titel", "value": "Techniker", "reason": "Nur ein Titel hat das Wort.",
      "hits": [FIELD[2]["stelle"], RETAIL[0]["stelle"]]},
 ]
@@ -76,7 +78,7 @@ def sent_rows(payload: dict) -> list[tuple[str, dict]]:
     rows = []
     for line in body.split("\n"):
         label, rest = line.split(": ", 1)
-        assert re.fullmatch(r"T\d+-[0-9a-f]{4}", label), line
+        assert re.fullmatch(r"T\d+_[0-9a-f]{4}", label), line
         rows.append((label, dict(part.split(": ", 1) for part in rest.split(" · "))))
     return rows
 
@@ -247,6 +249,19 @@ def test_adopting_writes_the_entry_with_drafts_and_undo_takes_it_out(job_search,
 
 def test_a_title_word_goes_to_the_title_filter(job_search, ai):
     answer = propose(job_search)
+    status, done = post(job_search, f"{ROUTE}/uebernehmen", {"vorschlag": answer["vorschlag"], "nummer": 0})
+    assert status == 200 and done["art"] == "titel_ausschluss"
+    assert search_plan.title_terms(profile_of(job_search), "ausschluss")[-1] == "Aussendienst"
+
+
+def test_a_label_whose_random_part_reads_like_the_postal_code_survives_and_its_proposal_is_adopted(job_search, ai,
+                                                                                                    monkeypatch):
+    # The random part of a label is hex: four digits such as the person's postal code were masked inside it (#481)
+    cv = yaml.safe_load((job_search.kontext.daten / "cv.yaml").read_text(encoding="utf-8"))
+    postal = str(cv["basics"]["location"]["postalCode"])
+    monkeypatch.setattr(secrets, "token_hex", lambda nbytes: postal)
+    answer = propose(job_search)
+    assert [p["wert"] for p in answer["vorschlaege"]] == ["Aussendienst", "Detailhandel"]
     status, done = post(job_search, f"{ROUTE}/uebernehmen", {"vorschlag": answer["vorschlag"], "nummer": 0})
     assert status == 200 and done["art"] == "titel_ausschluss"
     assert search_plan.title_terms(profile_of(job_search), "ausschluss")[-1] == "Aussendienst"
