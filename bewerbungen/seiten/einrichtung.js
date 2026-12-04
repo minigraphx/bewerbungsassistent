@@ -524,7 +524,8 @@
   let browserGefragt = false;
 
   function zeigePaketWeg() {
-    const weg = L.handWeg(info?.erweiterung, gefundeneBrowser);
+    const weg = L.handWeg(info?.erweiterung, gefundeneBrowser,
+                          L.seitenBrowser(navigator.userAgentData?.brands, navigator.userAgent));
     $("erweiterung-paket").hidden = !weg.paket || weg.browser.length === 0;
     $("erweiterung-hand-hinweis").hidden = weg.paket;
     $("erweiterung-schritte").hidden = weg.paket;

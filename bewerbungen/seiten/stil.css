@@ -729,6 +729,10 @@ label.check input { margin-top: 3px; }
 .setup__waiting { background: var(--surface-subtle); }
 .setup__more > summary { cursor: pointer; font-weight: 500; color: var(--text-strong); }
 .setup__more > p { margin: var(--space-2) 0 0; }
+/* Step 3 in the Store package (#410): body text, and the button row as far from it as from «Oder mit einem Code» */
+.setup__paket { margin-top: var(--space-2); }
+.setup__paket > p { margin: 0; color: var(--text); }
+.setup__paket > .btn-row { margin-top: var(--space-3); }
 .setup__summary { display: flex; flex-direction: column; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
 .setup__summary .notice { padding: var(--space-2) var(--space-3); }
 .setup__summary .notice__body { min-width: 0; overflow-wrap: anywhere; }
