@@ -98,6 +98,9 @@ window.Suchbegriffe = (() => {
     }),
   };
   const texteFuer = (art, satz) => (art === "lehrstelle" ? TEXTE.lehrstelle : satz === "stelle-du" ? TEXTE.stelleDu : TEXTE.stelle)();
+  // LENA is searched on its German site and suggests nothing for a French occupation name, so until #474 French says
+  // under the field that the German name finds more (#450); German needs no hint, and English still asks for EFZ or EBA.
+  const HINWEIS_SPRACHEN = ["fr"];
   let texte = null;  // the texts of the form of address, set by zeige before anything else is shown
   let karten = [];
   let schonGeoeffnet = false;
@@ -245,6 +248,14 @@ window.Suchbegriffe = (() => {
     window.Suchliste.zeige($("suchliste-liste"), begriffe, { status: $("suchliste-status"), entfernen: remove, geaendert });
   }
 
+  function zeigeHinweis(art) {
+    const hinweis = art === "lehrstelle" && HINWEIS_SPRACHEN.includes(window.Texte.sprache())
+      ? Texte.t("Vorerst sucht die Suche auf der deutschen Seite: Mit dem deutschen Namen des Berufs (zum Beispiel Koch/Köchin EFZ) findet sie mehr Angebote.")
+      : "";
+    $("suchliste-neu-hinweis").textContent = hinweis;
+    $("suchliste-neu-hinweis").hidden = !hinweis;
+  }
+
   // The server compares forms of a name; the cards follow what it says is searched now.
   function zeigeKarten(schluessel) {
     karten.forEach(karte => {
@@ -269,6 +280,7 @@ window.Suchbegriffe = (() => {
       schonGeoeffnet = true;
     }
     if (Number.isInteger(laenge)) $("suchliste-neu").maxLength = laenge;
+    zeigeHinweis(art);
     zeigeListe(begriffe);
     zeigeKarten(schluessel);
   }
