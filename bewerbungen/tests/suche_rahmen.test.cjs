@@ -94,3 +94,27 @@ test("the closed card says «Regionen» before jobscout24's regions, never its p
   const liste = [{ portal: "jobscout24", vorsatz: "Regionen", orte: ["Region Bern (BE/FR/SO)", "Homeoffice / Remote"] }];
   assert.deepEqual(L.proPortalText(liste), ["jobscout24: Regionen Region Bern (BE/FR/SO), Homeoffice / Remote"]);
 });
+
+// #449: the canton boxes. Names as /api/suche/rahmen sends them for French and English; none for German.
+const FR = { AG: "Argovie", AI: "Appenzell Rhodes-Intérieures", BE: "Berne", BL: "Bâle-Campagne", ZH: "Zurich" };
+const EN = { SG: "St. Gallen", SH: "Schaffhausen", SO: "Solothurn", SZ: "Schwyz" };
+const shown = boxen => boxen.map(box => `${box.name} ${box.kuerzel}`.trim());
+
+test("in French the canton boxes are sorted by name as French sorts, so Bâle comes under B", () => {
+  const boxen = L.kantonBoxen(["AG", "AI", "BE", "BL", "ZH"], FR, "fr");
+  assert.deepEqual(boxen.map(box => box.code), ["AI", "AG", "BL", "BE", "ZH"]);
+  assert.deepEqual(shown(boxen), ["Appenzell Rhodes-Intérieures (AI)", "Argovie (AG)", "Bâle-Campagne (BL)", "Berne (BE)",
+    "Zurich (ZH)"]);
+});
+
+test("in English the canton boxes are sorted by name, each with its code after it", () => {
+  const boxen = L.kantonBoxen(["SG", "SH", "SO", "SZ"], EN, "en");
+  assert.deepEqual(shown(boxen), ["Schaffhausen (SH)", "Schwyz (SZ)", "Solothurn (SO)", "St. Gallen (SG)"]);
+});
+
+test("in German the canton boxes keep their codes in their order, without a suffix", () => {
+  const boxen = L.kantonBoxen(["ZH", "AG", "BE"], {}, "de");
+  assert.deepEqual(boxen, [{ code: "ZH", name: "ZH", kuerzel: "" }, { code: "AG", name: "AG", kuerzel: "" },
+    { code: "BE", name: "BE", kuerzel: "" }]);
+  assert.deepEqual(L.kantonBoxen(["AG"], undefined, "de"), [{ code: "AG", name: "AG", kuerzel: "" }]);
+});
