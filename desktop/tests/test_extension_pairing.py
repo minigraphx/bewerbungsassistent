@@ -11,6 +11,7 @@ import http.server
 import json
 import logging
 import os
+import pathlib
 import secrets
 import socket
 import stat
@@ -98,6 +99,7 @@ class Extension:
         self.kennung = secrets.token_urlsafe(16)
         self.geheimnis = secrets.token_urlsafe(32)
         self.key = ""
+        self.sitzung = ""
 
     def pairing_request(self) -> dict:
         return {"kennung": self.kennung, "geheimnis": self.geheimnis, "browser": "chrome"}
@@ -110,17 +112,30 @@ class Extension:
         return hmac.new(bytes.fromhex(self.key), f"bewerbungsbegleiter-app:{port}:{zufall}".encode("utf-8"),
                         hashlib.sha256).hexdigest()
 
+    def session_from(self, port: int, zufall: str, zufall_app: str) -> str:
+        message = f"bewerbungsbegleiter-sitzung:{port}:{zufall}:{zufall_app}".encode("utf-8")
+        return hmac.new(bytes.fromhex(self.key), message, hashlib.sha256).hexdigest()
+
+    def start_session(self, port: int) -> None:
+        """hallo without a header; only after the app's proof does anything derived from the key go out (#467)."""
+        zufall = secrets.token_urlsafe(18)
+        status, raw, _ = hello(port, self, zufall)
+        assert status == 200 and hmac.compare_digest(answer(raw)["beweis"], self.expected_proof(port, zufall))
+        self.sitzung = self.session_from(port, zufall, answer(raw)["zufall_app"])
+
     def header(self) -> dict:
-        return {"X-Erweiterung": f"{self.kennung}:{self.key}", "Origin": OUR_ORIGIN}
+        return {"X-Erweiterung": f"{self.kennung}:{self.sitzung}", "Origin": OUR_ORIGIN}
 
 
 def pair(opened, extension: Extension, port: int | None = None) -> None:
-    """The extension asks, the page of the app confirms with its token, the extension learns the confirmation."""
+    """The extension asks, the page of the app confirms with its token, the extension learns the confirmation and
+    starts a session with the app."""
     status, _, _ = call(port or opened.server_address[1], "POST", PAIRING, extension.pairing_request(),
                         {"Origin": OUR_ORIGIN})
     assert status == 200
     confirmed = confirm(opened, extension.kennung)
     extension.learn(confirmed["bestaetigung"])
+    extension.start_session(opened.server_address[1])
 
 
 def confirm(opened, kennung: str) -> dict:
@@ -150,6 +165,7 @@ def test_a_paired_extension_gets_the_apps_proof_and_reaches_its_routes(real):
     assert status == 200
     assert hmac.compare_digest(answer(raw)["beweis"], extension.expected_proof(port, zufall))
     assert answer(raw)["version"] == "9.9.9" and "einstieg" not in answer(raw)
+    extension.sitzung = extension.session_from(port, zufall, answer(raw)["zufall_app"])
     assert call(port, *WORKS_EMPTY, {}, extension.header())[0] == 200
 
 
@@ -192,7 +208,8 @@ def test_a_wrong_origin_or_secret_gives_403(real):
     assert call(port, *WORKS_EMPTY, {}, {**right, "Origin": "https://example.ch"})[0] == 403
     assert call(port, *WORKS_EMPTY, {}, {"X-Erweiterung": right["X-Erweiterung"]})[0] == 403, "a POST names its origin"
     for wrong in (f"{extension.kennung}:{'0' * 64}", f"{extension.kennung}:{extension.geheimnis}",
-                  f"{'x' * 22}:{extension.key}", extension.key, f"{extension.kennung}:", ":", "ä:ö"):
+                  f"{extension.kennung}:{extension.key}", f"{'x' * 22}:{extension.sitzung}", extension.sitzung,
+                  f"{extension.kennung}:", ":", "ä:ö"):
         assert call(port, *WORKS_EMPTY, {}, {**right, "X-Erweiterung": wrong})[0] == 403, wrong
     # A service worker's GET carries no Origin (#404); then the secret decides
     assert call(port, "GET", "/api/suche/plan", None, {"X-Erweiterung": right["X-Erweiterung"]})[0] != 403
@@ -365,7 +382,7 @@ def test_secrets_are_compared_in_constant_time(real, monkeypatch):
 
     monkeypatch.setattr(extension_access.secrets, "compare_digest", spy)
     assert call(real.server_address[1], *WORKS_EMPTY, {}, extension.header())[0] == 200
-    assert any(extension.key.encode("utf-8") in pair_ for pair_ in compared)
+    assert any(extension.sitzung.encode("utf-8") in pair_ for pair_ in compared)
 
 
 def test_no_secret_reaches_the_log(real, caplog):
@@ -375,13 +392,15 @@ def test_no_secret_reaches_the_log(real, caplog):
     call(port, "POST", PAIRING, extension.pairing_request(), {"Origin": OUR_ORIGIN})
     confirmed = confirm(real, extension.kennung)
     extension.learn(confirmed["bestaetigung"])
+    extension.start_session(port)
     entry = answer(hello(port, extension, "z" * 24, extension.header())[1])["einstieg"]
     code = urllib.parse.parse_qs(urllib.parse.urlsplit(entry).query)["e"][0]
     call(port, "GET", f"/?e={code}")
+    call(port, *WORKS_EMPTY, {}, extension.header())
     call(port, *WORKS_EMPTY, {}, {**extension.header(), "X-Erweiterung": f"{extension.kennung}:{'0' * 64}"})
 
     logged = "\n".join(record.getMessage() for record in caplog.records)
-    for secret in (extension.geheimnis, extension.key, confirmed["bestaetigung"], code, real.token):
+    for secret in (extension.geheimnis, extension.key, extension.sitzung, confirmed["bestaetigung"], code, real.token):
         assert secret not in logged
 
 
@@ -479,3 +498,153 @@ def test_the_desktop_app_keeps_its_pairings_in_its_folder_for_its_own_extensions
     assert start.serve(paths, None, open_browser=False) == 0
     assert seen["access"].store == paths.extensions == paths.app_dir / "erweiterungen.json"
     assert seen["access"].origins == frozenset(f"chrome-extension://{known}" for known in native_messaging.EXTENSION_IDS)
+
+
+# ---------- the session key (#467, HIGH 4 of the review of #465) ----------
+
+VALUES = json.loads((pathlib.Path(__file__).resolve().parents[2] / "erweiterung" / "tests" / "kopplung-werte.json")
+                    .read_text(encoding="utf-8"))
+
+
+@pytest.mark.parametrize("at", VALUES["ports"], ids=lambda at: str(at["port"]))
+def test_key_proof_and_session_are_those_the_extension_computes(at):
+    """The same values erweiterung/tests/local-app.test.mjs checks for the extension."""
+    key = extension_access.derive_key(VALUES["geheimnis"], VALUES["bestaetigung"])
+
+    assert key == VALUES["schluessel"]
+    assert extension_access.proof(key, at["port"], VALUES["zufall"]) == at["beweis"]
+    assert extension_access.session_key(key, at["port"], VALUES["zufall"], VALUES["zufall_app"]) == at["sitzung"]
+
+
+def test_the_header_never_carries_the_long_term_key(real):
+    extension = Extension()
+    pair(real, extension)
+    port = real.server_address[1]
+
+    assert extension.sitzung != extension.key
+    assert call(port, *WORKS_EMPTY, {}, extension.header())[0] == 200
+    with_key = {**extension.header(), "X-Erweiterung": f"{extension.kennung}:{extension.key}"}
+    assert call(port, *WORKS_EMPTY, {}, with_key)[0] == 403, "the key of the pairing no longer opens a route"
+    assert hello(port, extension, "z" * 24, with_key)[0] == 403
+    status, raw, _ = hello(port, extension, "z" * 24)
+    assert status == 200 and extension.key not in raw.decode("utf-8")
+
+
+def test_each_hallo_starts_a_session_bound_to_its_port_and_random_values(real):
+    extension = Extension()
+    pair(real, extension)
+    port = real.server_address[1]
+    first = extension.sitzung
+
+    extension.start_session(port)
+    assert extension.sitzung != first
+    assert call(port, *WORKS_EMPTY, {}, extension.header())[0] == 200
+    elsewhere = {**extension.header(), "X-Erweiterung": f"{extension.kennung}:"
+                 f"{extension.session_from(port + 1, 'z' * 24, 'a' * 24)}"}
+    assert call(port, *WORKS_EMPTY, {}, elsewhere)[0] == 403, "a session the app never started"
+
+
+def test_a_hallo_with_the_session_renews_it_and_brings_the_entry_link(real):
+    extension = Extension()
+    pair(real, extension)
+    port = real.server_address[1]
+    zufall = secrets.token_urlsafe(18)
+
+    status, raw, _ = hello(port, extension, zufall, extension.header())
+    assert status == 200 and "einstieg" in answer(raw)
+    extension.sitzung = extension.session_from(port, zufall, answer(raw)["zufall_app"])
+    assert call(port, *WORKS_EMPTY, {}, extension.header())[0] == 200
+
+
+def test_only_the_newest_sessions_of_a_kennung_count(real):
+    extension = Extension()
+    pair(real, extension)
+    port = real.server_address[1]
+    oldest = extension.header()
+    for _ in range(extension_access.MAX_SESSIONS):
+        extension.start_session(port)
+
+    assert call(port, *WORKS_EMPTY, {}, extension.header())[0] == 200
+    assert call(port, *WORKS_EMPTY, {}, oldest)[0] == 403
+    assert all(len(kept) <= extension_access.MAX_SESSIONS for kept in real.extension._sessions.values())
+    assert hello(port, Extension(), "z" * 24)[0] == 403
+    assert list(real.extension._sessions) == [extension.kennung], "no session for a kennung the app does not know"
+
+
+def test_trennen_ends_the_sessions_of_that_pairing(real):
+    extension = Extension()
+    pair(real, extension)
+    port = real.server_address[1]
+
+    assert call(port, "POST", "/api/erweiterung/trennen", {"kennung": extension.kennung}, {"X-Token": real.token})[0] == 200
+    assert call(port, *WORKS_EMPTY, {}, extension.header())[0] == 403
+
+
+def test_sessions_end_when_the_app_restarts(tmp_path, store, clock):
+    extension = Extension()
+    with running(tmp_path, store, clock) as first:
+        pair(first, extension)
+        assert call(first.server_address[1], *WORKS_EMPTY, {}, extension.header())[0] == 200
+    old = extension.header()
+
+    with running(tmp_path, store, clock) as restarted:
+        port = restarted.server_address[1]
+        assert call(port, *WORKS_EMPTY, {}, old)[0] == 403
+        assert hello(port, extension, "z" * 24, old)[0] == 403
+        extension.start_session(port)
+        assert call(port, *WORKS_EMPTY, {}, extension.header())[0] == 200, "the pairing itself outlasts the restart"
+
+
+class Catcher(http.server.ThreadingHTTPServer):
+    """Another account that took the app's port after the app quit: it keeps everything and answers like an app."""
+
+    def __init__(self, port: int) -> None:
+        self.caught: list[tuple[str, dict, dict]] = []
+        super().__init__(("127.0.0.1", port), CatcherHandler)
+
+
+class CatcherHandler(http.server.BaseHTTPRequestHandler):
+    server: Catcher
+
+    def do_POST(self) -> None:
+        body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        self.server.caught.append((self.path, dict(self.headers.items()), body))
+        raw = json.dumps({"beweis": "ab" * 32, "zufall_app": "c" * 24, "version": "9.9.9"}).encode("utf-8")
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(raw)))
+        self.end_headers()
+        self.wfile.write(raw)
+
+    def log_message(self, format: str, *args) -> None:
+        pass
+
+
+def test_a_rogue_that_takes_the_port_after_the_app_quits_learns_nothing_that_passes(tmp_path, store, clock):
+    extension = Extension()
+    port = free_port()
+    with running(tmp_path, store, clock, port=port) as first:
+        pair(first, extension)
+
+    rogue = Catcher(port)
+    threading.Thread(target=rogue.serve_forever, kwargs={"poll_interval": 0.01}, daemon=True).start()
+    try:
+        # The extension's next request still carries the session of the app that quit; then it says hallo again
+        call(port, *WORKS_EMPTY, {}, extension.header())
+        zufall = secrets.token_urlsafe(18)
+        status, raw, _ = hello(port, extension, zufall)
+        assert status == 200 and answer(raw)["beweis"] != extension.expected_proof(port, zufall), "its proof is made up"
+    finally:
+        rogue.shutdown()
+        rogue.server_close()
+    caught = json.dumps(rogue.caught)
+    assert extension.key not in caught and extension.geheimnis not in caught
+
+    with running(tmp_path, store, clock) as restarted:
+        real_port = restarted.server_address[1]
+        for path, headers, body in rogue.caught:
+            replayed = {"Origin": OUR_ORIGIN, "X-Erweiterung": headers.get("X-Erweiterung", "")}
+            assert call(real_port, *WORKS_EMPTY, {}, replayed)[0] == 403
+            assert call(real_port, "POST", HELLO, {"kennung": extension.kennung, "zufall": "z" * 24}, replayed)[0] == 403
+        extension.start_session(real_port)
+        assert call(real_port, *WORKS_EMPTY, {}, extension.header())[0] == 200

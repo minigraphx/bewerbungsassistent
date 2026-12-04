@@ -22,6 +22,7 @@ const CONFIRMATION = /^[A-Za-z0-9_-]{16,128}$/;
 const KENNUNG_BYTES = 16;
 const SECRET_BYTES = 32; // as the design says: 32 random bytes
 const ZUFALL_BYTES = 18;
+const RANDOM = /^[A-Za-z0-9_-]{16,128}$/; // the app's half of a session's random values
 const ANNOUNCE_MS = 60000;
 
 const encoder = new TextEncoder();
@@ -51,6 +52,11 @@ export function deriveKey(geheimnis, bestaetigung) {
 /** What the app answers to `hallo` on this port; a server passing the question on cannot fit its own port. */
 export function proofFor(key, port, zufall) {
   return hmac(fromHex(key), `bewerbungsbegleiter-app:${port}:${zufall}`);
+}
+
+/** The key of one session (#467): bound to this port and to both random values of the hallo that proved it. */
+export function sessionKey(key, port, zufall, zufallApp) {
+  return hmac(fromHex(key), `bewerbungsbegleiter-sitzung:${port}:${zufall}:${zufallApp}`);
 }
 
 function same(left, right) {
@@ -83,6 +89,8 @@ export class LocalApp {
     this.ports = ports;
     this.browser = browser;
     this.storeKey = STORE_KEY;
+    // { port, sitzung } of the last hallo that proved itself: in memory only, so a new worker says hallo again (#467)
+    this.session = null;
   }
 
   /** {kennung, geheimnis, schluessel?, port?, offen?} in chrome.storage.local: this profile only, never synced. */
@@ -121,19 +129,58 @@ export class LocalApp {
     }
   }
 
-  /** The answer of `hallo` when the server on this port proves it holds the key, otherwise null. Without the
-   * header it gets only the kennung and a random value. */
-  async proves(port, state, withHeader = false) {
+  /** One `hallo` on this port, with the header of a session when one is given. Gives { answer, sitzung } when the
+   * server proves it holds the key, and keeps that session for the port; { refused } on 403; null otherwise.
+   * Without a session it sends only the kennung and a random value. */
+  async handshake(port, state, sitzung = null) {
     if (!state.schluessel || !state.kennung) return null;
     const zufall = randomToken(ZUFALL_BYTES, this.crypto);
-    const headers = withHeader ? { [HEADER]: `${state.kennung}:${state.schluessel}` } : {};
+    const headers = sitzung ? { [HEADER]: `${state.kennung}:${sitzung}` } : {};
+    let reply;
     try {
-      const { ok, answer } = await this.call(port, 'POST', HELLO_PATH, { body: { kennung: state.kennung, zufall }, headers, timeout: PROBE_MS });
-      if (!ok || !answer) return null;
-      return same(answer.beweis, await proofFor(state.schluessel, port, zufall)) ? answer : null;
+      reply = await this.call(port, 'POST', HELLO_PATH, { body: { kennung: state.kennung, zufall }, headers, timeout: PROBE_MS });
     } catch {
       return null;
     }
+    const { ok, status, answer } = reply;
+    if (status === 403) return { refused: true };
+    if (!ok || !answer || !same(answer.beweis, await proofFor(state.schluessel, port, zufall))) return null;
+    if (typeof answer.zufall_app !== 'string' || !RANDOM.test(answer.zufall_app)) return null;
+    const fresh = await sessionKey(state.schluessel, port, zufall, answer.zufall_app);
+    this.session = { port, sitzung: fresh };
+    return { answer, sitzung: fresh };
+  }
+
+  /** The answer of `hallo` when the server on this port proves it holds the key, otherwise null. */
+  async proves(port, state) {
+    const shake = await this.handshake(port, state);
+    return shake && shake.answer ? shake.answer : null;
+  }
+
+  /** The session of this port, from a new `hallo` when there is none. The proved port refusing it ends the pairing. */
+  async open(port, state) {
+    if (this.session && this.session.port === port) return this.session.sitzung;
+    const shake = await this.handshake(port, state);
+    if (shake && shake.answer) return shake.sitzung;
+    if (shake && shake.refused) await this.forget();
+    throw new Refused(shake ? 'refused by the app' : 'the app did not prove itself');
+  }
+
+  /** Sends with the session of this port. A refused session (the app started again) gets one new `hallo` and one
+   * more try; a broken line ends the session, so the next request says `hallo` first. */
+  async inSession(port, state, send) {
+    const attempt = async (sitzung) => {
+      try {
+        return await send(sitzung);
+      } catch (error) {
+        this.session = null;
+        throw error;
+      }
+    };
+    const first = await attempt(await this.open(port, state));
+    if (first.status !== 403) return first;
+    this.session = null;
+    return attempt(await this.open(port, state));
   }
 
   /** Unpaired, the extension says hallo with its browser on every port, without key or secret: a setup page open in
@@ -181,10 +228,21 @@ export class LocalApp {
     return { port: others[index] };
   }
 
-  /** Like `hallo` of the native host; with the header the proved app adds its one-time entry link. */
+  /** Like `hallo` of the native host; with the header of a session the proved app adds its one-time entry link. */
   async hello(found) {
-    const answer = await this.proves(found.port, await this.state(), true);
-    if (!answer) return null;
+    const state = await this.state();
+    let shake = null;
+    try {
+      await this.inSession(found.port, state, async (sitzung) => {
+        shake = await this.handshake(found.port, state, sitzung);
+        if (!shake) throw new Error('no proof');
+        return { status: shake.refused ? 403 : 200 };
+      });
+    } catch {
+      return null;
+    }
+    if (!shake || !shake.answer) return null;
+    const { answer } = shake;
     const app = appAddress(found.port);
     const einstieg = typeof answer.einstieg === 'string' && answer.einstieg.startsWith(app) ? answer.einstieg : null;
     const sprache = LANGUAGES.includes(answer.sprache) ? answer.sprache : null; // the popup's language (#409)
@@ -193,24 +251,24 @@ export class LocalApp {
 
   async request(found, method, path, data) {
     const state = await this.state();
-    const headers = { [HEADER]: `${state.kennung}:${state.schluessel}` };
     const query = method === 'GET' && data ? `?${new URLSearchParams(data)}` : '';
-    let result;
-    try {
-      result = await this.call(found.port, method, path, { body: method === 'GET' ? undefined : (data || {}), headers, query });
-    } catch (error) {
-      throw new Error(explain(error && error.message));
-    }
-    if (result.status === 403) {
-      await this.forget();
-      throw new Refused('refused by the app');
-    }
+    const body = method === 'GET' ? undefined : (data || {});
+    const send = async (sitzung) => {
+      try {
+        return await this.call(found.port, method, path, { body, headers: { [HEADER]: `${state.kennung}:${sitzung}` }, query });
+      } catch (error) {
+        throw new Error(explain(error && error.message));
+      }
+    };
+    const result = await this.inSession(found.port, state, send);
+    if (result.status === 403) throw new Refused('refused by the app'); // a new session refused too: no pairing ends
     if (!result.ok) throw new Error((result.answer && result.answer.fehler) || `Die App antwortet mit Fehler ${result.status}.`);
     return result.answer;
   }
 
   /** The app no longer knows the key („Trennen“): a new secret for the next pairing. */
   async forget() {
+    this.session = null;
     const { schluessel, port, offen, ...kept } = await this.state();
     await this.save({ ...kept, geheimnis: randomToken(SECRET_BYTES, this.crypto) });
   }
@@ -278,7 +336,10 @@ export class AppLink {
       try {
         return await this.local.request(found, method, path, data);
       } catch (error) {
-        if (!(error instanceof Refused)) throw error;
+        if (!(error instanceof Refused)) {
+          this.way = null; // the line broke: the next request looks for the app again, with a new hallo
+          throw error;
+        }
       }
     }
     return this.nativeConnection().request(method, path, data);

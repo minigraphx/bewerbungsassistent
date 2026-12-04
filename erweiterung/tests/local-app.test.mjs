@@ -5,10 +5,13 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
-import { AppLink, HEADER, LocalApp, PORTS, deriveKey, proofFor } from '../lib/local-app.js';
+import { AppLink, HEADER, LocalApp, PORTS, deriveKey, proofFor, randomToken, sessionKey } from '../lib/local-app.js';
 
 const TEST_PORTS = [41001, 41002, 41003];
 const ORIGIN = 'chrome-extension://abcdefghijklmnopabcdefghijklmnop';
+const REFUSED = { status: 403, body: { fehler: 'Diese Anfrage ist für die Erweiterung nicht erlaubt.' } };
+// The same invented values desktop/tests/test_extension_pairing.py checks bewerbungen/extension_access.py against
+const VALUES = JSON.parse(readFileSync(new URL('./kopplung-werte.json', import.meta.url), 'utf8'));
 
 /** Requests reach a handler by port, as on 127.0.0.1; a port without one refuses at once. */
 function network() {
@@ -28,36 +31,46 @@ function network() {
   return { handlers, calls, fetch };
 }
 
-/** The app's side as #406 built it: pairing, confirmation by its page, proof on its own port, X-Erweiterung. */
-function fakeApp(net, port) {
-  const app = { pending: new Map(), keys: new Map(), served: [] };
+/**
+ * The app's side as #406 and #467 built it: pairing, confirmation by its page, proof on its own port, and a session
+ * per hallo that X-Erweiterung carries. Sessions live in memory: `restart()` ends them, the pairing keys stay, as
+ * erweiterungen.json does. Pass the keys of an earlier run to start the app again on another port.
+ */
+function fakeApp(net, port, keys = new Map()) {
+  const app = { pending: new Map(), keys, sessions: new Map(), served: [] };
   app.confirm = async (kennung) => {
     const open = app.pending.get(kennung);
     const bestaetigung = `bestaetigung-${kennung}-erfunden`;
     app.keys.set(kennung, await deriveKey(open.geheimnis, bestaetigung));
     return bestaetigung;
   };
-  net.handlers.set(port, async (call) => {
+  app.restart = () => app.sessions.clear();
+  app.handle = async (call) => {
     const header = call.headers[HEADER.toLowerCase()];
-    const caller = header && [...app.keys].find(([kennung, key]) => header === `${kennung}:${key}`);
-    if (header && !caller) return { status: 403, body: { fehler: 'Diese Anfrage ist für die Erweiterung nicht erlaubt.' } };
+    const caller = header && [...app.sessions].find(([kennung, kept]) =>
+      app.keys.has(kennung) && kept.some((sitzung) => header === `${kennung}:${sitzung}`));
+    if (header && !caller) return REFUSED;
     if (call.path === '/api/erweiterung/kopplung') {
       app.pending.set(call.body.kennung, call.body);
       return { status: 200, body: {} };
     }
     if (call.path === '/api/erweiterung/hallo') {
       const key = app.keys.get(call.body.kennung);
-      if (!key) return { status: 403, body: { fehler: 'Diese Anfrage ist für die Erweiterung nicht erlaubt.' } };
+      if (!key) return REFUSED;
       const beweis = await proofFor(key, port, call.body.zufall);
-      const answer = { beweis, version: '9.9.9', app: `http://127.0.0.1:${port}/` };
+      const zufall_app = randomToken(18);
+      const sitzung = await sessionKey(key, port, call.body.zufall, zufall_app);
+      app.sessions.set(call.body.kennung, [...(app.sessions.get(call.body.kennung) || []), sitzung].slice(-8));
+      const answer = { beweis, zufall_app, version: '9.9.9', app: `http://127.0.0.1:${port}/` };
       return { status: 200, body: caller ? { ...answer, einstieg: `http://127.0.0.1:${port}/?e=einmal` } : answer };
     }
-    if (!caller) return { status: 403, body: { fehler: 'Diese Anfrage ist für die Erweiterung nicht erlaubt.' } };
+    if (!caller) return REFUSED;
     app.served.push(call);
     if (call.path === '/api/suche/plan') return { status: 200, body: { plan: { quelle: 'server' } } };
     if (call.path === '/api/inserate/holen') return { status: 200, body: { laden: [] } };
     return { status: 404, body: { fehler: 'Nicht gefunden' } };
-  });
+  };
+  net.handlers.set(port, app.handle);
   return app;
 }
 
@@ -130,11 +143,13 @@ test('the extension probes the same ten ports the app listens on (desktop/ports.
   assert.deepEqual(PORTS, Array.from({ length: count }, (_, i) => first + i));
 });
 
-test('key and proof are those of the app (values from bewerbungen/extension_access.py)', async () => {
-  const key = await deriveKey('g'.repeat(43), 'bestaetigung-erfunden-0123456789abcdefghijk');
-  assert.equal(key, '58e451e175428cbe2575b7af6c2f2480cd2b666738cd6cf6a80d525c5b8757da');
-  assert.equal(await proofFor(key, 31470, 'z'.repeat(24)), 'fe6e27cced90155a5adb5378fdc6da7e2377469bf571f9fcbbb6b805ee3a517e');
-  assert.equal(await proofFor(key, 31471, 'z'.repeat(24)), '086354e8e8c77a4764cac2bf10113b2912838296ac3f6a6617332410c4f20d62');
+test('key, proof and session key are those of the app (tests/kopplung-werte.json)', async () => {
+  const key = await deriveKey(VALUES.geheimnis, VALUES.bestaetigung);
+  assert.equal(key, VALUES.schluessel);
+  for (const { port, beweis, sitzung } of VALUES.ports) {
+    assert.equal(await proofFor(key, port, VALUES.zufall), beweis);
+    assert.equal(await sessionKey(key, port, VALUES.zufall, VALUES.zufall_app), sitzung);
+  }
 });
 
 test('app found: the paired app proves itself and gets the requests with X-Erweiterung, Native Messaging stays idle', async () => {
@@ -299,6 +314,106 @@ test('a refusal of the proved app ends the pairing; the request then goes over N
   const state = await local.state();
   assert.equal(state.schluessel, undefined, 'the extension pairs again once a page of the app is open');
   assert.notEqual(state.geheimnis, undefined);
+});
+
+test('X-Erweiterung carries the session of a hallo, never the stored key (#467)', async () => {
+  const { net, local } = setup();
+  const app = fakeApp(net, TEST_PORTS[0]);
+  await pairWith(local, app, TEST_PORTS[0]);
+  const connection = link(local, nativeRuntime());
+  await connection.hello();
+  await connection.request('GET', '/api/suche/plan');
+  await connection.request('POST', '/api/inserate/holen', {});
+  app.restart();
+  await connection.request('POST', '/api/inserate/holen', {});
+
+  const { kennung, schluessel, geheimnis } = await local.state();
+  const sent = withHeader(net.calls).map((call) => call.headers[HEADER.toLowerCase()]);
+  assert.ok(sent.length >= 4);
+  for (const value of sent) {
+    assert.notEqual(value, `${kennung}:${schluessel}`);
+    assert.ok(!value.includes(schluessel) && !value.includes(geheimnis));
+    assert.match(value, new RegExp(`^${kennung}:[0-9a-f]{64}$`));
+  }
+  assert.ok(new Set(sent).size >= 2, 'a new hallo brings a new session');
+});
+
+test('a connection error means a new hallo before the next request (#467)', async () => {
+  const { net, local } = setup();
+  const port = TEST_PORTS[0];
+  const app = fakeApp(net, port);
+  await pairWith(local, app, port);
+  const connection = link(local, nativeRuntime());
+  await connection.request('POST', '/api/inserate/holen', {});
+
+  net.handlers.delete(port); // the line to the app breaks
+  await assert.rejects(connection.request('POST', '/api/inserate/holen', {}));
+  net.handlers.set(port, app.handle);
+  net.calls.length = 0;
+  assert.deepEqual(await connection.request('POST', '/api/inserate/holen', {}), { laden: [] });
+  assert.deepEqual(net.calls.map((call) => call.path), ['/api/erweiterung/hallo', '/api/inserate/holen']);
+  assert.equal(net.calls[0].headers[HEADER.toLowerCase()], undefined, 'the hallo carries nothing derived from the key');
+
+  net.handlers.delete(port);
+  await assert.rejects(local.request({ port }, 'POST', '/api/inserate/holen', {}));
+  net.handlers.set(port, app.handle);
+  net.calls.length = 0;
+  assert.deepEqual(await local.request({ port }, 'POST', '/api/inserate/holen', {}), { laden: [] });
+  assert.deepEqual(net.calls.map((call) => call.path), ['/api/erweiterung/hallo', '/api/inserate/holen']);
+});
+
+test('the app started again ends the old session: the extension says hallo again and stays paired (#467)', async () => {
+  const { net, local } = setup();
+  const port = TEST_PORTS[0];
+  const app = fakeApp(net, port);
+  await pairWith(local, app, port);
+  const runtime = nativeRuntime();
+  const connection = link(local, runtime);
+  await connection.hello();
+
+  app.restart();
+  assert.deepEqual(await connection.request('GET', '/api/suche/plan'), { plan: { quelle: 'server' } });
+  app.restart();
+  assert.equal((await connection.hello()).einstieg, `http://127.0.0.1:${port}/?e=einmal`);
+  assert.equal(runtime.connected(), false);
+  assert.match((await local.state()).schluessel, /^[0-9a-f]{64}$/);
+});
+
+test('a rogue that takes the port after the app quits learns nothing that passes hallo or a request (#467)', async () => {
+  const { net, local } = setup();
+  const [quit, next] = TEST_PORTS;
+  const app = fakeApp(net, quit);
+  await pairWith(local, app, quit);
+  const connection = link(local, nativeRuntime());
+  await connection.hello();
+  await connection.request('POST', '/api/inserate/holen', {});
+  const paired = await local.state();
+
+  // The app quits and starts again on the next port; another program takes the old one and passes everything on
+  net.handlers.delete(quit);
+  const again = fakeApp(net, next, app.keys);
+  const caught = rogue(net, quit, next);
+  assert.deepEqual(await connection.request('POST', '/api/inserate/holen', {}), { quelle: 'native', pfad: '/api/inserate/holen' });
+
+  assert.ok(caught.length > 0, 'the rogue was asked');
+  assert.ok(withHeader(caught).length <= 1, 'after the first refusal it only hears a hallo without a header');
+  for (const call of caught) {
+    assert.ok(!JSON.stringify(call).includes(paired.schluessel) && !JSON.stringify(call).includes(paired.geheimnis));
+    const zufall = 'r'.repeat(24);
+    const hallo = await again.handle({ ...call, port: next, path: '/api/erweiterung/hallo', body: { kennung: paired.kennung, zufall } });
+    if (call.headers[HEADER.toLowerCase()] !== undefined) {
+      assert.equal(hallo.status, 403, 'the caught header does not pass hallo');
+      assert.equal((await again.handle({ ...call, port: next, path: '/api/inserate/holen', method: 'POST' })).status, 403,
+        'nor a request');
+    } else {
+      assert.notEqual(hallo.body.beweis, await proofFor(paired.schluessel, quit, zufall), 'a proof from the app fits its port only');
+    }
+  }
+  assert.equal(again.served.length, 0);
+  assert.equal((await local.state()).schluessel, paired.schluessel, 'a server that cannot prove itself ends no pairing');
+
+  assert.deepEqual(await link(local, nativeRuntime()).request('POST', '/api/inserate/holen', {}), { laden: [] });
+  assert.equal(again.served.length, 1, 'the app on its new port is found again');
 });
 
 test('every request to the app comes from the service worker, never from a content script', () => {
