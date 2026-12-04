@@ -624,9 +624,15 @@ th[aria-sort="descending"] .table__sort::after { content: "↓"; }
 .connect-code-host { margin: var(--space-3) 0; }
 .connect-code { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); margin-bottom: var(--space-2); padding: var(--space-3) var(--space-4); border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface-subtle); }
 .connect-code__value { font: 500 30px/1.2 var(--font-mono); letter-spacing: 0.12em; color: var(--text-strong); white-space: nowrap; }
-.connect-code .btn[data-copied] { border-color: var(--success); color: var(--success); }
-.connect-code__hint { max-width: 62ch; }
+/* «Kopiert.» is a status, not a link to click (UI/UX ruling on #470) */
+.connect-code .btn[data-copied] { color: var(--success); text-decoration: none; }
 .connect-code-host > p { margin: 0 0 var(--space-2); max-width: 62ch; }
+.connect-code-host > p.connect-code__ok { color: var(--success); }
+/* Quiet buttons start at the text of the card, as on the pairing rows (#408) */
+.connect-code-host > .btn-row .btn--quiet { padding-inline-start: 0; }
+/* Inside «Klappt es nicht?» the code is another way, set off like the steps above it */
+.connect-code-or { margin: var(--space-3) 0 var(--space-2); }
+.connect-code-or + .connect-code-host { margin-top: 0; }
 
 /* ---------- FieldMark (Erweiterung, auf fremden Seiten) ---------- */
 .mark { position: relative; display: grid; gap: var(--space-1); }

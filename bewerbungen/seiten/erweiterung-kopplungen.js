@@ -76,7 +76,8 @@
     const host = $("verbindungscode");
     if (!host || !window.Verbindungscode) return;
     const satz = await window.App.textsatz();
-    window.Verbindungscode.mount(host, { satz, onConnected: () => load().catch(() => {}) });
+    // Made or, used twice, deleted: the rows follow at the moment the box says so
+    window.Verbindungscode.mount(host, { satz, onPairingsChanged: () => load().catch(() => {}) });
   }
 
   $("trennen-ok").addEventListener("click", part);

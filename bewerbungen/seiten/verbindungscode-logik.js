@@ -7,6 +7,10 @@
   const HYPHEN = String.fromCharCode(0x2011);
   const GROUP = 5;
   const NAMES = { chrome: "Chrome", edge: "Edge" };
+  const FOLLOW_MS = 2000;
+  const COPIED_MS = 2000;
+  // As long as the app proves a code (code_pairing.CODE_SECONDS): until then a used one can still be used twice
+  const CODE_MS = 10 * 60 * 1000;
 
   // Texts in the app language through Texte; texte.js is loaded before this file, required in the tests
   const texts = () => (typeof module !== "undefined" ? require("./texte.js") : global.Texte);
@@ -59,7 +63,7 @@
     };
   }
 
-  const logic = { HYPHEN, copyValue, shown, spoken, view, words };
+  const logic = { HYPHEN, FOLLOW_MS, COPIED_MS, CODE_MS, copyValue, shown, spoken, view, words };
   if (typeof module !== "undefined") module.exports = logic;
   else global.VerbindungscodeLogik = logic;
 })(typeof window !== "undefined" ? window : globalThis);
