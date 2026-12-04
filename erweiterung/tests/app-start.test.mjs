@@ -19,6 +19,62 @@ test('the link names the browser and asks for the page only when the extension h
   assert.equal(openLink('<b>firefox</b>', false), 'bewerbungsbegleiter://oeffnen?browser=chrome', 'never anything else');
 });
 
+const LINK = 'Code-im-Link-erfunden_0123456789abcdefghijk';
+
+test('with a code the link carries it instead of koppeln=1; anything else than a code never gets into the link (#469)', () => {
+  assert.equal(openLink('chrome', true, LINK), `bewerbungsbegleiter://oeffnen?browser=chrome&koppeln=${LINK}`);
+  assert.equal(openLink('edge', true, 'x&y=1'), 'bewerbungsbegleiter://oeffnen?browser=edge&koppeln=1');
+  assert.equal(openLink('edge', false, LINK), 'bewerbungsbegleiter://oeffnen?browser=edge', 'a paired extension sends no code');
+});
+
+test('after the link the popup shows step 19 when it is not safe, and step 14 when the app runs but no pairing came', () => {
+  assert.equal(startView({ zustand: 'unsicher', seit: 1000 }, 5000), 'unsicher');
+  assert.equal(startView({ zustand: 'nicht-geklappt', seit: 1000 }, 5000), 'nicht-geklappt');
+});
+
+test('the wait stops at a link that is not safe; with a code an unpaired app after 40 seconds did not work', async () => {
+  let { now, sleep } = clock();
+  let saved = [];
+  const answers = ['nicht-offen', 'unsicher', 'verbunden'];
+  assert.equal(await waitForApp({ check: async () => answers.shift(), now, sleep, save: async (v) => saved.push(v) }), 'unsicher');
+  assert.deepEqual(saved.at(-1), { zustand: 'unsicher', seit: 50000 });
+
+  ({ now, sleep } = clock());
+  saved = [];
+  await waitForApp({ check: async () => 'nicht-gekoppelt', now, sleep, save: async (v) => saved.push(v), withCode: true });
+  assert.deepEqual(saved.at(-1), { zustand: 'nicht-geklappt', seit: 50000 });
+});
+
+test('the worker keeps the code only in storage.session at its default access level and drops it after the wait', () => {
+  assert.match(WORKER, /chrome\.storage\.session\.set\(\{ \[LINK_KEY\]: /);
+  assert.match(WORKER, /chrome\.storage\.session\.remove\(LINK_KEY\)/);
+  assert.doesNotMatch(WORKER + POPUP, /setAccessLevel|storage\.local\.set\(\{ \[LINK_KEY\]/);
+  assert.match(readFileSync(new URL('../lib/local-app.js', import.meta.url), 'utf8'), /redirect: 'error'/);
+});
+
+// The table «Texte» under «Erste Kopplung ohne Native Messaging»: the popup's words, word for word
+const DESIGN = readFileSync(new URL('../../docs/design/erweiterung-lokal.md', import.meta.url), 'utf8');
+const TEXTS = DESIGN.slice(DESIGN.indexOf('**Texte.** Wo «Sie» steht'), DESIGN.indexOf('**UI/UX-Entscheid (4.12.2026):**'));
+const NBSP = String.fromCharCode(0xa0);
+
+function designRow(label) {
+  const rows = TEXTS.split('\n').filter((line) => line.startsWith(`| ${label} | `));
+  assert.equal(rows.length, 1, `one row «${label}»`);
+  const [de, fr, en] = rows[0].split(' | ').slice(1).map((cell) => cell.replace(/ \|$/, ''));
+  // As the design says, the catalog adds the non-breaking space the table leaves out
+  return { de, fr: fr.replace(/«/g, `«${NBSP}`).replace(/»/g, `${NBSP}»`).replace(/ ([:?])/g, `${NBSP}$1`), en };
+}
+
+test('the words of steps 14, 19 and 20 in German, French and English as the design has them', () => {
+  const rows = { codeButton: '14, 15 Knopf', linkFailed: '14', linuxCode: '14 Linux', linkUnsafe: '19', keyRefused: '20',
+    keyRefusedTitle: '20 Titel' };
+  for (const [key, label] of Object.entries(rows)) {
+    const row = designRow(label);
+    for (const language of ['de', 'fr', 'en']) assert.equal(startWords(language, 'chrome')[key], row[language], `${language}.${key}`);
+  }
+  assert.ok(startWords('fr', 'chrome').keyRefused.includes(`«${NBSP}Connecter${NBSP}»`));
+});
+
 test('a proved app is connected, a running app that does not know the extension is not paired, else not open', () => {
   assert.equal(appState({ proven: true, serverRunning: false, nativeApp: false }), 'verbunden');
   assert.equal(appState({ proven: false, serverRunning: true, nativeApp: true }), 'nicht-gekoppelt');
@@ -233,7 +289,77 @@ test('step 8: the app is open but not paired, «Verbinden» asks the app for its
   assert.equal($('fehlt-immer').textContent, '', 'no line on «immer erlauben» for Edge');
   assert.equal($('suchen').disabled, true);
   await $('verbinden').listeners.click();
-  assert.deepEqual(opened, ['bewerbungsbegleiter://oeffnen?browser=edge&koppeln=1']);
+  assert.equal(opened.length, 1);
+  assert.match(opened[0], /^bewerbungsbegleiter:\/\/oeffnen\?browser=edge&koppeln=[A-Za-z0-9_-]{43}$/, 'step 13: the code in the link');
+});
+
+const UNPAIRED = { ...CLOSED, zustand: 'nicht-gekoppelt', gekoppelt: false };
+
+test('step 13: the click makes the code, puts it in the link it opens and hands the same code to the worker', async () => {
+  const first = await popupWith(UNPAIRED, { os: 'win' });
+  await first.$('verbinden').listeners.click();
+  const code = first.opened[0].split('koppeln=')[1];
+  assert.match(code, /^[A-Za-z0-9_-]{43}$/);
+  assert.deepEqual(first.sent.filter((m) => m.art === 'app-warten'), [{ art: 'app-warten', code }]);
+  await first.$('verbinden').listeners.click();
+  assert.notEqual(first.opened[1].split('koppeln=')[1], code, 'a new code on every click');
+
+  const closed = await popupWith({ ...CLOSED, gekoppelt: false }, { os: 'mac' });
+  await closed.$('verbinden').listeners.click();
+  assert.match(closed.opened[0], /^bewerbungsbegleiter:\/\/oeffnen\?browser=chrome&koppeln=[A-Za-z0-9_-]{43}$/, '«App öffnen» unpaired');
+
+  const paired = await popupWith(CLOSED, { os: 'mac' });
+  await paired.$('verbinden').listeners.click();
+  assert.deepEqual(paired.opened, ['bewerbungsbegleiter://oeffnen?browser=chrome']);
+  assert.deepEqual(paired.sent.filter((m) => m.art === 'app-warten'), [{ art: 'app-warten' }], 'paired: no code');
+});
+
+test('step 14 on Linux: never a code in the link, and the line that Linux connects with a code from the app', async () => {
+  const linux = await popupWith(UNPAIRED, { os: 'linux' });
+  assert.equal(linux.$('fehlt-titel').textContent, 'Noch nicht mit der App verbunden');
+  assert.equal(linux.$('fehlt-text').textContent, 'Unter Linux verbindet sich die Erweiterung mit einem Code aus der App.');
+  await linux.$('verbinden').listeners.click();
+  assert.deepEqual(linux.opened, ['bewerbungsbegleiter://oeffnen?browser=chrome&koppeln=1']);
+  assert.deepEqual(linux.sent.filter((m) => m.art === 'app-warten'), [{ art: 'app-warten' }]);
+});
+
+test('step 14: 40 seconds after the click the app runs but no pairing came, «Die Verbindung hat nicht geklappt.»', async () => {
+  const { $ } = await popupWith({ ...UNPAIRED, start: { zustand: 'nicht-geklappt', seit: 1 } });
+  assert.equal($('fehlt-titel').textContent, 'Die Verbindung hat nicht geklappt.');
+  assert.equal($('fehlt-text').textContent, '');
+  assert.equal($('fehlt-warten').hidden, true);
+  assert.equal($('verbinden').textContent, 'Verbinden');
+  assert.equal($('mit-code').textContent, 'Mit Code verbinden');
+  assert.equal($('mit-code').hidden, true, 'the view with the code comes with #471');
+});
+
+test('step 19: another program answers like the app, the extension does not connect through the link', async () => {
+  const { $ } = await popupWith({ ...UNPAIRED, start: { zustand: 'unsicher', seit: 1 } });
+  assert.equal($('fehlt-titel').textContent, 'Noch nicht mit der App verbunden');
+  assert.equal($('fehlt-text').textContent, 'Ein anderes Programm auf diesem Computer antwortet wie die App. Zur Sicherheit verbindet '
+    + 'sich die Erweiterung darum nicht über den Link. Bitte mit einem Code aus der App verbinden.');
+  assert.equal($('fehlt-warten').hidden, true);
+});
+
+test('step 20: the app no longer accepts the key, «Verbinden» pairs anew with a code in the link', async () => {
+  const popup = await popupWith({ ...UNPAIRED, gekoppelt: true }, { os: 'mac' });
+  assert.equal(popup.$('fehlt-titel').textContent, 'Nicht mehr mit der App verbunden', 'UI/UX ruling on #469');
+  assert.equal(popup.$('fehlt-text').textContent, 'Die App lässt die Erweiterung nicht mehr zu. Mit «Verbinden» verbindet sie sich neu.');
+  assert.equal(popup.$('verbinden').textContent, 'Verbinden');
+  await popup.$('verbinden').listeners.click();
+  assert.match(popup.opened[0], /&koppeln=[A-Za-z0-9_-]{43}$/);
+});
+
+test('steps 14, 19 and 20 in French and English', async () => {
+  const fr = await popupWith({ ...UNPAIRED, sprache: 'fr', start: { zustand: 'unsicher', seit: 1 } });
+  assert.equal(fr.$('fehlt-text').textContent, startWords('fr', 'chrome').linkUnsafe);
+  const en = await popupWith({ ...UNPAIRED, sprache: 'en', start: { zustand: 'nicht-geklappt', seit: 1 } });
+  assert.equal(en.$('fehlt-titel').textContent, 'The connection did not work.');
+  const refused = await popupWith({ ...UNPAIRED, gekoppelt: true, sprache: 'en' });
+  assert.equal(refused.$('fehlt-titel').textContent, 'No longer connected to the app');
+  const unsafe = await popupWith({ ...UNPAIRED, start: { zustand: 'unsicher', seit: 1 } });
+  assert.equal(unsafe.$('fehlt-titel').textContent, 'Noch nicht mit der App verbunden', 'step 19 keeps the title of step 8');
+  assert.equal(refused.$('fehlt-text').textContent, 'The app no longer accepts the extension. “Connect” connects it again.');
 });
 
 test('step 10: while the app opens a busy bar, after 40 seconds what to do on this system, «App öffnen» stays', async () => {
