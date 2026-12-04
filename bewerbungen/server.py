@@ -133,6 +133,8 @@ def access_route(act: Callable[[Any], dict]) -> Route:
         try:
             return json_antwort(act(body))
         except extension_access.Refused as refused:
+            if refused.extra:
+                return json_antwort({"fehler": refused.message, **refused.extra}, refused.status)
             raise StatusError(refused.message, refused.status) from None
     return route
 
@@ -189,9 +191,15 @@ class Server(ThreadingHTTPServer):
 
 class Handler(BaseHTTPRequestHandler):
     server: Server
+    # The session of the extension's request being answered (#475): its answer goes out sealed, whatever it says
+    _seal_with: str | None = None
 
     def _senden(self, antwort: Antwort) -> None:
+        seal, self._seal_with = self._seal_with, None
         self.send_response(antwort.status)
+        if seal is not None:
+            self.send_header(extension_access.SEAL_HEADER,
+                             extension_access.answer_seal(seal, antwort.status, antwort.inhalt))
         self.send_header("Content-Type", antwort.typ)
         self.send_header("Content-Length", str(len(antwort.inhalt)))
         self.send_header("Cache-Control", "no-store")
@@ -298,15 +306,18 @@ class Handler(BaseHTTPRequestHandler):
         """The extension's way in: its origin and its key, never the token or a cookie, and only the routes it needs."""
         access, method, path = self.server.extension, self.command, teile.path
         header = self.headers.get(extension_access.HEADER)
+        self._seal_with = None
         if access is None or not access.origin_allowed(self.headers.get("Origin"), method):
             return self._refuse_extension()
         if (method, path) == ("POST", extension_access.PAIRING_PATH):
             if header is not None:
                 return self._refuse_extension()
             return self._extension_body_route(path, access_route(access.open_pairing))
-        caller = access.authorized(header) if header is not None else None
-        if header is not None and caller is None:
+        found = access.session(header) if header is not None else None
+        if header is not None and found is None:
             return self._refuse_extension()
+        caller = found[0] if found else None
+        self._seal_with = found[1] if found else None
         if (method, path) == ("POST", extension_access.HELLO_PATH):
             return self._extension_body_route(path, access_route(lambda body: self._hello(body, caller)))
         if caller is None or (method, path) not in extension_access.ALLOWED:
