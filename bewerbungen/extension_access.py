@@ -13,8 +13,13 @@ Each session:
 - `POST /api/erweiterung/hallo` {kennung, zufall}: the app proves itself with
   HMAC-SHA256(key=bytes.fromhex(key), "bewerbungsbegleiter-app:<port>:" + zufall), as hex. The port is the one the
   extension asked, so a server passing the question on to the app gets a proof that does not fit its own port.
-- Then every request carries `X-Erweiterung: <kennung>:<key>` and reaches only the routes in ALLOWED and hallo. With the
-  header, hallo also returns `einstieg`, the app's address with a one-time code that starts one session of the pages.
+- The answer also holds `zufall_app`. Both sides derive the session key (#467): HMAC-SHA256(key=bytes.fromhex(key),
+  "bewerbungsbegleiter-sitzung:<port>:<zufall>:<zufall_app>"), as hex. The app keeps it in memory for this run only,
+  the newest MAX_SESSIONS per kennung.
+- Then every request carries `X-Erweiterung: <kennung>:<session key>` and reaches only the routes in ALLOWED and hallo;
+  the key of the pairing never goes over the line again. A server that takes the port after the app quit catches at
+  most a session that ended with that app. With the header, hallo also returns `einstieg`, the app's address with a
+  one-time code that starts one session of the pages.
 
 The pages of the app (#408): `GET /api/erweiterung/stand` lists the pairings for Einstellungen and, for the setup, the
 browsers an unpaired extension asked from in the last OPEN_SECONDS (a pairing request, or a hallo naming its browser);
@@ -68,6 +73,10 @@ ZUFALL = re.compile(r"[A-Za-z0-9_-]{16,128}")
 KEY = re.compile(r"[0-9a-f]{64}")
 PAIRING_LABEL = "bewerbungsbegleiter-kopplung:"
 PROOF_LABEL = "bewerbungsbegleiter-app:{port}:{zufall}"
+SESSION_LABEL = "bewerbungsbegleiter-sitzung:{port}:{zufall}:{zufall_app}"
+SESSION_RANDOM_BYTES = 18
+# A find and a hallo with the header per connection, and a few service worker restarts; more only from someone else
+MAX_SESSIONS = 8
 STORE_VERSION = 1
 # Compared against when the kennung is unknown, so an unknown one takes as long as a wrong key
 NO_KEY = "0" * 64
@@ -112,6 +121,11 @@ def derive_key(geheimnis: str, bestaetigung: str) -> str:
 
 def proof(key: str, port: int, zufall: str) -> str:
     message = PROOF_LABEL.format(port=port, zufall=zufall).encode("utf-8")
+    return hmac.new(bytes.fromhex(key), message, hashlib.sha256).hexdigest()
+
+
+def session_key(key: str, port: int, zufall: str, zufall_app: str) -> str:
+    message = SESSION_LABEL.format(port=port, zufall=zufall, zufall_app=zufall_app).encode("utf-8")
     return hmac.new(bytes.fromhex(key), message, hashlib.sha256).hexdigest()
 
 
@@ -180,6 +194,7 @@ class ExtensionAccess:
         self._open: dict[str, Pending] = {}
         self._entries: dict[str, float] = {}
         self._seen: dict[str, Seen] = {}  # hallo without a pairing, for the setup's step 2
+        self._sessions: dict[str, tuple[str, ...]] = {}  # this run only: a restart ends every session
         self._paired = load(store)
 
     def origin_allowed(self, origin: str | None, method: str) -> bool:
@@ -217,17 +232,19 @@ class ExtensionAccess:
         return {"kennung": kennung, "browser": pairing.browser, "bestaetigung": bestaetigung}
 
     def authorized(self, header: str | None) -> str | None:
-        """The kennung whose key the header carries, or None."""
-        kennung, separator, key = (header or "").partition(":")
-        if not separator or not KENNUNG.fullmatch(kennung) or not KEY.fullmatch(key):
+        """The kennung whose session of this run the header carries, or None. The key of the pairing is no session."""
+        kennung, separator, given = (header or "").partition(":")
+        if not separator or not KENNUNG.fullmatch(kennung) or not KEY.fullmatch(given):
             return None
-        pairing = self._paired.get(kennung)
-        expected = pairing.key if pairing else NO_KEY
-        matches = secrets.compare_digest(key.encode("utf-8"), expected.encode("utf-8"))
-        return kennung if matches and pairing is not None else None
+        with self._lock:
+            known = self._sessions.get(kennung, ()) if kennung in self._paired else ()
+        # Every kept session is compared, and an unknown kennung still costs one comparison
+        matches = [secrets.compare_digest(given.encode("utf-8"), expected.encode("utf-8"))
+                   for expected in known or (NO_KEY,)]
+        return kennung if known and any(matches) else None
 
     def hello(self, body: Any, port: int, caller: str | None) -> dict:
-        """The app's proof for the extension's zufall, on the port it was asked on."""
+        """The app's proof for the extension's zufall, on the port it was asked on, and a new session for both."""
         kennung = _field(body, "kennung", KENNUNG)
         zufall = _field(body, "zufall", ZUFALL)
         pairing = self._paired.get(kennung)
@@ -235,7 +252,12 @@ class ExtensionAccess:
             self._saw(kennung, body["browser"])
         if pairing is None or (caller is not None and caller != kennung):
             raise Refused(REFUSED, 403)
-        return {"beweis": proof(pairing.key, port, zufall), "version": self.version}
+        zufall_app = secrets.token_urlsafe(SESSION_RANDOM_BYTES)
+        session = session_key(pairing.key, port, zufall, zufall_app)
+        with self._lock:
+            kept = self._sessions.get(kennung, ())[-(MAX_SESSIONS - 1):]
+            self._sessions = {**self._sessions, kennung: (*kept, session)}
+        return {"beweis": proof(pairing.key, port, zufall), "zufall_app": zufall_app, "version": self.version}
 
     def overview(self, body: Any = None) -> dict:
         """For the pages of the app: the pairings, and the browsers an unpaired extension asked from lately."""
@@ -257,6 +279,7 @@ class ExtensionAccess:
             paired = {other: pairing for other, pairing in self._paired.items() if other != kennung}
             save(self.store, paired)
             self._paired = paired
+            self._sessions = {other: kept for other, kept in self._sessions.items() if other != kennung}
         return {}
 
     def _saw(self, kennung: str, browser: str) -> None:

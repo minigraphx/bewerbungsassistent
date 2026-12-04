@@ -1,0 +1,20 @@
+{
+  "zweck": "Invented values that bewerbungen/extension_access.py and erweiterung/lib/local-app.js must compute alike (#406, #467).",
+  "geheimnis": "ggggggggggggggggggggggggggggggggggggggggggg",
+  "bestaetigung": "bestaetigung-erfunden-0123456789abcdefghijk",
+  "schluessel": "58e451e175428cbe2575b7af6c2f2480cd2b666738cd6cf6a80d525c5b8757da",
+  "zufall": "zzzzzzzzzzzzzzzzzzzzzzzz",
+  "zufall_app": "app-zufall-erfunden-0123",
+  "ports": [
+    {
+      "port": 31470,
+      "beweis": "fe6e27cced90155a5adb5378fdc6da7e2377469bf571f9fcbbb6b805ee3a517e",
+      "sitzung": "d81e30ab63532a3b6f212eeb9ae0024a54ff668ab412ca1a05c0ea0f5de546d4"
+    },
+    {
+      "port": 31471,
+      "beweis": "086354e8e8c77a4764cac2bf10113b2912838296ac3f6a6617332410c4f20d62",
+      "sitzung": "0dceb1c0fbca71e6a4a448cf9e7ec59cee2a1c788a53d19afb0fc91167d063cd"
+    }
+  ]
+}
