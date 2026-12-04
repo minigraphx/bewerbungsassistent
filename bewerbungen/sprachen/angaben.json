@@ -246,7 +246,7 @@
   "Wunschfirmen (freiwillig, eine pro Zeile)": {"fr": "Entreprises souhaitées (facultatif, une par ligne)", "en": "Preferred companies (optional, one per line)"},
 
   "Welche Lehrstelle suchst du, und wo?": {"fr": "Quelle place d'apprentissage cherches-tu, et où\u00a0?", "en": "Which apprenticeship are you looking for, and where?"},
-  "Berufe mit EFZ oder EBA (einer pro Zeile, der wichtigste zuerst)": {"fr": "Métiers avec EFZ ou EBA (nom allemand, un par ligne, le plus important d'abord)", "en": "Occupations with EFZ or EBA (one per line, the most important first)"},
+  "Berufe mit EFZ oder EBA (einer pro Zeile, der wichtigste zuerst)": {"fr": "Métiers avec CFC ou AFP (un par ligne, le plus important d'abord)", "en": "Occupations with EFZ or EBA (one per line, the most important first)"},
   "Du weisst noch nicht, welcher Beruf passt? Lass das Feld leer. In der App schlägt dir danach die KI unter „Suche“ Berufe vor, die zu deinen Interessen und Fähigkeiten passen.": {
     "fr": "Tu ne sais pas encore quel métier te convient\u00a0? Laisse le champ vide. Ensuite, dans l'app, l'IA te propose sous «\u00a0Recherche\u00a0» des métiers qui correspondent à tes intérêts et à tes aptitudes.",
     "en": "Not sure yet which occupation suits you? Leave the field empty. In the app the AI then suggests occupations under “Search” that fit your interests and abilities."},

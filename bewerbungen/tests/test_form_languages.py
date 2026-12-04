@@ -168,9 +168,9 @@ def test_french_says_vous_for_the_job_and_tu_for_the_apprenticeship():
 def test_the_glossary_holds_for_rav_efz_eba_and_ki():
     assert "ORP" in catalog().text("job-room (Stellen der RAV, alle Berufe)", "fr")
     assert "RAV" in catalog().text("job-room (Stellen der RAV, alle Berufe)", "en")
-    # The search only takes German names of occupations today, so the label keeps EFZ and EBA and says so.
+    # Since #450 occupations with CFC or AFP count as well, so the French label names those.
     assert catalog().text("Berufe mit EFZ oder EBA (einer pro Zeile, der wichtigste zuerst)", "fr") \
-        == "Métiers avec EFZ ou EBA (nom allemand, un par ligne, le plus important d'abord)"
+        == "Métiers avec CFC ou AFP (un par ligne, le plus important d'abord)"
     assert "EFZ" in catalog().text("z.B. Kaufmann EFZ – Buchhaltung und Administration", "en")
     hint = next(field["hint"] for section in form()["sections"] for field in section["fields"]
                 if field["id"] == "directions")

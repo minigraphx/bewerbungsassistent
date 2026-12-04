@@ -15,7 +15,9 @@ MAX_TEXT = 1000
 MAX_RECOMMENDATIONS = 6
 MAX_NAME = search_plan.MAX_PROFESSION_NAME
 MAX_LINE = 400
-BASIC_TRAINING = re.compile(r"[^\x00-\x1f\x85\u2028\u2029#<>]* (?:EFZ|EBA)(?:, Fachrichtung [^\x00-\x1f\x85\u2028\u2029#<>]+)?")
+# In every app language, so a profile's occupations stay valid when the language changes: German names end in EFZ or
+# EBA, French ones in CFC or AFP (#450)
+BASIC_TRAINING = re.compile(r"[^\x00-\x1f\x85\u2028\u2029#<>]* (?:EFZ|EBA|CFC|AFP)(?:, Fachrichtung [^\x00-\x1f\x85\u2028\u2029#<>]+)?")
 FIELDS = {"interessen": "interests", "staerken": "strengths", "vermeiden": "avoid"}
 JOB_TERM = re.compile(r"[^\x00-\x1f\x85\u2028\u2029#<>,()`:|/][^\x00-\x1f\x85\u2028\u2029<>,()`:|/]+")
 MAX_TERM = 50

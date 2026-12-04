@@ -271,7 +271,7 @@ test("the suggestions for an apprenticeship say du and tu, and several suggestio
     neu: "Eigenen Beruf aufnehmen (mit EFZ oder EBA, zum Beispiel Koch/Köchin EFZ)", pruefen: "In der Schnupperlehre: SQL verlangt",
     fertig: "2 Vorschläge. Nimm auf, was dich interessiert." });
   assert.deepEqual(shown.fr, { titel: "Se faire proposer des métiers par l'IA",
-    neu: "Ajouter un métier (avec EFZ ou EBA, par exemple Koch/Köchin EFZ)", pruefen: fr("Pendant le stage d'orientation~: SQL verlangt"),
+    neu: "Ajouter un métier (avec CFC ou AFP, par exemple Cuisinier/Cuisinière CFC)", pruefen: fr("Pendant le stage d'orientation~: SQL verlangt"),
     fertig: "2 propositions. Ajoute ce qui t'intéresse." });
   assert.deepEqual(shown.en, { titel: "Have the AI suggest occupations",
     neu: "Add your own occupation (with EFZ or EBA, for example Koch/Köchin EFZ)", pruefen: "In the trial apprenticeship: SQL verlangt",

@@ -191,7 +191,7 @@
     "en": "“{name}” is no longer in your search."
   },
   "Eigenen Beruf aufnehmen (mit EFZ oder EBA, zum Beispiel Koch/Köchin EFZ)": {
-    "fr": "Ajouter un métier (avec EFZ ou EBA, par exemple Koch/Köchin EFZ)",
+    "fr": "Ajouter un métier (avec CFC ou AFP, par exemple Cuisinier/Cuisinière CFC)",
     "en": "Add your own occupation (with EFZ or EBA, for example Koch/Köchin EFZ)"
   },
   "„{name}“ ist jetzt in deiner Suche.": {
@@ -300,10 +300,10 @@
     "fr": "Merci d'écrire quelque chose aux deux\u00a0: intérêts et compétences.",
     "en": "Please write something for both: interests and abilities."
   },
-  "Das ist kein Beruf mit EFZ oder EBA.": {"fr": "Ce n'est pas un métier avec EFZ ou EBA.", "en": "That is not an occupation with EFZ or EBA."},
+  "Das ist kein Beruf mit EFZ oder EBA.": {"fr": "Ce n'est pas un métier avec CFC ou AFP.", "en": "That is not an occupation with EFZ or EBA."},
   "Das passt nicht als Suchbegriff.": {"fr": "Cela ne convient pas comme mot-clé.", "en": "That does not work as a search term."},
   "Welcher Eintrag soll weg?": {"fr": "Quelle entrée faut-il retirer\u00a0?", "en": "Which entry should go?"},
-  "Bitte einen Beruf mit EFZ oder EBA eintragen.": {"fr": "Merci de saisir un métier avec EFZ ou EBA.", "en": "Please enter an occupation with EFZ or EBA."},
+  "Bitte einen Beruf mit EFZ oder EBA eintragen.": {"fr": "Merci de saisir un métier avec CFC ou AFP.", "en": "Please enter an occupation with EFZ or EBA."},
   "Bitte einen Suchbegriff eintragen.": {"fr": "Merci de saisir un mot-clé.", "en": "Please enter a search term."},
   "„{name}“ wird schon gesucht.": {"fr": "«\u00a0{name}\u00a0» est déjà recherché.", "en": "“{name}” is already being searched."},
   "„{value}…“ ist zu lang: höchstens {limit} Zeichen.": {
