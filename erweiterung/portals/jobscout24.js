@@ -46,12 +46,14 @@
     return found ? found[1] : null;
   }
 
-  /** The objects of the page's JSON-LD blocks, those in an @graph included; a block that is no JSON counts as none. */
+  /** The objects of the page's JSON-LD blocks, those in an @graph or a list included; a block that is no JSON counts as
+   * none. */
   function structured(doc) {
     return [...doc.querySelectorAll(LD_JSON)].flatMap((script) => {
       try {
-        const data = JSON.parse(script.textContent);
-        return [data, ...(Array.isArray(data && data['@graph']) ? data['@graph'] : [])];
+        const parsed = JSON.parse(script.textContent);
+        return (Array.isArray(parsed) ? parsed : [parsed])
+          .flatMap((data) => [data, ...(Array.isArray(data && data['@graph']) ? data['@graph'] : [])]);
       } catch (error) {
         // Other blocks may still hold the hits, so a broken one is skipped; no block at all is a PortalChanged.
         console.warn(`jobscout24: skipped a structured-data block that is no JSON: ${error.message}`);
@@ -128,10 +130,18 @@
     return parseList(await common.fetchPage(`/de/jobs/?${params}`), page);
   }
 
+  // A page carries the ad as WebPage (#462) or, about every third one, as JobPosting alone (#478)
+  const AD_TYPES = ['WebPage', 'JobPosting'];
+
+  function isAd(data) {
+    const types = Array.isArray(data['@type']) ? data['@type'] : [data['@type']];
+    return types.some((type) => AD_TYPES.includes(type)) && 'description' in data;
+  }
+
   /** The ad text: the description in the page's structured data, which holds the whole ad. An empty description
    * gives an empty text, as on the other portals: the ad is kept with that reason and no run tries it again (#462). */
   function parseDetails(doc) {
-    const pages = structured(doc).filter((data) => data['@type'] === 'WebPage' && 'description' in data);
+    const pages = structured(doc).filter(isAd);
     if (!pages.length) throw new common.PortalChanged('Das Inserat hat eine unbekannte Form.');
     return { text: common.htmlToText(pages.map((data) => String(data.description || '')).find((d) => d.trim()) || '') };
   }
