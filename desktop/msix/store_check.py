@@ -6,6 +6,7 @@ extension_access.py, does what the extension does without Native Messaging: it o
 fresh code, finds the app on the fixed ports, pairs by the code over the local server, lets the app confirm the pairing
 as a page of the app would, and sends one request with a session. After uninstalling, only the data folder and the
 entry in Claude Desktop may stay (E7 in docs/design/erweiterung-lokal.md). Never in the summary: code, key or proofs.
+Any FAIL exits 1, so the step of the trial fails, and prints the app's processes and the tail of its log.
 
   python desktop/msix/store_check.py --family <PackageFamilyName>
   python desktop/msix/store_check.py --family <PackageFamilyName> --after-uninstall
@@ -17,7 +18,9 @@ import http.client
 import json
 import os
 import pathlib
+import re
 import secrets
+import subprocess
 import sys
 import time
 from typing import Callable, Mapping
@@ -29,14 +32,21 @@ for _folder in (REPO / "desktop", REPO / "bewerbungen"):  # run as a script from
 
 import extension_access  # noqa: E402
 import link_pairing  # noqa: E402
+import native_messaging  # noqa: E402
 import ports  # noqa: E402
 from msix import msix_check  # noqa: E402
 from msix.msix_check import Result  # noqa: E402
 
 CHECKS = ("kein-host", "link", "server", "claude")
 WORKS_EMPTY = ("POST", "/api/inserate/holen")  # one route the extension reaches, and it answers in an empty folder
-LINK_WAIT_SECONDS = 30
+# The extension from the Chrome Web Store; a browser sends the origin without the slash that manifests carry
+ORIGIN = extension_access.ORIGIN_PREFIX + native_messaging.EXTENSION_IDS[-1]
+LINK_WAIT_SECONDS = 60
 HTTP_TIMEOUT = 10
+LOG_FILE = "protokoll.txt"  # as settings.LOG_FILE
+LOG_TAIL_LINES = 40
+# Codes, tokens, kennungen and keys are base64url of 16 bytes or more; no line of the diagnosis may carry one
+SECRET_LIKE = re.compile(r"[A-Za-z0-9_-]{22,}")
 ALIAS = pathlib.Path("Microsoft") / "WindowsApps" / "bewerbungsbegleiter.exe"
 
 # port, method, path, body, headers -> status, raw body, headers of the answer
@@ -86,20 +96,28 @@ def check_no_host(query: Callable[[str], str]) -> Result:
                   else "kein Host-Schlüssel für Chrome oder Edge")
 
 
-def _proving_port(code: str, candidates: tuple[int, ...], call: Call, origin: str, kennung: str) -> int | None:
-    """The first port whose server proves it holds the code of the link."""
+def _proving_port(code: str, candidates: tuple[int, ...], call: Call, origin: str, kennung: str
+                  ) -> tuple[int | None, dict[int, str]]:
+    """The first port whose server proves it holds the code of the link, and what each port asked answered."""
     zufall = secrets.token_urlsafe(18)
     body = {"weg": link_pairing.WAY, "kennung": kennung, "zufall": zufall, "browser": "chrome",
             "codekennung": link_pairing.code_id(code)}
+    answers: dict[int, str] = {}
     for port in candidates:
         try:
             status, raw, _ = call(port, "POST", link_pairing.FIRST_PATH, body, {"Origin": origin})
         except OSError:
+            answers = {**answers, port: "keine Verbindung"}
             continue
+        answers = {**answers, port: f"Status {status}"}
         expected = link_pairing.app_proof(code, port, zufall, kennung)
         if status == 200 and hmac.compare_digest(str(_json(raw).get("beweis", "")), expected):
-            return port
-    return None
+            return port, answers
+    return None, answers
+
+
+def _answered(answers: dict[int, str]) -> str:
+    return ", ".join(f"{port}: {seen}" for port, seen in answers.items())
 
 
 def pair_by_link(code: str, candidates: tuple[int, ...], call: Call, origin: str,
@@ -108,13 +126,14 @@ def pair_by_link(code: str, candidates: tuple[int, ...], call: Call, origin: str
     """The first pairing by the code of the link, as the extension makes it, waiting until the app holds the code."""
     kennung = secrets.token_urlsafe(16)
     deadline = time.monotonic() + wait_seconds
-    port = _proving_port(code, candidates, call, origin, kennung)
+    port, answers = _proving_port(code, candidates, call, origin, kennung)
     while port is None and time.monotonic() < deadline:
         sleep(1)
-        port = _proving_port(code, candidates, call, origin, kennung)
+        port, answers = _proving_port(code, candidates, call, origin, kennung)
     named = f"{candidates[0]}–{candidates[-1]}" if len(candidates) > 1 else str(candidates[0])
     if port is None:
-        return Result("link", False, f"kein Server auf den Ports {named} bewies den Code des Links"), None
+        return Result("link", False, f"kein Server auf den Ports {named} bewies den Code des Links; zuletzt "
+                                     f"{_answered(answers)}"), None
     geheimnis = secrets.token_urlsafe(32)
     body = {"weg": link_pairing.WAY, "kennung": kennung, "geheimnis": geheimnis, "browser": "chrome",
             "nachweis": link_pairing.extension_proof(code, port, kennung, geheimnis),
@@ -174,10 +193,11 @@ def summary(results: list[Result]) -> str:
     return "MSIX-Versuch, Variante standard (#410)\n\n" + "\n".join(result.line() for result in results)
 
 
-def run(family: str, environ: dict, call: Call = http_call, opener: Callable[[str], None] = open_link) -> list[Result]:
+def run(family: str, environ: dict, call: Call = http_call, opener: Callable[[str], None] = open_link,
+        candidates: tuple[int, ...] = ports.PORTS, query: Callable[[str], str] = msix_check.reg_query) -> list[Result]:
     roaming, local = pathlib.Path(environ["APPDATA"]), pathlib.Path(environ["LOCALAPPDATA"])
     msix_check.keep_open(roaming, local, family)
-    no_host = check_no_host(msix_check.reg_query)
+    no_host = check_no_host(query)
     found = msix_check.running_app(msix_check.app_places(roaming, local, family))
     if found is None:
         missing = "laufende App nicht gefunden (keine instanz.json)"
@@ -185,10 +205,36 @@ def run(family: str, environ: dict, call: Call = http_call, opener: Callable[[st
     else:
         code = new_code()
         opener(link_url(code))
-        link, paired = pair_by_link(code, ports.PORTS, call, msix_check.ORIGIN)
-        server = check_server(paired, found[2], call, msix_check.ORIGIN) if paired else Result(
+        link, paired = pair_by_link(code, candidates, call, ORIGIN)
+        server = check_server(paired, found[2], call, ORIGIN) if paired else Result(
             "server", False, "ohne Kopplung nicht geprüft")
     return [no_host, link, server, msix_check.check_claude(roaming, local, family)]
+
+
+def app_processes() -> str:
+    done = subprocess.run(["tasklist", "/FI", f"IMAGENAME eq {msix_check.EXECUTABLE}", "/FO", "CSV", "/NH"],  # noqa: S603, S607
+                          capture_output=True, text=True, errors="replace")
+    return (done.stdout + done.stderr).strip() or "keine Ausgabe von tasklist"
+
+
+def _hidden(line: str) -> str:
+    return SECRET_LIKE.sub("[…]", line)
+
+
+def _log_tail(folder: pathlib.Path) -> list[str]:
+    log_file = folder / LOG_FILE
+    try:
+        lines = log_file.read_text(encoding="utf-8", errors="replace").splitlines()
+    except OSError:
+        return [f"{log_file}: kein Protokoll"]
+    return [f"{log_file}, letzte {min(len(lines), LOG_TAIL_LINES)} Zeilen:"] + [
+        f"  {_hidden(line)}" for line in lines[-LOG_TAIL_LINES:]]
+
+
+def diagnose(places: list[pathlib.Path], processes: Callable[[], str] = app_processes) -> list[str]:
+    """What the app did when a check failed: its processes and the tail of its log, never a code or token."""
+    lines = ["Diagnose nach FAIL", f"Prozesse {msix_check.EXECUTABLE}: {_hidden(processes())}"]
+    return lines + [line for place in places for line in _log_tail(place)]
 
 
 def _report(text: str) -> None:
@@ -204,12 +250,17 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--after-uninstall", action="store_true", help="only check that nothing stays")
     args = ap.parse_args(argv)
     environ = dict(os.environ)
+    roaming, local = pathlib.Path(environ["APPDATA"]), pathlib.Path(environ["LOCALAPPDATA"])
     if args.after_uninstall:
-        roaming, local = pathlib.Path(environ["APPDATA"]), pathlib.Path(environ["LOCALAPPDATA"])
-        _report(check_uninstalled(roaming, local, args.family, local / ALIAS, msix_check.reg_query).line())
+        left = check_uninstalled(roaming, local, args.family, local / ALIAS, msix_check.reg_query)
+        _report(left.line())
+        return 0 if left.passed else 1
+    results = run(args.family, environ)
+    _report(summary(results))
+    if all(result.passed for result in results):
         return 0
-    _report(summary(run(args.family, environ)))
-    return 0
+    _report("\n".join(diagnose(msix_check.app_places(roaming, local, args.family))))
+    return 1  # the step of the trial fails with it; a FAIL line in a green job proves nothing
 
 
 if __name__ == "__main__":
