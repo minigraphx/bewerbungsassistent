@@ -412,6 +412,6 @@
   "Zu viele Versuche. Bitte in einer Minute nochmals.": {"fr": "Trop d'essais. Merci de réessayer dans une minute.", "en": "Too many attempts. Please try again in a minute."},
   "Die Vermittlung ist gerade nicht erreichbar. Bitte später nochmals.": {"fr": "Le service IA de l'app est injoignable pour le moment. Merci de réessayer plus tard.", "en": "The app's AI service cannot be reached right now. Please try again later."},
   "Dieser Schlüssel gilt nicht. Bitte in der Anthropic Console prüfen. Gespeichert wurde nichts.": {"fr": "Cette clé n'est pas valable. Merci de la vérifier dans la console Anthropic. Rien n'a été enregistré.", "en": "This key is not valid. Please check it in the Anthropic Console. Nothing was saved."},
-  "Persönliche Angaben wären an die KI gegangen ({angaben}); nichts gesendet.": {"fr": "Des données personnelles seraient parties à l'IA ({angaben}) ; rien n'a été envoyé.", "en": "Personal details would have gone to the AI ({angaben}); nothing was sent."},
+  "Persönliche Angaben wären an die KI gegangen ({angaben}); nichts gesendet.": {"fr": "Des données personnelles seraient parties à l'IA ({angaben})\u00a0; rien n'a été envoyé.", "en": "Personal details would have gone to the AI ({angaben}); nothing was sent."},
   "Die Antwort der KI enthält unbekannte Platzhalter ({platzhalter}).": {"fr": "La réponse de l'IA contient des espaces réservés inconnus ({platzhalter}).", "en": "The AI's answer contains unknown placeholders ({platzhalter})."}
 }
