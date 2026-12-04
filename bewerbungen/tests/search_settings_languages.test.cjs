@@ -271,11 +271,37 @@ test("the suggestions for an apprenticeship say du and tu, and several suggestio
     neu: "Eigenen Beruf aufnehmen (mit EFZ oder EBA, zum Beispiel Koch/Köchin EFZ)", pruefen: "In der Schnupperlehre: SQL verlangt",
     fertig: "2 Vorschläge. Nimm auf, was dich interessiert." });
   assert.deepEqual(shown.fr, { titel: "Se faire proposer des métiers par l'IA",
-    neu: "Ajouter un métier (avec EFZ ou EBA, par exemple Koch/Köchin EFZ)", pruefen: fr("Pendant le stage d'orientation~: SQL verlangt"),
+    neu: "Ajouter un métier (avec CFC ou AFP, par exemple Cuisinier/Cuisinière CFC)", pruefen: fr("Pendant le stage d'orientation~: SQL verlangt"),
     fertig: "2 propositions. Ajoute ce qui t'intéresse." });
   assert.deepEqual(shown.en, { titel: "Have the AI suggest occupations",
     neu: "Add your own occupation (with EFZ or EBA, for example Koch/Köchin EFZ)", pruefen: "In the trial apprenticeship: SQL verlangt",
     fertig: "2 suggestions. Add what interests you." });
+});
+
+// LENA, the apprenticeship portal, is searched on its German site and knows no French occupation names (#450): a
+// French occupation finds nothing there until #474, so French says so under the field; German and English need no hint.
+test("an apprenticeship in French says under the field that the German name finds more, a job search does not", async () => {
+  const shown = await inAll(async () => {
+    const hints = [];
+    for (const [art, satz] of [["lehrstelle", "lehrstelle-du"], ["stelle", "stelle-sie"]]) {
+      const page = suggestions({}, satz);
+      await page.window.Suchbegriffe.zeige(art, [], [], 80);
+      const hint = page.$("suchliste-neu-hinweis");
+      hints.push(hint.hidden ? null : hint.textContent);
+    }
+    return hints;
+  });
+  assert.deepEqual(shown.de, [null, null]);
+  assert.deepEqual(shown.en, [null, null]);
+  assert.deepEqual(shown.fr, [fr("Pour l'instant, la recherche passe par le site en allemand~: avec le nom allemand du métier "
+    + "(par ex. Koch/Köchin EFZ), elle trouve davantage d'offres."), null]);
+});
+
+test("the hint under the occupation field sits below the field, in the muted caption style", () => {
+  const html = fs.readFileSync(path.join(SEITEN, "suche-einstellen.html"), "utf8");
+  const field = html.indexOf('id="suchliste-neu"');
+  const hint = html.indexOf('<p id="suchliste-neu-hinweis" class="caption ertrag-hinweis" hidden></p>');
+  assert.ok(field > 0 && hint > field && hint < html.indexOf('id="suchliste-status"'));
 });
 
 test("a job search with du keeps du in German and takes tu in French", async () => {

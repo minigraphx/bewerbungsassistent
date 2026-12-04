@@ -847,7 +847,7 @@
     return ` ${t("KI-Budget {wann}: {verbraucht}", { wann, verbraucht: used })}${again}`;
   }
 
-  const texte = { SAETZE, VORGABE, TEXTE, CODE_REQUEST_URL, satzOder, text, t, setzeSprache, anwenden, statusName,
+  const texte = { SAETZE, VORGABE, TEXTE, CODE_REQUEST_URL, satzOder, text, t, setzeSprache, sprache: aktuelleSprache, anwenden, statusName,
                   notenText, withCodeRequestLink, monthName, budgetMonth, dayAndMonth, budgetPart };
   if (typeof module !== "undefined") module.exports = texte;
   else global.Texte = texte;
