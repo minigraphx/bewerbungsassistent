@@ -50,6 +50,9 @@ exe = EXE(
     name=NAME,
     console=False,  # no black window; messages go to protokoll.txt in the app folder
     icon=None,
+    # Off for good (#468): it would turn the Apple Event of a link into an argument, which `ps` shows every account;
+    # the running app takes the event itself (apple_events.py)
+    argv_emulation=False,
 )
 coll = COLLECT(exe, a.binaries, a.datas, name=NAME)
 

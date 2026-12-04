@@ -12,6 +12,7 @@ import urllib.request
 from settings import Paths
 
 TIMEOUT_SECONDS = 3
+LINK_PATH = "api/app/kopplungslink"  # bewerbungen/link_pairing.LINK_PATH, without the slash
 
 
 @dataclasses.dataclass(frozen=True)
@@ -75,6 +76,18 @@ def ask_to_quit(running: Running) -> None:
             pass
     except (urllib.error.URLError, OSError):
         pass
+
+
+def forward_link_code(running: Running, code: str) -> bool:
+    """Hand the code of the extension's link to the running app (#468), in the body: never in an address or argument."""
+    request = urllib.request.Request(f"{running.url}{LINK_PATH}", data=json.dumps({"code": code}).encode(),
+                                     headers={"Content-Type": "application/json", "X-Token": running.token},
+                                     method="POST")
+    try:
+        with urllib.request.urlopen(request, timeout=TIMEOUT_SECONDS):  # noqa: S310 (local)
+            return True
+    except (urllib.error.URLError, OSError):
+        return False
 
 
 def forward_code(running: Running, code: str) -> str | None:
