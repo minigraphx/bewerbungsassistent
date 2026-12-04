@@ -74,3 +74,9 @@ def test_german_refuses_a_bare_name_as_before_and_its_texts_stay(apprentice, no_
 
     assert (status, answer["fehler"]) == (400, REFUSAL)
     assert post(apprentice, "/api/beruf/aufnehmen", {"beruf": "Koch/Köchin EFZ"})[0] == 200
+
+
+@pytest.mark.parametrize("name", ["Assistant socio-éducatif CFC, orientation enfants",
+                                  "Fachfrau Betreuung EFZ, Fachrichtung Kinder"])
+def test_a_specialisation_follows_its_certificate_in_its_own_language(name):
+    assert career.is_profession(name)
