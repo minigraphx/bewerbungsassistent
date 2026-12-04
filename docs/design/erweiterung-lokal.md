@@ -149,6 +149,8 @@ Die Sicherheitsprüfung vom 4.12.2026 hat den ersten Entwurf geprüft; ihre Befu
 - Nach der Kopplung gehören die offenen Seiten auf dem Port zur App, und jede Seite der App hört «verbindung»; so schaltet der Chip in der Seitenleiste sofort. Dieselbe Meldung schickt der Service Worker nach einer bestätigten Kopplung über den Link (`announcePaired`).
 - Die Zeit, seit der die Ansicht offen ist, steht unter `code-ansicht` in `chrome.storage.session`; den Code selbst speichert das Popup nirgends. Nach «Verbunden. …» zeigt das Popup nach zwei Sekunden wieder seine gewohnte Ansicht.
 - «Mit Code verbinden» gibt es zweimal im Popup: zuletzt und unauffällig, 6 px unter den Zeilen wie diese unter dem Knopf, und nach 40 Sekunden ohne Kopplung als Hauptknopf über «Verbinden», das dann als zweiter Knopf steht. Schritt 19 und Linux zeigen gleich die Ansicht, mit ihrer Zeile darüber.
+- Nach «Abbrechen» in Schritt 19 bietet der Hinweis den Code zuerst an, wie nach 40 Sekunden. Unter der Linux-Zeile gibt es kein «Abbrechen», «Verbinden» steht allein über die ganze Breite. Unter Linux fehlen im Hinweis die Zeilen zur Abfrage des Browsers, denn «Verbinden» öffnet dort keinen Link.
+- Steht eine Meldung unter dem Feld, trägt es `aria-invalid="true"`, bis wieder getippt wird. Nach «Dieser Code gilt nicht mehr.» ist die Eingabe markiert, damit der neue Code sie ersetzt.
 
 **Raten wird teuer, nicht unmöglich.** Ein fremder Server kann die App mit eigener Kennung und eigener Zufallszahl nach einem Beweis fragen; ein einziger Beweis genügt ihm. Damit rät er offline: einen Kandidaten nehmen, K ableiten, HMAC vergleichen. Bei einem kurzen Code mit HMAC allein dauert das Millisekunden. Ausschliessen lässt sich das ohne PAKE nicht; die Ableitung macht es pro Angreifer teuer:
 
@@ -410,7 +412,7 @@ Die Schritte folgen dem UI/UX-Entscheid vom 4.12.2026 (unten) und der Sicherheit
 
 **UI/UX-Entscheid zum Bau von #469 (4.12.2026):** Schritt 20 bekommt den Titel «Nicht mehr mit der App verbunden» (Zeile «20 Titel» oben); Schritt 19 behält «Noch nicht mit der App verbunden». «Mit Code verbinden» bleibt verborgen, bis #471 die Ansicht aus Schritt 15 baut; #469 wird nur zusammen mit #471 ausgeliefert, ohne Zwischentexte.
 
-**UI/UX-Entscheid zu #471 (4.12.2026):** Nach einer Kopplung mit dem Code hören die offenen Seiten der App «verbindung», damit der Chip sofort schaltet. «Mit Code verbinden» steht so weit unter den Zeilen wie diese unter dem Knopf; nach 40 Sekunden ist es der Hauptknopf und «Verbinden» der zweite. Schritt 19 und Linux führen gleich zur Ansicht aus Schritt 15.
+**UI/UX-Entscheid zu #471 (4.12.2026):** Nach einer Kopplung mit dem Code hören die offenen Seiten der App «verbindung», damit der Chip sofort schaltet. «Mit Code verbinden» steht so weit unter den Zeilen wie diese unter dem Knopf; nach 40 Sekunden ist es der Hauptknopf und «Verbinden» der zweite. Schritt 19 und Linux führen gleich zur Ansicht aus Schritt 15. Nach dem Bau dazu: Schritt 19 nach «Abbrechen» wie nach 40 Sekunden; unter Linux keine Zeilen zur Abfrage des Browsers und unter der Linux-Zeile kein «Abbrechen»; die Eingabe markiert nach einem Code, der nicht mehr gilt; `aria-invalid` am Feld, solange eine Meldung steht.
 
 ## Ergebnis des Prototyps (#404)
 

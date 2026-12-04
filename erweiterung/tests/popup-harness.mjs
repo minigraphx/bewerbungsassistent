@@ -7,6 +7,7 @@ const HTML = readFileSync(new URL('../popup.html', import.meta.url), 'utf8');
 export function fakeElement(hidden = false, document = null) {
   const listeners = {};
   const classes = new Set();
+  const attributes = new Map();
   return {
     hidden, disabled: false, readOnly: false, textContent: '', value: '', className: '', dataset: {}, children: [], listeners,
     selected: false,
@@ -17,8 +18,9 @@ export function fakeElement(hidden = false, document = null) {
     addEventListener: (type, f) => { listeners[type] = f; },
     replaceChildren(...nodes) { this.children = nodes; },
     append(...nodes) { this.children = [...this.children, ...nodes]; },
-    setAttribute() {},
-    removeAttribute() {},
+    setAttribute: (name, value) => { attributes.set(name, String(value)); },
+    removeAttribute: (name) => { attributes.delete(name); },
+    getAttribute: (name) => (attributes.has(name) ? attributes.get(name) : null),
     focus() { if (document) document.activeElement = this; },
     select() { this.selected = true; },
   };

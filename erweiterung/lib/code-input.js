@@ -39,8 +39,10 @@ export function reopens(since, now) {
  */
 export function codeOffer({ zustand, gekoppelt, view, os, reopened }) {
   if (zustand !== 'nicht-gekoppelt' || view === 'wartet') return { show: 'hinweis', offer: null, intro: null };
-  const linux = os === 'linux';
-  if (view === 'unsicher') return { show: 'code', offer: null, intro: 'unsicher' };
-  if (reopened || (linux && !gekoppelt)) return { show: 'code', offer: null, intro: linux ? 'linux' : null };
-  return { show: 'hinweis', offer: view === 'nicht-geklappt' ? 'zuerst' : 'leise', intro: null };
+  // The notice behind the view offers it too, for when «Abbrechen» returns there: first once the link did not work
+  // or was not safe (UI/UX ruling on #471)
+  const offer = view === 'nicht-geklappt' || view === 'unsicher' ? 'zuerst' : 'leise';
+  if (view === 'unsicher') return { show: 'code', offer, intro: 'unsicher' };
+  if (os === 'linux' && !gekoppelt) return { show: 'code', offer: null, intro: 'linux' };
+  return { show: reopened ? 'code' : 'hinweis', offer, intro: null };
 }

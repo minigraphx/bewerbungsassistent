@@ -126,15 +126,44 @@ test('«Abbrechen» ends the view and its reopening', async () => {
   assert.equal(CODE_VIEW_KEY in popup.stored, false);
 });
 
-test('step 20 on Linux: «Verbinden» leads to the view, not to a link', async () => {
+test('step 19 after «Abbrechen»: the notice offers the code first and the link second, as after 40 seconds', async () => {
+  const popup = await popupWith({ ...UNPAIRED, start: { zustand: 'unsicher', seit: 1 } });
+  assert.equal(popup.$('code').hidden, false);
+  await popup.$('code-abbrechen').listeners.click();
+  await settle();
+  assert.equal(popup.$('fehlt').hidden, false);
+  assert.equal(popup.$('mit-code-oben').hidden, false);
+  assert.equal(popup.$('verbinden').classList.contains('zweitrangig'), true);
+  assert.equal(popup.$('mit-code').hidden, true);
+});
+
+test('step 20 on Linux: «Verbinden» leads to the view, not to a link, and keeps «Abbrechen»', async () => {
   const popup = await popupWith({ ...UNPAIRED, gekoppelt: true }, { os: 'linux' });
   assert.equal(popup.$('fehlt-titel').textContent, 'Nicht mehr mit der App verbunden');
   assert.equal(popup.$('code').hidden, true);
+  assert.equal(popup.$('fehlt-dialog').hidden, true, 'no link, so no dialog of the browser');
+  assert.equal(popup.$('fehlt-immer').hidden, true);
   await popup.$('verbinden').listeners.click();
   await settle();
   assert.equal(popup.$('code').hidden, false);
+  assert.equal(popup.$('code-abbrechen').hidden, false);
   assert.deepEqual(popup.opened, []);
   assert.equal(popup.sent.filter((m) => m.art === 'app-warten').length, 0);
+});
+
+test('Linux unpaired: the view under the Linux line has no «Abbrechen», «Verbinden» stands alone', async () => {
+  const linux = await popupWith(UNPAIRED, { os: 'linux' });
+  assert.equal(linux.$('code-hinweis-text').textContent, WORDS.linuxCode);
+  assert.equal(linux.$('code-abbrechen').hidden, true);
+  assert.equal(linux.$('code-verbinden').hidden, false);
+  assert.equal(linux.$('fehlt-dialog').hidden, true);
+  assert.equal(linux.$('fehlt-immer').hidden, true);
+  assert.match(CSS, /\.code__knoepfe button \{ flex: 1; \}/, 'alone it takes the full width');
+
+  const mac = await popupWith(UNPAIRED, { session: JUST_NOW() });
+  assert.equal(mac.$('code-abbrechen').hidden, false);
+  assert.equal(mac.$('fehlt-dialog').hidden, false);
+  assert.equal(mac.$('fehlt-immer').hidden, false);
 });
 
 test('a wrong length or a character no code has: said at once, input and focus stay, nothing goes out', async () => {
@@ -143,12 +172,19 @@ test('a wrong length or a character no code has: said at once, input and focus s
   assert.equal(popup.$('code-meldung').textContent, 'Der Code hat 10 Zeichen, hier sind es 9.');
   assert.equal(popup.$('code-feld').value, 'acd4f-7kmx');
   assert.equal(popup.document.activeElement, popup.$('code-feld'));
+  assert.equal(popup.$('code-feld').getAttribute('aria-invalid'), 'true', 'while a message stands under the field');
+  assert.equal(popup.$('code-feld').selected, false, 'the cursor stays at the end');
   await typeAndSend(popup, 'ACD4F-7KMX0');
   assert.equal(popup.$('code-meldung').textContent, '0, 1, I, L und O kommen im Code nicht vor. Bitte nochmals vergleichen.');
   assert.equal(popup.$('code-feld').value, 'ACD4F-7KMX0');
+  assert.equal(popup.$('code-feld').getAttribute('aria-invalid'), 'true');
+  assert.equal(popup.$('code-feld').selected, false);
   assert.equal(popup.sent.filter((m) => m.art === 'code-verbinden').length, 0);
   popup.$('code-feld').listeners.input();
   assert.equal(popup.$('code-meldung').textContent, '', 'typing again clears the line');
+  assert.equal(popup.$('code-feld').getAttribute('aria-invalid'), null, 'and the mark with it');
+  assert.match(HTML, /<input id="code-feld"[^>]*aria-describedby="code-meldung"/);
+  assert.match(HTML, /<p id="code-meldung" class="fehler" role="alert">/);
 });
 
 test('while the worker checks: «Code wird geprüft …» with the busy bar, and the code goes out read as the app made it', async () => {
@@ -178,6 +214,8 @@ test('no port proves it, or the app refused it: the two texts of step 15, the in
     assert.equal(popup.$('code-meldung').textContent, text, stand);
     assert.equal(popup.$('code-feld').value, 'ACD4F-7KMXQ');
     assert.equal(popup.document.activeElement, popup.$('code-feld'));
+    assert.equal(popup.$('code-feld').selected, stand === 'gilt-nicht-mehr', 'a new code replaces the spent one');
+    assert.equal(popup.$('code-feld').getAttribute('aria-invalid'), 'true');
     assert.equal(popup.$('code').hidden, false);
     assert.equal(popup.$('verbindung').textContent, 'nicht verbunden');
   }

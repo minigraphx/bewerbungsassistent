@@ -259,9 +259,12 @@ test('step 14: the code is offered once an app runs that does not know the exten
   const base = { zustand: 'nicht-gekoppelt', gekoppelt: false, view: null, os: 'mac', reopened: false };
   assert.deepEqual(codeOffer(base), { show: 'hinweis', offer: 'leise', intro: null });
   assert.deepEqual(codeOffer({ ...base, view: 'nicht-geklappt' }), { show: 'hinweis', offer: 'zuerst', intro: null });
-  assert.deepEqual(codeOffer({ ...base, view: 'unsicher' }), { show: 'code', offer: null, intro: 'unsicher' });
+  assert.deepEqual(codeOffer({ ...base, view: 'unsicher' }), { show: 'code', offer: 'zuerst', intro: 'unsicher' },
+    'behind the view of step 19 the notice offers the code first, as after 40 seconds (UI/UX on #471)');
   assert.deepEqual(codeOffer({ ...base, os: 'linux' }), { show: 'code', offer: null, intro: 'linux' });
-  assert.deepEqual(codeOffer({ ...base, reopened: true }), { show: 'code', offer: null, intro: null });
+  assert.deepEqual(codeOffer({ ...base, reopened: true }), { show: 'code', offer: 'leise', intro: null });
+  assert.deepEqual(codeOffer({ ...base, reopened: true, view: 'nicht-geklappt' }), { show: 'code', offer: 'zuerst', intro: null },
+    'a reopened view keeps the offer of the notice behind it');
   assert.deepEqual(codeOffer({ ...base, gekoppelt: true, os: 'linux' }), { show: 'hinweis', offer: 'leise', intro: null },
     'step 20 under Linux: «Verbinden» leads to the view');
   assert.deepEqual(codeOffer({ ...base, zustand: 'nicht-offen' }), { show: 'hinweis', offer: null, intro: null });

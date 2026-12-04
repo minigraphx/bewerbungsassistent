@@ -130,6 +130,9 @@ async function showOfferOrView(answer, os, view) {
     zustand: answer.zustand, gekoppelt: Boolean(answer.gekoppelt), view, os, reopened: reopens(await codeViewSince(), Date.now()),
   });
   codeInstead = answer.zustand === 'nicht-gekoppelt' && os === 'linux';
+  // «Verbinden» opens no link then, so the browser asks nothing
+  $('fehlt-dialog').hidden = codeInstead;
+  $('fehlt-immer').hidden = codeInstead;
   showOffer(offer.offer);
   const open = !$('code').hidden;
   if (offer.show === 'code' && open) {
@@ -237,12 +240,14 @@ async function openCodeView(intro) {
   $('code-label').textContent = said.codeLabel;
   $('code-verbinden').textContent = said.connectButton;
   $('code-abbrechen').textContent = said.codeCancel;
+  // Under the Linux line the view is the only way to pair, so nothing to go back to
+  $('code-abbrechen').hidden = intro === 'linux';
   $('code-pruefung-text').textContent = said.codeChecking;
   $('code-wo').hidden = false;
   $('code-form').hidden = false;
   $('code-erfolg').hidden = true;
   $('code-feld').value = '';
-  $('code-meldung').textContent = '';
+  codeMessage('');
   checking(false);
   $('code-feld').focus();
   await chrome.storage.session.set({ [CODE_VIEW_KEY]: Date.now() }).catch((error) => {
@@ -257,10 +262,21 @@ function checking(on) {
   $('code-feld').readOnly = on;
 }
 
-/** What is wrong goes under the field; the input stays for another look, the focus in the field. */
-function codeProblem(text) {
+/** The line under the field; while it stands, the field is marked invalid for screen readers. */
+function codeMessage(text) {
   $('code-meldung').textContent = text;
+  if (text) $('code-feld').setAttribute('aria-invalid', 'true');
+  else $('code-feld').removeAttribute('aria-invalid');
+}
+
+/**
+ * What is wrong goes under the field; the input stays for another look, the focus in the field. A spent code is
+ * selected, so the new one replaces it.
+ */
+function codeProblem(text, { replace = false } = {}) {
+  codeMessage(text);
   $('code-feld').focus();
+  if (replace) $('code-feld').select();
 }
 
 async function forgetCodeView() {
@@ -283,9 +299,7 @@ async function showCodePaired() {
 
 for (const id of ['mit-code', 'mit-code-oben']) $(id).addEventListener('click', () => openCodeView(null));
 
-$('code-feld').addEventListener('input', () => {
-  $('code-meldung').textContent = '';
-});
+$('code-feld').addEventListener('input', () => codeMessage(''));
 
 $('code-form').addEventListener('submit', async (event) => {
   event.preventDefault();
@@ -294,7 +308,7 @@ $('code-form').addEventListener('submit', async (event) => {
     codeProblem(typed.fehler === 'laenge' ? said.codeLength.replace('{anzahl}', String(typed.anzahl)) : said.codeCharacters);
     return;
   }
-  $('code-meldung').textContent = '';
+  codeMessage('');
   checking(true);
   const answer = await chrome.runtime.sendMessage({ art: 'code-verbinden', code: typed.code }).catch((error) => {
     console.warn('code-verbinden not answered by the worker:', error && error.message);
@@ -305,7 +319,8 @@ $('code-form').addEventListener('submit', async (event) => {
     await showCodePaired();
     return;
   }
-  codeProblem(answer && answer.stand === 'gilt-nicht-mehr' ? said.codeSpent : said.codeNoMatch);
+  const spent = Boolean(answer && answer.stand === 'gilt-nicht-mehr');
+  codeProblem(spent ? said.codeSpent : said.codeNoMatch, { replace: spent });
 });
 
 $('code-abbrechen').addEventListener('click', async () => {
