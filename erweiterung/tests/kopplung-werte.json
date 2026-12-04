@@ -1,20 +1,28 @@
 {
-  "zweck": "Invented values that bewerbungen/extension_access.py and erweiterung/lib/local-app.js must compute alike (#406, #467).",
+  "zweck": "Invented values that bewerbungen/extension_access.py and erweiterung/lib/local-app.js must compute alike (#406, #467, #475).",
   "geheimnis": "ggggggggggggggggggggggggggggggggggggggggggg",
   "bestaetigung": "bestaetigung-erfunden-0123456789abcdefghijk",
   "schluessel": "58e451e175428cbe2575b7af6c2f2480cd2b666738cd6cf6a80d525c5b8757da",
+  "trennung": "cf38eaefe1c49bc09a3e48a29ee75487ff28cde2d17b22fb491278a0068c5c94",
   "zufall": "zzzzzzzzzzzzzzzzzzzzzzzz",
   "zufall_app": "app-zufall-erfunden-0123",
+  "antwort": { "status": 200, "inhalt": "{\"laden\": []}" },
   "ports": [
     {
       "port": 31470,
       "beweis": "fe6e27cced90155a5adb5378fdc6da7e2377469bf571f9fcbbb6b805ee3a517e",
-      "sitzung": "d81e30ab63532a3b6f212eeb9ae0024a54ff668ab412ca1a05c0ea0f5de546d4"
+      "sitzung": "d81e30ab63532a3b6f212eeb9ae0024a54ff668ab412ca1a05c0ea0f5de546d4",
+      "anfrage": "7293fc0bdb5f504dd0886e90bc20ed6f84950299a18ac8ea540f216ed0dfada1",
+      "siegel": "b2793c67f34ec894a6291e2ebb71f7895d7cab77871e8af81cf89c07b9b2b836",
+      "abschied": "de207acdcbc6d6c70f8c299b2e8267ad1eb99a8e533577f2e2c4bc650f088db3"
     },
     {
       "port": 31471,
       "beweis": "086354e8e8c77a4764cac2bf10113b2912838296ac3f6a6617332410c4f20d62",
-      "sitzung": "0dceb1c0fbca71e6a4a448cf9e7ec59cee2a1c788a53d19afb0fc91167d063cd"
+      "sitzung": "0dceb1c0fbca71e6a4a448cf9e7ec59cee2a1c788a53d19afb0fc91167d063cd",
+      "anfrage": "0ef1879dab535007923a8d5543fe515cc5b85ec87e9e0feef303915023c2f5dd",
+      "siegel": "1ad0e9c689a7f81babc7d4656aa3497f9bbf26c3175c436a66f133847d9ee2c5",
+      "abschied": "de2cbfbb87b38b2628ff3619f87b7b1582f38d006d63a78be6124ff0ccf7241c"
     }
   ]
 }

@@ -16,10 +16,17 @@ Each session:
 - The answer also holds `zufall_app`. Both sides derive the session key (#467): HMAC-SHA256(key=bytes.fromhex(key),
   "bewerbungsbegleiter-sitzung:<port>:<zufall>:<zufall_app>"), as hex. The app keeps it in memory for this run only,
   the newest MAX_SESSIONS per kennung.
-- Then every request carries `X-Erweiterung: <kennung>:<session key>` and reaches only the routes in ALLOWED and hallo;
-  the key of the pairing never goes over the line again. A server that takes the port after the app quit catches at
-  most a session that ended with that app. With the header, hallo also returns `einstieg`, the app's address with a
-  one-time code that starts one session of the pages.
+- The extension says hallo right before each request (#475), so no request body reaches a port that has not proved
+  itself just now. The request carries `X-Erweiterung: <kennung>:<tag>`, tag = HMAC-SHA256(key=bytes.fromhex(session),
+  "bewerbungsbegleiter-anfrage"), and reaches only the routes in ALLOWED and hallo; the key of the pairing and the
+  session never go over the line. With the header, hallo also returns `einstieg`, the app's address with a one-time
+  code that starts one session of the pages.
+- Every answer to a request with a valid tag carries SEAL_HEADER: HMAC-SHA256(key=bytes.fromhex(session),
+  "bewerbungsbegleiter-antwort:<status>:" + body bytes). The extension believes no answer without it.
+- „Trennen“ keeps a parting key, HMAC-SHA256(key=bytes.fromhex(key), "bewerbungsbegleiter-trennung"), in place of the
+  key, the newest MAX_PARTED. A hallo of that kennung then gets 403 with `abschied`: HMAC-SHA256(key=parting key,
+  "bewerbungsbegleiter-getrennt:<port>:<zufall>"). Only this refusal makes the extension forget its pairing, so a
+  server on a freed port cannot.
 
 The pages of the app (#408): `GET /api/erweiterung/stand` lists the pairings for Einstellungen and, for the setup, the
 browsers an unpaired extension asked from in the last OPEN_SECONDS (a pairing request, or a hallo naming its browser);
@@ -75,8 +82,15 @@ PAIRING_LABEL = "bewerbungsbegleiter-kopplung:"
 PROOF_LABEL = "bewerbungsbegleiter-app:{port}:{zufall}"
 SESSION_LABEL = "bewerbungsbegleiter-sitzung:{port}:{zufall}:{zufall_app}"
 SESSION_RANDOM_BYTES = 18
-# A find and a hallo with the header per connection, and a few service worker restarts; more only from someone else
+# One per request in flight (#475: each request has its own hallo); the worker sends them one after another
 MAX_SESSIONS = 8
+SEAL_HEADER = "X-Erweiterung-Siegel"
+REQUEST_LABEL = b"bewerbungsbegleiter-anfrage"
+ANSWER_LABEL = "bewerbungsbegleiter-antwort:{status}:"
+PARTING_LABEL = b"bewerbungsbegleiter-trennung"
+PARTED_LABEL = "bewerbungsbegleiter-getrennt:{port}:{zufall}"
+# Proofs of parting kept after „Trennen“; an extension that asks after more pairings ended just keeps its own
+MAX_PARTED = 16
 STORE_VERSION = 1
 # Compared against when the kennung is unknown, so an unknown one takes as long as a wrong key
 NO_KEY = "0" * 64
@@ -89,10 +103,11 @@ log = logging.getLogger("bewerbungsbegleiter")
 
 
 class Refused(Exception):
-    def __init__(self, message: str, status: int) -> None:
+    def __init__(self, message: str, status: int, extra: dict | None = None) -> None:
         super().__init__(message)
         self.message = message
         self.status = status
+        self.extra = extra or {}  # goes out beside the message, like the proof of parting
 
 
 @dataclasses.dataclass(frozen=True)
@@ -124,9 +139,30 @@ def proof(key: str, port: int, zufall: str) -> str:
     return hmac.new(bytes.fromhex(key), message, hashlib.sha256).hexdigest()
 
 
-def session_key(key: str, port: int, zufall: str, zufall_app: str) -> str:
-    message = SESSION_LABEL.format(port=port, zufall=zufall, zufall_app=zufall_app).encode("utf-8")
+def _mac(key: str, message: bytes) -> str:
     return hmac.new(bytes.fromhex(key), message, hashlib.sha256).hexdigest()
+
+
+def session_key(key: str, port: int, zufall: str, zufall_app: str) -> str:
+    return _mac(key, SESSION_LABEL.format(port=port, zufall=zufall, zufall_app=zufall_app).encode("utf-8"))
+
+
+def request_tag(session: str) -> str:
+    """What X-Erweiterung carries (#475), so the session that seals the answers never goes over the line."""
+    return _mac(session, REQUEST_LABEL)
+
+
+def answer_seal(session: str, status: int, body: bytes) -> str:
+    return _mac(session, ANSWER_LABEL.format(status=status).encode("utf-8") + body)
+
+
+def parting_key(key: str) -> str:
+    """Kept after „Trennen“ instead of the key: it proves the parting and opens nothing."""
+    return _mac(key, PARTING_LABEL)
+
+
+def parting_proof(parting: str, port: int, zufall: str) -> str:
+    return _mac(parting, PARTED_LABEL.format(port=port, zufall=zufall).encode("utf-8"))
 
 
 def _field(body: Any, name: str, pattern: re.Pattern) -> str:
@@ -166,11 +202,25 @@ def load(store: pathlib.Path) -> dict[str, Pairing]:
             for kennung, entry in kept.items() if _valid_entry(kennung, entry)}
 
 
-def save(store: pathlib.Path, paired: dict[str, Pairing]) -> None:
+def load_parted(store: pathlib.Path) -> dict[str, str]:
+    """The proofs of parting kept in the same file (#475); an older file has none."""
+    try:
+        data = json.loads(store.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}  # load() above already says what is wrong with the file
+    kept = data.get("getrennt") if isinstance(data, dict) else None
+    if not isinstance(kept, dict):
+        return {}
+    return {kennung: parting for kennung, parting in kept.items()
+            if isinstance(kennung, str) and KENNUNG.fullmatch(kennung) and isinstance(parting, str)
+            and KEY.fullmatch(parting)}
+
+
+def save(store: pathlib.Path, paired: dict[str, Pairing], parted: dict[str, str] | None = None) -> None:
     """Written readable by the person alone (like instanz.json), first beside the file, then put in its place."""
     data = {"version": STORE_VERSION, "kopplungen": {
         kennung: {"schluessel": pairing.key, "browser": pairing.browser, "seit": pairing.since}
-        for kennung, pairing in paired.items()}}
+        for kennung, pairing in paired.items()}, "getrennt": dict(parted or {})}
     store.parent.mkdir(parents=True, exist_ok=True)
     fresh = store.with_name(store.name + ".neu")
     fresh.unlink(missing_ok=True)
@@ -194,8 +244,10 @@ class ExtensionAccess:
         self._open: dict[str, Pending] = {}
         self._entries: dict[str, float] = {}
         self._seen: dict[str, Seen] = {}  # hallo without a pairing, for the setup's step 2
-        self._sessions: dict[str, tuple[str, ...]] = {}  # this run only: a restart ends every session
+        # this run only, so a restart ends every session: (tag in X-Erweiterung, session that seals the answers)
+        self._sessions: dict[str, tuple[tuple[str, str], ...]] = {}
         self._paired = load(store)
+        self._parted = load_parted(store)
 
     def origin_allowed(self, origin: str | None, method: str) -> bool:
         """A POST of the extension names its origin; its service worker's GET carries none (#404). Then the key decides,
@@ -226,22 +278,28 @@ class ExtensionAccess:
             bestaetigung = secrets.token_urlsafe(32)
             pairing = Pairing(derive_key(pending.geheimnis, bestaetigung), pending.browser, self._today().isoformat())
             paired = {**self._paired, kennung: pairing}
-            save(self.store, paired)
-            self._paired = paired
+            parted = {other: kept for other, kept in self._parted.items() if other != kennung}
+            save(self.store, paired, parted)
+            self._paired, self._parted = paired, parted
             self._open = {other: entry for other, entry in current.items() if other != kennung}
         return {"kennung": kennung, "browser": pairing.browser, "bestaetigung": bestaetigung}
 
     def authorized(self, header: str | None) -> str | None:
         """The kennung whose session of this run the header carries, or None. The key of the pairing is no session."""
+        found = self.session(header)
+        return found[0] if found else None
+
+    def session(self, header: str | None) -> tuple[str, str] | None:
+        """The kennung and the session whose tag the header carries; the session seals the answer (#475)."""
         kennung, separator, given = (header or "").partition(":")
         if not separator or not KENNUNG.fullmatch(kennung) or not KEY.fullmatch(given):
             return None
         with self._lock:
             known = self._sessions.get(kennung, ()) if kennung in self._paired else ()
         # Every kept session is compared, and an unknown kennung still costs one comparison
-        matches = [secrets.compare_digest(given.encode("utf-8"), expected.encode("utf-8"))
-                   for expected in known or (NO_KEY,)]
-        return kennung if known and any(matches) else None
+        matches = [session for tag, session in known or ((NO_KEY, NO_KEY),)
+                   if secrets.compare_digest(given.encode("utf-8"), tag.encode("utf-8"))]
+        return (kennung, matches[0]) if known and matches else None
 
     def hello(self, body: Any, port: int, caller: str | None) -> dict:
         """The app's proof for the extension's zufall, on the port it was asked on, and a new session for both."""
@@ -250,13 +308,17 @@ class ExtensionAccess:
         pairing = self._paired.get(kennung)
         if pairing is None and isinstance(body, dict) and body.get("browser") in BROWSERS:
             self._saw(kennung, body["browser"])
+        parted = self._parted.get(kennung)
+        if pairing is None and caller is None and parted is not None:
+            # Only this proof lets the extension forget the pairing: a server on a freed port cannot make it (#475)
+            raise Refused(REFUSED, 403, {"abschied": parting_proof(parted, port, zufall)})
         if pairing is None or (caller is not None and caller != kennung):
             raise Refused(REFUSED, 403)
         zufall_app = secrets.token_urlsafe(SESSION_RANDOM_BYTES)
         session = session_key(pairing.key, port, zufall, zufall_app)
         with self._lock:
             kept = self._sessions.get(kennung, ())[-(MAX_SESSIONS - 1):]
-            self._sessions = {**self._sessions, kennung: (*kept, session)}
+            self._sessions = {**self._sessions, kennung: (*kept, (request_tag(session), session))}
         return {"beweis": proof(pairing.key, port, zufall), "zufall_app": zufall_app, "version": self.version}
 
     def overview(self, body: Any = None) -> dict:
@@ -277,8 +339,10 @@ class ExtensionAccess:
             if kennung not in self._paired:
                 raise Refused(NOT_FOUND, 404)
             paired = {other: pairing for other, pairing in self._paired.items() if other != kennung}
-            save(self.store, paired)
-            self._paired = paired
+            others = [(other, kept) for other, kept in self._parted.items() if other != kennung]
+            parted = dict([*others[-(MAX_PARTED - 1):], (kennung, parting_key(self._paired[kennung].key))])
+            save(self.store, paired, parted)
+            self._paired, self._parted = paired, parted
             self._sessions = {other: kept for other, kept in self._sessions.items() if other != kennung}
         return {}
 

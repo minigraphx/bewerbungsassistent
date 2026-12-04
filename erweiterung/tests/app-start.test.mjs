@@ -85,7 +85,8 @@ test('an app that refuses the unknown extension runs; nothing on the ports means
   const fetch = async (url, init) => {
     asked.push({ port: Number(new URL(url).port), body: JSON.parse(init.body) });
     if (new URL(url).port !== '41002') throw new TypeError('Failed to fetch');
-    return { ok: false, status: 403, json: async () => ({ fehler: 'Diese Anfrage ist für die Erweiterung nicht erlaubt.' }) };
+    const text = JSON.stringify({ fehler: 'Diese Anfrage ist für die Erweiterung nicht erlaubt.' });
+    return { ok: false, status: 403, text: async () => text, json: async () => JSON.parse(text) };
   };
   const local = new LocalApp({ fetch, storage: storage(), ports: [41001, 41002], browser: 'edge' });
   assert.equal(await local.running(), true);

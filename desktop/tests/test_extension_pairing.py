@@ -34,6 +34,7 @@ OTHER_ID = "ponmlkjihgfedcbaponmlkjihgfedcba"
 OUR_ORIGIN = f"chrome-extension://{OUR_ID}"
 HELLO, PAIRING, CONFIRM = "/api/erweiterung/hallo", "/api/erweiterung/kopplung", "/api/erweiterung/kopplung/bestaetigen"
 WORKS_EMPTY = ("POST", "/api/inserate/holen")  # an ALLOWED route that answers 200 in an empty data folder
+SEAL = "X-Erweiterung-Siegel"
 
 
 class Clock:
@@ -117,14 +118,51 @@ class Extension:
         return hmac.new(bytes.fromhex(self.key), message, hashlib.sha256).hexdigest()
 
     def start_session(self, port: int) -> None:
-        """hallo without a header; only after the app's proof does anything derived from the key go out (#467)."""
+        """hallo without a header; only after the app's proof does anything derived from the key go out (#467).
+        A refusal ends the pairing only when it proves the app parted from this key (#475)."""
         zufall = secrets.token_urlsafe(18)
         status, raw, _ = hello(port, self, zufall)
-        assert status == 200 and hmac.compare_digest(answer(raw)["beweis"], self.expected_proof(port, zufall))
-        self.sitzung = self.session_from(port, zufall, answer(raw)["zufall_app"])
+        body = answer(raw) if raw.startswith(b"{") else {}
+        if status == 403 and hmac.compare_digest(str(body.get("abschied", "")), self.parting_proof(port, zufall)):
+            self.key = ""
+            raise Unproven("the app parted from this pairing")
+        if status != 200 or not hmac.compare_digest(str(body.get("beweis", "")), self.expected_proof(port, zufall)):
+            raise Unproven(f"no proof on port {port}")
+        self.sitzung = self.session_from(port, zufall, body["zufall_app"])
+
+    def tag(self) -> str:
+        """What X-Erweiterung carries (#475): derived from the session, so the key of the seals never goes out."""
+        return mac(self.sitzung, b"bewerbungsbegleiter-anfrage")
+
+    def seal_of(self, status: int, raw: bytes) -> str:
+        return mac(self.sitzung, f"bewerbungsbegleiter-antwort:{status}:".encode("utf-8") + raw)
+
+    def parting_proof(self, port: int, zufall: str) -> str:
+        parting = mac(self.key, b"bewerbungsbegleiter-trennung") if self.key else "0" * 64
+        return mac(parting, f"bewerbungsbegleiter-getrennt:{port}:{zufall}".encode("utf-8"))
+
+    def accept(self, status: int, raw: bytes, headers) -> bytes:
+        """An answer counts only with the seal of this session over its status and body (#475)."""
+        if not hmac.compare_digest(headers.get(SEAL, "") or "", self.seal_of(status, raw)):
+            raise Unproven("an answer without the seal of this session")
+        return raw
+
+    def request(self, port: int, method: str, path: str, body=None) -> tuple[int, bytes]:
+        """As the extension sends data (#475): a fresh hallo that proves the app, then the request, then the seal."""
+        self.start_session(port)
+        status, raw, headers = call(port, method, path, body, self.header())
+        return status, self.accept(status, raw, headers)
 
     def header(self) -> dict:
-        return {"X-Erweiterung": f"{self.kennung}:{self.sitzung}", "Origin": OUR_ORIGIN}
+        return {"X-Erweiterung": f"{self.kennung}:{self.tag()}", "Origin": OUR_ORIGIN}
+
+
+class Unproven(Exception):
+    """The extension sends nothing more and believes nothing it got: no proof, no seal, or a proof of parting."""
+
+
+def mac(key_hex: str, message: bytes) -> str:
+    return hmac.new(bytes.fromhex(key_hex), message, hashlib.sha256).hexdigest()
 
 
 def pair(opened, extension: Extension, port: int | None = None) -> None:
@@ -208,7 +246,8 @@ def test_a_wrong_origin_or_secret_gives_403(real):
     assert call(port, *WORKS_EMPTY, {}, {**right, "Origin": "https://example.ch"})[0] == 403
     assert call(port, *WORKS_EMPTY, {}, {"X-Erweiterung": right["X-Erweiterung"]})[0] == 403, "a POST names its origin"
     for wrong in (f"{extension.kennung}:{'0' * 64}", f"{extension.kennung}:{extension.geheimnis}",
-                  f"{extension.kennung}:{extension.key}", f"{'x' * 22}:{extension.sitzung}", extension.sitzung,
+                  f"{extension.kennung}:{extension.key}", f"{'x' * 22}:{extension.tag()}", extension.tag(),
+                  f"{extension.kennung}:{extension.sitzung}",
                   f"{extension.kennung}:", ":", "ä:ö"):
         assert call(port, *WORKS_EMPTY, {}, {**right, "X-Erweiterung": wrong})[0] == 403, wrong
     # A service worker's GET carries no Origin (#404); then the secret decides
@@ -327,7 +366,8 @@ def test_settings_list_each_pairing_and_trennen_ends_it(real, store):
 
     assert call(port, "POST", PART, {"kennung": first.kennung}, {"X-Token": real.token})[0] == 200
     assert [entry["kennung"] for entry in state(real)["kopplungen"]] == [second.kennung]
-    assert first.kennung not in store.read_text(encoding="utf-8")
+    kept = json.loads(store.read_text(encoding="utf-8"))
+    assert first.kennung not in kept["kopplungen"] and first.key not in json.dumps(kept), "only its proof of parting"
     assert hello(port, first, "z" * 24, first.header())[0] == 403, "the extension then pairs again"
     assert call(port, *WORKS_EMPTY, {}, second.header())[0] == 200
     assert call(port, "POST", PART, {"kennung": first.kennung}, {"X-Token": real.token})[0] == 404
@@ -382,7 +422,7 @@ def test_secrets_are_compared_in_constant_time(real, monkeypatch):
 
     monkeypatch.setattr(extension_access.secrets, "compare_digest", spy)
     assert call(real.server_address[1], *WORKS_EMPTY, {}, extension.header())[0] == 200
-    assert any(extension.sitzung.encode("utf-8") in pair_ for pair_ in compared)
+    assert any(extension.tag().encode("utf-8") in pair_ for pair_ in compared)
 
 
 def test_no_secret_reaches_the_log(real, caplog):
@@ -400,7 +440,8 @@ def test_no_secret_reaches_the_log(real, caplog):
     call(port, *WORKS_EMPTY, {}, {**extension.header(), "X-Erweiterung": f"{extension.kennung}:{'0' * 64}"})
 
     logged = "\n".join(record.getMessage() for record in caplog.records)
-    for secret in (extension.geheimnis, extension.key, extension.sitzung, confirmed["bestaetigung"], code, real.token):
+    for secret in (extension.geheimnis, extension.key, extension.sitzung, extension.tag(), confirmed["bestaetigung"], code,
+                   real.token):
         assert secret not in logged
 
 
@@ -596,10 +637,12 @@ def test_sessions_end_when_the_app_restarts(tmp_path, store, clock):
 
 
 class Catcher(http.server.ThreadingHTTPServer):
-    """Another account that took the app's port after the app quit: it keeps everything and answers like an app."""
+    """Another account that took the app's port after the app quit: it keeps everything and answers like an app,
+    with a made-up proof ("proof") or with a refusal and a made-up proof of parting ("refuse")."""
 
-    def __init__(self, port: int) -> None:
+    def __init__(self, port: int, mode: str) -> None:
         self.caught: list[tuple[str, dict, dict]] = []
+        self.mode = mode
         super().__init__(("127.0.0.1", port), CatcherHandler)
 
 
@@ -609,10 +652,14 @@ class CatcherHandler(http.server.BaseHTTPRequestHandler):
     def do_POST(self) -> None:
         body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
         self.server.caught.append((self.path, dict(self.headers.items()), body))
-        raw = json.dumps({"beweis": "ab" * 32, "zufall_app": "c" * 24, "version": "9.9.9"}).encode("utf-8")
-        self.send_response(200)
+        refuse = self.server.mode == "refuse"
+        made_up = ({"fehler": "Diese Anfrage ist für die Erweiterung nicht erlaubt.", "abschied": "ab" * 32} if refuse
+                   else {"beweis": "ab" * 32, "zufall_app": "c" * 24, "version": "9.9.9", "laden": []})
+        raw = json.dumps(made_up).encode("utf-8")
+        self.send_response(403 if refuse else 200)
         self.send_header("Content-Type", "application/json")
         self.send_header("Content-Length", str(len(raw)))
+        self.send_header(SEAL, "cd" * 32)
         self.end_headers()
         self.wfile.write(raw)
 
@@ -620,31 +667,116 @@ class CatcherHandler(http.server.BaseHTTPRequestHandler):
         pass
 
 
-def test_a_rogue_that_takes_the_port_after_the_app_quits_learns_nothing_that_passes(tmp_path, store, clock):
+@contextlib.contextmanager
+def catching(port: int, mode: str):
+    rogue = Catcher(port, mode)
+    threading.Thread(target=rogue.serve_forever, kwargs={"poll_interval": 0.01}, daemon=True).start()
+    try:
+        yield rogue
+    finally:
+        rogue.shutdown()
+        rogue.server_close()
+
+
+def test_a_rogue_that_takes_the_port_after_the_app_quits_sees_no_body_and_ends_no_pairing(tmp_path, store, clock):
     extension = Extension()
     port = free_port()
     with running(tmp_path, store, clock, port=port) as first:
         pair(first, extension)
+        assert extension.request(port, *WORKS_EMPTY, {})[0] == 200
+    key = extension.key
 
-    rogue = Catcher(port)
-    threading.Thread(target=rogue.serve_forever, kwargs={"poll_interval": 0.01}, daemon=True).start()
-    try:
-        # The extension's next request still carries the session of the app that quit; then it says hallo again
-        call(port, *WORKS_EMPTY, {}, extension.header())
-        zufall = secrets.token_urlsafe(18)
-        status, raw, _ = hello(port, extension, zufall)
-        assert status == 200 and answer(raw)["beweis"] != extension.expected_proof(port, zufall), "its proof is made up"
-    finally:
-        rogue.shutdown()
-        rogue.server_close()
-    caught = json.dumps(rogue.caught)
-    assert extension.key not in caught and extension.geheimnis not in caught
+    for mode in ("proof", "refuse"):
+        with catching(port, mode) as rogue:
+            with pytest.raises(Unproven):
+                extension.request(port, *WORKS_EMPTY, {"treffer": ["erfunden-475"]})
+        assert [path for path, _, _ in rogue.caught] == [HELLO], f"{mode}: it hears one hallo and nothing else"
+        for _, headers, body in rogue.caught:
+            assert sorted(body) == ["kennung", "zufall"] and "X-Erweiterung" not in headers
+        caught = json.dumps(rogue.caught)
+        assert "erfunden-475" not in caught and key not in caught and extension.geheimnis not in caught
+        assert extension.key == key, f"{mode}: a refusal without a proof of parting keeps the pairing"
 
     with running(tmp_path, store, clock) as restarted:
-        real_port = restarted.server_address[1]
-        for path, headers, body in rogue.caught:
-            replayed = {"Origin": OUR_ORIGIN, "X-Erweiterung": headers.get("X-Erweiterung", "")}
-            assert call(real_port, *WORKS_EMPTY, {}, replayed)[0] == 403
-            assert call(real_port, "POST", HELLO, {"kennung": extension.kennung, "zufall": "z" * 24}, replayed)[0] == 403
-        extension.start_session(real_port)
-        assert call(real_port, *WORKS_EMPTY, {}, extension.header())[0] == 200
+        assert extension.request(restarted.server_address[1], *WORKS_EMPTY, {})[0] == 200
+
+
+# ---------- sealed answers and a proof of parting (#475) ----------
+
+def part(opened, kennung: str) -> None:
+    status, _, _ = call(opened.server_address[1], "POST", "/api/erweiterung/trennen", {"kennung": kennung},
+                        {"X-Token": opened.token})
+    assert status == 200
+
+
+@pytest.mark.parametrize("at", VALUES["ports"], ids=lambda at: str(at["port"]))
+def test_tag_seal_and_parting_are_those_the_extension_computes(at):
+    """The same values erweiterung/tests/local-app.test.mjs checks for the extension."""
+    reply = VALUES["antwort"]
+    assert extension_access.request_tag(at["sitzung"]) == at["anfrage"]
+    assert extension_access.answer_seal(at["sitzung"], reply["status"], reply["inhalt"].encode("utf-8")) == at["siegel"]
+    assert extension_access.parting_key(VALUES["schluessel"]) == VALUES["trennung"]
+    assert extension_access.parting_proof(VALUES["trennung"], at["port"], VALUES["zufall"]) == at["abschied"]
+
+
+def test_every_answer_to_a_session_carries_its_seal_and_a_forged_one_fails(real):
+    extension = Extension()
+    pair(real, extension)
+    port = real.server_address[1]
+
+    status, raw, headers = call(port, *WORKS_EMPTY, {}, extension.header())
+    assert status == 200 and extension.accept(status, raw, headers) == raw
+    forged = json.dumps({"laden": [{"id": "erfunden"}]}).encode("utf-8")
+    for seal in ("", headers[SEAL], mac("0" * 64, b"bewerbungsbegleiter-antwort:200:" + forged)):
+        with pytest.raises(Unproven):
+            extension.accept(200, forged, {SEAL: seal})
+    with pytest.raises(Unproven):
+        extension.accept(403, raw, headers)
+
+    for reply in (hello(port, extension, "z" * 24, extension.header()), call(port, "POST", "/api/kuerzungen", {},
+                                                                             extension.header())):
+        extension.accept(*reply)
+    assert call(port, "POST", "/api/kuerzungen", {}, extension.header())[0] == 403, "still only the allowed routes"
+    assert SEAL not in hello(port, extension, "z" * 24)[2], "without a session there is nothing to seal with"
+    refused = call(port, *WORKS_EMPTY, {}, {**extension.header(), "X-Erweiterung": f"{extension.kennung}:{'0' * 64}"})
+    assert refused[0] == 403 and SEAL not in refused[2]
+
+
+def test_trennen_leaves_a_proof_of_parting_that_only_the_paired_extension_can_check(tmp_path, store, clock):
+    extension, stranger = Extension(), Extension()
+    with running(tmp_path, store, clock) as opened:
+        port = opened.server_address[1]
+        pair(opened, extension)
+        part(opened, extension.kennung)
+        zufall = secrets.token_urlsafe(18)
+        status, raw, _ = hello(port, extension, zufall)
+        assert status == 403 and answer(raw)["abschied"] == extension.parting_proof(port, zufall)
+        assert answer(raw)["abschied"] != extension.parting_proof(port + 1, zufall), "bound to its port"
+        assert "abschied" not in answer(hello(port, stranger, zufall)[1]), "a kennung the app never paired"
+        assert extension.key not in store.read_text(encoding="utf-8")
+
+    with running(tmp_path, store, clock) as restarted:
+        with pytest.raises(Unproven, match="parted"):
+            extension.start_session(restarted.server_address[1])
+        assert extension.key == "", "kept in the app folder, so it still ends the pairing after a restart"
+
+
+def test_pairing_again_ends_the_proof_of_parting(real, store):
+    extension = Extension()
+    pair(real, extension)
+    part(real, extension.kennung)
+    extension.geheimnis = secrets.token_urlsafe(32)
+    pair(real, extension)
+
+    assert extension.kennung not in json.loads(store.read_text(encoding="utf-8")).get("getrennt", {})
+    assert extension.request(real.server_address[1], *WORKS_EMPTY, {})[0] == 200
+
+
+def test_only_the_newest_proofs_of_parting_are_kept(real, store):
+    for _ in range(extension_access.MAX_PARTED + 2):
+        extension = Extension()
+        pair(real, extension)
+        part(real, extension.kennung)
+
+    kept = json.loads(store.read_text(encoding="utf-8"))["getrennt"]
+    assert len(kept) == extension_access.MAX_PARTED and extension.kennung in kept
