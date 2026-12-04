@@ -71,8 +71,17 @@
     }
   }
 
+  // Step 16 (#470): the code to connect an extension without Native Messaging, below the pairing rows
+  async function mountCode() {
+    const host = $("verbindungscode");
+    if (!host || !window.Verbindungscode) return;
+    const satz = await window.App.textsatz();
+    // Made or, used twice, deleted: the rows follow at the moment the box says so
+    window.Verbindungscode.mount(host, { satz, onPairingsChanged: () => load().catch(() => {}) });
+  }
+
   $("trennen-ok").addEventListener("click", part);
   $("trennen-abbrechen").addEventListener("click", () => dialog.close());
   dialog.addEventListener("close", () => { parting = null; });
-  load().catch(() => { card.hidden = true; });  // the plain app has no pairings to show
+  load().then(mountCode).catch(() => { card.hidden = true; });  // the plain app has no pairings to show
 })();

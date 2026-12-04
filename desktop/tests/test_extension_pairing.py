@@ -355,7 +355,7 @@ def state(opened) -> dict:
 
 def test_settings_list_each_pairing_and_trennen_ends_it(real, store):
     port = real.server_address[1]
-    assert state(real) == {"kopplungen": [], "anfragen": []}
+    assert state(real) == {"kopplungen": [], "anfragen": [], "codes": []}
     first, second = Extension(), Extension()
     pair(real, first)
     pair(real, second)

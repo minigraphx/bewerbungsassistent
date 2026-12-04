@@ -144,7 +144,7 @@ test("with the extension in another browser, „In … weitermachen“ is the st
   assert.match(source, /knopf\.className = anderer \? "btn btn--primary btn--sm" : "btn btn--sm";/);
 });
 
-test("on the setup page the chip has no „Verbinden“: the notice's „Seite neu laden“ is the one control", () => {
+test("on the setup page the chip has no „Verbinden“: the notice of step 2 is the one place to act", () => {
   assert.deepEqual(sidebar.extensionView("unpaired", "/einrichtung"),
                    { state: "missing", text: "Erweiterung nicht verbunden", action: null });
   assert.equal(sidebar.extensionView("unpaired", "/einstellungen").action, "reload");

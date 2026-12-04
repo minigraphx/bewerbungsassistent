@@ -99,6 +99,10 @@
           <div class="btn-row"><button type="button" class="btn btn--sm" id="ordner-zeigen">Ordner zeigen</button></div>
           <p class="field__hint">Im Auswahlfenster auf dem Mac mit Cmd+Shift+G den Pfad einfügen, unter Windows oben in die Adresszeile.</p></li>
       </ol>
+      <div id="erweiterung-code-hand-teil" hidden>
+        <p class="connect-code-or">Oder mit einem Code verbinden:</p>
+        <div class="connect-code-host" id="erweiterung-code-hand"></div>
+      </div>
     </details>
     <div id="erweiterung-warten" class="progress setup__waiting" role="status" aria-live="polite">
       <div class="progress__head"><strong>Wartet auf die Erweiterung</strong></div>
@@ -110,6 +114,7 @@
       <p class="notice__body" id="erweiterung-kopplung-text"></p>
       <div class="notice__actions"><button type="button" class="btn btn--sm" id="erweiterung-kopplung-knopf"></button></div>
     </div>
+    <div class="connect-code-host" id="erweiterung-code" hidden></div>
     <div class="btn-row setup__actions setup__actions--split"><button type="button" class="btn btn--quiet" id="erweiterung-spaeter">Später einrichten</button><button type="button" class="btn btn--primary" id="erweiterung-weiter" disabled>Weiter</button></div>
   </section>
 
@@ -139,6 +144,8 @@
 <script src="/ki-zugang.js"></script>
 <script src="/ki-fenster.js"></script>
 <script src="/erweiterung-kopplung-logik.js"></script>
+<script src="/verbindungscode-logik.js"></script>
+<script src="/verbindungscode.js"></script>
 <script src="/einrichtung-logik.js"></script>
 <script src="/einrichtung.js"></script>
 </body>

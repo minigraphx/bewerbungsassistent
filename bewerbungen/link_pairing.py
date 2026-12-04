@@ -17,7 +17,7 @@
    flips its state; unconfirmed it expires after PROVISIONAL_SECONDS. Provisional, hallo gives the proof alone.
 
 <port> is the one the server listens on. Never in a log or an address: L, codekennung, nachweis, beweis, siegel,
-geheimnis. The typed code (weg "code") is a later item.
+geheimnis. The typed code (weg "code") is code_pairing.py (#470).
 """
 import dataclasses
 import hashlib

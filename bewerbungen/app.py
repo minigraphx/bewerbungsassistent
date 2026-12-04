@@ -79,6 +79,8 @@ SEITEN = {
     "/sidebar-logic.js": "sidebar-logic.js",
     "/erweiterung-kopplung-logik.js": "erweiterung-kopplung-logik.js",
     "/erweiterung-kopplungen.js": "erweiterung-kopplungen.js",
+    "/verbindungscode-logik.js": "verbindungscode-logik.js",
+    "/verbindungscode.js": "verbindungscode.js",
     "/heute-logic.js": "heute-logic.js",
     "/bewerbungen": "bewerbungen.html",
     "/bewerbungen.js": "bewerbungen.js",

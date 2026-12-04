@@ -44,5 +44,27 @@
         "siegel": "6bd56a5a37adf03cf804e92f98c5c88734e5370e11034cc35f4a77ad7daf1f74"
       }
     ]
+  },
+  "code": {
+    "zweck": "First pairing by the typed code (#470, #471): K = PBKDF2-HMAC-SHA256 over the 10 characters as ASCII, salt 'bewerbungsbegleiter-code:v1:' followed by the 16 bytes of salz (hex here and in the answer of step 1), 600000 rounds, 32 bytes; the HMAC keys are K's bytes. geheimnis, bestaetigung and zufall are the ones above.",
+    "code": "ACD4F7KMXQ",
+    "salz": "73616c7a2d657266756e64656e2d3031",
+    "runden": 600000,
+    "schluessel": "2a78ffe93b9bf646b92f66e385ef7a2f98e711a97107a21e3adb46158328a632",
+    "kennung": "kennung-erfunden-0123",
+    "ports": [
+      {
+        "port": 31470,
+        "beweis": "68daab8d066baf291a6e4fbf22316f7eef5b87e7ef58cc5c64aa370032b12683",
+        "nachweis": "2a8342a2f1596ab608be0d9d0fc1e2e10c77b58187ea6aa2f67316fa169db066",
+        "siegel": "d4b4dad369bfeefbe9adc54512e086cfe9a1f74aaecd11deadb0775633a6e313"
+      },
+      {
+        "port": 31471,
+        "beweis": "1dfbdd1bf889b333482ab101b675067ac3f9efeb785e1b5a71f94356a392db7f",
+        "nachweis": "8033678ac61b0a3aace897ae71a66ec0d7aa92110d9e2dc509d5056aada61015",
+        "siegel": "f4bf39c9e7fb1f34b36c4081e489de56b563c7ceb364ef5616259d5108872a1b"
+      }
+    ]
   }
 }

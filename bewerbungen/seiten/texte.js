@@ -253,6 +253,19 @@
       sie: "Die Erweiterung verbindet sich wieder, sobald Sie die App in {browser} öffnen. Ganz weg ist sie erst, wenn Sie sie in {browser} entfernen.",
       du: "Die Erweiterung verbindet sich wieder, sobald du die App in {browser} öffnest. Ganz weg ist sie erst, wenn du sie in {browser} entfernst.",
     },
+    // The code to connect the extension (#470, steps 16–18 of «Sichtbare Schritte»), on Einstellungen and Einrichtung
+    "erweiterung.code-anleitung": {
+      sie: "Öffnen Sie das Popup der Erweiterung (ihr Symbol oben rechts im Browser), wählen Sie «Mit Code verbinden» und tippen Sie diesen Code ein. Er gilt 10\u00a0Minuten und nur einmal.",
+      du: "Öffne das Popup der Erweiterung (ihr Symbol oben rechts im Browser), wähle «Mit Code verbinden» und tippe diesen Code ein. Er gilt 10\u00a0Minuten und nur einmal.",
+    },
+    "erweiterung.code-im-popup": {
+      sie: "Die Erweiterung ist da, aber noch nicht mit der App verbunden. Klicken Sie im Popup der Erweiterung auf «Verbinden».",
+      du: "Die Erweiterung ist da, aber noch nicht mit der App verbunden. Klicke im Popup der Erweiterung auf «Verbinden».",
+    },
+    "erweiterung.code-doppelt": {
+      sie: "Dieser Code wurde zweimal verwendet. Zur Sicherheit gilt keine Verbindung damit. Bitte den neuen Code eintippen. Haben Sie ihn in zwei Browsern eingetippt, verbinden Sie jeden mit einem eigenen Code.",
+      du: "Dieser Code wurde zweimal verwendet. Zur Sicherheit gilt keine Verbindung damit. Bitte den neuen Code eintippen. Hast du ihn in zwei Browsern eingetippt, verbinde jeden mit einem eigenen Code.",
+    },
     "einstellungen.abo": {
       sie: "Haben Sie ein Abo bei Anthropic, dann kann Claude selbst suchen, bewerten und Anschreiben entwerfen und das Ergebnis hier in die App schreiben. Die KI-Knöpfe der App laufen damit nicht, denn Anthropic erlaubt nicht, ein Abo in anderen Apps zu nutzen.",
       du: "Hast du ein Abo bei Anthropic, dann kann Claude selbst suchen, bewerten und Anschreiben entwerfen und das Ergebnis hier in die App schreiben. Die KI-Knöpfe der App laufen damit nicht, denn Anthropic erlaubt nicht, ein Abo in anderen Apps zu nutzen.",

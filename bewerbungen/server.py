@@ -21,6 +21,7 @@ from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any, Callable, ContextManager
 
+import code_pairing
 import extension_access
 import link_pairing
 import page_translation
@@ -161,11 +162,13 @@ class Server(ThreadingHTTPServer):
             self.routen_get = {**routen_get, extension_access.STATE_PATH: access_route(extension.overview)}
             self.routen_post = {**routen_post, extension_access.CONFIRM_PATH: access_route(extension.confirm),
                                 extension_access.PART_PATH: access_route(extension.remove),
-                                link_pairing.LINK_PATH: access_route(extension.take_link_code)}
+                                link_pairing.LINK_PATH: access_route(extension.take_link_code),
+                                code_pairing.CODE_PATH: access_route(extension.show_code)}
             self.grenzen = {**self.grenzen, **{path: extension_access.BODY_LIMIT for path in
                                                (extension_access.HELLO_PATH, extension_access.PAIRING_PATH,
                                                 extension_access.CONFIRM_PATH, extension_access.PART_PATH,
-                                                link_pairing.LINK_PATH, *FIRST_PAIRING_PATHS)}}
+                                                link_pairing.LINK_PATH, code_pairing.CODE_PATH,
+                                                *FIRST_PAIRING_PATHS)}}
         self.hidden_links = hidden_links  # links in the fixed menu of the pages to pages that are switched off
         # page -> (route it needs, file shown while that route is missing); decided per request, since the
         # desktop app and its tests register routes after the server is built (#308)

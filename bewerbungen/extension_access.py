@@ -9,7 +9,8 @@ Pairing, as the extension (#407) carries it out:
    The app keeps only this key, never the geheimnis. Whoever caught the pairing request on a port before the app's
    (another account on this computer) knows the geheimnis but not the bestaetigung, which only the page sees.
 Without Native Messaging the first pairing goes by the code in the link instead (#468, link_pairing.py): it stays
-provisional until a page confirms the kennung, and then counts like any other.
+provisional until a page confirms the kennung, and then counts like any other. Or by a code the person types into
+the popup (#470, code_pairing.py): a page shows it, and its pairing counts at once.
 
 Each session:
 - `POST /api/erweiterung/hallo` {kennung, zufall}: the app proves itself with
@@ -48,6 +49,7 @@ import threading
 import time
 from typing import Any, Callable, Iterable
 
+import code_pairing
 import link_pairing
 import ui_texts
 from link_pairing import LinkCode, Provisional, Used
@@ -183,10 +185,12 @@ def _browser(body: dict) -> str:
     return value
 
 
-def _way(body: Any) -> None:
-    """Only the link is built; the typed code (weg "code") follows in its own item."""
-    if not isinstance(body, dict) or body.get("weg") != link_pairing.WAY:
+def _way(body: Any) -> str:
+    """The code in the link (#468) or the typed code (#470)."""
+    way = body.get("weg") if isinstance(body, dict) else None
+    if way not in (link_pairing.WAY, code_pairing.WAY):
         raise Refused(UNKNOWN_FORM, 400)
+    return way
 
 
 def _valid_entry(kennung: Any, entry: Any) -> bool:
@@ -258,6 +262,8 @@ class ExtensionAccess:
         self._sessions: dict[str, tuple[tuple[str, str], ...]] = {}
         self._codes: dict[str, LinkCode] = {}  # codes from links by codekennung, in memory only (#468)
         self._provisional: dict[str, Provisional] = {}
+        self._typed: code_pairing.TypedCode | None = None  # K and salt of the typed code, never the code (#470)
+        self._code_ends: dict[str, code_pairing.Ended] = {}
         self._paired = load(store)
         self._parted = load_parted(store)
 
@@ -327,11 +333,13 @@ class ExtensionAccess:
         return {}
 
     def first_pairing(self, body: Any, port: int) -> dict:
-        """Step 1 of the first pairing: the proof that the app holds the code of the link."""
-        _way(body)
+        """Step 1 of the first pairing: the proof that the app holds the code of the link or the typed code."""
+        way = _way(body)
         kennung = _field(body, "kennung", KENNUNG)
         zufall = _field(body, "zufall", ZUFALL)
         _browser(body)
+        if way == code_pairing.WAY:
+            return self._first_by_code(port, zufall, kennung)
         name = _field(body, "codekennung", link_pairing.CODE_ID)
         with self._lock:
             self._codes = link_pairing.current(self._codes, self._clock())
@@ -342,11 +350,13 @@ class ExtensionAccess:
 
     def finish_first_pairing(self, body: Any, port: int) -> dict:
         """The finish: once per code; the same kennung again with the same key gets the same answer, else double use."""
-        _way(body)
+        way = _way(body)
         kennung = _field(body, "kennung", KENNUNG)
         geheimnis = _field(body, "geheimnis", GEHEIMNIS)
         browser = _browser(body)
         nachweis = _field(body, "nachweis", KEY)
+        if way == code_pairing.WAY:
+            return self._finish_by_code(port, kennung, geheimnis, browser, nachweis)
         name = _field(body, "codekennung", link_pairing.CODE_ID)
         with self._lock:
             codes = link_pairing.current(self._codes, self._clock())
@@ -399,6 +409,71 @@ class ExtensionAccess:
         self._codes = {other: held for other, held in self._codes.items() if other != name}
         log.warning("Zwei Codes aus Links für dieselbe Erweiterung; keine der Kopplungen gilt")
 
+    def show_code(self, body: Any = None) -> dict:
+        """`POST /api/erweiterung/code` with the token (#470): a new code, the only place it stands; the old one ends."""
+        code, made = code_pairing.make(self._clock())  # outside the lock: PBKDF2 takes a moment
+        with self._lock:
+            old = self._typed
+            if old is not None:
+                ended = code_pairing.state_of(old, self._clock())
+                ended = code_pairing.Ended(code_pairing.REPLACED) if ended.stand == code_pairing.OPEN else ended
+                self._code_ends = code_pairing.with_end(self._code_ends, old.nummer, ended)
+            self._typed = made
+        return {"code": code, "nummer": made.nummer}
+
+    def _held_code(self) -> code_pairing.TypedCode | None:
+        """Called under the lock: the typed code while it counts; a run-out one moves to the ended."""
+        held = self._typed
+        if held is not None and code_pairing.current(held, self._clock()) is None:
+            self._code_ends = code_pairing.with_end(self._code_ends, held.nummer,
+                                                    code_pairing.state_of(held, self._clock()))
+            self._typed = held = None
+        return held
+
+    def _first_by_code(self, port: int, zufall: str, kennung: str) -> dict:
+        """Step 1 with the typed code: proved until it runs out, used or not, so a double use reaches the finish."""
+        with self._lock:
+            held = self._held_code()
+        if held is None:
+            raise Refused(REFUSED, 403)
+        return {"beweis": code_pairing.app_proof(held.key, port, zufall, kennung), "salz": held.salz}
+
+    def _finish_by_code(self, port: int, kennung: str, geheimnis: str, browser: str, nachweis: str) -> dict:
+        """Once: only someone who sees the screen knows the code, so the pairing counts at once, without the page."""
+        with self._lock:
+            held = self._held_code()
+            expected = code_pairing.extension_proof(held.key, port, kennung, geheimnis) if held else NO_KEY
+            if not link_pairing.same(nachweis, expected) or held is None:
+                raise Refused(REFUSED, 403)
+            used = held.used
+            if used is None:
+                bestaetigung = secrets.token_urlsafe(32)
+                key = derive_key(geheimnis, bestaetigung)
+                paired = {**self._paired, kennung: Pairing(key, browser, self._today().isoformat())}
+                parted = {other: kept for other, kept in self._parted.items() if other != kennung}
+                save(self.store, paired, parted)
+                self._paired, self._parted = paired, parted
+                self._typed = dataclasses.replace(held, used=Used(kennung, bestaetigung, key), browser=browser)
+            elif used.kennung == kennung and link_pairing.same(derive_key(geheimnis, used.bestaetigung), used.key):
+                bestaetigung = used.bestaetigung
+            else:
+                self._code_double_use(held, used)
+                raise Refused(REFUSED, 403)
+        return {"bestaetigung": bestaetigung,
+                "siegel": code_pairing.confirmation_seal(held.key, port, kennung, bestaetigung)}
+
+    def _code_double_use(self, held: code_pairing.TypedCode, used: Used) -> None:
+        """The typed code was known twice: the pairing it made goes, and the code; the pages show a new one (step 18)."""
+        pairing = self._paired.get(used.kennung)
+        if pairing is not None and link_pairing.same(pairing.key, used.key):
+            paired = {kennung: kept for kennung, kept in self._paired.items() if kennung != used.kennung}
+            save(self.store, paired, self._parted)
+            self._paired = paired
+            self._sessions = {kennung: kept for kennung, kept in self._sessions.items() if kennung != used.kennung}
+        self._code_ends = code_pairing.with_end(self._code_ends, held.nummer, code_pairing.Ended(code_pairing.TWICE))
+        self._typed = None
+        log.warning("Ein getippter Code für die Erweiterung wurde zweimal verwendet; die Kopplung damit ist aufgehoben")
+
     def authorized(self, header: str | None) -> str | None:
         """The kennung whose session of this run the header carries, or None. The key of the pairing is no session."""
         found = self.session(header)
@@ -447,12 +522,13 @@ class ExtensionAccess:
         """For the pages of the app: the pairings, and the browsers an unpaired extension asked from lately."""
         with self._lock:
             paired = dict(self._paired)
-            asking = {**self._current_seen(), **{kennung: Seen(entry.browser, entry.since)
+            codes = code_pairing.overview(self._held_code(), self._code_ends, self._clock())
+            asking ={**self._current_seen(), **{kennung: Seen(entry.browser, entry.since)
                                                 for kennung, entry in self._current_open().items()}}
         pairings = [{"kennung": kennung, "browser": pairing.browser, "seit": pairing.since}
                     for kennung, pairing in sorted(paired.items(), key=lambda item: item[1].since)]
         browsers = sorted({seen.browser for kennung, seen in asking.items() if kennung not in paired})
-        return {"kopplungen": pairings, "anfragen": [{"browser": browser} for browser in browsers]}
+        return {"kopplungen": pairings, "anfragen": [{"browser": browser} for browser in browsers], "codes": codes}
 
     def remove(self, body: Any) -> dict:
         """„Trennen“ in Einstellungen: the app answers this kennung with 403, and the extension pairs again."""
