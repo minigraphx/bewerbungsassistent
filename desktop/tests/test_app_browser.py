@@ -4,12 +4,14 @@ No test starts a real browser: launching and the default browser are stand-ins t
 """
 import pathlib
 import subprocess
+import sys
 
 import pytest
 
 import app_browser
 import routes_browser
 import settings
+from redirect_target import addresses, launched
 
 ADDRESS = "http://127.0.0.1:8765/?t=token"
 INVITED = f"{ADDRESS}&ki=einrichten"
@@ -26,21 +28,30 @@ class Recorder:
         self.defaults = []
 
     def launch(self, command):
-        self.launched.append(command)
+        self.launched.append(launched([command])[0])  # read now: a fallback overwrites the redirect page
         if self.error:
             raise self.error
         return self.exit_code
 
     def open_default(self, address):
-        self.defaults.append(address)
+        self.defaults.append(addresses([address])[0])
         return self.default_works
+
+
+FOLDER = pathlib.Path("set-by-the-fixture")
+
+
+@pytest.fixture(autouse=True)
+def redirect_folder(tmp_path, monkeypatch):
+    """The redirect page of #466 goes to a folder of the test, never to the real app folder."""
+    monkeypatch.setattr(sys.modules[__name__], "FOLDER", tmp_path / "app")
 
 
 def system(platform, recorder=None, programs=(), apps=(), app_paths=None, home=pathlib.Path("/Users/muster")):
     recorder = recorder or Recorder()
     found_apps = {pathlib.Path(app) for app in apps}
     return app_browser.System(
-        platform=platform, home=home,
+        redirect_dir=FOLDER, platform=platform, home=home,
         which=lambda name: f"/usr/bin/{name}" if name in programs else None,
         exists=lambda path: path in found_apps,
         app_path=lambda exe: (app_paths or {}).get(exe),
@@ -144,21 +155,21 @@ def test_the_default_choice_opens_the_default_browser_and_launches_nothing():
     recorder = Recorder()
 
     assert app_browser.open_app("standard", INVITED, system("linux", recorder, programs=["chromium"])) is None
-    assert recorder.defaults == [INVITED] and recorder.launched == []
+    assert addresses(recorder.defaults) == [INVITED] and recorder.launched == []
 
 
 def test_the_chosen_browser_opens_the_address_with_its_code():
     recorder = Recorder()
 
     assert app_browser.open_app("chrome", INVITED, system("linux", recorder, programs=["google-chrome"])) is None
-    assert recorder.launched == [["/usr/bin/google-chrome", INVITED]] and recorder.defaults == []
+    assert launched(recorder.launched) == [["/usr/bin/google-chrome", INVITED]] and addresses(recorder.defaults) == []
 
 
 def test_a_browser_still_running_is_no_failure():
     recorder = Recorder(exit_code=None)
 
     assert app_browser.open_app("edge", ADDRESS, system("linux", recorder, programs=["microsoft-edge"])) is None
-    assert recorder.defaults == []
+    assert addresses(recorder.defaults) == []
 
 
 @pytest.mark.parametrize("recorder", [Recorder(exit_code=1), Recorder(error=OSError("kaputt")),
@@ -168,7 +179,7 @@ def test_a_failed_launch_falls_back_to_the_default_browser_with_the_notice(recor
     mac = system("darwin", recorder, apps=["/Applications/Google Chrome.app"])
 
     assert app_browser.open_app("chrome", INVITED, mac) == "chrome"
-    assert recorder.defaults == [f"{INVITED}&{app_browser.FALLBACK_PARAMETER}=chrome"]
+    assert addresses(recorder.defaults) == [f"{INVITED}&{app_browser.FALLBACK_PARAMETER}=chrome"]
 
 
 def test_a_chosen_browser_that_is_gone_falls_back_without_trying_it():
@@ -176,14 +187,14 @@ def test_a_chosen_browser_that_is_gone_falls_back_without_trying_it():
 
     assert app_browser.open_app("edge", ADDRESS, system("win32", recorder)) == "edge"
     assert recorder.launched == []
-    assert recorder.defaults == [f"{ADDRESS}&browser-fehlt=edge"]
+    assert addresses(recorder.defaults) == [f"{ADDRESS}&browser-fehlt=edge"]
 
 
 def test_an_unknown_choice_counts_as_the_default_browser():
     recorder = Recorder()
 
     assert app_browser.open_app("firefox", ADDRESS, system("linux", recorder)) is None
-    assert recorder.defaults == [ADDRESS]
+    assert addresses(recorder.defaults) == [ADDRESS]
 
 
 def test_an_address_without_a_query_gets_the_notice_as_its_first_parameter():
@@ -245,7 +256,7 @@ def test_a_choice_outside_the_list_is_refused(paths):
 # ---------- the routes of the settings page ----------
 
 def routes(paths, current):
-    get, post = routes_browser.make_routes(routes_browser.BrowserRoutes(paths=paths, system=lambda: current))
+    get, post = routes_browser.make_routes(routes_browser.BrowserRoutes(paths=paths, system=lambda folder: current))
     return get["/api/app/browser"], post["/api/app/browser"]
 
 
@@ -294,7 +305,7 @@ def test_saving_a_browser_that_is_not_there_or_unknown_is_refused(paths, body):
 
 def opener(paths, current):
     entry = lambda page: f"http://127.0.0.1:31470/{page}?t=token"
-    _, post = routes_browser.make_routes(routes_browser.BrowserRoutes(paths=paths, system=lambda: current, entry=entry))
+    _, post = routes_browser.make_routes(routes_browser.BrowserRoutes(paths=paths, system=lambda folder: current, entry=entry))
     return post["/api/app/browser/oeffnen"]
 
 
@@ -307,8 +318,8 @@ def test_the_app_opens_its_page_in_the_browser_the_extension_is_in(paths, page, 
     open_in = opener(paths, system("darwin", recorder, apps=["/Applications/Google Chrome.app"]))
 
     assert answer(open_in(None, {}, {"browser": "chrome", "seite": page})) == {}
-    assert recorder.launched == [["open", "-a", "Google Chrome", address]]
-    assert recorder.defaults == [] and settings.app_browser(paths) == "standard", "the choice of the app stays"
+    assert launched(recorder.launched) == [["open", "-a", "Google Chrome", address]]
+    assert addresses(recorder.defaults) == [] and settings.app_browser(paths) == "standard", "the choice of the app stays"
 
 
 @pytest.mark.parametrize("body", [{"browser": "standard", "seite": "einrichtung"}, {"browser": "chrome", "seite": "/"},
@@ -328,7 +339,7 @@ def test_a_browser_not_found_or_that_fails_says_so_and_opens_nothing_else(paths)
         open_in(None, {}, {"browser": "edge", "seite": "einrichtung"})
     with pytest.raises(ValueError, match="liess sich nicht öffnen"):
         open_in(None, {}, {"browser": "chrome", "seite": "einrichtung"})
-    assert recorder.defaults == []
+    assert addresses(recorder.defaults) == []
 
 
 # ---------- start and second start ----------
@@ -336,12 +347,12 @@ def test_a_browser_not_found_or_that_fails_says_so_and_opens_nothing_else(paths)
 def test_the_start_opens_the_chosen_browser(paths, monkeypatch):
     import start
     recorder = Recorder()
-    monkeypatch.setattr(app_browser, "current_system", lambda: system("linux", recorder, programs=["google-chrome"]))
+    monkeypatch.setattr(app_browser, "current_system", lambda folder: system("linux", recorder, programs=["google-chrome"]))
     settings.set_app_browser(paths, "chrome")
 
     start.open_app(paths, INVITED)
 
-    assert recorder.launched == [["/usr/bin/google-chrome", INVITED]]
+    assert launched(recorder.launched) == [["/usr/bin/google-chrome", INVITED]]
 
 
 def test_the_second_start_opens_the_running_app_in_the_chosen_browser(paths, tmp_path, monkeypatch):
@@ -358,15 +369,15 @@ def test_the_second_start_opens_the_running_app_in_the_chosen_browser(paths, tmp
     try:
         instance.write(paths, server.server_address[1], server.token)
         recorder = Recorder(exit_code=1)
-        monkeypatch.setattr(app_browser, "current_system", lambda: system("linux", recorder, programs=["microsoft-edge"]))
+        monkeypatch.setattr(app_browser, "current_system", lambda folder: system("linux", recorder, programs=["microsoft-edge"]))
         monkeypatch.setattr(start.settings, "app_dir", lambda: paths.app_dir)
         settings.set_app_browser(paths, "edge")
 
         assert start.main(["bewerbungsbegleiter://einladung?code=ABCD-EFGH"]) == 0
 
         entry = instance.find(paths).entry_url
-        assert recorder.launched == [["/usr/bin/microsoft-edge", f"{entry}&ki=einrichten"]]
-        assert recorder.defaults == [f"{entry}&ki=einrichten&browser-fehlt=edge"]
+        assert launched(recorder.launched) == [["/usr/bin/microsoft-edge", f"{entry}&ki=einrichten"]]
+        assert addresses(recorder.defaults) == [f"{entry}&ki=einrichten&browser-fehlt=edge"]
     finally:
         server.shutdown()
         server.server_close()
