@@ -15,6 +15,7 @@ window.SucheRahmen = (() => {
   // In French and English a box names its canton (#449); German sends no names, so its boxes keep the codes
   function kantone(gewaehlt) {
     const an = new Set(gewaehlt || []);
+    $("region-kantone").classList.toggle("kantone-liste--namen", Object.keys(stand.kantonNamen).length > 0);
     $("region-kantone").replaceChildren(...stand.alleKantone.map(kanton => el("li", {},
       el("label", { class: "check" }, el("input", { type: "checkbox", value: kanton, checked: an.has(kanton) }),
         ` ${stand.kantonNamen[kanton] || kanton}`))));
