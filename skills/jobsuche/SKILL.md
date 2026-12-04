@@ -18,7 +18,7 @@ Stehen die Werkzeuge des Connectors `bewerbungsbegleiter` bereit, arbeitet diese
 | Begriffe, Region, Portale | `get_search_plan`: Er enthält die Wahl der Person, und Portale, die dort fehlen, bleiben aus. |
 | Trefferliste eines Portals | `screen_hits`, danach nur die Inserate aus `holen` öffnen |
 | Inserate speichern | `save_hits` mit dem vollen Text, Portalname wie im Plan |
-| Bewerten nach Abschnitt 3 | `rate_hit` |
+| Bewerten nach Abschnitt 3 | `list_hits` mit `nur_unbewertet: true` gibt die neuen Treffer ohne Note, höchstens 50 pro Antwort; solange `weiter` nicht leer ist, nochmals mit `cursor` = `weiter`. Bewerten mit `rate_hit` |
 | LinkedIn | Abschnitt 2c, das Vormerken und die Prüfung auf LinkedIn entfallen: LinkedIn verbietet Automatisierung. Die Person öffnet Inserate selbst und klickt in der Erweiterung des Bewerbungsbegleiters auf „Stelle speichern“. Die Stelle steht dann im Register: `list_applications`, `get_application`; bewerten mit `update_application` und `passung` |
 | Karriereseiten | `save_job`; meldet es `link_gespeichert: false`, der Person sagen, dass sie die Adresse aus der Notiz prüft und selbst einträgt |
 | Ins Register | `take_over_hit`; verwerfen mit `discard_hit` |
