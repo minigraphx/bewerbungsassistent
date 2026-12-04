@@ -12,13 +12,15 @@ window.SucheRahmen = (() => {
   let stand = { werte: {}, laengen: {}, alleKantone: [], kantonNamen: {}, alleRegionen: [], alleRegionenJobscout24: [],
     lehrstelle: false, firmen: [] };
 
-  // In French and English a box names its canton (#449); German sends no names, so its boxes keep the codes
+  // In French and English a box names its canton with the code after it (#449); German sends no names, so its boxes
+  // keep the codes. The code is part of the label's text, so the box's accessible name is «Argovie (AG)».
   function kantone(gewaehlt) {
     const an = new Set(gewaehlt || []);
-    $("region-kantone").classList.toggle("kantone-liste--namen", Object.keys(stand.kantonNamen).length > 0);
-    $("region-kantone").replaceChildren(...stand.alleKantone.map(kanton => el("li", {},
-      el("label", { class: "check" }, el("input", { type: "checkbox", value: kanton, checked: an.has(kanton) }),
-        ` ${stand.kantonNamen[kanton] || kanton}`))));
+    const boxen = L.kantonBoxen(stand.alleKantone, stand.kantonNamen, document.documentElement?.lang);
+    $("region-kantone").className = boxen.some(box => box.kuerzel) ? "kantone-liste kantone-liste--namen" : "kantone-liste";
+    $("region-kantone").replaceChildren(...boxen.map(box => el("li", {},
+      el("label", { class: "check" }, el("input", { type: "checkbox", value: box.code, checked: an.has(box.code) }),
+        box.kuerzel ? el("span", {}, `${box.name} `, el("span", { class: "muted" }, box.kuerzel)) : ` ${box.name}`))));
   }
 
   function regionen(liste, alle, gewaehlt) {

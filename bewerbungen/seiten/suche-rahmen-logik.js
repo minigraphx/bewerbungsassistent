@@ -87,8 +87,21 @@
       ? Texte.t("{portal}: {vorsatz} {orte}", { portal: eintrag.portal, vorsatz: eintrag.vorsatz, orte: eintrag.orte.join(", ") })
       : Texte.t("{portal}: {orte}", { portal: eintrag.portal, orte: eintrag.orte.join(", ") })));
 
+  /**
+   * The canton boxes (#449): with names, as French and English get them, each name with its code after it, sorted as
+   * the app language sorts («Bâle» under B); German gets no names and keeps the codes in their order.
+   */
+  function kantonBoxen(alle, namen, sprache) {
+    const codes = Array.isArray(alle) ? alle : [];
+    const genannt = namen && typeof namen === "object" ? namen : {};
+    if (!codes.some(code => genannt[code])) return codes.map(code => ({ code, name: code, kuerzel: "" }));
+    const ordnung = new Intl.Collator(sprache || undefined);
+    return codes.map(code => (genannt[code] ? { code, name: genannt[code], kuerzel: `(${code})` } : { code, name: code, kuerzel: "" }))
+      .sort((a, b) => ordnung.compare(a.name, b.name));
+  }
+
   const logik = { zeilen, alsText, koerper, firmenKoerper, anfrage, umkreisWahl, umkreisGewaehlt, kantoneHinweis,
-    portalFelder, proPortalText, regionenJobscout24, regionenJobscout24Hinweis };
+    portalFelder, proPortalText, regionenJobscout24, regionenJobscout24Hinweis, kantonBoxen };
   if (typeof module !== "undefined") module.exports = logik;
   else global.SucheRahmenLogik = logik;
 })(typeof window !== "undefined" ? window : globalThis);
