@@ -7,7 +7,10 @@ import { followKey, readOpenPage } from './lib/sites.js';
 import { adKey } from './lib/page-ad.js';
 import { textSet } from './lib/popup-view.js';
 import { watchingBar } from './lib/bar-text.js';
-import { ALLOWED, BAR_ACTIONS, FORM_ACTIONS, RAV_ACTIONS, WATCH_ACTION, isRavSender, senderKind } from './lib/senders.js';
+import {
+  ALLOWED, BAR_ACTIONS, FORM_ACTIONS, RAV_ACTIONS, WATCH_ACTION, isRavSender, pairingPageKind, senderKind,
+} from './lib/senders.js';
+import { LINK_CODE, LinkPairing } from './lib/link-pairing.js';
 import { ALL_PAGES, ApplyRun } from './lib/apply.js';
 import { RavRun, isRavPage } from './lib/rav.js';
 import { showHits } from './lib/app-tab.js';
@@ -23,6 +26,12 @@ const RELOADED_FOR = 'neu-geladen-fuer';
 const ADS_FETCHED_FOR = 'inserate-geholt-fuer';
 const LANGUAGE_KEY = 'sprache'; // the app's language for the popup (#409)
 const appPorts = new Set();
+// Pages on 127.0.0.1 with the bridge that no proof trusts yet: their ports are asked for the code in the link, and
+// the page on the proved port hears the kennung to confirm (#469). They get nothing else.
+const pagesSeen = new Set();
+// The code of the link (#469): only in chrome.storage.session, which content scripts cannot read, until the pairing
+// ends or the 40 seconds are over
+const LINK_KEY = 'link-code';
 let running = false;
 let fetchingAds = false;
 const adLoads = adQueue();
@@ -60,11 +69,39 @@ async function pairWithPage(port) {
 }
 
 async function confirmPairing(message, sender) {
-  const gekoppelt = await local.confirmed(portOf(sender.url), message.kennung, message.bestaetigung);
+  const port = portOf(sender.url);
+  const gekoppelt = await local.confirmed(port, message.kennung, message.bestaetigung);
+  if (gekoppelt) adoptPages(port);
   // Other open pages of the app show „Erweiterung verbunden“ too, without loading again.
   if (gekoppelt) for (const page of appPorts) send(page, { art: 'verbindung', gekoppelt, browser: local.browser });
   return { gekoppelt };
 }
+
+/** A page that waited on the port of a pairing by the link belongs to the app once the pairing is confirmed (#469). */
+function adoptPages(port) {
+  for (const page of [...pagesSeen].filter((seen) => portOf(seen.sender.url) === port)) {
+    pagesSeen.delete(page);
+    appPorts.add(page);
+  }
+}
+
+/** The ports of open pages with the bridge, trusted or not: the app may listen there when others hold the fixed ones. */
+function pagePorts() {
+  return [...appPorts, ...pagesSeen].map((page) => portOf(page.sender && page.sender.url)).filter(Boolean);
+}
+
+/** A pairing by the link finished: the app's page on that port hears the kennung and confirms it with its token. */
+function announceLinkPairing(pairing) {
+  for (const page of [...appPorts, ...pagesSeen].filter((seen) => portOf(seen.sender.url) === pairing.port)) {
+    send(page, { art: 'verbindung', gekoppelt: false, browser: local.browser });
+    send(page, { art: 'kopplung', kennung: pairing.kennung });
+  }
+}
+
+const linkCode = {
+  get: async () => (await chrome.storage.session.get(LINK_KEY))[LINK_KEY],
+  clear: () => chrome.storage.session.remove(LINK_KEY),
+};
 
 // Pages of the app that were already open when the extension was loaded get the bridge now, so the setup page
 // shows „bereit“ without a reload. app-bridge.js itself checks that the page belongs to the app.
@@ -285,25 +322,40 @@ let waitRound = 0;
 
 /**
  * After «App öffnen» in the popup, which opened the link itself: probe for 40 seconds; the popup reads the outcome.
- * Another click starts the 40 seconds anew and replaces the wait that runs.
+ * Another click starts the 40 seconds anew and replaces the wait that runs. With a code in the link (#469) each probe
+ * is also a round of the pairing by the link.
  */
-async function waitForStart() {
+async function waitForStart(message) {
   waitRound += 1;
   const round = waitRound;
+  const withCode = Boolean(message && typeof message.code === 'string' && LINK_CODE.test(message.code));
+  if (withCode) await chrome.storage.session.set({ [LINK_KEY]: message.code });
+  else await chrome.storage.session.remove(LINK_KEY);
+  const pairing = withCode ? new LinkPairing({ local, code: linkCode, pages: pagePorts }) : null;
+  let announced = false;
   const check = async () => {
     const app = connectApp();
+    let zustand;
     try {
-      return (await reach(app)).zustand;
+      zustand = (await reach(app)).zustand;
     } finally {
       app.close();
     }
+    if (!pairing || zustand === 'verbunden' || round !== waitRound) return zustand;
+    const stand = await pairing.step();
+    if (stand === 'unsicher') return 'unsicher';
+    if (stand !== 'vorlaeufig') return zustand;
+    if (!announced) announceLinkPairing(pairing);
+    announced = true;
+    return 'nicht-gekoppelt'; // provisional, hallo proves the app but gives no session until the page confirms
   };
   const save = (value) => chrome.storage.session.set({ [START_KEY]: value });
-  waitForApp({ check, now: () => Date.now(), sleep, save, cancelled: () => round !== waitRound })
+  waitForApp({ check, now: () => Date.now(), sleep, save, cancelled: () => round !== waitRound, withCode })
     .catch((error) => {
       console.warn('waiting for the app failed:', error && error.message);
       return round === waitRound ? save({ zustand: 'still', seit: Date.now() }) : null;
-    });
+    })
+    .finally(() => (round === waitRound ? chrome.storage.session.remove(LINK_KEY) : null));
   return { wartet: true };
 }
 
@@ -431,7 +483,8 @@ async function appUrl(pageUrl) {
 async function trusted(sender) {
   const kind = senderKind(sender, chrome.runtime.id, null);
   if (kind || !sender || !sender.tab) return kind;
-  return senderKind(sender, chrome.runtime.id, await appUrl(sender.url));
+  const app = senderKind(sender, chrome.runtime.id, await appUrl(sender.url));
+  return app || pairingPageKind(sender, chrome.runtime.id, await local.provisionalPort());
 }
 
 /** Check or save the ad the popup read from the open tab; the result stays for the popup when it is opened again. */
@@ -682,7 +735,13 @@ chrome.runtime.onConnect.addListener((port) => {
   }
   trusted(port.sender).then((kind) => {
     if (kind !== 'app') {
-      port.disconnect();
+      // Kept, not trusted: its port may be where the app listens for the link (#469); it hears only the kennung
+      if (port.sender && port.sender.tab && portOf(port.sender.url)) {
+        pagesSeen.add(port);
+        port.onDisconnect.addListener(() => pagesSeen.delete(port));
+      } else {
+        port.disconnect();
+      }
       return;
     }
     appPorts.add(port);
