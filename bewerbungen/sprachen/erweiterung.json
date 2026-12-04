@@ -15,7 +15,7 @@
   "abfragen: höchstens {anzahl} pro Portal": {"fr": "abfragen\u00a0: au plus {anzahl} par portail", "en": "abfragen: at most {anzahl} per portal"},
   "{feld}: jeder Eintrag braucht datum, portal und link": {"fr": "{feld}\u00a0: chaque entrée doit avoir datum, portal et link", "en": "{feld}: each entry needs datum, portal and link"},
   "{feld}: kein gültiges Datum ({datum})": {"fr": "{feld}\u00a0: date non valide ({datum})", "en": "{feld}: not a valid date ({datum})"},
-  "{feld}: portal fehlt": {"fr": "{feld}\u00a0: portal manque", "en": "{feld}: portal is missing"},
+  "{feld}: portal fehlt": {"fr": "{feld}\u00a0: portal manquant", "en": "{feld}: portal is missing"},
   "{feld}: link muss mit https:// beginnen": {"fr": "{feld}\u00a0: link doit commencer par https://", "en": "{feld}: link must start with https://"},
   "{feld} muss eine Liste sein": {"fr": "{feld} doit être une liste", "en": "{feld} must be a list"},
   "treffer erwartet (Liste von Kennungen)": {"fr": "treffer attendu (liste d'identifiants)", "en": "treffer expected (list of ids)"},
@@ -25,5 +25,5 @@
   "Bewertung": {"fr": "Évaluation", "en": "Rating"},
   "Diese Seite hat keine gültige Webadresse.": {"fr": "Cette page n'a pas d'adresse web valide.", "en": "This page has no valid web address."},
   "Die Bewertung hat eine unbekannte Form.": {"fr": "L'évaluation a une forme inconnue.", "en": "The rating has an unknown form."},
-  "Firma fehlt. Bitte in der Erweiterung eintragen.": {"fr": "L'entreprise manque. Merci de l'indiquer dans l'extension.", "en": "The company is missing. Please enter it in the extension."}
+  "Firma fehlt. Bitte in der Erweiterung eintragen.": {"fr": "Il manque l'entreprise. Merci de l'indiquer dans l'extension.", "en": "The company is missing. Please enter it in the extension."}
 }
