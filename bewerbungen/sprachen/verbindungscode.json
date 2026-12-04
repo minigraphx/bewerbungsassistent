@@ -1,0 +1,41 @@
+{
+  "Code zum Verbinden anzeigen": {"fr": "Afficher un code de connexion", "en": "Show a connection code"},
+  "Kopiert.": {"fr": "Copié.", "en": "Copied."},
+  "Neuer Code": {"fr": "Nouveau code", "en": "New code"},
+  "Die Erweiterung in {browser} ist verbunden.": {
+    "fr": "L'extension dans {browser} est connectée.",
+    "en": "The extension in {browser} is connected."
+  },
+  "Der Code ist abgelaufen.": {"fr": "Le code a expiré.", "en": "The code has expired."},
+  "Oder mit einem Code verbinden:": {"fr": "Ou connecter avec un code\u00a0:", "en": "Or connect with a code:"},
+  "texte:erweiterung.code-anleitung": {
+    "fr": {
+      "sie": "Ouvrez le popup de l'extension (son icône en haut à droite du navigateur), choisissez «\u00a0Connecter avec un code\u00a0» et saisissez ce code. Il est valable 10\u00a0minutes, une seule fois.",
+      "du": "Ouvre le popup de l'extension (son icône en haut à droite du navigateur), choisis «\u00a0Connecter avec un code\u00a0» et saisis ce code. Il est valable 10\u00a0minutes, une seule fois."
+    },
+    "en": {
+      "sie": "Open the extension's popup (its icon at the top right of the browser), choose “Connect with a code” and type in this code. It works once, for 10\u00a0minutes.",
+      "du": "Open the extension's popup (its icon at the top right of the browser), choose “Connect with a code” and type in this code. It works once, for 10\u00a0minutes."
+    }
+  },
+  "texte:erweiterung.code-im-popup": {
+    "fr": {
+      "sie": "L'extension est là, mais pas encore connectée à l'app. Dans le popup de l'extension, cliquez sur «\u00a0Connecter\u00a0».",
+      "du": "L'extension est là, mais pas encore connectée à l'app. Dans le popup de l'extension, clique sur «\u00a0Connecter\u00a0»."
+    },
+    "en": {
+      "sie": "The extension is there, but not yet connected to the app. In the extension's popup, click “Connect”.",
+      "du": "The extension is there, but not yet connected to the app. In the extension's popup, click “Connect”."
+    }
+  },
+  "texte:erweiterung.code-doppelt": {
+    "fr": {
+      "sie": "Ce code a été utilisé deux fois. Par sécurité, aucune connexion faite avec lui n'est valable. Merci de saisir le nouveau code. Si vous l'avez saisi dans deux navigateurs, connectez chacun avec son propre code.",
+      "du": "Ce code a été utilisé deux fois. Par sécurité, aucune connexion faite avec lui n'est valable. Merci de saisir le nouveau code. Si tu l'as saisi dans deux navigateurs, connecte chacun avec son propre code."
+    },
+    "en": {
+      "sie": "This code was used twice. To be safe, no connection made with it counts. Please type in the new code. If you typed it in two browsers, connect each with its own code.",
+      "du": "This code was used twice. To be safe, no connection made with it counts. Please type in the new code. If you typed it in two browsers, connect each with its own code."
+    }
+  }
+}

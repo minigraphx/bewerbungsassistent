@@ -30,6 +30,7 @@
   const SPEICHER = "bewerbungsassistent-einrichtung";
 
   const KOPPLUNG_FRAGEN_MS = 2000;  // how often step 2 asks the app which unpaired extensions asked it (#408)
+  let codeWeg = false;  // whether the app has the extension's way to its server, so a code to connect (#470)
   const K = window.ErweiterungKopplungLogik;
   let ersteSpur = null;    // when an extension first showed itself, here or in another browser
   let anfragen = [];       // browsers whose unpaired extension asked the app lately
@@ -536,17 +537,35 @@
     const kasten = $("erweiterung-kopplung");
     kasten.hidden = schritt.kind !== "same" && schritt.kind !== "other";
     const anderer = schritt.kind === "other";
-    // „In … weitermachen“ is then the step's only primary button; the store button steps back (#408)
+    // Step 17 (#470): in the same browser the popup connects, or a code below; reloading pairs nothing without Native
+    // Messaging. „In … weitermachen“ for another browser is then the step's only primary button (#408).
+    $("erweiterung-code").hidden = schritt.kind !== "same" || !codeWeg;
     $("store-haupt").className = anderer ? "btn" : "btn btn--primary";
     if (kasten.hidden) return;
     const knopf = $("erweiterung-kopplung-knopf");
     $("erweiterung-kopplung-text").textContent = anderer ? kopplungsText(schritt)
-      : Texte.t("Die Erweiterung ist da, aber noch nicht mit der App verbunden.");
-    knopf.textContent = anderer ? Texte.t("In {browser} weitermachen", { browser: K.browserName(schritt.browser) })
-      : Texte.t("Seite neu laden");
+      : text("erweiterung.code-im-popup", satz());
+    knopf.hidden = !anderer;
+    knopf.textContent = anderer ? Texte.t("In {browser} weitermachen", { browser: K.browserName(schritt.browser) }) : "";
     knopf.className = anderer ? "btn btn--primary btn--sm" : "btn btn--sm";
     knopf.dataset.browser = anderer ? schritt.browser : "";
   }
+
+  // The code to connect (#470, steps 17 and 18): below the hint in this browser and at the end of «Klappt es nicht?»,
+  // only where the app has the extension's way to its server
+  async function zeigeCodeWeg() {
+    if (!K || !window.Verbindungscode) return;
+    try {
+      await holen("/api/erweiterung/stand");
+    } catch {
+      return;  // the plain app: no code to show
+    }
+    codeWeg = true;
+    for (const id of ["erweiterung-code", "erweiterung-code-hand"]) window.Verbindungscode.mount($(id), { satz });
+    $("erweiterung-code-hand-teil").hidden = false;
+    zeigeKopplungHinweis();
+  }
+  zeigeCodeWeg();
 
   async function frageKopplung() {
     if (!K || !info?.erweiterung || aktueller() !== "erweiterung" || erweiterungVerbunden()) return;
@@ -560,7 +579,7 @@
 
   $("erweiterung-kopplung-knopf").addEventListener("click", async event => {
     const browser = event.currentTarget.dataset.browser;
-    if (!browser) return location.reload();
+    if (!browser) return;  // shown only for another browser (#470: in this one the popup or a code connects)
     try { await senden("/api/app/browser/oeffnen", { browser, seite: "einrichtung" }); }
     catch (fehler) { meldung($("erweiterung-zustand"), fehler.message, "danger"); }
   });

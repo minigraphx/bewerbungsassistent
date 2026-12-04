@@ -156,10 +156,10 @@ def test_the_proof_is_bound_to_the_port_and_the_kennung(real):
     assert status == 200 and proof not in (other_port, other_kennung)
 
 
-def test_only_the_link_way_is_built(real):
+def test_a_way_other_than_link_or_code_is_refused(real):
     code = new_code()
     held(real, code)
-    assert LinkExtension(code).first(real.server_address[1], way="code")[0] == 400
+    assert LinkExtension(code).first(real.server_address[1], way="anders")[0] == 400
 
 
 def test_a_wrong_nachweis_is_refused_and_burns_nothing(real):

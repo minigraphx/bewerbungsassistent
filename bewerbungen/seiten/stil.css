@@ -620,6 +620,13 @@ th[aria-sort="descending"] .table__sort::after { content: "↓"; }
 .copy-row__value { padding: 6px var(--space-2); border-radius: var(--radius-sm); background: var(--surface-subtle); overflow-wrap: anywhere; }
 .copy-row__value:empty::before { content: "leer"; color: var(--text-muted); font-style: italic; }
 .copy-row .btn[data-copied] { border-color: var(--success); color: var(--success); }
+/* The code to connect the extension (#470, step 16): a plain box on the left, the code large in monospace */
+.connect-code-host { margin: var(--space-3) 0; }
+.connect-code { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); margin-bottom: var(--space-2); padding: var(--space-3) var(--space-4); border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface-subtle); }
+.connect-code__value { font: 500 30px/1.2 var(--font-mono); letter-spacing: 0.12em; color: var(--text-strong); white-space: nowrap; }
+.connect-code .btn[data-copied] { border-color: var(--success); color: var(--success); }
+.connect-code__hint { max-width: 62ch; }
+.connect-code-host > p { margin: 0 0 var(--space-2); max-width: 62ch; }
 
 /* ---------- FieldMark (Erweiterung, auf fremden Seiten) ---------- */
 .mark { position: relative; display: grid; gap: var(--space-1); }
