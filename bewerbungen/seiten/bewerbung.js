@@ -116,7 +116,7 @@
   // Title and text of most cards come from bewerbung-texte.js, with the dates as this page writes them.
   function karten(b, fehlerZahl) {
     const c = { t, firma: b.firma, offen: offeneAussagen().length, gespraech: datum(b.gespraech_am),
-      nachfragen: L.waitingCardText(b, t, L.heute()) };
+      ...L.waitingCard(b, t, L.heute()) };
     const karte = (art, ...knoepfe) => [...BT.card(art, c), knoepfe];
     const versandErfassen = () => knopf(Texte.t("Versand erfassen"), zuAbschnitt("versand-titel"));
     const zurPruefung = () => knopf(Texte.t("Zur Prüfung"), zuAbschnitt("s-pruefen"));

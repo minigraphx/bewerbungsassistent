@@ -191,6 +191,12 @@
     return overview().followUpText(nachfragen(b), heute, t);
   }
 
+  /** What the waiting card needs (#510): its text, and whether following up is due, which titles it (UI/UX (3)). */
+  function waitingCard(b, t, heute) {
+    const faellig = Boolean(overview().afterSending(b, { today: heute }).faellig);
+    return { nachfragen: waitingCardText(b, t, heute), faellig };
+  }
+
   /** Whether the card offers «Versand erfassen» as a quiet extra (#491): while Beworben or Gespräch has no dispatch. */
   const offersDispatch = b => ["Beworben", "Gespräch"].includes(b.status) && !b.versand;
 
@@ -226,7 +232,7 @@
   }
 
   const logik = { SCHRITTE, get LONGEST_LABEL() { return Texte.t("Längster Absatz"); }, datum, versendet, offeneFreigabe, schritte, aktueller, naechster, beenden, verlauf,
-    erneutPruefen, befundZeile, longestParagraph, nachfragen, gespraechNachfragen, waitingCardText, offersDispatch,
+    erneutPruefen, befundZeile, longestParagraph, nachfragen, gespraechNachfragen, waitingCardText, waitingCard, offersDispatch,
     heute: () => overview().todayIso() };
   if (typeof module !== "undefined") module.exports = logik;
   else global.BewerbungLogik = logik;

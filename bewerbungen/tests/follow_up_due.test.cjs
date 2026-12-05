@@ -51,7 +51,7 @@ const INTERVIEW = { ahead: interview("2026-12-03"), today: interview("2026-11-28
 function card(b, satz = "stelle-sie") {
   const t = (key, values) => texte.text(key, satz, values);
   const art = logik.naechster({ bewerbung: b, stellentext: "", pdfs: {}, varianten: [], hat_anschreiben: false }, { heute: TODAY }).art;
-  return BT.card(art, { t, firma: b.firma, nachfragen: logik.waitingCardText(b, t, TODAY) });
+  return BT.card(art, { t, firma: b.firma, ...logik.waitingCard(b, t, TODAY) });
 }
 
 /** Heute: the to-dos as [art, title, text under it], as the card and Danach show them. */
@@ -111,6 +111,33 @@ test("once its date has passed following up is due since then, never gone from H
     "Nachfragen ist seit 24.11.2026 fällig, falls noch keine Antwort da ist."]]);
   assert.deepEqual(toDos(INTERVIEW.passed), [["nachfragen", "Nachfragen bei Muster AG",
     "Nachfragen ist seit 27.11.2026 fällig, falls noch keine Antwort da ist."]]);
+});
+
+test("from the follow-up day on the waiting card is titled to follow up, before it to wait (UI/UX ruling (3))", () => {
+  const titles = b => inAll(() => [card(b)[0], card(b, "stelle-du")[0]]);
+  for (const b of [SENT.today, SENT.passed, INTERVIEW.today, INTERVIEW.passed]) {
+    assert.deepEqual(titles(b), { de: ["Nachfragen", "Nachfragen"], fr: ["Relancer l'entreprise", "Relancer l'entreprise"],
+                                  en: ["Follow up", "Follow up"] });
+  }
+  for (const b of [SENT.ahead, INTERVIEW.ahead]) {
+    assert.deepEqual(titles(b), { de: ["Antwort abwarten", "Antwort abwarten"], fr: ["Attendre la réponse", "Attendre la réponse"],
+                                  en: ["Wait for the reply", "Wait for the reply"] });
+  }
+  assert.equal(card(INTERVIEW.passed, "lehrstelle-du")[0], "Nachfragen");
+  // The texts under the title stay as they are.
+  assert.equal(card(SENT.today)[1], "Nachfragen ist heute fällig, falls noch keine Antwort da ist.");
+});
+
+test("a follow-up due today is a to-do and leaves Termine und Fristen, one due later stays (UI/UX ruling (3))", () => {
+  const due = { ...SENT.today, id: "due", firma: "Muster Bank AG" };
+  const later = { ...SENT.ahead, id: "later", firma: "Beispiel Energie AG" };
+  const rows = L.mitSchritten([due, later], new Map(),
+    new Map([["due", "Schon im Job-Room eingetragen."], ["later", "Schon im Job-Room eingetragen."]]), new Map(), TODAY);
+  assert.deepEqual(H.dates(rows, TODAY).map(entry => [entry.date, entry.text]),
+    [["2026-12-09", "Nachfragen bei Beispiel Energie AG, falls keine Antwort da ist"]]);
+  assert.deepEqual(L.stehtAn(rows, Infinity).map(item => [item.art, item.eintraege[0].bewerbung.id]), [["nachfragen", "due"]]);
+  const interviewRows = L.mitSchritten([INTERVIEW.today], new Map(), new Map(), new Map(), TODAY);
+  assert.deepEqual(H.dates(interviewRows, TODAY).map(entry => entry.text), [], "nor after an interview");
 });
 
 test("a due follow-up is a to-do with its own title in every language and counts in the badge", () => {

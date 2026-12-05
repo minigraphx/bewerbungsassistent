@@ -86,7 +86,7 @@ test("the page counts the days to follow up as Heute does, so it keeps no dates 
   assert.equal(logik.nachfragen({ beworben_am: "2026-11-25" }), "2026-12-09");
   assert.equal(logik.nachfragen({}), "");
   const page = require("node:fs").readFileSync(require("node:path").join(__dirname, "..", "seiten", "bewerbung.js"), "utf8");
-  assert.match(page, /nachfragen: L\.waitingCardText\(b, t, L\.heute\(\)\)/);
+  assert.match(page, /\.\.\.L\.waitingCard\(b, t, L\.heute\(\)\)/);
   assert.doesNotMatch(page, /function plusTage|NACHFRAGEN_NACH_TAGEN/);
 });
 
