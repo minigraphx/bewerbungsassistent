@@ -29,7 +29,9 @@ CV_DESIGNS = ("zweispaltig", "einspaltig")  # G61, the themes in lebenslauf/them
 TEXTFELDER = ("art", "formular_link", "firma_schluessel", "firma", "stelle", "ort", "pensum", "vermittler", "portal", "link", "notiz", "variante",
               "adresse", "kontaktperson", "kontakt")
 STAGE_CHANGED = "stand_geaendert_am"  # G135: set by the app on every real change of stage, never by a form
-DATUMSFELDER = ("eingetragen_am", "beworben_am", "frist", "absage_am", "gespraech_am", "rav_eingetragen_am", STAGE_CHANGED)
+INTERVIEW_NO_ANSWER = "gespraech_offen_am"  # #490: «Noch keine Antwort» after the interview, from Heute
+DATUMSFELDER = ("eingetragen_am", "beworben_am", "frist", "absage_am", "gespraech_am", INTERVIEW_NO_ANSWER, "rav_eingetragen_am",
+                STAGE_CHANGED)
 FORMULA_STARTS = ("=", "+", "-", "@")
 JOBROOM_ART = ("elektronisch", "schriftlich", "persönlich", "telefonisch")
 # Früher gespeichertes Feld `jobroom`: diese Werte wandern in die Bewerbung, der Rest wird abgeleitet

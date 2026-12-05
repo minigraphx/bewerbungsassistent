@@ -8,6 +8,8 @@
   const texts = () => (typeof module !== "undefined" ? require("./texte.js") : global.Texte);
   // Under its own name, so each lookup reads Texte.t for the scanner; the page's Texte is found when a text is made.
   const Texte = { t: (deutsch, werte) => texts().t(deutsch, werte) };
+  // Heute's rules for dates after an interview, loaded before this file on the page.
+  const overview = () => (typeof module !== "undefined" ? require("./uebersicht-logik.js") : global.UebersichtLogik);
   const SCHRITTE = ["stelle", "lebenslauf", "anschreiben", "pruefen", "abschicken", "festhalten"];
   // The kinds of dispatch as stored (register.JOBROOM_ART) and how the history words them; an unknown kind shows as stored.
   const ART_NAMEN = {
@@ -141,11 +143,22 @@
     return liste.find(s => !s.erledigt)?.id || null;
   }
 
+  // Waiting for the reply after an interview (#490): «Noch keine Antwort» on Heute stored its day, after the interview.
+  const waitsAfterInterview = (b, heute) =>
+    Boolean(heute && b.gespraech_am && b.gespraech_am < heute && b.gespraech_offen_am && b.gespraech_offen_am >= b.gespraech_am);
+
+  // The days to follow up (ISO) as Heute counts them, so the card and Heute name the same day; "" without the date.
+  /** After sending, when no reply has come. */
+  const nachfragen = b => (b.beworben_am ? overview().plusTage(b.beworben_am, overview().NACHFRAGEN_NACH_TAGEN) : "");
+  /** After the interview, when no reply has come. */
+  const gespraechNachfragen = b => (b.gespraech_am ? overview().interviewFollowUp(b.gespraech_am) : "");
+
   /**
    * What the card „Nächster Schritt“ says: { art, ziel } — art names the case, ziel the section to go to.
-   * Once everything is done, the status decides (interview, waiting, finished).
+   * Once everything is done, the status decides (interview, waiting, finished); `heute` (ISO) tells a past
+   * interview from one to come.
    */
-  function naechster(daten, { befunde = null, rav = false, ki = false } = {}) {
+  function naechster(daten, { befunde = null, rav = false, ki = false, heute = "" } = {}) {
     const b = daten.bewerbung;
     const liste = schritte(daten, { befunde, rav });
     switch (aktueller(liste)) {
@@ -164,6 +177,7 @@
         if (b.versand) return { art: "jobroom", ziel: "s-festhalten" };
         return { art: b.beworben_am ? "nachtragen" : "versand", ziel: "s-abschicken" };
       default:
+        if (["Gespräch", "Beworben"].includes(b.status) && waitsAfterInterview(b, heute)) return { art: "antwort", ziel: "s-festhalten" };
         if (b.status === "Gespräch" || (b.status === "Beworben" && b.gespraech_am)) return { art: "gespraech", ziel: "s-festhalten" };
         if (b.status === "Absage") return { art: "absage", ziel: "s-festhalten" };
         if (b.status === "Zusage") return { art: "zusage", ziel: "s-festhalten" };
@@ -203,7 +217,8 @@
   }
 
   const logik = { SCHRITTE, get LONGEST_LABEL() { return Texte.t("Längster Absatz"); }, datum, versendet, offeneFreigabe, schritte, aktueller, naechster, beenden, verlauf,
-    erneutPruefen, befundZeile, longestParagraph };
+    erneutPruefen, befundZeile, longestParagraph, nachfragen, gespraechNachfragen,
+    heute: () => overview().todayIso() };
   if (typeof module !== "undefined") module.exports = logik;
   else global.BewerbungLogik = logik;
 })(typeof window !== "undefined" ? window : globalThis);

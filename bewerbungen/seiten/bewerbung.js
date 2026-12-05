@@ -29,7 +29,6 @@
   const START_ACTION = "bewerben-starten";
   const RAV_ACTION = "rav-starten";
   const ANSWER_TIMEOUT_MS = 60000;
-  const NACHFRAGEN_NACH_TAGEN = 14;
 
   let bewerbung = null;
   let daten = null;          // last answer of /api/bewerbung
@@ -54,12 +53,6 @@
 
   function optionen(select, werte, gewaehlt) {
     select.replaceChildren(...werte.map(([wert, text]) => el("option", { value: wert, selected: wert === gewaehlt }, text)));
-  }
-
-  function plusTage(iso, tage) {
-    const tag = new Date(`${iso}T12:00:00Z`);
-    tag.setUTCDate(tag.getUTCDate() + tage);
-    return tag.toISOString().slice(0, 10);
   }
 
   // Head, steps and the card „Nächster Schritt“
@@ -123,7 +116,8 @@
   // Title and text of most cards come from bewerbung-texte.js, with the dates as this page writes them.
   function karten(b, fehlerZahl) {
     const c = { t, firma: b.firma, offen: offeneAussagen().length, beworben: datum(b.beworben_am), gespraech: datum(b.gespraech_am),
-      nachfragen: b.beworben_am ? datum(plusTage(b.beworben_am, NACHFRAGEN_NACH_TAGEN)) : "" };
+      nachfragen: datum(L.nachfragen(b)),
+      gespraechNachfragen: datum(L.gespraechNachfragen(b)) };
     const karte = (art, ...knoepfe) => [...BT.card(art, c), knoepfe];
     const versandErfassen = () => knopf(Texte.t("Versand erfassen"), zuAbschnitt("versand-titel"));
     const zurPruefung = () => knopf(Texte.t("Zur Prüfung"), zuAbschnitt("s-pruefen"));
@@ -146,6 +140,7 @@
       nachtragen: () => karte("nachtragen", versandErfassen()),
       jobroom: () => karte("jobroom", knopf(Texte.t("Job-Room öffnen"), e => oeffneJobroom(e.currentTarget))),
       warten: () => karte("warten", zuDenBewerbungen()),
+      antwort: () => karte("antwort", zuDenBewerbungen()),
       gespraech: () => karte("gespraech", b.gespraech_am ? knopf(Texte.t("Inserat lesen"), zuAbschnitt("s-stelle"))
         : knopf(Texte.t("Termin eintragen"), () => oeffneAngaben("f-gespraech_am"))),
       absage: () => karte("absage", zuDenBewerbungen()),
@@ -154,7 +149,7 @@
   }
 
   function zeigeNaechster() {
-    const n = L.naechster(daten, { befunde, rav, ki: kiBereit });
+    const n = L.naechster(daten, { befunde, rav, ki: kiBereit, heute: L.heute() });
     const fehlerZahl = (befunde || []).filter(x => x.stufe === "fehler").length;
     const [titel, text, knoepfe] = karten(bewerbung, fehlerZahl)[n.art]();
     $("naechster-zeile").replaceChildren(...dotLine([Texte.t("Nächster Schritt"), n.art === "jobroom" ? Texte.t("fürs RAV") : ""]));

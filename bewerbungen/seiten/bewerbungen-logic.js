@@ -74,9 +74,11 @@
     return count === 1 ? Texte.t("1 angehakt") : Texte.t("{anzahl} angehakt", { anzahl: count });
   }
 
-  /** The column Bis wann: the deadline or the date of the interview, the day to follow up, or a dash. */
-  function dueText({ bewerbung: b, schritt }) {
+  /** The column Bis wann: the deadline or the date of the interview, the day to follow up, or a dash. A past
+   *  interview says so, since its date is no longer one to meet (#490). `t` gives a text set in the person's form. */
+  function dueText({ bewerbung: b, schritt }, t = (key, values) => texts().text(key, "stelle-sie", values)) {
     const Texte = texts();
+    if (schritt.art === "debrief") return L.whenText(schritt, t);
     if (schritt.frist) return L.datum(schritt.frist);
     if (schritt.art === "warten" && schritt.zusatz) return Texte.t("nachfragen ab {datum}", { datum: L.datum(schritt.zusatz) });
     if (b.status === "Gespräch") return Texte.t("offen");
@@ -94,8 +96,9 @@
    *  Entries from before G135 have no date of a change of stage: an empty cell, like Erfasst without a date. */
   function rowTexts(row, satz) {
     const Texte = texts();
-    const step = L.schrittText(row.schritt, 1, (key, values) => Texte.text(key, satz, values));
-    return { stand: Texte.statusName(row.bewerbung.status, satz), schritt: step.titel || NO_DATE, bis: dueText(row),
+    const t = (key, values) => Texte.text(key, satz, values);
+    const step = L.schrittText(row.schritt, 1, t);
+    return { stand: Texte.statusName(row.bewerbung.status, satz), schritt: step.titel || NO_DATE, bis: dueText(row, t),
              erfasst: L.datum(row.bewerbung.eingetragen_am), geaendert: L.datum(row.bewerbung.stand_geaendert_am) };
   }
 

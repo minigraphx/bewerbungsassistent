@@ -46,7 +46,7 @@
       holen("/api/bewerbungen"), holen("/api/bewerben/auswahl"), holen("/api/rav/auswahl")]);
     const reasons = new Map(choice.bewerbungen.map(row => [row.id, row.grund]));
     const ravReasons = new Map(rav.sichtbar ? rav.bewerbungen.map(row => [row.id, row.grund]) : []);
-    const steps = L.mitSchritten(register.bewerbungen, reasons, ravReasons, L.grundSchritte(choice.bewerbungen));
+    const steps = L.mitSchritten(register.bewerbungen, reasons, ravReasons, L.grundSchritte(choice.bewerbungen), L.todayIso());
     return L.stehtAn(steps, Infinity).length;
   }
 

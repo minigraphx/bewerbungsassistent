@@ -25,6 +25,19 @@ def test_minimal():
     assert b["firma"] == "Beispiel AG"
 
 
+def test_the_day_of_no_answer_after_an_interview_is_kept_and_cleared_like_any_date(reg):
+    """«Noch keine Antwort» on Heute (#490) stores the day; Rückgängig clears it with an empty value."""
+    b = reg.neu(firma="Beispiel AG", stelle="Data Engineer", status="Gespräch", gespraech_am="2026-12-02")
+
+    waiting = reg.speichere({**b, "gespraech_offen_am": "2026-12-05"})
+    undone = reg.speichere({**waiting, "gespraech_offen_am": ""})
+
+    assert waiting["gespraech_offen_am"] == "2026-12-05"
+    assert "gespraech_offen_am" not in undone
+    with pytest.raises(ValueError, match="gespraech_offen_am"):
+        register.pruefe_bewerbung({**b, "gespraech_offen_am": "morgen"})
+
+
 @pytest.mark.parametrize(
     "aenderung, meldung",
     [
