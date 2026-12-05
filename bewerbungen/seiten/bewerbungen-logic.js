@@ -80,6 +80,7 @@
     const Texte = texts();
     if (schritt.art === "debrief") return L.whenText(schritt, t);
     if (schritt.frist) return L.datum(schritt.frist);
+    if (schritt.art === "rav" && schritt.bis) return Texte.t("bis {datum}", { datum: L.datum(schritt.bis) });
     if (schritt.art === "warten" && schritt.zusatz) return Texte.t("nachfragen ab {datum}", { datum: L.datum(schritt.zusatz) });
     if (b.status === "Gespräch") return Texte.t("offen");
     return NO_DATE;

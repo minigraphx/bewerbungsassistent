@@ -37,6 +37,16 @@ test("sent, no dispatch recorded and the Job-Room open: list, Heute and page say
   assert.equal(pageTitle(b), "Im Job-Room eintragen");
 });
 
+test("the Job-Room step carries its deadline, the 5th of the next month, and the list shows it under Bis wann (#491)", () => {
+  const BL = require("../seiten/bewerbungen-logic.js");
+  assert.equal(L.afterSending(job(), { ravOpen: true }).bis, "2026-12-05");
+  assert.equal(L.afterSending(job({ beworben_am: "2026-12-31" }), { ravOpen: true }).bis, "2027-01-05", "over the turn of the year");
+  assert.equal(row(job()).schritt.bis, "2026-12-05", "the step of the list and Heute is the same");
+  assert.equal(BL.dueText(row(job())), "bis 05.12.2026");
+  assert.equal(BL.dueText(row(job({ status: "Gespräch", gespraech_am: "2026-12-11" }))), "bis 05.12.2026");
+  assert.equal(L.afterSending(job({ rav_eingetragen_am: "2026-11-26" }), { ravOpen: false }).bis, undefined);
+});
+
 test("after the Job-Room entry all say «Antwort abwarten»; recording the dispatch is no to-do (#491)", () => {
   const b = job({ rav_eingetragen_am: "2026-11-26" });
   assert.equal(listTitle(b), "Antwort abwarten");

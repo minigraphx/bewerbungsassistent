@@ -32,6 +32,15 @@
     return tag.toISOString().slice(0, 10);
   }
 
+  // Job-Room passes a month's entries on to the RAV by this day of the next month (rav.DEADLINE_DAY).
+  const JOBROOM_DEADLINE_DAY = 5;
+  /** The last day to enter an application sent on `iso` in Job-Room (ISO), as the reminder on Heute counts it. */
+  function jobroomDeadline(iso) {
+    const [jahr, monat] = iso.split("-").map(Number);
+    const naechster = monat === 12 ? [jahr + 1, 1] : [jahr, monat + 1];
+    return `${naechster[0]}-${String(naechster[1]).padStart(2, "0")}-${String(JOBROOM_DEADLINE_DAY).padStart(2, "0")}`;
+  }
+
   function datum(iso) {
     if (!iso) return "";
     const [j, m, t] = iso.split("-");
@@ -90,7 +99,11 @@
    */
   function afterSending(b, { ravOpen = false, today } = {}) {
     const nachfragen = b.beworben_am ? plusTage(b.beworben_am, NACHFRAGEN_NACH_TAGEN) : "";
-    if (ravOpen) return b.status === "Beworben" ? { art: "rav", zusatz: nachfragen } : { art: "rav" };
+    if (ravOpen) {
+      // bis: the Job-Room deadline, for Bis wann and wherever else the step shows its date
+      const bis = b.beworben_am ? jobroomDeadline(b.beworben_am) : undefined;
+      return b.status === "Beworben" ? { art: "rav", zusatz: nachfragen, bis } : { art: "rav", bis };
+    }
     if (b.status === "Gespräch" || (b.status === "Beworben" && b.gespraech_am)) return interviewStep(b, today);
     return b.status === "Beworben" ? { art: "warten", zusatz: nachfragen } : { art: "fertig" };
   }
