@@ -123,7 +123,7 @@ const certificates = async pfad => {
   throw new Error(`unexpected ${pfad}`);
 };
 // The page loads its words before its main script, as bewerbung.html does.
-const APPLICATION_SCRIPTS = ["bewerbung-texte.js", "jobroom-panel.js", "bewerbung.js"];
+const APPLICATION_SCRIPTS = ["bewerbung-texte.js", "portal-status.js", "jobroom-panel.js", "bewerbung.js"];
 
 async function applicationPage(data, options = {}) {
   return run(APPLICATION_SCRIPTS, {
@@ -245,6 +245,24 @@ test("a Job-Room value copies without its meaning, and a missing one says so and
   const unknown = await inAll(async () => (await jobroomPanel({ art: "per Kurier" })).rows[7]);
   assert.deepEqual(unknown, { de: "Art=per Kurier", fr: "Type=per Kurier", en: "Type=per Kurier" },
     "a kind from a newer register shows as stored, without a meaning beside it");
+});
+
+test("a missing ad text names the portal's status as Stellen does, in the app language (#507)", async () => {
+  // text_fehlt as missing_ads.note gives it, in the words the server sends for each language
+  const missing = language => ({
+    grund: { de: "Das Laden von jobs.ch ging nicht (Antwort 429). Beim nächsten Start der App lädt die Erweiterung das Inserat nochmals.",
+      fr: "Le chargement depuis jobs.ch a échoué (Antwort 429). Au prochain démarrage de l'app, l'extension recharge l'annonce.",
+      en: "Loading from jobs.ch failed (Antwort 429). The next time the app starts, the extension loads the ad again." }[language],
+    weg: "…", portal: "jobs.ch", fehler: "Antwort 429" });
+  const shown = await inAll(async () => {
+    const page = await applicationPage({ ...NEW_ONE, text_fehlt: missing(texte.sprache()) });
+    return page.$("stellentext-fehlt").textContent;
+  });
+  assert.deepEqual(shown, {
+    de: "jobs.ch lässt gerade keine weiteren Anfragen zu (Fehler 429). Beim nächsten Start der App lädt die Erweiterung das Inserat nochmals. …",
+    fr: "jobs.ch n'accepte plus de demandes pour l'instant (erreur 429). Au prochain démarrage de l'app, l'extension recharge l'annonce. …",
+    en: "jobs.ch isn't accepting more requests right now (error 429). The next time the app starts, the extension loads the ad again. …",
+  });
 });
 
 test("an e-mail and an address only mark where they break, and Copy puts the stored string on the clipboard (#512)", async () => {

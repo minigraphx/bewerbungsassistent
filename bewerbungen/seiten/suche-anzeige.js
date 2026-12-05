@@ -124,15 +124,22 @@
     return [Texte.t("Letzte Suche {tag}", { tag }), portale.length === 1 ? portale[0] : portaleText(portale.length), anzahl];
   }
 
-  /** A problem line; a portal that will catch up says from when (#208), the app words the sentence. */
-  function problemZeile(problem, nachholen = "") {
-    return nachholen ? `${problem} ${nachholen}` : problem;
+  // Loaded before this file wherever problem lines are shown (portal-status.js); required in the tests.
+  const portalStatus = () => (typeof module !== "undefined" ? require("./portal-status.js") : global.PortalStatus);
+
+  /** A problem line; a portal that will catch up says from when (#208), the app words the sentence. With the portal
+   * named, its status reads as a sentence in the app language, and the line ends as a sentence either way (#507);
+   * `name` is how the sentence names it (portal_namen of /api/suche/liste), the stored key when the app gives none. */
+  function problemZeile(problem, nachholen = "", portal = "", name = portal) {
+    const Status = portalStatus();
+    const grund = portal ? Status.problem(portal, problem, name) : Status.asSentence(String(problem).trim());
+    return nachholen ? `${grund} ${nachholen}` : grund;
   }
 
   /** The problem lines of a run. A jobscout24 problem made only of plan hints shown below it is left out, catch-up
    * sentence and all, so the page says it once (#462); the hint already says what to change. The run still counts as
    * unsuccessful, and the popup, without the hints, keeps the line. */
-  function problemZeilen(portale, hinweise, nachholen = {}) {
+  function problemZeilen(portale, hinweise, nachholen = {}, namen = {}) {
     // The app keeps a run's problem to a length (routes_search.MAX_PROBLEM), so the last hint may be cut off at the end.
     const nurHinweise = problem => {
       if (!hinweise.some(h => problem.includes(h))) return false;
@@ -141,7 +148,7 @@
     };
     return Object.entries(portale || {})
       .filter(([name, p]) => p.problem && !(name === "jobscout24" && nurHinweise(p.problem)))
-      .map(([name, p]) => problemZeile(p.problem, nachholen[name]));
+      .map(([name, p]) => problemZeile(p.problem, nachholen[name], name, namen[name] || name));
   }
 
   const WAHL_TAGE = [7, 14, 21, 30, 45, 60];

@@ -214,7 +214,7 @@ const nodes = node => (node && typeof node === "object" ? [node, ...(node.childr
 const settle = async () => { for (let i = 0; i < 10; i += 1) await new Promise(resolve => setImmediate(resolve)); };
 
 /** The page Stellen in the language set at the time; `hakenTitel` records the heading of the rating's points. */
-async function page({ hits = [HIT], art = "stelle", satz = "stelle-sie", hash = "#neu" } = {}) {
+async function page({ hits = [HIT], art = "stelle", satz = "stelle-sie", hash = "#neu", liste = {} } = {}) {
   const elements = new Map();
   const $ = id => { if (!elements.has(id)) elements.set(id, element()); return elements.get(id); };
   for (const id of ["lauf-box", "bewerten-box"]) $(id).hidden = true;
@@ -230,7 +230,7 @@ async function page({ hits = [HIT], art = "stelle", satz = "stelle-sie", hash = 
         if (pfad === "/api/suche/liste") {
           return { treffer: structuredClone(hits), einstellungen: { auto_bewerten: false, zuschauen: false, beruf_sterne: {}, sortierung: "note" },
             paket: 10, grenze: 30, art, portale: ["jobs.ch"], gesuchte_berufe: [], hinweise: [], hinweis_ziele: {},
-            letzte_suche: null, region: null, sperrgrund: "", zeitraum: {} };
+            letzte_suche: null, region: null, sperrgrund: "", zeitraum: {}, ...liste };
         }
         if (pfad === "/api/firmen") return { firmen: [], heute: "2026-11-02" };
         if (pfad === "/api/suche/alle-pruefen") throw new Error("Nicht erreichbar.");
@@ -242,7 +242,8 @@ async function page({ hits = [HIT], art = "stelle", satz = "stelle-sie", hash = 
       status() {}, datum: String, beobachten() {}, textsatz: async () => satz,
     },
     TrefferLogik: logik, SuchlaufLogik: L, SucheAnzeige: anzeige, DotLine, Texte: texte, SidebarLogic: sidebarLogic,
-    Meldungen: { zeige: (element, inhalt) => { said.push(textOf({ children: [inhalt].flat() })); }, leere() {} },
+    Meldungen: { zeige: (element, inhalt) => { said.push(textOf({ children: [inhalt].flat() })); }, leere() {},
+      listenZeile: (doc, inhalt) => element("li", {}, [inhalt]) },
     FirmenLogik: { nachTreffer: () => new Map() }, TrefferFirma: { zeile: () => null, marke: () => null },
     WiederLogik: require("../seiten/wieder-logik.js"),
     TrefferWieder: { zeile: (treffer, textSet) => { seen.wieder.push(textSet); return null; }, vermittler: () => null, marke: () => "", gleicheInserate: () => null },
@@ -324,6 +325,22 @@ test("the AI's assessment of a hit comes in the app language, its own words stay
   assert.ok(shown.en.labels.includes("1 of 5 stars for this result"));
   assert.ok(shown.fr.labels.includes("1 étoile sur 5 pour ce résultat"));
   assert.ok(shown.fr.labels.includes("3 étoiles sur 5 pour ce résultat"));
+});
+
+test("a portal stored as job-room is named Job-Room in the problem lines, as the app names it (#507)", async () => {
+  const liste = {
+    letzte_suche: { datum: "2026-11-02", portale: {
+      "job-room": { treffer: 0, neu: 0, problem: "job-room: Antwort 500" },
+      "jobs.ch": { treffer: 0, neu: 0, problem: "jobs.ch: Seite nicht geladen" } } },
+    portal_namen: { "job-room": "Job-Room" },
+  };
+  const shown = await inAll(async () => textOf({ children: (await page({ liste })).$("probleme").children }));
+  assert.equal(shown.de, "Die Seite von Job-Room hat gerade ein Problem (Fehler 500).jobs.ch: Seite nicht geladen.");
+  assert.equal(shown.fr, `Le site de Job-Room a un problème en ce moment (erreur 500).jobs.ch${NBSP}: Seite nicht geladen.`);
+  const freeReason = { ...liste, letzte_suche: { datum: "2026-11-02", portale: {
+    "job-room": { treffer: 0, neu: 0, problem: "job-room: Seite nicht geladen" } } } };
+  assert.equal(await inLanguage("fr", async () => textOf({ children: (await page({ liste: freeReason })).$("probleme").children })),
+    `Job-Room${NBSP}: Seite nicht geladen.`, "the name, not the key, before a reason of the portal's own");
 });
 
 test("an unrated hit, a trial apprenticeship and own stars are named in the app language", async () => {

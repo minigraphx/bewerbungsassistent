@@ -213,7 +213,7 @@ def overview(k, parameter, body):
                          "einstellungen": store.settings(), "paket": tasks.PACKAGE_SIZE, "grenze": MAX_RATED_PER_RUN,
                          "region": region, "sperrgrund": blocked, "zeitraum": routes_window.display_for(k), "umfang": size,
                          "begriff_portale": limits["begriffe"], "portal_hinweise": limits["hinweise"],
-                         "begriff_pflicht": _required_of_terms(k)})
+                         "begriff_pflicht": _required_of_terms(k), "portal_namen": search_plan.PORTAL_NAMES})
 
 
 def _required_of_terms(k) -> list[dict]:
