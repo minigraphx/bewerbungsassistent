@@ -1,8 +1,8 @@
 """Routes of the languages (G10, G12, #94), for the card «Sprache» under Einstellungen, KI, Budget und Sprache, and
 the language switch in the sidebar and on Einrichtung (#435).
 
-`uebersetzung` tells the pages whether the translation is on: until #434 a choice is only stored, afterwards the
-switch reloads the page in the new language. Neither the browser extension nor Claude reach these routes (allow
+`uebersetzung` tells the pages whether the translation is on, which it is since #434: the switch then reloads the
+page in the new language. Neither the browser extension nor Claude reach these routes (allow
 lists in desktop/native_host.py and desktop/mcp_tools.py).
 """
 import language_settings

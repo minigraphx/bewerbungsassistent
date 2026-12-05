@@ -506,6 +506,18 @@ def test_a_package_with_a_broken_form_carries_its_cost(daten):
     assert caught.value.cost_usd > 0
 
 
+def test_an_unknown_placeholder_keeps_its_template_so_the_app_says_it_in_its_language(daten):
+    client = FakeClient(reply={**RATING, "summary": "Passt gut zu {{UNBEKANNT}}."})
+    gateway, material = gateway_for(daten, client)
+
+    with pytest.raises(errors.AnswerError) as caught:
+        tasks.rate_match(gateway, material, AD)
+
+    said = caught.value.args[0]
+    assert getattr(said, "template", None) == "Die Antwort der KI enthält unbekannte Platzhalter ({platzhalter})."
+    assert said.values == {"platzhalter": "UNBEKANNT"}
+
+
 def test_text_that_cannot_be_masked_counts_against_the_package_not_the_run(daten, monkeypatch):
     from ai import gateway as gateway_module
     client = PackageClient(lambda labels: [rating_entry(label) for label in labels])

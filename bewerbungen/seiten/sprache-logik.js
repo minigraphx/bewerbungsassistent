@@ -24,12 +24,6 @@
   const APPLICATION_VALUES = ["de", "en", "fr"];
   const DEFAULT_APP = "de";
   const DEFAULT_APPLICATIONS = ["de"];
-  // Until the pages are translated (#95), a choice of fr or en is kept and said to be coming, in that language. #434
-  // removes the line with the switch.
-  const PENDING_TRANSLATION = {
-    fr: { text: "La traduction arrive bientôt. D'ici là, l'application reste en allemand.", lang: "fr" },  // kein UI-Text: already French
-    en: { text: "The translation is on its way. Until then, the app stays in German.", lang: "en" },  // kein UI-Text: already English
-  };
 
   const knownApp = value => (APP_LANGUAGES.some(option => option.value === value) ? value : DEFAULT_APP);
   const knownApplications = values => {
@@ -43,7 +37,10 @@
     return new Map(entries.filter(entry => entry && entry.stufe).map(entry => [entry.sprache, String(entry.stufe)]));
   }
 
-  /** The card from GET /api/sprachen: the app's language, its translation line, and the checkboxes with their notes. */
+  /**
+   * The card from GET /api/sprachen: the app's language, whether the page reloads in a newly saved one (`uebersetzung`,
+   * on since #434), and the checkboxes with their notes.
+   */
   function view(state) {
     const current = state || {};
     const app = knownApp(current.app);
@@ -58,7 +55,7 @@
       return { value, label, checked: on,
                note: noted ? Texte.t("vorgeschlagen: im Lebenslauf «{stufe}»", { stufe: levels.get(value) }) : null };
     });
-    return { app, options, pending: PENDING_TRANSLATION[app] || null };
+    return { app, options, translated: current.uebersetzung === true };
   }
 
   /** The values of the checked boxes, in the order of the list, as POST /api/sprachen takes them. */
@@ -72,15 +69,14 @@
   const SWITCH_LABEL = "Sprache · Langue · Language";  // kein UI-Text: the same in every language of the app
 
   /**
-   * The switch from GET /api/sprachen: the three languages, the stored one pressed, and, while the translation is off
-   * (`uebersetzung`, #434), the line that says it is coming, as the card shows it.
+   * The switch from GET /api/sprachen: the three languages, the stored one pressed, and whether the page reloads in a
+   * newly saved one (`uebersetzung`, on since #434).
    */
   function switchView(state) {
     const current = state || {};
     const app = knownApp(current.app);
-    const translated = current.uebersetzung === true;
-    return { app, translated, options: APP_LANGUAGES.map(option => ({ ...option, pressed: option.value === app })),
-             pending: translated ? null : PENDING_TRANSLATION[app] || null };
+    return { app, translated: current.uebersetzung === true,
+             options: APP_LANGUAGES.map(option => ({ ...option, pressed: option.value === app })) };
   }
 
   /** The note on Einrichtung when the chosen data folder kept its own app language (`sprache` of the setup's answer). */
@@ -93,7 +89,7 @@
   }
 
   const logic = {
-    APP_LANGUAGES, get APPLICATION_LANGUAGES() { return applicationLanguages(); }, PENDING_TRANSLATION, view, checkedValues,
+    APP_LANGUAGES, get APPLICATION_LANGUAGES() { return applicationLanguages(); }, view, checkedValues,
     SWITCH_LABEL, switchView, folderNote,
   };
   if (typeof module !== "undefined") module.exports = logic;

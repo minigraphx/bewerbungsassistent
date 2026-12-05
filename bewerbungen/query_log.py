@@ -16,6 +16,7 @@ import title_examples
 from dateien import lies_yaml, schreibe_yaml
 from hits import FOLDER, bounded_text, checked_query
 from title_filter import Verdict
+from ui_message import T
 
 RUNS_FILE = "suchlaeufe.yaml"
 PENDING_FILE = "suchlauf-offen.yaml"
@@ -34,7 +35,7 @@ _LOCK = threading.Lock()
 
 def _count(value, field: str) -> int:
     if isinstance(value, bool) or not isinstance(value, int) or value < 0:
-        raise ValueError(f"{field} muss eine Zahl sein")
+        raise ValueError(T("{feld} muss eine Zahl sein", feld=field))
     return value
 
 
@@ -43,7 +44,7 @@ def checked_queries(raw) -> list[dict]:
     if not isinstance(raw, list):
         raise ValueError("abfragen muss eine Liste sein")
     if len(raw) > MAX_QUERIES_PER_PORTAL:
-        raise ValueError(f"abfragen: höchstens {MAX_QUERIES_PER_PORTAL} pro Portal")
+        raise ValueError(T("abfragen: höchstens {anzahl} pro Portal", anzahl=MAX_QUERIES_PER_PORTAL))
     return [{**checked_query(entry), "treffer": _count(entry.get("treffer"), "treffer")} for entry in raw]
 
 

@@ -406,5 +406,12 @@
   "Interner Fehler, Details in der Konsole": {"fr": "Erreur interne, détails dans la console", "en": "Internal error, details in the console"},
   "{datei} nicht gefunden": {"fr": "{datei} introuvable", "en": "{datei} not found"},
   "Anfrage leer oder grösser als {grenze} Bytes": {"fr": "Requête vide ou plus grande que {grenze} octets", "en": "Request empty or larger than {grenze} bytes"},
-  "Parameter {name} fehlt": {"fr": "Paramètre {name} manquant", "en": "Parameter {name} missing"}
+  "Parameter {name} fehlt": {"fr": "Paramètre {name} manquant", "en": "Parameter {name} missing"},
+  "Die Antwort der Vermittlung liess sich nicht lesen.": {"fr": "La réponse du service IA de l'app n'a pas pu être lue.", "en": "The reply from the app's AI service could not be read."},
+  "Der Code gilt nicht (falsch, schon benutzt oder abgelaufen). Bitte um einen neuen Code.": {"fr": "Ce code n'est pas valable (erroné, déjà utilisé ou expiré). Merci de demander un nouveau code.", "en": "This code is not valid (wrong, already used or expired). Please ask for a new code."},
+  "Zu viele Versuche. Bitte in einer Minute nochmals.": {"fr": "Trop d'essais. Merci de réessayer dans une minute.", "en": "Too many attempts. Please try again in a minute."},
+  "Die Vermittlung ist gerade nicht erreichbar. Bitte später nochmals.": {"fr": "Le service IA de l'app est injoignable pour le moment. Merci de réessayer plus tard.", "en": "The app's AI service cannot be reached right now. Please try again later."},
+  "Dieser Schlüssel gilt nicht. Bitte in der Anthropic Console prüfen. Gespeichert wurde nichts.": {"fr": "Cette clé n'est pas valable. Merci de la vérifier dans la console Anthropic. Rien n'a été enregistré.", "en": "This key is not valid. Please check it in the Anthropic Console. Nothing was saved."},
+  "Persönliche Angaben wären an die KI gegangen ({angaben}); nichts gesendet.": {"fr": "Des données personnelles seraient parties à l'IA ({angaben})\u00a0; rien n'a été envoyé.", "en": "Personal details would have gone to the AI ({angaben}); nothing was sent."},
+  "Die Antwort der KI enthält unbekannte Platzhalter ({platzhalter}).": {"fr": "La réponse de l'IA contient des espaces réservés inconnus ({platzhalter}).", "en": "The AI's answer contains unknown placeholders ({platzhalter})."}
 }

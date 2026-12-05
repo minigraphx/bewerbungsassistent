@@ -53,12 +53,11 @@ test("a choice of the person carries no notes, and a German fallback without a C
     [[true, null], [false, null], [false, null]]);
 });
 
-test("the translation line speaks the chosen language, and German has none", () => {
-  assert.equal(logic.view(SUGGESTED).pending, null);
-  assert.deepEqual(logic.view({ ...SUGGESTED, app: "fr" }).pending,
-    { text: "La traduction arrive bientôt. D'ici là, l'application reste en allemand.", lang: "fr" });
-  assert.deepEqual(logic.view({ ...SUGGESTED, app: "en" }).pending,
-    { text: "The translation is on its way. Until then, the app stays in German.", lang: "en" });
+test("since #434 no language says its translation is coming, and the card knows whether the page reloads", () => {
+  assert.equal(logic.PENDING_TRANSLATION, undefined);
+  for (const app of ["de", "fr", "en"]) assert.equal("pending" in logic.view({ ...SUGGESTED, app }), false, app);
+  assert.equal(logic.view({ ...SUGGESTED, app: "fr", uebersetzung: true }).translated, true);
+  assert.equal(logic.view({ ...SUGGESTED, app: "fr" }).translated, false, "with the switch off the page stays");
 });
 
 test("an unknown state from the server falls back to German", () => {

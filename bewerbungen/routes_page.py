@@ -21,6 +21,7 @@ from hits import (CLOSED, DOMAINS, MAX_TEXT, ROUTE_FRAGMENT, Hits, _close_title,
                   comparable_link, company_hint, company_key, is_trial, portal_of, without_tracking)
 from routes_search import BAD_RATING, note_for, rating_fields
 from server import json_antwort
+from ui_message import T
 
 AD_ID = "seite"
 WEB_SCHEMES = ("http", "https")
@@ -28,6 +29,7 @@ MIN_GRADE, MAX_GRADE = 1, 6
 BAD_LINK = "Diese Seite hat keine gültige Webadresse."
 NO_TEXT = "Der Text des Inserats fehlt."
 BAD_GRADE = "Die Bewertung hat eine unbekannte Form."
+RATING = T("Bewertung")
 SUMMARY_FIELDS = ("id", "firma", "stelle", "status")
 SITES_WITHOUT_PORTAL = ("linkedin.com",)  # the person gives Claude these ads, the search has no list of them
 LINK_NOT_TAKEN = "Adresse von Claude, nicht geprüft: {link}. Stimmt sie, bitte von Hand bei „Link zum Inserat“ eintragen."
@@ -35,7 +37,7 @@ _SAVE = threading.Lock()
 
 
 def _link(value) -> str:
-    link = bounded_text(value, "Link", required=True, limit=1000)
+    link = bounded_text(value, T("Link"), required=True, limit=1000)
     # Browsers read "\\" as "/" and take the host before "@" differently than urlsplit: refuse both.
     if any(c in link for c in "\\@ "):
         raise ValueError(BAD_LINK)
@@ -54,8 +56,8 @@ def _ad(body) -> dict:
     text = body.get("text")
     if not isinstance(text, str) or not text.strip():
         raise ValueError(NO_TEXT)
-    return {"stelle": bounded_text(body.get("stelle"), "Stelle", required=True), "firma": bounded_text(body.get("firma"), "Firma"),
-            "ort": bounded_text(body.get("ort"), "Ort"), "link": _link(body.get("link")), "text": text.strip()[:MAX_TEXT]}
+    return {"stelle": bounded_text(body.get("stelle"), T("Stelle"), required=True),
+            "firma": bounded_text(body.get("firma"), T("Firma")), "ort": bounded_text(body.get("ort"), T("Ort")), "link": _link(body.get("link")), "text": text.strip()[:MAX_TEXT]}
 
 
 def _rating(value) -> dict | None:
@@ -68,9 +70,9 @@ def _rating(value) -> dict | None:
     hooks = value.get("haken", [])
     if not isinstance(hooks, list) or not all(isinstance(h, str) for h in hooks):
         raise ValueError(BAD_GRADE)
-    return {"note": grade, "zusammenfassung": bounded_text(value.get("zusammenfassung"), "Bewertung", limit=2000),
-            "haken": [bounded_text(h, "Bewertung", limit=500) for h in hooks],
-            "unsicher": bounded_text(value.get("unsicher"), "Bewertung", limit=500)}
+    return {"note": grade, "zusammenfassung": bounded_text(value.get("zusammenfassung"), RATING, limit=2000),
+            "haken": [bounded_text(h, RATING, limit=500) for h in hooks],
+            "unsicher": bounded_text(value.get("unsicher"), RATING, limit=500)}
 
 
 def _matches(ad: dict, register: list[dict]) -> list[dict]:

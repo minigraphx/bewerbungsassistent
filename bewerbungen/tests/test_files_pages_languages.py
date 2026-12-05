@@ -383,6 +383,7 @@ def test_the_hint_on_versions_sent_comes_in_english_and_stays_german_without_the
     store_language(server.kontext.daten, "en")
 
     hint = answer(server, "/api/versionen")[1]["hinweis"]
+    monkeypatch.setattr(ui_texts, "SWITCH_ON", False)
     monkeypatch.delenv(ui_texts.PREVIEW_ENV)
 
     assert hint == ("Versions sent are saved: the PDFs under versendet/, the data as used drafts. In addition, the local "
@@ -460,6 +461,7 @@ def test_the_chat_for_apprentices_is_off_in_english_and_says_so_in_german_withou
 
     assert answer(server, "/api/fragen/stand")[1]["hinweis"] == english
     assert refused(server, "/api/fragen/senden", {"frage": "Hallo?"}) == english
+    monkeypatch.setattr(ui_texts, "SWITCH_ON", False)
     monkeypatch.delenv(ui_texts.PREVIEW_ENV)
     assert answer(server, "/api/fragen/stand")[1]["hinweis"] == routes_chat.ADULTS_ONLY
     assert refused(server, "/api/fragen/senden", {"frage": "Hallo?"}) == (

@@ -58,7 +58,7 @@ class Measurement:
 def combination(text: str) -> tuple[str, str]:
     model, _, effort = text.partition(":")
     if model not in PRICES_USD or effort not in EFFORTS:
-        raise ValueError(WRONG_COMBINATION)
+        raise ValueError(WRONG_COMBINATION)  # kein UI-Text: a measuring tool for developers
     return model, effort
 
 

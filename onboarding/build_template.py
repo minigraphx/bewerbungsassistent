@@ -60,7 +60,7 @@ def app_menu() -> str:
     """The navigation of the app, the same on every page (bewerbungen/tests/test_app.py checks that)."""
     found = re.search(r'<nav class="app-nav".*?</nav>', MENU_SOURCE.read_text(encoding="utf-8"), re.S)
     if not found:
-        raise ValueError(f"{MENU_SOURCE.name} has no navigation")
+        raise ValueError(f"{MENU_SOURCE.name} has no navigation")  # kein UI-Text
     return found.group(0)
 
 
@@ -90,7 +90,7 @@ def build(app: bool = False) -> str:
              ("{{TITLE}}", TITLE_APP if app else TITLE), ("{{HEADING}}", TITLE_APP if app else TITLE))
     for placeholder, value in parts:
         if page.count(placeholder) != 1:
-            raise ValueError(f"template.html must contain {placeholder} exactly once")
+            raise ValueError(f"template.html must contain {placeholder} exactly once")  # kein UI-Text
         page = page.replace(placeholder, value)
     return page
 

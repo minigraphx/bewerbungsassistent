@@ -101,6 +101,7 @@ def test_the_desktop_only_page_and_its_navigation_come_in_french(serve, folder, 
 
 
 def test_the_desktop_only_page_stays_german_byte_for_byte_with_the_preview_off(serve, folder, monkeypatch):
+    monkeypatch.setattr(ui_texts, "SWITCH_ON", False)
     monkeypatch.delenv(ui_texts.PREVIEW_ENV, raising=False)
     store_language(folder, "fr")
 
@@ -117,6 +118,7 @@ def test_the_locked_page_comes_in_french(serve, folder, preview):
 
 
 def test_the_locked_page_stays_german_with_the_preview_off(serve, folder, monkeypatch):
+    monkeypatch.setattr(ui_texts, "SWITCH_ON", False)
     monkeypatch.delenv(ui_texts.PREVIEW_ENV, raising=False)
     store_language(folder, "fr")
 
@@ -150,6 +152,7 @@ def test_a_route_of_the_ai_answers_its_error_in_english(serve, folder, preview):
 
 
 def test_the_routes_of_the_frame_stay_german_with_the_preview_off(serve, folder, monkeypatch):
+    monkeypatch.setattr(ui_texts, "SWITCH_ON", False)
     monkeypatch.delenv(ui_texts.PREVIEW_ENV, raising=False)
     store_language(folder, "fr")
 

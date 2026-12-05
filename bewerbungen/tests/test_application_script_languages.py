@@ -424,3 +424,16 @@ def test_a_variant_without_a_source_names_the_remark_in_english():
 @pytest.mark.parametrize("german", REVIEWED)
 def test_the_reviewed_wording_is_in_the_catalog(german):
     assert (catalog().text(german, "fr"), catalog().text(german, "en")) == REVIEWED[german]
+
+
+# The ways of applying and the result as Job-Room labels them in French (work-efforts in job-room.ch's fr.json, #434);
+# Job-Room has no English for them, so English keeps the app's own words.
+JOB_ROOM_FRENCH = {"Elektronisch": "Par voie électronique", "Schriftlich": "Par lettre", "Persönlich": "Contact personnel",
+                   "Telefonisch": "Par téléphone",
+                   "Abgeleitet aus den Angaben zur Stelle. Eine Absage ergibt immer das Ergebnis „Absage“.":
+                   f"Déduit des informations sur le poste. Un refus donne toujours le résultat «{NBSP}Réponse négative{NBSP}»."}
+
+
+@pytest.mark.parametrize("german", JOB_ROOM_FRENCH)
+def test_the_ways_of_applying_and_the_result_follow_job_room_in_french(german):
+    assert catalog().text(german, "fr") == JOB_ROOM_FRENCH[german]
