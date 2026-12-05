@@ -126,14 +126,14 @@ test("a job advertised again is worded in the app language, with the first of a 
 test("the Stellen parts of a known job are worded in the app language", () => {
   const hit = { portal: "jobs.ch", zustand: "verworfen", wieder_ausgeschrieben: [repost("2026-11-18")],
     weitere: [repost("2026-11-10"), repost("2026-11-12"), repost("2026-11-11", "jobscout24")] };
-  assert.deepEqual(inLanguage("fr", () => W.discardedLine(hit)).text, "Republiée le 18.11. L'offre reste écartée.");
+  assert.deepEqual(inLanguage("fr", () => W.discardedLine(hit)).text, `Republiée le 18.11. Elle reste dans «${NBSP}Ne convient pas${NBSP}».`);
   assert.deepEqual(inLanguage("en", () => W.otherPortals(hit).map(other => other.text)), ["Also on jobscout24"]);
   assert.deepEqual(inLanguage("fr", () => W.sameAds(hit)), { summary: "La même annonce 2 fois de plus sur jobs.ch", links: [
     { text: "Ouvrir l'annonce du 10.11.", link: "https://www.jobs.ch/inserat/2026-11-10" },
     { text: "Ouvrir l'annonce du 12.11.", link: "https://www.jobs.ch/inserat/2026-11-12" }] });
   assert.equal(inLanguage("en", () => W.SUSPECT_MARK), "maybe the same job");
   assert.equal(inLanguage("fr", () => W.runHint(RUN, () => "")),
-    `L'app connaissait déjà 2 annonces de la dernière recherche, avec un nouveau lien${NBSP}: 2 écartées. Elles n'apparaissent pas sous Nouvelles.`);
+    `L'app connaissait déjà 2 annonces de la dernière recherche, avec un nouveau lien${NBSP}: 2 dans «${NBSP}Ne convient pas${NBSP}». Elles n'apparaissent pas sous Nouvelles.`);
   assert.equal(inLanguage("en", () => W.suspected({ vielleicht_dieselbe: { satz: "", bewerbungen: [{ id: "x", stelle: "Planer" }] } })
     .entries[0].text), "Open “Planer”");
 });
@@ -151,5 +151,5 @@ test("German stays as it was", () => {
   assert.equal(W.listPart({ status: "Beworben", wieder_ausgeschrieben: [repost("2026-11-18")] }), "wieder ausgeschrieben am 18.11.");
   assert.equal(W.long("2026-12-01"), "1. Dezember");
   assert.equal(W.SUSPECT_MARK, "vielleicht dieselbe Stelle");
-  assert.equal(W.runHint(RUN, () => ""), "2 Inserate aus dem letzten Suchlauf kannte die App schon, mit neuem Link: 2 verworfene. Sie stehen nicht unter Neu.");
+  assert.equal(W.runHint(RUN, () => ""), "2 Inserate aus dem letzten Suchlauf kannte die App schon, mit neuem Link: 2 unter «Passt nicht». Sie stehen nicht unter Neu.");
 });

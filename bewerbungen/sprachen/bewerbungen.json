@@ -138,9 +138,17 @@
     "en": "Last seen on {datum} on {portal}, at least {anzahl} times in all."
   },
   "wieder ausgeschrieben am {datum}": {"fr": "republiée le {datum}", "en": "advertised again on {datum}"},
-  "Wieder ausgeschrieben am {datum} Die Stelle bleibt verworfen.": {
-    "fr": "Republiée le {datum} L'offre reste écartée.",
-    "en": "Advertised again on {datum} The job stays discarded."
+  "texte:suche.wieder-passt-nicht": {
+    "fr": {
+      "sie": "Republiée le {datum} Elle reste dans «\u00a0Ne convient pas\u00a0».",
+      "du": "Republiée le {datum} Elle reste dans «\u00a0Ne convient pas\u00a0».",
+      "lehrstelle": "Republiée le {datum} Elle reste dans «\u00a0Ne convient pas\u00a0»."
+    },
+    "en": {
+      "sie": "Advertised again on {datum} It stays under “Does not fit”.",
+      "du": "Advertised again on {datum} It stays under “Does not fit”.",
+      "lehrstelle": "Advertised again on {datum} It stays under “Does not fit”."
+    }
   },
   "Auch auf {portal}": {"fr": "Aussi sur {portal}", "en": "Also on {portal}"},
   "Dasselbe Inserat einmal mehr auf {portal}": {"fr": "La même annonce une fois de plus sur {portal}", "en": "The same ad once more on {portal}"},
@@ -151,8 +159,8 @@
   "Inserat vom {datum} öffnen": {"fr": "Ouvrir l'annonce du {datum}", "en": "Open the ad of {datum}"},
   "„{stelle}“ öffnen": {"fr": "Ouvrir «\u00a0{stelle}\u00a0»", "en": "Open “{stelle}”"},
   "vielleicht dieselbe Stelle": {"fr": "peut-être la même offre", "en": "maybe the same job"},
-  "1 verworfene": {"fr": "1 écartée", "en": "1 discarded"},
-  "{anzahl} verworfene": {"fr": "{anzahl} écartées", "en": "{anzahl} discarded"},
+  "1 unter «Passt nicht»": {"fr": "1 dans «\u00a0Ne convient pas\u00a0»", "en": "1 under “Does not fit”"},
+  "{anzahl} unter «Passt nicht»": {"fr": "{anzahl} dans «\u00a0Ne convient pas\u00a0»", "en": "{anzahl} under “Does not fit”"},
   "1 Inserat aus dem letzten Suchlauf kannte die App schon, mit neuem Link: {teile}. Es steht nicht unter Neu.": {
     "fr": "L'app connaissait déjà 1 annonce de la dernière recherche, avec un nouveau lien\u00a0: {teile}. Elle n'apparaît pas sous Nouvelles.",
     "en": "The app already knew 1 ad from the last search, with a new link: {teile}. It is not under New."

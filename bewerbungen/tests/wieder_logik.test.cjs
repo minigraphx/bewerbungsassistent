@@ -40,7 +40,7 @@ test("the list Bewerbungen names the repost for open applications only", () => {
 
 test("a discarded hit says it came again and stays discarded", () => {
   const hit = { zustand: "verworfen", wieder_ausgeschrieben: [repost("2026-11-18")] };
-  assert.deepEqual(W.discardedLine(hit), { text: "Wieder ausgeschrieben am 18.11. Die Stelle bleibt verworfen.",
+  assert.deepEqual(W.discardedLine(hit), { text: "Wieder ausgeschrieben am 18.11. Die Stelle bleibt unter «Passt nicht».",
                                           link: "https://www.jobs.ch/x/2026-11-18", linkText: "Neues Inserat öffnen" });
   assert.equal(W.discardedLine({ ...hit, zustand: "neu" }), null);
 });
@@ -83,11 +83,11 @@ test("a recruiter's ad points to at most two saved jobs", () => {
 test("the hint after a run counts what the app knew, without a part at 0", () => {
   const run = (bewerbungen, verworfen) => ({ wieder_ausgeschrieben: { bewerbungen, verworfen } });
   assert.equal(W.runHint(run(9, 3), saved("stelle-sie")),
-    "12 Inserate aus dem letzten Suchlauf kannte die App schon, mit neuem Link: 9 aus Ihren Bewerbungen, 3 verworfene. Sie stehen nicht unter Neu.");
+    "12 Inserate aus dem letzten Suchlauf kannte die App schon, mit neuem Link: 9 aus Ihren Bewerbungen, 3 unter «Passt nicht». Sie stehen nicht unter Neu.");
   assert.equal(W.runHint(run(9, 3), saved("stelle-du")),
-    "12 Inserate aus dem letzten Suchlauf kannte die App schon, mit neuem Link: 9 aus deinen Bewerbungen, 3 verworfene. Sie stehen nicht unter Neu.");
+    "12 Inserate aus dem letzten Suchlauf kannte die App schon, mit neuem Link: 9 aus deinen Bewerbungen, 3 unter «Passt nicht». Sie stehen nicht unter Neu.");
   assert.equal(W.runHint(run(0, 3), saved("stelle-sie")),
-    "3 Inserate aus dem letzten Suchlauf kannte die App schon, mit neuem Link: 3 verworfene. Sie stehen nicht unter Neu.");
+    "3 Inserate aus dem letzten Suchlauf kannte die App schon, mit neuem Link: 3 unter «Passt nicht». Sie stehen nicht unter Neu.");
   assert.equal(W.runHint(run(1, 0), saved("stelle-sie")),
     "1 Inserat aus dem letzten Suchlauf kannte die App schon, mit neuem Link: 1 aus Ihren Bewerbungen. Es steht nicht unter Neu.");
   assert.equal(W.runHint({ portale: {} }, saved("stelle-sie")), "");

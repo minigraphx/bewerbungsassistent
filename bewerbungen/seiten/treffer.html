@@ -66,7 +66,7 @@
     <nav class="tabs" aria-label="Stellen anzeigen" id="reiter">
       <a class="tabs__tab" href="#neu" data-reiter="neu" data-zustand="neu" aria-current="page">Neu <span class="num" data-zahl="neu"></span></a>
       <a class="tabs__tab" href="#in-bewerbungen" data-reiter="in-bewerbungen" data-zustand="uebernommen">In Bewerbungen <span class="num" data-zahl="uebernommen"></span></a>
-      <a class="tabs__tab" href="#verworfen" data-reiter="verworfen" data-zustand="verworfen">Verworfen <span class="num" data-zahl="verworfen"></span></a>
+      <a class="tabs__tab" href="#verworfen" data-reiter="verworfen" data-zustand="verworfen">Passt nicht <span class="num" data-zahl="verworfen"></span></a>
       <a class="tabs__tab" href="/firmen" data-reiter="firmen" data-text="nav.firmen">Firmen</a>
     </nav>
     <select class="input search__kind" id="art" aria-label="Art" hidden>
@@ -84,6 +84,7 @@
   </div>
 
   <p id="reiter-erklaerung" class="search__caption" data-text="suche.in-bewerbungen" hidden>Treffer aus der Suche, die Sie gemerkt oder vorbereitet haben, mit ihrem Stand unter Bewerbungen.</p>
+  <p id="reiter-erklaerung-passt-nicht" class="search__caption" data-text="suche.passt-nicht" hidden>Stellen, die nicht passen. Aus ihnen schlägt die App vor, was die Suche künftig weglässt.</p>
 
   <div id="leer" class="search__empty" hidden>
     <strong id="leer-titel">Keine neuen Treffer</strong>

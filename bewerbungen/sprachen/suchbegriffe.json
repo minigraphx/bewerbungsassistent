@@ -245,47 +245,48 @@
     "fr": "Cette proposition n'est plus valable. La page montre maintenant l'état actuel.",
     "en": "This proposal is no longer valid. The page now shows the current state."
   },
-  "Der Vorschlag aus den verworfenen Stellen fehlt. {fehler}": {
-    "fr": "La proposition tirée des offres écartées manque. {fehler}", "en": "The proposal from the discarded jobs is missing. {fehler}"
+  "Der Vorschlag aus «Passt nicht» fehlt. {fehler}": {
+    "fr": "La proposition tirée de «\u00a0Ne convient pas\u00a0» manque. {fehler}", "en": "The suggestion from “Does not fit” is missing. {fehler}"
   },
 
   "Wort im Titel": {"fr": "Mot dans le titre", "en": "Word in the title"},
   "Branche": {"fr": "Secteur", "en": "Industry"},
   "Arbeitsort": {"fr": "Lieu de travail", "en": "Place of work"},
   "Anderes": {"fr": "Autre", "en": "Other"},
-  "Die KI schlägt erst ab {count} verworfenen Stellen Ausschlüsse vor.": {
-    "fr": "L'IA ne propose des exclusions qu'à partir de {count} offres écartées.", "en": "The AI only suggests exclusions once there are {count} discarded jobs."
+  "Die KI schlägt erst ab {count} Stellen unter «Passt nicht» Ausschlüsse vor.": {
+    "fr": "L'IA ne propose des exclusions qu'à partir de {count} offres dans «\u00a0Ne convient pas\u00a0».",
+    "en": "The AI suggests exclusions only from {count} jobs under “Does not fit”."
   },
   "Diesen Vorschlag gibt es nicht mehr. Bitte neu vorschlagen lassen.": {
     "fr": "Cette proposition n'existe plus. Merci d'en demander une nouvelle.", "en": "This proposal no longer exists. Please ask for a new one."
   },
   "texte:einstellen.ki-ausschluesse": {
     "fr": {
-      "sie": "L'IA cherche des motifs communs, comme le taux d'activité, le secteur, le lieu de travail ou des mots du titre, dans les {anzahl} offres écartées que le profil de recherche n'exclut pas encore. Seul ce que vous appliquez entre dans le profil de recherche.",
-      "du": "L'IA cherche des motifs communs, comme le taux d'activité, le secteur, le lieu de travail ou des mots du titre, dans les {anzahl} offres écartées que le profil de recherche n'exclut pas encore. Seul ce que tu appliques entre dans le profil de recherche."
+      "sie": "L'IA cherche des motifs communs, comme le taux d'activité, le secteur, le lieu de travail ou des mots du titre, dans les {anzahl} offres dans «\u00a0Ne convient pas\u00a0» que le profil de recherche n'exclut pas encore. Seul ce que vous appliquez entre dans le profil de recherche.",
+      "du": "L'IA cherche des motifs communs, comme le taux d'activité, le secteur, le lieu de travail ou des mots du titre, dans les {anzahl} offres dans «\u00a0Ne convient pas\u00a0» que le profil de recherche n'exclut pas encore. Seul ce que tu appliques entre dans le profil de recherche."
     },
-    "en": {"sie": "The AI looks for common reasons, such as workload, industry, place of work or words in the title, in the {anzahl} discarded jobs that the search profile does not exclude yet. Only what you apply goes into the search profile."}
+    "en": {"sie": "The AI looks for common reasons, such as workload, industry, place of work or words in the title, in the {anzahl} jobs under “Does not fit” that the search profile does not exclude yet. Only what you apply goes into the search profile."}
   },
   "texte:einstellen.ki-ausschluesse-was": {
     "fr": {
-      "sie": "Seulement le titre, l'entreprise, le lieu et le taux d'activité des offres écartées. Pas de CV, pas de profil de recherche, rien sur vous.",
-      "du": "Seulement le titre, l'entreprise, le lieu et le taux d'activité des offres écartées. Pas de CV, pas de profil de recherche, rien sur toi."
+      "sie": "Seulement le titre, l'entreprise, le lieu et le taux d'activité des offres dans «\u00a0Ne convient pas\u00a0». Pas de CV, pas de profil de recherche, rien sur vous.",
+      "du": "Seulement le titre, l'entreprise, le lieu et le taux d'activité des offres dans «\u00a0Ne convient pas\u00a0». Pas de CV, pas de profil de recherche, rien sur toi."
     },
-    "en": {"sie": "Only title, company, place and workload of the discarded jobs. No CV, no search profile, nothing about you."}
+    "en": {"sie": "Only title, company, place and workload of the jobs under “Does not fit”. No CV, no search profile, nothing about you."}
   },
   "texte:einstellen.ki-ausschluesse-leer": {
     "fr": {
-      "sie": "À partir de {mindestens} offres écartées, l'IA peut proposer ici ce que vous ne voulez plus voir.",
-      "du": "À partir de {mindestens} offres écartées, l'IA peut proposer ici ce que tu ne veux plus voir."
+      "sie": "À partir de {mindestens} offres dans «\u00a0Ne convient pas\u00a0», l'IA peut proposer ici ce que vous ne voulez plus voir.",
+      "du": "À partir de {mindestens} offres dans «\u00a0Ne convient pas\u00a0», l'IA peut proposer ici ce que tu ne veux plus voir."
     },
-    "en": {"sie": "Once there are {mindestens} discarded jobs, the AI can suggest here what you no longer want to see."}
+    "en": {"sie": "Once there are {mindestens} jobs under “Does not fit”, the AI can suggest here what you no longer want to see."}
   },
   "texte:einstellen.ki-ausschluesse-rest": {
     "fr": {
-      "sie": "Vous pouvez continuer à appliquer ou retirer les propositions ci-dessous. De nouvelles propositions sont possibles à partir de {mindestens} offres écartées que le profil de recherche n'exclut pas encore.",
-      "du": "Tu peux continuer à appliquer ou retirer les propositions ci-dessous. De nouvelles propositions sont possibles à partir de {mindestens} offres écartées que le profil de recherche n'exclut pas encore."
+      "sie": "Vous pouvez continuer à appliquer ou retirer les propositions ci-dessous. De nouvelles propositions sont possibles à partir de {mindestens} offres dans «\u00a0Ne convient pas\u00a0» que le profil de recherche n'exclut pas encore.",
+      "du": "Tu peux continuer à appliquer ou retirer les propositions ci-dessous. De nouvelles propositions sont possibles à partir de {mindestens} offres dans «\u00a0Ne convient pas\u00a0» que le profil de recherche n'exclut pas encore."
     },
-    "en": {"sie": "You can still apply or withdraw the proposals below. New ones are possible again from {mindestens} discarded jobs that the search profile does not exclude yet."}
+    "en": {"sie": "You can still apply or withdraw the proposals below. New ones are possible again from {mindestens} jobs under “Does not fit” that the search profile does not exclude yet."}
   },
   "texte:einstellen.ki-ausschluesse-fertig": {
     "fr": {
@@ -301,17 +302,19 @@
     },
     "en": {"sie": "The search profile only changes once you apply it."}
   },
-  "Keine verworfenen Stellen, die das Suchprofil noch nicht ausschliesst.": {
-    "fr": "Aucune offre écartée que le profil de recherche n'exclut pas encore.", "en": "No discarded jobs that the search profile does not exclude yet."
+  "Unter «Passt nicht» steht keine Stelle, die das Suchprofil noch nicht ausschliesst.": {
+    "fr": "Aucune offre dans «\u00a0Ne convient pas\u00a0» que le profil de recherche n'exclut pas encore.",
+    "en": "No job under “Does not fit” that the search profile does not exclude yet."
   },
-  "Erst 1 verworfene Stelle, die das Suchprofil noch nicht ausschliesst.": {
-    "fr": "Seulement 1 offre écartée que le profil de recherche n'exclut pas encore.", "en": "Only 1 discarded job that the search profile does not exclude yet."
+  "Erst 1 Stelle unter «Passt nicht», die das Suchprofil noch nicht ausschliesst.": {
+    "fr": "Seulement 1 offre dans «\u00a0Ne convient pas\u00a0» que le profil de recherche n'exclut pas encore.",
+    "en": "Only 1 job under “Does not fit” that the search profile does not exclude yet."
   },
-  "Erst {anzahl} verworfene Stellen, die das Suchprofil noch nicht ausschliesst.": {
-    "fr": "Seulement {anzahl} offres écartées que le profil de recherche n'exclut pas encore.",
-    "en": "Only {anzahl} discarded jobs that the search profile does not exclude yet."
+  "Erst {anzahl} Stellen unter «Passt nicht», die das Suchprofil noch nicht ausschliesst.": {
+    "fr": "Seulement {anzahl} offres dans «\u00a0Ne convient pas\u00a0» que le profil de recherche n'exclut pas encore.",
+    "en": "Only {anzahl} jobs under “Does not fit” that the search profile does not exclude yet."
   },
-  "Aus {anzahl} verworfenen Stellen:": {"fr": "D'après {anzahl} offres écartées\u00a0:", "en": "From {anzahl} discarded jobs:"},
+  "Aus {anzahl} Stellen unter «Passt nicht»:": {"fr": "D'après {anzahl} offres de «\u00a0Ne convient pas\u00a0»\u00a0:", "en": "From {anzahl} jobs under “Does not fit”:"},
   "Kommt unter «{ort}»": {"fr": "S'ajoute sous «\u00a0{ort}\u00a0»", "en": "Goes under “{ort}”"},
   "{kategorie}, kommt unter «{ort}»": {"fr": "{kategorie}, s'ajoute sous «\u00a0{ort}\u00a0»", "en": "{kategorie}, goes under “{ort}”"},
   "«{wert}» übernehmen": {"fr": "Appliquer «\u00a0{wert}\u00a0»", "en": "Apply “{wert}”"},

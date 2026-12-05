@@ -18,9 +18,9 @@
   const wasGeht = (satz, Texte) => Texte.text("einstellen.ki-ausschluesse-was", satz);
 
   function bisher(anzahl) {
-    if (!anzahl) return Texte.t("Keine verworfenen Stellen, die das Suchprofil noch nicht ausschliesst.");
-    return anzahl === 1 ? Texte.t("Erst 1 verworfene Stelle, die das Suchprofil noch nicht ausschliesst.")
-      : Texte.t("Erst {anzahl} verworfene Stellen, die das Suchprofil noch nicht ausschliesst.", { anzahl });
+    if (!anzahl) return Texte.t("Unter «Passt nicht» steht keine Stelle, die das Suchprofil noch nicht ausschliesst.");
+    return anzahl === 1 ? Texte.t("Erst 1 Stelle unter «Passt nicht», die das Suchprofil noch nicht ausschliesst.")
+      : Texte.t("Erst {anzahl} Stellen unter «Passt nicht», die das Suchprofil noch nicht ausschliesst.", { anzahl });
   }
 
   function leer(stand, satz, Texte) {
@@ -63,7 +63,7 @@
   const kosten = (stand, trefferLogik) => trefferLogik.costLine(stand).text;
 
   // The app keeps only proposals that rest on at least two hits (exclusion_reasons.MIN_HITS).
-  const stuetze = vorschlag => Texte.t("Aus {anzahl} verworfenen Stellen:", { anzahl: vorschlag.treffer.length });
+  const stuetze = vorschlag => Texte.t("Aus {anzahl} Stellen unter «Passt nicht»:", { anzahl: vorschlag.treffer.length });
 
   function trefferZeile(treffer) {
     const mehr = [treffer.firma, treffer.ort, treffer.pensum].filter(Boolean).join(", ");

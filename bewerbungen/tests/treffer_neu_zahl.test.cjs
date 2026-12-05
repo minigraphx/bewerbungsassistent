@@ -152,7 +152,7 @@ test("Merken tells the sidebar to count the new hits again", async () => {
 test("Verwerfen tells the sidebar to count again", async () => {
   const p = page();
   await settle();
-  await p.press("Verwerfen");
+  await p.press("Passt nicht");
   assert.deepEqual(p.fired, [CHANGED]);
 });
 
@@ -167,14 +167,14 @@ test("on Lehrstellen Merken and Verwerfen count again too", async () => {
   const p = page({ hits: [NEW_HIT, OTHER_HIT], art: "lehrstelle" });
   await settle();
   await p.press("Merken");
-  await p.press("Verwerfen");
+  await p.press("Passt nicht");
   assert.deepEqual(p.fired, [CHANGED, CHANGED]);
 });
 
 test("a refused Merken or Verwerfen changes no count", async () => {
   const p = page({ failing: ["/api/suche/uebernehmen", "/api/suche/verwerfen"] });
   await settle();
-  await p.press("Verwerfen");
+  await p.press("Passt nicht");
   await p.press("Merken");
   assert.deepEqual(p.fired, []);
 });
@@ -218,7 +218,7 @@ test("Merken updates the summary under the title, as the tab shows it", async ()
 test("Verwerfen updates the summary under the title", async () => {
   const p = page();
   await settle();
-  await p.press("Verwerfen");
+  await p.press("Passt nicht");
   assert.equal(p.summary(), `${LAST_RUN}1 Treffer, 0 neu`);
   assert.equal(p.newTab(), "0");
 });
@@ -237,7 +237,7 @@ test("on Lehrstellen the summary follows Merken and Verwerfen too", async () => 
   await settle();
   await p.press("Merken");
   assert.equal(p.summary(), `${LAST_RUN}2 Treffer, 1 neu`);
-  await p.press("Verwerfen");
+  await p.press("Passt nicht");
   assert.equal(p.summary(), `${LAST_RUN}2 Treffer, 0 neu`);
   assert.equal(p.newTab(), "0");
 });
@@ -252,7 +252,7 @@ test("the summary keeps the day of the last search when the count changes", asyn
 test("a refused Merken or Verwerfen leaves the summary as it was", async () => {
   const p = page({ failing: ["/api/suche/uebernehmen", "/api/suche/verwerfen"] });
   await settle();
-  await p.press("Verwerfen");
+  await p.press("Passt nicht");
   await p.press("Merken");
   assert.equal(p.summary(), `${LAST_RUN}1 Treffer, 1 neu`);
 });

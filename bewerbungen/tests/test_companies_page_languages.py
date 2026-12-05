@@ -200,7 +200,8 @@ REVIEWED = {
     "Abbrechen": ("Annuler", "Cancel"),
     "Neu": ("Nouvelles", "New"),
     "In Bewerbungen": ("Dans Candidatures", "In Applications"),
-    "Verworfen": ("Écartées", "Discarded"),
+    # the tab once «Verworfen», named by the criterion of #489
+    "Passt nicht": ("Ne convient pas", "Does not fit"),
     # the UI/UX ruling on #423
     "Mit neuen Treffern": ("Avec de nouveaux résultats", "With new results"),
     "Geprüft": ("Vérification", "Checked"),

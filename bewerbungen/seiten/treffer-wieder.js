@@ -7,9 +7,9 @@
   const W = window.WiederLogik;
   const outside = (href, text) => el("a", { href, target: "_blank", rel: "noopener" }, text);
 
-  /** Below the head of a discarded hit: when it came again, and the new ad. */
-  function zeile(treffer) {
-    const line = W.discardedLine(treffer);
+  /** Below the head of a discarded hit: when it came again, and the new ad, worded for the page's text set. */
+  function zeile(treffer, satz) {
+    const line = W.discardedLine(treffer, satz);
     return line ? el("p", { class: "search__hint" }, `${line.text} `, outside(line.link, line.linkText)) : null;
   }
 

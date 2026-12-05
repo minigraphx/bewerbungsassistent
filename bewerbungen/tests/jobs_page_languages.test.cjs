@@ -99,19 +99,19 @@ test("the button and the question before saving from a grade come in the app lan
   assert.deepEqual(question.de, {
     titel: "1 Treffer ab Note 5 merken?", einleitung: "Dieser Treffer kommt unter Bewerbungen:",
     zeilen: [["Datenanalyst, Muster AG", "Note 5.5"]],
-    nachsatz: "Treffer ohne Note und solche, die schon gemerkt oder verworfen sind, bleiben, wie sie sind.",
+    nachsatz: "Treffer ohne Note und solche, die schon gemerkt sind oder unter «Passt nicht» stehen, bleiben, wie sie sind.",
     ok: "1 Treffer merken",
   });
   assert.deepEqual(question.fr, {
     titel: `Mettre de côté 1 résultat dès la note 5${NBSP}?`, einleitung: `Ce résultat va dans Candidatures${NBSP}:`,
     zeilen: [["Datenanalyst, Muster AG", "Note 5.5"]],
-    nachsatz: "Les résultats sans note et ceux déjà mis de côté ou écartés restent tels quels.",
+    nachsatz: `Les résultats sans note et ceux déjà mis de côté ou dans «${NBSP}Ne convient pas${NBSP}» restent tels quels.`,
     ok: "Mettre de côté 1 résultat",
   });
   assert.deepEqual(question.en, {
     titel: "Save 1 result from grade 5?", einleitung: "This result goes to Applications:",
     zeilen: [["Datenanalyst, Muster AG", "Grade 5.5"]],
-    nachsatz: "Unrated results and those already saved or discarded stay as they are.",
+    nachsatz: "Unrated results and those already saved or under “Does not fit” stay as they are.",
     ok: "Save 1 result",
   });
   const many = syncAll(() => M.bestaetigung({ ...one, anzahl: 3 }));
@@ -214,12 +214,12 @@ const nodes = node => (node && typeof node === "object" ? [node, ...(node.childr
 const settle = async () => { for (let i = 0; i < 10; i += 1) await new Promise(resolve => setImmediate(resolve)); };
 
 /** The page Stellen in the language set at the time; `hakenTitel` records the heading of the rating's points. */
-async function page({ hits = [HIT], art = "stelle", satz = "stelle-sie", liste = {} } = {}) {
+async function page({ hits = [HIT], art = "stelle", satz = "stelle-sie", hash = "#neu", liste = {} } = {}) {
   const elements = new Map();
   const $ = id => { if (!elements.has(id)) elements.set(id, element()); return elements.get(id); };
   for (const id of ["lauf-box", "bewerten-box"]) $(id).hidden = true;
   const said = [];
-  const seen = { haken: [] };
+  const seen = { haken: [], wieder: [] };
   const document = {
     title: "", getElementById: $, querySelectorAll: () => [], querySelector: () => element(), addEventListener() {},
     dispatchEvent() {}, documentElement: { dataset: { bewerbungsbegleiterErweiterung: "1" } },
@@ -246,14 +246,14 @@ async function page({ hits = [HIT], art = "stelle", satz = "stelle-sie", liste =
       listenZeile: (doc, inhalt) => element("li", {}, [inhalt]) },
     FirmenLogik: { nachTreffer: () => new Map() }, TrefferFirma: { zeile: () => null, marke: () => null },
     WiederLogik: require("../seiten/wieder-logik.js"),
-    TrefferWieder: { zeile: () => null, vermittler: () => null, marke: () => "", gleicheInserate: () => null },
+    TrefferWieder: { zeile: (treffer, textSet) => { seen.wieder.push(textSet); return null; }, vermittler: () => null, marke: () => "", gleicheInserate: () => null },
     HakenAusschluss: { liste: (treffer, titel) => { seen.haken.push(titel); return null; } },
     SuchbegriffeStart: { zeige() {}, ids: () => null }, Sidebar: { currency: Promise.resolve("CHF") },
     addEventListener() {}, postMessage() {}, matchMedia: () => ({ matches: false }),
   };
   vm.runInNewContext(CODE, {
     window, document, URLSearchParams, console, CustomEvent: class { constructor(type) { this.type = type; } },
-    location: { origin: "http://127.0.0.1:1", hash: "#neu", pathname: "/treffer", search: "", href: "" },
+    location: { origin: "http://127.0.0.1:1", hash, pathname: "/treffer", search: "", href: "" },
     history: { replaceState() {} }, setTimeout: () => 0, clearTimeout() {}, setInterval: () => 0, clearInterval() {},
   });
   await settle();
@@ -270,13 +270,37 @@ async function page({ hits = [HIT], art = "stelle", satz = "stelle-sie", liste =
 
 test("the decision and the buttons of a new hit come in the app language", async () => {
   const buttons = await inAll(async () => (await page()).buttons());
-  assert.deepEqual(buttons.de.filter(b => /bewert|Merken|Verwerfen|vorbereiten|Inserat/.test(b)), [
-    "Inserat auf jobs.ch öffnen", "Bewerbung vorbereiten", "Merken", "Verwerfen", "Neu bewerten", "Inserat hier lesen"]);
-  for (const wanted of ["Ouvrir l'annonce sur jobs.ch", "Préparer la candidature", "Mettre de côté", "Écarter", "Réévaluer",
+  assert.deepEqual(buttons.de.filter(b => /bewert|Merken|Passt nicht|vorbereiten|Inserat/.test(b)), [
+    "Inserat auf jobs.ch öffnen", "Bewerbung vorbereiten", "Merken", "Passt nicht", "Neu bewerten", "Inserat hier lesen"]);
+  for (const wanted of ["Ouvrir l'annonce sur jobs.ch", "Préparer la candidature", "Mettre de côté", "Ne convient pas", "Réévaluer",
     "Lire l'annonce ici"]) assert.ok(buttons.fr.includes(wanted), wanted);
-  for (const wanted of ["Open the ad on jobs.ch", "Prepare application", "Save", "Discard", "Rate again", "Read the ad here"]) {
+  for (const wanted of ["Open the ad on jobs.ch", "Prepare application", "Save", "Does not fit", "Rate again", "Read the ad here"]) {
     assert.ok(buttons.en.includes(wanted), wanted);
   }
+  for (const shown of Object.values(buttons)) {
+    assert.ok(!shown.some(b => ["Verwerfen", "Écarter", "Discard"].includes(b)), "a hit never says Verwerfen (#489)");
+  }
+});
+
+test("a hit that does not fit lands under «Passt nicht», with the tab's caption and its button to bring it back (#489)", async () => {
+  const hit = { ...HIT, zustand: "verworfen" };
+  const shown = await page({ hits: [hit], hash: "#verworfen" });
+  assert.match(shown.row(), /Datenanalyst/, "the hit stored as «verworfen» is listed under the tab");
+  assert.equal(shown.$("reiter-erklaerung-passt-nicht").hidden, false, "the caption of «Passt nicht» shows");
+  assert.equal(shown.$("reiter-erklaerung").hidden, true, "the caption of «In Bewerbungen» does not");
+  assert.ok(shown.buttons().includes("Zurückholen"));
+  const neu = await page();
+  assert.equal(neu.$("reiter-erklaerung-passt-nicht").hidden, true, "under Neu the caption stays hidden");
+  const empty = await page({ hits: [], hash: "#verworfen" });
+  assert.equal(empty.$("leer-titel").textContent, "Hier steht noch nichts.");
+});
+
+test("the repost line of a hit under «Passt nicht» gets the page's text set, so an apprenticeship says Lehrstelle (#489)", async () => {
+  const hit = { ...HIT, zustand: "verworfen" };
+  const apprenticeship = await page({ hits: [hit], art: "lehrstelle", satz: "lehrstelle-du", hash: "#verworfen" });
+  assert.deepEqual([...new Set(apprenticeship.seen.wieder)], ["lehrstelle-du"]);
+  const job = await page({ hits: [hit], hash: "#verworfen" });
+  assert.deepEqual([...new Set(job.seen.wieder)], ["stelle-sie"]);
 });
 
 test("the AI's assessment of a hit comes in the app language, its own words stay", async () => {
