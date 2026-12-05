@@ -97,6 +97,15 @@
   // The sidebar counts the steps too; it recounts on the same event as for new hits.
   const seitenleisteNachfuehren = () => document.dispatchEvent(new CustomEvent(window.SidebarLogic.HITS_CHANGED));
 
+  // The answer and its «Rückgängig» stand where the card was, under the subtitle (UI/UX on #490).
+  const antwortFehler = fehler => window.Meldungen.zeige($("antwort-status"),
+    Texte.t("Speichern fehlgeschlagen: {fehler}", { fehler: fehler.message }), "danger");
+  const rueckgaengigKnopf = zeile => zeile.querySelector(".status__action");
+  // Once the line is gone, the focus goes on with the card that now comes next.
+  function zurKarte() {
+    if (!$("karte").hidden) $("karte-titel").focus();
+  }
+
   async function antworte(b, answer, plan) {
     const knoepfe = [...$("karte-knoepfe").querySelectorAll("button")];
     for (const knopf of knoepfe) knopf.disabled = true;
@@ -106,19 +115,24 @@
       seitenleisteNachfuehren();
       await laden();
     } catch (fehler) {
-      meldung(Texte.t("Speichern fehlgeschlagen: {fehler}", { fehler: fehler.message }), "danger");
+      antwortFehler(fehler);
       for (const knopf of knoepfe) knopf.disabled = false;
     }
   }
 
   // A message with an action stays until it is used, so the line goes by itself after UNDO_MS, unless a newer one
-  // has taken its place.
+  // has taken its place. The focus follows it only from inside the line, so it is never taken from elsewhere.
   function zeigeRueckgaengig(text, undo) {
-    const zeile = $("lauf-status");
-    meldung(text, "success", { aktion: { text: Texte.t("Rückgängig"), ausfuehren: () => rueckgaengig(undo) } });
+    const zeile = $("antwort-status");
+    window.Meldungen.zeige(zeile, text, "success", { aktion: { text: Texte.t("Rückgängig"), ausfuehren: () => rueckgaengig(undo) } });
+    zeile.querySelector(".status__close").addEventListener("click", zurKarte);
+    rueckgaengigKnopf(zeile).focus();
     setTimeout(() => {
       const gezeigt = zeile.querySelector(".status__text");
-      if (gezeigt && gezeigt.textContent === text) window.Meldungen.leere(zeile);
+      if (!gezeigt || gezeigt.textContent !== text) return;
+      const imFokus = zeile.contains(document.activeElement);
+      window.Meldungen.leere(zeile);
+      if (imFokus) zurKarte();
     }, L.UNDO_MS);
   }
 
@@ -127,8 +141,9 @@
       await senden(undo.route, undo.body);
       seitenleisteNachfuehren();
       await laden();
+      zurKarte();
     } catch (fehler) {
-      meldung(Texte.t("Speichern fehlgeschlagen: {fehler}", { fehler: fehler.message }), "danger");
+      antwortFehler(fehler);
     }
   }
 

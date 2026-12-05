@@ -76,7 +76,7 @@ test("after «Noch keine Antwort» on Heute the application waits for the reply 
                        gespraechNachfragen: "09.12.2026" });
   assert.deepEqual(BT.card("antwort", c("stelle-sie")),
     ["Antwort abwarten", "Das Gespräch war am 02.12.2026. Kommt bis 09.12.2026 keine Antwort, fragen Sie nach."]);
-  assert.equal(BT.card("antwort", c("lehrstelle-du"))[1], "Du warst am 02.12.2026 bei Muster AG. Kommt bis 09.12.2026 keine Antwort, frag nach.");
+  assert.equal(BT.card("antwort", c("lehrstelle-du"))[1], "Du warst am 02.12.2026 dort. Kommt bis 09.12.2026 keine Antwort, frag nach.");
   assert.equal(logik.gespraechNachfragen({ gespraech_am: "2026-12-02" }), "2026-12-09");
   assert.equal(logik.gespraechNachfragen({}), "");
 });

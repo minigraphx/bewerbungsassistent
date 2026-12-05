@@ -223,9 +223,9 @@
   "texte:heute.debrief.text": {
     "fr": {"sie": "L'entretien a eu lieu le {datum}. Un clic suffit pour noter la suite.",
            "du": "L'entretien a eu lieu le {datum}. Un clic suffit pour noter la suite.",
-           "lehrstelle": "Tu étais chez {firma} le {datum}. Un clic suffit pour noter la suite."},
+           "lehrstelle": "Tu y étais le {datum}. Un clic suffit pour noter la suite."},
     "en": {"sie": "The interview was on {datum}. One click records what happens next.",
-           "lehrstelle": "You were at {firma} on {datum}. One click records what happens next."}
+           "lehrstelle": "You were there on {datum}. One click records what happens next."}
   },
   "texte:heute.debrief.keine-antwort": {
     "fr": {"sie": "Pas encore de réponse", "du": "Pas encore de réponse"},
@@ -242,9 +242,9 @@
   "texte:heute.antwort.text": {
     "fr": {"sie": "L'entretien a eu lieu le {datum}. Sans réponse d'ici le {nachfragen}, relancez l'entreprise.",
            "du": "L'entretien a eu lieu le {datum}. Sans réponse d'ici le {nachfragen}, relance l'entreprise.",
-           "lehrstelle": "Tu étais chez {firma} le {datum}. Sans réponse d'ici le {nachfragen}, relance l'entreprise."},
+           "lehrstelle": "Tu y étais le {datum}. Sans réponse d'ici le {nachfragen}, relance l'entreprise."},
     "en": {"sie": "The interview was on {datum}. If there's no reply by {nachfragen}, follow up.",
-           "lehrstelle": "You were at {firma} on {datum}. If there's no reply by {nachfragen}, follow up."}
+           "lehrstelle": "You were there on {datum}. If there's no reply by {nachfragen}, follow up."}
   },
   "texte:heute.antwort.notiert": {
     "fr": {"sie": "Noté : vous attendez la réponse. Relance dès le {datum}.",

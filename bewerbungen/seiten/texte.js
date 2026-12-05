@@ -608,7 +608,7 @@
     "heute.debrief.text": {
       sie: "Das Gespräch war am {datum}. Ein Klick hält fest, wie es weitergeht.",
       du: "Das Gespräch war am {datum}. Ein Klick hält fest, wie es weitergeht.",
-      lehrstelle: "Du warst am {datum} bei {firma}. Ein Klick hält fest, wie es weitergeht.",
+      lehrstelle: "Du warst am {datum} dort. Ein Klick hält fest, wie es weitergeht.",
     },
     "heute.debrief.keine-antwort": { sie: "Noch keine Antwort", du: "Noch keine Antwort" },
     "heute.debrief.weiteres": { sie: "Weiteres Gespräch", du: "Weiteres Gespräch", lehrstelle: "Weitere Einladung" },
@@ -616,7 +616,7 @@
     "heute.antwort.text": {
       sie: "Das Gespräch war am {datum}. Kommt bis {nachfragen} keine Antwort, fragen Sie nach.",
       du: "Das Gespräch war am {datum}. Kommt bis {nachfragen} keine Antwort, frag nach.",
-      lehrstelle: "Du warst am {datum} bei {firma}. Kommt bis {nachfragen} keine Antwort, frag nach.",
+      lehrstelle: "Du warst am {datum} dort. Kommt bis {nachfragen} keine Antwort, frag nach.",
     },
     "heute.antwort.notiert": {
       sie: "Notiert: Sie warten auf die Antwort. Nachfragen ab {datum}.",

@@ -131,10 +131,10 @@ test("a past interview asks how it went, with its date, its text and the four an
   assert.deepEqual(words("en", "stelle-sie"), ["How did the interview go?", "Interview on 02.12.2026",
     "The interview was on 02.12.2026. One click records what happens next.", "No answer yet", "Another interview", "Offer", "Rejection"]);
   assert.deepEqual(words("fr", "lehrstelle-du").slice(0, 4), [`Comment ça s'est passé chez Muster Bank${NBSP}?`, "Invitation le 02.12.2026",
-    "Tu étais chez Muster Bank le 02.12.2026. Un clic suffit pour noter la suite.", "Pas encore de réponse"]);
+    "Tu y étais le 02.12.2026. Un clic suffit pour noter la suite.", "Pas encore de réponse"]);
   assert.equal(words("fr", "lehrstelle-du")[4], "Autre invitation");
   assert.deepEqual(words("en", "lehrstelle-du").slice(0, 3), ["How did it go at Muster Bank?", "Invitation on 02.12.2026",
-    "You were at Muster Bank on 02.12.2026. One click records what happens next."]);
+    "You were there on 02.12.2026. One click records what happens next."]);
   assert.equal(words("en", "lehrstelle-du")[4], "Another invitation");
 });
 
@@ -149,11 +149,10 @@ test("waiting for the reply after an interview speaks French and English (#490)"
   assert.deepEqual(said("fr", "stelle-du").slice(1), [
     "L'entretien a eu lieu le 02.12.2026. Sans réponse d'ici le 09.12.2026, relance l'entreprise.",
     `Noté${NBSP}: tu attends la réponse. Relance dès le 09.12.2026.`]);
-  assert.equal(said("fr", "lehrstelle-du")[1],
-    "Tu étais chez Muster Bank le 02.12.2026. Sans réponse d'ici le 09.12.2026, relance l'entreprise.");
+  assert.equal(said("fr", "lehrstelle-du")[1], "Tu y étais le 02.12.2026. Sans réponse d'ici le 09.12.2026, relance l'entreprise.");
   assert.deepEqual(said("en", "stelle-sie"), ["Wait for the reply", "The interview was on 02.12.2026. If there's no reply by 09.12.2026, follow up.",
     "Noted: you're waiting for the reply. Follow up from 09.12.2026."]);
-  assert.equal(said("en", "lehrstelle-du")[1], "You were at Muster Bank on 02.12.2026. If there's no reply by 09.12.2026, follow up.");
+  assert.equal(said("en", "lehrstelle-du")[1], "You were there on 02.12.2026. If there's no reply by 09.12.2026, follow up.");
   assert.equal(inLanguage("fr", () => L.whenText({ art: "gespraech", frist: "2026-12-11" }, (key, values) => texte.text(key, "stelle-sie", values))),
     "Entretien le 11.12.2026");
   assert.equal(inLanguage("en", () => L.whenText({ art: "gespraech", frist: "2026-12-11" }, (key, values) => texte.text(key, "stelle-sie", values))),

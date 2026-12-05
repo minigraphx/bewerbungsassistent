@@ -141,15 +141,14 @@ test("a past interview asks «Wie war das Gespräch?» with its four answers in 
   }
 });
 
-test("an apprenticeship says Einladung and names the company (#490)", () => {
+test("an apprenticeship says Einladung and names the company once, in the title (#490)", () => {
   const debrief = step(interview());
   assert.deepEqual(L.schrittText(debrief, 1, lehrstelle), { titel: "Wie war es bei Muster Bank?", zusatz: "Einladung am 02.12.2026" });
-  assert.equal(L.debriefText(debrief, "lehrstelle-du"), "Du warst am 02.12.2026 bei Muster Bank. Ein Klick hält fest, wie es weitergeht.");
+  assert.equal(L.debriefText(debrief, "lehrstelle-du"), "Du warst am 02.12.2026 dort. Ein Klick hält fest, wie es weitergeht.");
   assert.equal(L.interviewAnswers("lehrstelle-du")[1].label, "Weitere Einladung");
   assert.equal(L.whenText({ art: "gespraech", frist: "2026-12-11" }, lehrstelle), "Einladung am 11.12.2026");
   const waiting = step(interview({ gespraech_offen_am: DAY_OF_WALKTHROUGH }));
-  assert.equal(L.waitingText(waiting, "lehrstelle-du"),
-    "Du warst am 02.12.2026 bei Muster Bank. Kommt bis 09.12.2026 keine Antwort, frag nach.");
+  assert.equal(L.waitingText(waiting, "lehrstelle-du"), "Du warst am 02.12.2026 dort. Kommt bis 09.12.2026 keine Antwort, frag nach.");
 });
 
 test("«Noch keine Antwort» stores today and waits for the reply until the interview date + 7 days (#490)", () => {
@@ -174,6 +173,34 @@ test("waiting for the reply is no to-do on Heute: only the follow-up date shows 
   assert.deepEqual(L.stehtAn(rows, Infinity), []);
   assert.deepEqual(H.dates(rows, DAY_OF_WALKTHROUGH).map(entry => [entry.day, entry.text]),
     [["09.12.", "Nachfragen bei Muster Bank, falls keine Antwort da ist"]]);
+});
+
+test("on the follow-up day a waiting interview is the same as the follow-up of a sent application (#490)", () => {
+  const FOLLOW_UP_DAY = "2026-12-09";
+  const rowsOn = job => L.mitSchritten([job], new Map(), new Map(), new Map(), FOLLOW_UP_DAY);
+  const shown = rows => ({
+    toDo: L.stehtAn(rows, Infinity),
+    dates: H.dates(rows, FOLLOW_UP_DAY).map(entry => [entry.date, entry.text]),
+    step: [rows[0].schritt.art, rows[0].schritt.zusatz],
+  });
+  const waiting = shown(rowsOn(interview({ gespraech_offen_am: DAY_OF_WALKTHROUGH })));
+  const sent = shown(rowsOn(b("g", "Beworben", { firma: "Muster Bank", beworben_am: "2026-11-25" })));
+  assert.deepEqual(waiting, sent);
+  assert.deepEqual(waiting, { toDo: [], dates: [[FOLLOW_UP_DAY, "Nachfragen bei Muster Bank, falls keine Antwort da ist"]],
+                              step: ["warten", FOLLOW_UP_DAY] });
+});
+
+test("the confirmation stands at the top with focus on «Rückgängig», then the focus goes to the next card (#490)", () => {
+  const html = read("uebersicht.html");
+  const head = html.indexOf('id="heute-zeile"');
+  const line = html.indexOf('<p id="antwort-status" class="status-line" role="status" aria-live="polite"></p>');
+  assert.ok(head > 0 && line > head && line < html.indexOf('<section id="karte"'), "right under the subtitle, before the card");
+  assert.match(html, /<h2 class="next-step__title" id="karte-titel" tabindex="-1"><\/h2>/);
+  const page = read("uebersicht.js");
+  assert.match(page, /window\.Meldungen\.zeige\(zeile, text, "success", \{ aktion:/);
+  assert.match(page, /const zeile = \$\("antwort-status"\);/);
+  assert.match(page, /rueckgaengigKnopf\(zeile\)\.focus\(\)/);
+  assert.match(page, /zurKarte\(\)/);
 });
 
 test("a later interview date starts the question again (#490)", () => {

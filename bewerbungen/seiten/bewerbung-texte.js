@@ -72,7 +72,7 @@
       : Texte.t("Die Antwort lässt sich unten eintragen, sobald sie kommt.")],
     // after «Noch keine Antwort» on Heute (#490), in the words of the step there
     antwort: c => [Texte.t("Antwort abwarten"),
-      c.t("heute.antwort.text", { datum: c.gespraech, nachfragen: c.gespraechNachfragen, firma: c.firma })],
+      c.t("heute.antwort.text", { datum: c.gespraech, nachfragen: c.gespraechNachfragen })],
     gespraech: c => [c.t("bewerbung.gespraech"), c.gespraech
       ? Texte.t("Termin am {datum}. Inserat und Anschreiben stehen auf dieser Seite.", { datum: c.gespraech })
       : Texte.t("Den Termin bei den Angaben eintragen, dann steht er hier und in der Übersicht.")],

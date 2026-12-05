@@ -276,15 +276,15 @@
     return schrittText(schritt, 1, t).zusatz;
   }
 
+  // The company stands in the title, so the texts under it say only when (UI/UX on #490).
   /** The text of the question card after an interview, in the set `satz`. */
   function debriefText(schritt, satz) {
-    return texts().text("heute.debrief.text", satz, { datum: datum(schritt.interview), firma: schritt.firma || "" });
+    return texts().text("heute.debrief.text", satz, { datum: datum(schritt.interview) });
   }
 
   /** What waiting for the reply after an interview says, on the application and wherever its step shows. */
   function waitingText(schritt, satz) {
-    return texts().text("heute.antwort.text", satz,
-      { datum: datum(schritt.interview), nachfragen: datum(schritt.zusatz), firma: schritt.firma || "" });
+    return texts().text("heute.antwort.text", satz, { datum: datum(schritt.interview), nachfragen: datum(schritt.zusatz) });
   }
 
   // What the person answers to „Wie war das Gespräch?“, in the order of the UI/UX ruling (#490); an offer and a
