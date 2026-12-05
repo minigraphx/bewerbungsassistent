@@ -109,6 +109,61 @@ test("an interview without a date asks for it, so the app can remind in time (#2
   assert.match(read("bewerbung.js"), /location\.hash === "#termin"/, "the application opens its facts at the date field");
 });
 
+// #490: seen on 5.12.2026, three days after the interview
+const DAY_OF_WALKTHROUGH = "2026-12-05";
+const PAST_INTERVIEW = "2026-12-02";
+const sie = (key, values) => texte.text(key, "stelle-sie", values);
+
+test("the day after an interview the step asks how it went, also before the stage says Gespräch (#490)", () => {
+  const step = (job, options = {}) => L.naechsterSchritt(job, { today: DAY_OF_WALKTHROUGH, ...options });
+  assert.deepEqual(step(b("g", "Gespräch", { gespraech_am: PAST_INTERVIEW })), { art: "debrief", interview: PAST_INTERVIEW });
+  assert.deepEqual(step(b("w", "Beworben", { gespraech_am: PAST_INTERVIEW })), { art: "debrief", interview: PAST_INTERVIEW });
+  assert.equal(step(b("w", "Beworben", { gespraech_am: PAST_INTERVIEW }), { ravGrund: null }).art, "rav",
+    "an open Job-Room entry still comes first");
+  assert.deepEqual(step(b("g", "Gespräch", { gespraech_am: DAY_OF_WALKTHROUGH })), { art: "gespraech", frist: DAY_OF_WALKTHROUGH },
+    "on the day itself it is still to prepare");
+  assert.deepEqual(step(b("g", "Gespräch", { gespraech_am: "2026-12-11" })), { art: "gespraech", frist: "2026-12-11" });
+  const rows = L.mitSchritten([b("g", "Gespräch", { gespraech_am: PAST_INTERVIEW })], new Map(), new Map(), new Map(), DAY_OF_WALKTHROUGH);
+  assert.equal(rows[0].schritt.art, "debrief");
+});
+
+test("a past interview asks «Wie war das Gespräch?» with the four answers (#490)", () => {
+  const debrief = { art: "debrief", interview: PAST_INTERVIEW };
+  assert.deepEqual(L.schrittText(debrief, 1, sie), { titel: "Wie war das Gespräch?", zusatz: "Gespräch am 02.12.2026" });
+  assert.notEqual(L.schrittText(debrief, 1, sie).titel, "Gespräch vorbereiten");
+  assert.deepEqual(L.interviewAnswers("stelle-sie").map(answer => answer.label),
+    ["Zweites Gespräch", "Absage", "Zusage", "Noch offen"]);
+  assert.deepEqual(L.interviewAnswers("stelle-du").map(answer => answer.label),
+    ["Zweites Gespräch", "Absage", "Zusage", "Noch offen"]);
+});
+
+test("Heute puts an interview to come before one to look back on, both before sending (#490)", () => {
+  const rows = L.mitSchritten([
+    b("send", "Bewerben", { frist: "2026-12-08" }),
+    b("past", "Gespräch", { gespraech_am: PAST_INTERVIEW }),
+    b("next", "Gespräch", { gespraech_am: "2026-12-11" }),
+  ], new Map([["send", null]]), new Map(), new Map(), DAY_OF_WALKTHROUGH);
+  assert.deepEqual(L.stehtAn(rows, Infinity).map(item => [item.art, item.eintraege[0].bewerbung.id]),
+    [["gespraech", "next"], ["debrief", "past"], ["abschicken", "send"]]);
+});
+
+test("an interview date reads «Gespräch am …», never «Frist …» (#490)", () => {
+  assert.equal(L.whenText({ art: "gespraech", frist: "2026-12-11" }, sie), "Gespräch am 11.12.2026");
+  assert.equal(L.whenText({ art: "debrief", interview: PAST_INTERVIEW }, sie), "Gespräch am 02.12.2026");
+  assert.equal(L.whenText({ art: "abschicken", frist: "2026-12-11" }, sie), "Frist 11.12.2026");
+  assert.equal(L.whenText({ art: "warten", zusatz: "2026-12-11" }, sie), "nachfragen ab 11.12.2026");
+  assert.equal(L.whenText({ art: "gespraech" }, sie), "");
+  assert.doesNotMatch(read("uebersicht.js"), /schritt\.frist \? frist\(/, "Danach takes the words of whenText");
+});
+
+test("the pages count from today's date on this computer (#490)", () => {
+  assert.equal(L.todayIso(new Date(2026, 11, 5, 23, 30)), DAY_OF_WALKTHROUGH);
+  assert.equal(L.todayIso(new Date(2026, 0, 9, 0, 5)), "2026-01-09");
+  for (const page of ["uebersicht.js", "bewerbungen.js", "sidebar.js"]) {
+    assert.match(read(page), /mitSchritten\([^\n]*, L\.todayIso\(\)\);/, `${page} hands today to the steps`);
+  }
+});
+
 test("the list is cut after the soonest dates, never before them (#269)", () => {
   const rows = L.mitSchritten(["2026-12-05", "2026-11-13", "2026-11-30", "2026-11-14", "2026-12-01", "2026-11-20"]
     .map((frist, index) => b(`f${index}`, "Gemerkt", { frist })));

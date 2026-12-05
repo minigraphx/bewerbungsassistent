@@ -74,9 +74,11 @@
     return count === 1 ? Texte.t("1 angehakt") : Texte.t("{anzahl} angehakt", { anzahl: count });
   }
 
-  /** The column Bis wann: the deadline or the date of the interview, the day to follow up, or a dash. */
+  /** The column Bis wann: the deadline or the date of the interview, the day to follow up, or a dash. A past
+   *  interview says so, since its date is no longer one to meet (#490). */
   function dueText({ bewerbung: b, schritt }) {
     const Texte = texts();
+    if (schritt.art === "debrief") return L.whenText(schritt);
     if (schritt.frist) return L.datum(schritt.frist);
     if (schritt.art === "warten" && schritt.zusatz) return Texte.t("nachfragen ab {datum}", { datum: L.datum(schritt.zusatz) });
     if (b.status === "Gespräch") return Texte.t("offen");

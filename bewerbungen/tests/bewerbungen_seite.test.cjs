@@ -107,6 +107,16 @@ test("Bis wann shows the deadline, the follow-up date or a dash", () => {
   assert.deepEqual(due, { m: "20.11.2026", w: "nachfragen ab 24.11.2026", g: "offen", z: "–", i: "19.11.2026" });
 });
 
+test("after an interview Bis wann names its date as the interview, not as a deadline (#490)", () => {
+  const rows = L.mitSchritten([
+    b("g", "Gespräch", { gespraech_am: "2026-12-02" }), b("i", "Beworben", { beworben_am: "2026-11-20", gespraech_am: "2026-12-02" }),
+  ], new Map(), new Map(), new Map(), "2026-12-05");
+  const due = Object.fromEntries(rows.map(row => [row.bewerbung.id, A.dueText(row)]));
+  assert.deepEqual(due, { g: "Gespräch am 02.12.2026", i: "Gespräch am 02.12.2026" });
+  const step = L.schrittText(rows[0].schritt, 1, (key, values) => texte.text(key, "stelle-sie", values));
+  assert.equal(step.titel, "Wie war das Gespräch?");
+});
+
 test("a view comes from the address, so Heute can open the list at Gemerkt", () => {
   assert.equal(A.viewFromHash("#gemerkt"), "gemerkt");
   assert.equal(A.viewFromHash("#abgeschlossen"), "abgeschlossen");

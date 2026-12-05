@@ -93,6 +93,7 @@
       case "gespraech": return schritt.frist
         ? Texte.t("Termin am {datum}. Inserat, Anschreiben und Notizen stehen in der Bewerbung.", { datum: L.datum(schritt.frist) })
         : Texte.text("heute.gespraech.ohne-termin", satz, { firma: eintrag.eintraege[0].bewerbung.firma || Texte.t("Die Firma") });
+      case "debrief": return Texte.text("heute.debrief.text", satz, { datum: L.datum(schritt.interview) });
       case "entscheiden": return mehrere ? durchgang(eintrag.eintraege.length)
         : Texte.t("Bewerben oder verwerfen? Note und Inserat stehen in der Bewerbung.");
       default: return schritt.grund || "";
@@ -131,8 +132,7 @@
     if (e.art === "entscheiden" && anzahl > 1) return durchgang(anzahl);
     if (anzahl > 1) return [e.eintraege.map(z => z.bewerbung.firma).join(", ")];
     const { bewerbung: b, schritt } = e.eintraege[0];
-    const wann = schritt.frist ? frist(schritt.frist) : schrittText(schritt).zusatz;
-    return [[b.stelle, b.firma].filter(Boolean).join(", "), wann].filter(Boolean);
+    return [[b.stelle, b.firma].filter(Boolean).join(", "), L.whenText(schritt, t)].filter(Boolean);
   }
 
   /** „3 neue Treffer ansehen“ with the day of the search, while there are new hits and room in Danach. */
@@ -152,10 +152,7 @@
 
   // The line under the title, Termine und Fristen, Ihr Stand
 
-  function heuteIso() {
-    const jetzt = new Date();
-    return [jetzt.getFullYear(), jetzt.getMonth() + 1, jetzt.getDate()].map(n => String(n).padStart(2, "0")).join("-");
-  }
+  const heuteIso = () => L.todayIso();
 
   function zeigeZeile() {
     const { key, values } = H.waiting(L.stehtAn(zeilen, Infinity).length);
@@ -336,7 +333,7 @@
       grundlagen = gefunden;
       gezeigt = JSON.stringify(daten.bewerbungen);
       alle = daten.bewerbungen;
-      zeilen = L.mitSchritten(alle, gruende, ravGruende, grundSchritte);
+      zeilen = L.mitSchritten(alle, gruende, ravGruende, grundSchritte, L.todayIso());
       zeige();
     } catch (fehler) {
       console.warn("Loading the applications for Heute failed:", fehler.message);  // kein UI-Text: log line

@@ -215,6 +215,20 @@
     "fr": {"sie": "Saisir la date de l'entretien", "du": "Saisir la date de l'entretien", "lehrstelle": "Saisir la date de l'invitation"},
     "en": {"sie": "Enter the interview date", "lehrstelle": "Enter the date of the invitation"}
   },
+  "Wie war das Gespräch?": {"fr": "Comment s'est passé l'entretien ?", "en": "How did the interview go?"},
+  "Gespräch am {datum}": {"fr": "Entretien le {datum}", "en": "Interview on {datum}"},
+  "Zweites Gespräch": {"fr": "Deuxième entretien", "en": "Second interview"},
+  "texte:heute.debrief.offen": {
+    "fr": {"sie": "Pas encore de réponse", "du": "Pas encore de réponse"},
+    "en": {"sie": "No answer yet"}
+  },
+  "texte:heute.debrief.text": {
+    "fr": {
+      "sie": "L'entretien a eu lieu le {datum}. Choisissez la suite ; l'app adapte les prochaines étapes.",
+      "du": "L'entretien a eu lieu le {datum}. Choisis la suite ; l'app adapte les prochaines étapes."
+    },
+    "en": {"sie": "The interview was on {datum}. Choose what happens next; the app sets the next steps by it."}
+  },
   "texte:bewerbung.gespraech": {
     "fr": {"sie": "Préparer l'entretien", "du": "Préparer l'entretien", "lehrstelle": "Se préparer à l'invitation"},
     "en": {"sie": "Prepare for the interview", "lehrstelle": "Prepare for the invitation"}

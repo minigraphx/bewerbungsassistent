@@ -117,6 +117,21 @@ test("the stage of an application is named in the singular, as the #420 ruling s
   assert.equal(inLanguage("en", () => texte.statusName("Beworben", "stelle-sie")), "Applied");
 });
 
+test("a past interview asks how it went, with its date and the four answers, in French and English (#490)", () => {
+  const debrief = { art: "debrief", interview: "2026-12-02" };
+  const words = (language, satz) => inLanguage(language, () => {
+    const step = L.schrittText(debrief, 1, (key, values) => texte.text(key, satz, values));
+    return [step.titel, step.zusatz, ...L.interviewAnswers(satz).map(answer => answer.label)];
+  });
+  assert.deepEqual(words("fr", "stelle-sie"), [`Comment s'est passé l'entretien${NBSP}?`, "Entretien le 02.12.2026",
+    "Deuxième entretien", "Refus", "Réponse positive", "Pas encore de réponse"]);
+  assert.deepEqual(words("fr", "stelle-du").slice(2), ["Deuxième entretien", "Refus", "Réponse positive", "Pas encore de réponse"]);
+  assert.deepEqual(words("en", "stelle-sie"), ["How did the interview go?", "Interview on 02.12.2026",
+    "Second interview", "Rejection", "Offer", "No answer yet"]);
+  assert.equal(inLanguage("fr", () => L.whenText({ art: "gespraech", frist: "2026-12-11" }, texte.t)), "Entretien le 11.12.2026");
+  assert.equal(inLanguage("en", () => L.whenText({ art: "gespraech", frist: "2026-12-11" }, texte.t)), "Interview on 11.12.2026");
+});
+
 test("German stays as it was", () => {
   assert.deepEqual(shown().map(([, text]) => text), ["Gespräch bei Muster Bank vorbereiten", "Gespräch bei Muster Bank",
     "Frist für Netzplaner:in, Beispiel Energie AG", "Nachfragen bei Beispiel Versicherung, falls keine Antwort da ist"]);

@@ -603,7 +603,13 @@
       sie: "{firma} hat Sie eingeladen. Mit dem Termin erinnert die App Sie rechtzeitig an die Vorbereitung.",
       du: "{firma} hat dich eingeladen. Mit dem Termin erinnert dich die App rechtzeitig an die Vorbereitung.",
     },
-    "heute.stand": { sie: "Ihr Stand", du: "Dein Stand" },
+    // After an interview (#490). „Noch offen“ is a set: as plain text the catalog already has it for an undecided field.
+    "heute.debrief.text": {
+      sie: "Das Gespräch war am {datum}. Wählen Sie, wie es weitergeht; die App richtet die nächsten Schritte danach.",
+      du: "Das Gespräch war am {datum}. Wähle, wie es weitergeht; die App richtet die nächsten Schritte danach.",
+    },
+    "heute.debrief.offen": { sie: "Noch offen", du: "Noch offen" },
+    "heute.stand":{ sie: "Ihr Stand", du: "Dein Stand" },
     "heute.stand.neu": { sie: "Neue Stellen", du: "Neue Stellen", lehrstelle: "Neue Lehrstellen" },
     // the two parts of the «·» line of a pass through the saved jobs (#342)
     "heute.durchgang.anzahl": {

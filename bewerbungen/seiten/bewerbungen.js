@@ -241,7 +241,7 @@
       gezeigt = JSON.stringify(daten.bewerbungen);
       alle = daten.bewerbungen;
       staende = daten.status;
-      zeilen = L.mitSchritten(alle, gruende, ravGruende, grundSchritte);
+      zeilen = L.mitSchritten(alle, gruende, ravGruende, grundSchritte, L.todayIso());
       auswahl = L.keepKnown(auswahl, zeilen);
       fuelleStaende();
       window.Texte.anwenden(document, satz);

@@ -22,7 +22,8 @@
   // Loaded before this file on every page; required in the tests. Texts in the app language through Texte.t (#417).
   const texts = () => (typeof module !== "undefined" ? require("./texte.js") : global.Texte);
   // The order of what to do: an interview first, then sending, then what is missing, then the RAV, then deciding.
-  const RANG = { gespraech: 0, abschicken: 1, freigeben: 1, unterlagen: 2, link: 2, offen: 2, rav: 3, entscheiden: 4, warten: 5, fertig: 6 };
+  // A past interview (debrief, #490) shares the rank; without a date to come it follows the interviews still ahead.
+  const RANG = { gespraech: 0, debrief: 0, abschicken: 1, freigeben: 1, unterlagen: 2, link: 2, offen: 2, rav: 3, entscheiden: 4, warten: 5, fertig: 6 };
   const GRUPPE_AB = 2;  // from two of a kind, one line does them together
 
   function plusTage(iso, tage) {
@@ -37,11 +38,23 @@
     return `${t}.${m}.${j}`;
   }
 
+  /** Today as an ISO date on this computer's calendar, not in UTC: late in the evening it is still today. */
+  function todayIso(now = new Date()) {
+    return [now.getFullYear(), now.getMonth() + 1, now.getDate()].map(n => String(n).padStart(2, "0")).join("-");
+  }
+
+  // From the day after its date an interview is no longer to prepare but to look back on (#490). Without `today` the
+  // date never passes, so a caller that does not know the day keeps the step of #268.
+  function interviewStep(date, today) {
+    return today && date && date < today ? { art: "debrief", interview: date } : { art: "gespraech", frist: date };
+  }
+
   /**
-   * { art, frist?, zusatz?, grund? } — art is one of RANG; frist an ISO date that orders and shows in the list; zusatz,
-   * for a sent application, the date to follow up from, also while the Job-Room entry is still open (#269).
+   * { art, frist?, zusatz?, grund?, interview? } — art is one of RANG; frist an ISO date that orders and shows in the
+   * list; zusatz, for a sent application, the date to follow up from, also while the Job-Room entry is still open
+   * (#269); interview the date of a past interview. `today` is an ISO date (todayIso).
    */
-  function naechsterSchritt(b, { grund, schritt, ravGrund } = {}) {
+  function naechsterSchritt(b, { grund, schritt, ravGrund, today } = {}) {
     const ravOffen = ravGrund === null;
     switch (b.status) {
       case "Gemerkt":
@@ -52,12 +65,12 @@
         return { art: "offen", frist: b.frist, grund: grund || "" };
       case "Beworben": {
         // An interview date counts before the stage says Gespräch (#268); an open Job-Room entry still comes first.
-        if (b.gespraech_am && !ravOffen) return { art: "gespraech", frist: b.gespraech_am };
+        if (b.gespraech_am && !ravOffen) return interviewStep(b.gespraech_am, today);
         const nachfragen = b.beworben_am ? plusTage(b.beworben_am, NACHFRAGEN_NACH_TAGEN) : "";
         return { art: ravOffen ? "rav" : "warten", zusatz: nachfragen };
       }
       case "Gespräch":
-        return { art: "gespraech", frist: b.gespraech_am };
+        return interviewStep(b.gespraech_am, today);
       default:
         return ravOffen ? { art: "rav" } : { art: "fertig" };
     }
@@ -70,11 +83,11 @@
   }
 
   /** Every application with its next step, in the order of the list: what to do first, the closest date first. */
-  function mitSchritten(alle, gruende = new Map(), ravGruende = new Map(), grundSchritte = new Map()) {
+  function mitSchritten(alle, gruende = new Map(), ravGruende = new Map(), grundSchritte = new Map(), today = "") {
     return alle.map(bewerbung => ({
       bewerbung,
       schritt: naechsterSchritt(bewerbung, { grund: gruende.get(bewerbung.id), schritt: grundSchritte.get(bewerbung.id),
-                                            ravGrund: ravGruende.get(bewerbung.id) }),
+                                            ravGrund: ravGruende.get(bewerbung.id), today }),
     })).sort(vergleiche);
   }
 
@@ -220,6 +233,7 @@
         : { titel: Texte.t("Im Job-Room eintragen"), zusatz: Texte.t("fürs RAV") };
       case "gespraech": return schritt.frist ? { titel: t("bewerbung.gespraech"), zusatz: datum(schritt.frist) }
         : { titel: t("heute.gespraech.termin"), zusatz: "" };
+      case "debrief": return { titel: Texte.t("Wie war das Gespräch?"), zusatz: interviewOn(schritt.interview) };
       case "entscheiden": return anzahl > 1
         ? { titel: Texte.t("Gemerkte Stellen in einem Durchgang bewerten"), zusatz: t("heute.durchgang.unter") }
         : { titel: Texte.t("Entscheiden"), zusatz: Texte.t("bewerben oder verwerfen") };
@@ -227,6 +241,31 @@
                               zusatz: schritt.zusatz ? Texte.t("nachfragen ab {datum}", { datum: datum(schritt.zusatz) }) : "" };
       default: return { titel: "", zusatz: "" };
     }
+  }
+
+  /** „Gespräch am 02.12.2026“: an interview date, never worded as a deadline (#490). */
+  function interviewOn(iso) {
+    const Texte = texts();
+    return iso ? Texte.t("Gespräch am {datum}", { datum: datum(iso) }) : "";
+  }
+
+  /** When a task in Danach is due, under its title: an interview by its date, a deadline as one, else the step's own
+   *  words. `t` as for schrittText; a past interview needs none. */
+  function whenText(schritt, t) {
+    const Texte = texts();
+    if (schritt.art === "gespraech" || schritt.art === "debrief") return interviewOn(schritt.frist || schritt.interview);
+    if (schritt.frist) return Texte.t("Frist {datum}", { datum: datum(schritt.frist) });
+    return schrittText(schritt, 1, t).zusatz;
+  }
+
+  // What the person answers to „Wie war das Gespräch?“ (#490); a rejection and an offer are named as their stages.
+  const INTERVIEW_ANSWERS = ["second", "Absage", "Zusage", "open"];
+
+  /** The answers to a past interview, each { answer, label } in the set `satz` and the app language. */
+  function interviewAnswers(satz) {
+    const Texte = texts();
+    const label = { second: () => Texte.t("Zweites Gespräch"), open: () => Texte.text("heute.debrief.offen", satz) };
+    return INTERVIEW_ANSWERS.map(answer => ({ answer, label: label[answer] ? label[answer]() : Texte.statusName(answer, satz) }));
   }
 
   // Changing the stage of several applications at once (#170). A selection is a Set of ids; every change
@@ -314,7 +353,7 @@
                   mitSchritten, grundSchritte, gefiltert, ansichtenZaehlen, gueltigeAnsicht, sortiert, naechsteSortierung, gueltigeSortierung,
                   abgeschlossenZaehlen, abgeschlossenTeil, stehtAn,
                   toggleOne, toggleAll, selectionState, selectedIds, keepKnown, showBulkBar, selectionLabel, stageQuestion, viewOfStage,
-                  stageDone, schrittText };
+                  stageDone, schrittText, whenText, interviewAnswers, todayIso };
   if (typeof module !== "undefined") module.exports = logik;
   else global.UebersichtLogik = logik;
 })(typeof window !== "undefined" ? window : globalThis);
