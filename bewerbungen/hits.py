@@ -51,7 +51,8 @@ DOMAINS = {"job-room": "job-room.ch", "jobs.ch": "jobs.ch", "jobscout24": "jobsc
 TRACKING = {"refid", "trk", "trackingid", "ref", "src", "source", "gclid", "fbclid", "mc_cid", "mc_eid", "midtoken", "midsig",
             "lipi", "eid", "token", "otptoken", "sid", "sessionid", "session"}
 ROUTE_FRAGMENT = ("/", "!/")
-STATES = ("neu", "uebernommen", "verworfen")
+# «archiviert» is «Nicht jetzt» (#483, G142): a hit that fits, set aside; it never teaches the exclusions, «verworfen» does
+STATES = ("neu", "uebernommen", "verworfen", "archiviert")
 MAX_FIELD = 200
 MAX_ID = 200
 MAX_TEXT = 30_000
