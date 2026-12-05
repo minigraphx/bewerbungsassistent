@@ -70,7 +70,7 @@ const stub = () => new Proxy({}, { get: () => () => null });
 
 /** One script, or several in order, on a page whose elements appear when asked for. */
 async function run(names, { holen = async () => ({}), senden = async () => ({}), search = "?id=muster-ag-planer",
-  satz = "stelle-sie", extra = {} } = {}) {
+  satz = "stelle-sie", extra = {}, clipboard = {} } = {}) {
   const elements = new Map();
   const $ = id => { if (!elements.has(id)) elements.set(id, element()); return elements.get(id); };
   const listeners = {};
@@ -98,7 +98,7 @@ async function run(names, { holen = async () => ({}), senden = async () => ({}),
     addEventListener() {}, postMessage() {}, ...extra,
   };
   const context = {
-    window, document, URLSearchParams, console, FindingRow: window.FindingRow, navigator: { clipboard: {} },
+    window, document, URLSearchParams, console, FindingRow: window.FindingRow, navigator: { clipboard },
     CustomEvent: class { constructor(type, init = {}) { this.type = type; this.detail = init.detail; } },
     location: { origin: "http://127.0.0.1:1", hash: "", search }, setTimeout: () => 0, clearTimeout() {},
   };
@@ -114,7 +114,8 @@ const ENTRY = { id: "muster-ag-planer", firma: "Muster AG", stelle: "Planer:in",
   pensum: "80-100%", kontaktperson: "Erika Beispiel", eingetragen_am: "2026-11-01", portal: "jobs.ch", frist: "2026-11-30" };
 const NEW_ONE = {
   bewerbung: ENTRY, stellentext: "", varianten: [], status: ["Bewerben", "Beworben"], pdfs: {}, hat_anschreiben: false,
-  formular_abweichend: [], jobroom: { datum: "2026-11-01", arbeitgeber: "Muster AG", stelle: "Planer:in", rav_zuweisung: true },
+  formular_abweichend: [],
+  jobroom: { datum: "2026-11-01", arbeitgeber: "Muster AG", stelle: "Planer:in", rav_zuweisung: true, vorstellungsgespraech: false },
 };
 const certificates = async pfad => {
   if (pfad === "/api/zertifikate") return { verfuegbar: [], vorschlag: [], gewaehlt: null };
@@ -161,34 +162,80 @@ test("the facts in the side column are named in the app language, their values s
   assert.deepEqual([shown.en[1], shown.en[11], shown.en[15]], ["Muster AG", "full CV", "no assignment"]);
 });
 
+// The rows of the Job-Room panel as "name=value", each part with its gloss beside it, and what each Copy button copies.
+async function jobroomPanel(jobroom = {}) {
+  const copied = [];
+  const page = await applicationPage({ ...NEW_ONE, jobroom: { ...NEW_ONE.jobroom, ...jobroom } },
+    { clipboard: { writeText: async text => { copied.push(text); } } });
+  const rows = [];
+  const copies = [];
+  for (const [name, value] of page.$("jobroom").children.map(row => row.children)) {
+    const button = value.children.find(child => child.tag === "button");
+    const shown = value.children.filter(child => child !== button);
+    rows.push(name.children.map(textOf).join(" ") + "=" + shown.map(textOf).join(" "));
+    if (button) await button.attrs.onclick();
+    copies.push(button ? copied.at(-1) : null);
+  }
+  return { rows, copies, missing: page.$("jobroom").children.map(row => row.children[1].children[0].attrs.class) };
+}
+
 test("the Job-Room details are named in the app language, with yes for an assignment", async () => {
-  const shown = await inAll(async () => (await applicationPage(NEW_ONE)).$("jobroom").children.map(row => textOf(row.children[0]) + "=" + textOf(row.children[1].children[0])));
+  const shown = await inAll(async () => (await jobroomPanel()).rows);
   assert.equal(shown.de[0], "Datum=01.11.2026");
-  assert.equal(shown.de[9], "Zuweisung des RAV=Ja");
+  assert.equal(shown.de[10], "Zuweisung des RAV=Ja");
   assert.deepEqual(shown.fr.slice(0, 2), ["Date=01.11.2026", "Employeur=Muster AG"]);
-  assert.equal(shown.fr[9], "Assignation de l'ORP=Oui");
+  assert.equal(shown.fr[10], "Assignation de l'ORP=Oui");
   assert.deepEqual(shown.en.slice(0, 2), ["Date=01.11.2026", "Employer=Muster AG"]);
-  assert.equal(shown.en[9], "RAV assignment=Yes");
+  assert.equal(shown.en[10], "RAV assignment=Ja (yes)");
 });
 
-// #493: the panel is there to copy into Job-Room, so a value uses Job-Room's own label in the app language where we
-// know it (erweiterung/form/rav-fields.js), app words where Job-Room has none; German stays as stored.
-test("the Job-Room values to copy use Job-Room's labels in French and the app's words in English (#493)", async () => {
-  const values = async jobroom => inAll(async () => (await applicationPage({ ...NEW_ONE, jobroom: { ...NEW_ONE.jobroom, ...jobroom } }))
-    .$("jobroom").children.filter(row => ["Pensum", "Art", "Ergebnis", "Taux d'activité", "Type", "Résultat", "Workload", "Result"]
-      .includes(textOf(row.children[0]))).map(row => textOf(row.children[1].children[0])));
+// #493: the panel is there to copy into Job-Room, so it shows what Job-Room shows: its labels (erweiterung/form/
+// rav-fields.js) in German and French. Job-Room has no English, so English shows the German label with its meaning
+// beside it, which is never copied. Job-Room has no result for an interview; it asks for one apart.
+const JOB_ROOM_KINDS = [["elektronisch", "offen", "Vollzeit", false], ["schriftlich", "Vorstellungsgespräch", "Teilzeit", true],
+  ["persönlich", "Anstellung", "Vollzeit", false], ["telefonisch", "Absage", "Teilzeit", true]];
+const JOB_ROOM_ROWS = [6, 7, 8, 9];  // Pensum, Art, Ergebnis, Vorstellungsgespräch
+
+test("the Job-Room panel shows each value as Job-Room labels it, in English with its meaning beside it (#493)", async () => {
   const kinds = [];
-  for (const [art, ergebnis, pensum] of [["elektronisch", "offen", "Vollzeit"], ["schriftlich", "Vorstellungsgespräch", "Teilzeit"],
-    ["persönlich", "Anstellung", "Vollzeit"], ["telefonisch", "Absage", "Teilzeit"]]) kinds.push(await values({ art, ergebnis, pensum }));
-  assert.deepEqual(kinds.map(shown => shown.de), [["Vollzeit", "elektronisch", "offen"], ["Teilzeit", "schriftlich", "Vorstellungsgespräch"],
-    ["Vollzeit", "persönlich", "Anstellung"], ["Teilzeit", "telefonisch", "Absage"]]);
-  assert.deepEqual(kinds.map(shown => shown.fr), [["À plein temps", "Par voie électronique", "En suspens"],
-    ["À temps partiel", "Par lettre", "Entretien d'embauche"], ["À plein temps", "Contact personnel", "Engagement"],
-    ["À temps partiel", "Par téléphone", "Réponse négative"]]);
-  assert.deepEqual(kinds.map(shown => shown.en), [["Full-time", "Electronic", "Open"], ["Part-time", "In writing", "Interview"],
-    ["Full-time", "In person", "Offer"], ["Part-time", "By phone", "Rejection"]]);
-  const unknown = await values({ art: "per Kurier" });
-  assert.equal(unknown.fr[1], "per Kurier", "a kind from a newer register shows as stored");
+  for (const [art, ergebnis, pensum, vorstellungsgespraech] of JOB_ROOM_KINDS) {
+    kinds.push(await inAll(async () => {
+      const { rows } = await jobroomPanel({ art, ergebnis, pensum, vorstellungsgespraech });
+      return JOB_ROOM_ROWS.map(i => rows[i]);
+    }));
+  }
+  assert.deepEqual(kinds[0].de, ["Pensum=Vollzeit", "Art=Elektronisch", "Ergebnis=Noch offen", "Vorstellungsgespräch=Nein"]);
+  assert.deepEqual(kinds.slice(1).map(shown => shown.de), [
+    ["Pensum=Teilzeit", "Art=Brieflich", "Ergebnis=Noch offen", "Vorstellungsgespräch=Ja"],
+    ["Pensum=Vollzeit", "Art=Persönlich", "Ergebnis=Anstellung", "Vorstellungsgespräch=Nein"],
+    ["Pensum=Teilzeit", "Art=Telefonisch", "Ergebnis=Absage", "Vorstellungsgespräch=Ja"]]);
+  assert.deepEqual(kinds.map(shown => shown.fr), [
+    ["Taux d'activité=À plein temps", "Type=Par voie électronique", "Résultat=En suspens", "Entretien d'embauche=Non"],
+    ["Taux d'activité=À temps partiel", "Type=Par lettre", "Résultat=En suspens", "Entretien d'embauche=Oui"],
+    ["Taux d'activité=À plein temps", "Type=Contact personnel", "Résultat=Engagement", "Entretien d'embauche=Non"],
+    ["Taux d'activité=À temps partiel", "Type=Par téléphone", "Résultat=Réponse négative", "Entretien d'embauche=Oui"]]);
+  assert.deepEqual(kinds.map(shown => shown.en), [
+    ["Workload=Vollzeit (full-time)", "Type=Elektronisch (electronic)", "Result=Noch offen (open)",
+      "Vorstellungsgespräch (interview)=Nein (no)"],
+    ["Workload=Teilzeit (part-time)", "Type=Brieflich (by letter)", "Result=Noch offen (open)", "Vorstellungsgespräch (interview)=Ja (yes)"],
+    ["Workload=Vollzeit (full-time)", "Type=Persönlich (in person)", "Result=Anstellung (hired)",
+      "Vorstellungsgespräch (interview)=Nein (no)"],
+    ["Workload=Teilzeit (part-time)", "Type=Telefonisch (by phone)", "Result=Absage (rejection)",
+      "Vorstellungsgespräch (interview)=Ja (yes)"]]);
+});
+
+test("a Job-Room value copies without its meaning, and a missing one says so and copies nothing (#493)", async () => {
+  const panel = await inAll(() => jobroomPanel({ art: "schriftlich", ergebnis: "Absage", pensum: "Teilzeit" }));
+  assert.deepEqual(panel.en.copies.slice(6), ["Teilzeit", "Brieflich", "Absage", "Nein", "Ja"], "English copies the German label only");
+  assert.deepEqual(panel.fr.copies.slice(6), ["À temps partiel", "Par lettre", "Réponse négative", "Non", "Oui"]);
+  // Adresse, Kontaktperson and Telefon / E-Mail are not known for NEW_ONE
+  assert.deepEqual([panel.de.rows[2], panel.fr.rows[3], panel.en.rows[4]],
+    ["Adresse=fehlt", "Personne de contact=à compléter", "Phone / email=missing"]);
+  assert.deepEqual(panel.en.copies.slice(2, 5), [null, null, null], "a missing value has nothing to copy");
+  assert.ok(panel.fr.missing[2].includes("copy-row__value--missing"), "a missing value looks muted");
+  const unknown = await inAll(async () => (await jobroomPanel({ art: "per Kurier" })).rows[7]);
+  assert.deepEqual(unknown, { de: "Art=per Kurier", fr: "Type=per Kurier", en: "Type=per Kurier" },
+    "a kind from a newer register shows as stored, without a meaning beside it");
 });
 
 test("an empty list of certificates leads to CV and files in the app language", async () => {

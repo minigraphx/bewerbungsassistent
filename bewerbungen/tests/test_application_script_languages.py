@@ -440,6 +440,13 @@ def test_the_ways_of_applying_and_the_result_follow_job_room_in_french(german):
     assert catalog().text(german, "fr") == JOB_ROOM_FRENCH[german]
 
 
+def test_the_job_room_panel_says_in_english_that_its_values_are_german():
+    """#493: Job-Room has no English, so the panel gives its German labels and says why."""
+    assert catalog().text("Abgeleitet aus den Angaben zur Stelle. Eine Absage ergibt immer das Ergebnis „Absage“.", "en") == (
+        "Derived from the job details. Job-Room shows these fields in German, so the values are given as Job-Room shows "
+        "them. A rejection always gives the result “Absage”.")
+
+
 def test_every_job_room_value_the_register_derives_has_its_words_on_the_page():
     """#493: the copy panel names each value as Job-Room does; a value the register can give but the page does not
     know would show in stored German in every language."""
