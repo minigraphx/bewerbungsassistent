@@ -281,6 +281,9 @@
     "en": {"sie": "apply or discard, one after the other", "lehrstelle": "apply or discard, one after the other"}
   },
   "Frist {datum}": {"fr": "Délai au {datum}", "en": "Deadline {datum}"},
+  "Frist heute, {datum}": {"fr": "Délai : aujourd'hui, {datum}", "en": "Due today, {datum}"},
+  "Frist morgen, {datum}": {"fr": "Délai : demain, {datum}", "en": "Due tomorrow, {datum}"},
+  "Frist war am {datum}": {"fr": "Délai dépassé depuis le {datum}", "en": "Was due on {datum}"},
   "Suche vom {datum}": {"fr": "Recherche du {datum}", "en": "Search on {datum}"},
   "1 neue Treffer ansehen": {"fr": "Voir 1 nouveau résultat", "en": "View 1 new result"},
   "{anzahl} neue Treffer ansehen": {"fr": "Voir {anzahl} nouveaux résultats", "en": "View {anzahl} new results"},

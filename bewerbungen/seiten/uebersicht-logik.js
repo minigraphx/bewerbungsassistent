@@ -36,6 +36,18 @@
 
   // Job-Room passes a month's entries on to the RAV by this day of the next month (rav.DEADLINE_DAY).
   const JOBROOM_DEADLINE_DAY = 5;
+  // Entering takes the top of Heute from the day before that deadline until a week after it (#511, UI/UX ruling of
+  // 5.12.2026), then falls back to the rank of the RAV.
+  const JOBROOM_URGENT_BEFORE_DAYS = 1;
+  const JOBROOM_URGENT_AFTER_DAYS = 7;
+
+  /** How a Job-Room deadline stands on `today` while it is urgent: "today", "tomorrow" or "passed"; else "". */
+  function jobroomDue(bis, today) {
+    if (!today || !bis) return "";
+    if (bis === today) return "today";
+    if (bis === plusTage(today, JOBROOM_URGENT_BEFORE_DAYS)) return "tomorrow";
+    return bis < today && today <= plusTage(bis, JOBROOM_URGENT_AFTER_DAYS) ? "passed" : "";
+  }
   /** The last day to enter an application sent on `iso` in Job-Room (ISO), as the reminder on Heute counts it. */
   function jobroomDeadline(iso) {
     const [jahr, monat] = iso.split("-").map(Number);
@@ -110,17 +122,23 @@
     if (ravOpen) {
       // bis: the Job-Room deadline, for Bis wann and wherever else the step shows its date
       const bis = b.beworben_am ? jobroomDeadline(b.beworben_am) : undefined;
-      return b.status === "Beworben" ? { art: "rav", zusatz: nachfragen, bis, ...due } : { art: "rav", bis };
+      const entryDue = jobroomDue(bis, today);
+      const urgent = entryDue ? { jobroomDue: entryDue } : {};
+      return b.status === "Beworben" ? { art: "rav", zusatz: nachfragen, bis, ...due, ...urgent } : { art: "rav", bis, ...urgent };
     }
     if (b.status === "Gespräch" || (b.status === "Beworben" && b.gespraech_am)) return interviewStep(b, today);
     return b.status === "Beworben" ? { art: "warten", zusatz: nachfragen, ...due } : { art: "fertig" };
   }
 
-  /** The place of a step in the order: an interview within two days goes before the question after an interview. */
-  const rank = schritt => (schritt.soon ? RANG.debrief - 1 : RANG[schritt.art]);
+  /**
+   * The place of a step in the order: an interview within two days first, then, unless `urgent` is false, a Job-Room
+   * entry whose deadline is urgent (#511), then the question after an interview.
+   */
+  const rank = (schritt, urgent = true) => (schritt.soon ? RANG.debrief - 2
+    : urgent && schritt.jobroomDue ? RANG.debrief - 1 : RANG[schritt.art]);
 
-  function vergleiche(a, b) {
-    return rank(a.schritt) - rank(b.schritt)
+  function vergleiche(a, b, urgent = true) {
+    return rank(a.schritt, urgent) - rank(b.schritt, urgent)
       || (a.schritt.frist || "9999").localeCompare(b.schritt.frist || "9999")
       || (b.bewerbung.eingetragen_am || "").localeCompare(a.bewerbung.eingetragen_am || "");
   }
@@ -165,7 +183,7 @@
     stelle: z => z.bewerbung.stelle || null,
     stand: z => position(VERLAUF.indexOf(z.bewerbung.status)),
     note: z => (typeof z.bewerbung.passung === "number" ? z.bewerbung.passung : null),
-    schritt: z => rank(z.schritt) ?? null,
+    schritt: z => rank(z.schritt, false) ?? null,
     frist: z => z.schritt.frist || null,
     erfasst: z => z.bewerbung.eingetragen_am || null,  // ISO, so the alphabet is the calendar (#168)
     geaendert: z => z.bewerbung.stand_geaendert_am || null,  // older entries have none (G135)
@@ -177,12 +195,15 @@
     return typeof a === "number" ? a - b : a.localeCompare(b, "de", { sensitivity: "base" });
   }
 
-  /** A copy of the rows by the chosen column; without one, or with equal values, the order of the app stays. */
+  /**
+   * A copy of the rows by the chosen column; without one, or with equal values, the order of the app stays. An urgent
+   * Job-Room deadline moves a row up only in the app's own order (#511): under a chosen column it keeps its place.
+   */
   function sortiert(zeilen, sortierung) {
     const wert = sortierung && SPALTEN[sortierung.spalte];
     if (!wert) return zeilen;
     const zeichen = sortierung.richtung === "ab" ? -1 : 1;
-    return [...zeilen].sort((a, b) => {
+    return [...zeilen].sort((a, b) => vergleiche(a, b, false)).sort((a, b) => {
       const [x, y] = [wert(a), wert(b)];
       if (x === null || y === null) return (x === null) - (y === null);
       return zeichen * vergleicheWerte(x, y);
@@ -329,6 +350,33 @@
     return schrittText(schritt, 1, t).zusatz;
   }
 
+  // French sets a non-breaking space before a colon; the catalog keeps a plain one, so no raw NBSP sits in a file.
+  const NBSP_BEFORE_COLON = [/ :/g, " :"];
+
+  /** «Frist heute, 05.12.2026»: an urgent Job-Room deadline (#511), one text for Sie and du. */
+  function jobroomDueText(schritt) {
+    const Texte = texts();
+    const values = { datum: datum(schritt.bis) };
+    const text = { today: () => Texte.t("Frist heute, {datum}", values), tomorrow: () => Texte.t("Frist morgen, {datum}", values),
+                   passed: () => Texte.t("Frist war am {datum}", values) }[schritt.jobroomDue];
+    return text ? text().replace(...NBSP_BEFORE_COLON) : "";
+  }
+
+  /**
+   * The meta line of a Job-Room to-do with an urgent deadline, as the parts of a «·» line (#511): the deadline before
+   * the companies, the most pressing of a group. A single one names its job only under Danach (`withJob`), as the card
+   * has it above the title. null without an urgent deadline.
+   */
+  function jobroomMeta(eintrag, withJob) {
+    const urgent = eintrag?.art === "rav" ? eintrag.eintraege.filter(z => z.schritt.jobroomDue) : [];
+    if (!urgent.length) return null;
+    const first = [...urgent].sort((a, b) => a.schritt.bis.localeCompare(b.schritt.bis))[0];
+    const { bewerbung: b } = eintrag.eintraege[0];
+    const names = eintrag.eintraege.length > 1 ? eintrag.eintraege.map(z => z.bewerbung.firma).join(", ")
+      : withJob ? [b.stelle, b.firma].filter(Boolean).join(", ") : "";
+    return [jobroomDueText(first.schritt), names].filter(Boolean);
+  }
+
   // The company stands in the title, so the texts under it say only when (UI/UX on #490).
   /** The text of the question card after an interview, in the set `satz`. */
   function debriefText(schritt, satz) {
@@ -460,7 +508,7 @@
                   abgeschlossenZaehlen, abgeschlossenTeil, stehtAn,
                   toggleOne, toggleAll, selectionState, selectedIds, keepKnown, showBulkBar, selectionLabel, stageQuestion, viewOfStage,
                   stageDone, schrittText, whenText, interviewAnswers, todayIso, debriefText, waitingText, answerPlan, answerNotice,
-                  interviewFollowUp, followUpText, interviewFollowUpText, UNDO_MS };
+                  interviewFollowUp, followUpText, interviewFollowUpText, jobroomMeta, UNDO_MS };
   if (typeof module !== "undefined") module.exports = logik;
   else global.UebersichtLogik = logik;
 })(typeof window !== "undefined" ? window : globalThis);
