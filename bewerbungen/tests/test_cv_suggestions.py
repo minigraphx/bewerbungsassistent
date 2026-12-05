@@ -8,6 +8,7 @@ The AI is simulated; nothing goes to the network.
 import json
 import pathlib
 import re
+import secrets
 
 import pytest
 import yaml
@@ -21,7 +22,7 @@ from ai.connection import ACCESS_VARIABLE, KEY_VARIABLE, URL_VARIABLE
 from ai.errors import SETUP_ACTION
 from register import Register
 from sample_folder import BRIEF_ID
-from test_ai_tasks import FakeMessages
+from test_ai_tasks import FakeMessages, postal_code
 from test_app import get, post, server  # noqa: F401  (server is a fixture)
 
 ROUTE = "/api/lebenslauf/erstellen"
@@ -29,8 +30,8 @@ AD = ("Stelle: Data Engineer\nFirma: Beispiel AG\n\nWir suchen eine Person für 
       "Kontakt: Frau Petra Beispielfrau, petra@example.ch")
 FIRST = "Software-Entwicklerin mit zehn Jahren Praxis in Python und TypeScript."
 SECOND = "Baut Webanwendungen und Datenpipelines und gibt ihr Wissen in internen Schulungen weiter."
-STATION = re.compile(r"^(S\d+-[0-9a-f]{4}): (.*)$")
-SENTENCE = re.compile(r"^(K\d+-[0-9a-f]{4}): (.*)$")
+STATION = re.compile(r"^(S\d+_[0-9a-f]{4}): (.*)$")
+SENTENCE = re.compile(r"^(K\d+_[0-9a-f]{4}): (.*)$")
 
 # The AI names stations by their title and sentences by their text here; LabelledMessages turns them into the labels
 # of the request it got. Anything it cannot find stays as it is: a label of no station or sentence.
@@ -200,6 +201,20 @@ def test_each_recommendation_bundles_its_changes_with_a_reason_and_the_app_names
     assert second["kurzprofil"] == f"{SECOND} {FIRST}"
     assert second["was"] == "«Junior-Entwicklerin, Muster GmbH» weglassen, Kurzprofil umgestellt"
     assert [r["nummer"] for r in answer["empfehlungen"]] == [0, 1]
+
+
+def test_a_label_whose_random_part_reads_like_the_postal_code_is_sent_unmasked_and_maps_back(with_ad, ai, monkeypatch):
+    # The random part of a label is hex: four digits such as the person's postal code were masked inside it (#482)
+    postal = postal_code(with_ad.kontext.daten)
+    monkeypatch.setattr(secrets, "token_hex", lambda nbytes: postal)
+
+    answer = suggest(with_ad)
+
+    call = ai.messages.calls[0]
+    labels = [*station_titles(call).values(), *payload_lines(call, SENTENCE).values()]
+    assert len(labels) == 10 and all(postal in label for label in labels)
+    assert [r["grund"] for r in answer["empfehlungen"]] == [r["reason"] for r in REPLY]
+    assert answer["empfehlungen"][1]["kurzprofil"] == f"{SECOND} {FIRST}"
 
 
 def test_a_recommendation_with_a_station_that_does_not_exist_is_dropped_whole(with_ad, monkeypatch, connected):

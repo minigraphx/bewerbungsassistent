@@ -3,22 +3,20 @@
 The page is foreign data: only its text and the texts of its links go to the AI, under new labels in every request.
 The addresses stay here and no CV goes along, so an answer can only point at a link that was on the page.
 """
-import secrets
-
 from ai import prompts, tasks
 from ai.gateway import Gateway, Request
+from ai.labels import new as new_label
 
 MAX_TEXT = 20_000
 MAX_LINKS = 150
 MAX_LINK_TEXT = 200
 MAX_JOBS = 50
-LABEL_BYTES = 3
 FIELDS = {"stelle": "title", "firma": "company", "ort": "place", "pensum": "workload"}
 MAX_FIELD = 200
 
 
 def _labelled(links: list[dict]) -> dict[str, dict]:
-    return {f"L{n}-{secrets.token_hex(LABEL_BYTES)}": link for n, link in enumerate(links[:MAX_LINKS], 1)}
+    return {new_label("L", n): link for n, link in enumerate(links[:MAX_LINKS], 1)}
 
 
 def _job(item, labels: dict[str, dict]) -> dict | None:

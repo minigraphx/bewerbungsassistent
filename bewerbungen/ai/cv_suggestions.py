@@ -10,12 +10,12 @@ this request did not send.
 """
 import dataclasses
 import re
-import secrets
 
 import rate_all
 from ai import prompts, tasks
 from ai.errors import BAD_ANSWER, AnswerError
 from ai.gateway import Gateway, Request
+from ai.labels import new as new_label
 
 TASK = "cv_suggestions"
 MAX_RECOMMENDATIONS = 5
@@ -23,7 +23,6 @@ MAX_REASON = 300
 # Five recommendations with their reasons are some 600 tokens; the rest is room for thinking, so it errs high.
 EXPECTED_OUTPUT_TOKENS = 2000
 EXPECTED_MINUTES = 1
-LABEL_BYTES = 2
 SENTENCE_END = re.compile(r"(?<=[.!?])\s+(?=\S)")
 
 _RULES_INTRO = "Du hilfst einer Person in der Schweiz, ihren Lebenslauf auf eine Stelle auszurichten."
@@ -91,8 +90,8 @@ def sentences(summary: str) -> tuple[str, ...]:
 
 def labelled(stations: list[Station], summary: str) -> tuple[Labels, dict[str, Station]]:
     """New labels per request, so a text in the ad or a station cannot aim at another one."""
-    by_label = {f"S{n}-{secrets.token_hex(LABEL_BYTES)}": station for n, station in enumerate(stations, 1)}
-    said = {f"K{n}-{secrets.token_hex(LABEL_BYTES)}": sentence for n, sentence in enumerate(sentences(summary), 1)}
+    by_label = {new_label("S", n): station for n, station in enumerate(stations, 1)}
+    said = {new_label("K", n): sentence for n, sentence in enumerate(sentences(summary), 1)}
     return Labels({label: station.ref for label, station in by_label.items()}, said), by_label
 
 
