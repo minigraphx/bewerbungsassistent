@@ -246,6 +246,19 @@
     "en": {"sie": "The interview was on {datum}. If there's no reply by {nachfragen}, follow up.",
            "lehrstelle": "You were there on {datum}. If there's no reply by {nachfragen}, follow up."}
   },
+  "texte:heute.antwort.war": {
+    "fr": {"sie": "L'entretien a eu lieu le {datum}.", "du": "L'entretien a eu lieu le {datum}.", "lehrstelle": "Tu y étais le {datum}."},
+    "en": {"sie": "The interview was on {datum}.", "lehrstelle": "You were there on {datum}."}
+  },
+  "Nachfragen bei {firma}": {"fr": "Relancer {firma}", "en": "Follow up with {firma}"},
+  "Nachfragen ist heute fällig, falls noch keine Antwort da ist.": {
+    "fr": "La relance est due aujourd'hui, si aucune réponse n'est arrivée.",
+    "en": "Following up is due today, if no reply has come yet."
+  },
+  "Nachfragen ist seit {datum} fällig, falls noch keine Antwort da ist.": {
+    "fr": "La relance est due depuis le {datum}, si aucune réponse n'est arrivée.",
+    "en": "Following up has been due since {datum}, if no reply has come yet."
+  },
   "texte:heute.antwort.notiert": {
     "fr": {"sie": "Noté : vous attendez la réponse. Relance dès le {datum}.",
            "du": "Noté : tu attends la réponse. Relance dès le {datum}."},

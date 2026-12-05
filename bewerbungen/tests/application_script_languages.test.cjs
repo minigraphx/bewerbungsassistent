@@ -11,6 +11,7 @@ const path = require("node:path");
 const vm = require("node:vm");
 const texte = require("../seiten/texte.js");
 const BewerbungLogik = require("../seiten/bewerbung-logik.js");
+const UebersichtLogik = require("../seiten/uebersicht-logik.js");
 const FormularLogik = require("../seiten/formular-logik.js");
 const TrefferLogik = require("../seiten/treffer-logik.js");
 const DotLine = require("../seiten/dot-line.js");
@@ -276,6 +277,24 @@ test("a draft with statements lacking evidence names one in the singular, in the
   assert.equal(two.en, "The draft is ready. 2 statements have no evidence in your details yet; they are marked in yellow.");
 });
 
+// #510: the waiting card reads the date against today, so a follow-up date that has passed is due, not announced.
+test("the waiting card of a sent application says following up is due once its date has passed (#510)", async () => {
+  const today = UebersichtLogik.todayIso();
+  const beworben = UebersichtLogik.plusTage(today, -20);
+  const due = UebersichtLogik.datum(UebersichtLogik.plusTage(beworben, UebersichtLogik.NACHFRAGEN_NACH_TAGEN));
+  const sent = { ...NEW_ONE, stellentext: "Wir suchen eine Planerin.", status: ["Beworben", "Absage", "Zusage"],
+    bewerbung: { ...ENTRY, status: "Beworben", beworben_am: beworben, rav_eingetragen_am: beworben,
+                 versand: { datum: beworben, art: "elektronisch", dateien: { lebenslauf: "versendet/lebenslauf.pdf" } } } };
+  const shown = await inAll(async () => {
+    const page = await applicationPage(sent);
+    return [page.$("naechster-titel").textContent, page.$("naechster-text").textContent];
+  });
+  // Titled to follow up from that day on (UI/UX ruling (3) on #510).
+  assert.deepEqual(shown.de, ["Nachfragen", `Nachfragen ist seit ${due} fällig, falls noch keine Antwort da ist.`]);
+  assert.deepEqual(shown.fr, ["Relancer l'entreprise", `La relance est due depuis le ${due}, si aucune réponse n'est arrivée.`]);
+  assert.deepEqual(shown.en, ["Follow up", `Following up has been due since ${due}, if no reply has come yet.`]);
+});
+
 test("the kept review of the AI counts requirements and statements, its own words stay", async () => {
   const shown = await inAll(async () => {
     const page = await applicationPage(DRAFTED(1));
@@ -341,19 +360,22 @@ test("the files of the version sent are named by their part in French and Englis
     "Certificates: zert-d.zip", "Documents: alles-e.pdf", "Supporting documents: nachweise-f.pdf", "neuartig: g.pdf"]);
 });
 
-test("waiting for the answer speaks of the reply and of the Today page", async () => {
+test("waiting for the answer says by when to follow up, before that date (#510)", async () => {
   const BT = require("../seiten/bewerbung-texte.js");
-  const card = (art, extra = {}) => inAll(async () => BT.card(art, { t: (key, values) => texte.text(key, "stelle-sie", values), ...extra }));
-  const reminded = await card("warten", { nachfragen: "09.11.2026" });
+  const tIn = satz => (key, values) => texte.text(key, satz, values);
+  const ahead = satz => UebersichtLogik.followUpText("2026-11-09", "2026-11-02", tIn(satz));
+  const card = (art, extra = {}) => inAll(async () => BT.card(art, { t: tIn("stelle-sie"), ...extra }));
+  const reminded = await inAll(async () => BT.card("warten", { t: tIn("stelle-sie"), nachfragen: ahead("stelle-sie") }));
   const open = await card("warten");
   const meeting = await card("gespraech");
-  assert.deepEqual(reminded.fr[1], "Sans réponse, la page Aujourd'hui vous rappellera de relancer le 09.11.2026.");
-  assert.deepEqual(reminded.en, ["Wait for the reply", "Without a reply, the Today page reminds you to follow up on 09.11.2026."]);
+  assert.equal(reminded.de[1], "Kommt bis 09.11.2026 keine Antwort, fragen Sie nach.");
+  assert.equal(reminded.fr[1], "Sans réponse d'ici le 09.11.2026, relancez l'entreprise.");
+  assert.deepEqual(reminded.en, ["Wait for the reply", "If there's no reply by 09.11.2026, follow up."]);
   assert.deepEqual(open.en[1], "The reply can be entered below as soon as it comes.");
   assert.equal(meeting.fr[1], fr("Saisir la date dans les informations~; elle apparaît alors ici et sur la page Aujourd'hui."));
-  const du = await inLanguage("fr", async () => BT.card("warten", { t: (key, values) => texte.text(key, "stelle-du", values),
-    nachfragen: "09.11.2026" })[1]);
-  assert.equal(du, "Sans réponse, la page Aujourd'hui te rappellera de relancer le 09.11.2026.");
+  const du = await inAll(async () => BT.card("warten", { t: tIn("stelle-du"), nachfragen: ahead("stelle-du") })[1]);
+  assert.equal(du.de, "Kommt bis 09.11.2026 keine Antwort, frag nach.");
+  assert.equal(du.fr, "Sans réponse d'ici le 09.11.2026, relance l'entreprise.");
 });
 
 test("Job-Room says signing in comes first, and sending yourself ends in recording what was sent", async () => {

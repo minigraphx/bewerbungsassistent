@@ -447,9 +447,10 @@
       sie: "Die Erweiterung füllt den Eintrag im Job-Room aus. Speichern und anmelden machen Sie selbst. Oder kopieren Sie die Angaben einzeln.",
       du: "Die Erweiterung füllt den Eintrag im Job-Room aus. Speichern und anmelden machst du selbst. Oder kopiere die Angaben einzeln.",
     },
+    // Before its date; from it on following up is due (#510, uebersicht-logik.followUpText)
     "bewerbung.warten": {
-      sie: "Ohne Antwort erinnert Sie die Übersicht am {datum} ans Nachfragen.",
-      du: "Ohne Antwort erinnert dich die Übersicht am {datum} ans Nachfragen.",
+      sie: "Kommt bis {datum} keine Antwort, fragen Sie nach.",
+      du: "Kommt bis {datum} keine Antwort, frag nach.",
     },
     "bewerbung.absage": {
       sie: "Das gehört dazu. Ihre Unterlagen für diese Stelle bleiben gespeichert.",
@@ -618,6 +619,8 @@
       du: "Das Gespräch war am {datum}. Kommt bis {nachfragen} keine Antwort, frag nach.",
       lehrstelle: "Du warst am {datum} dort. Kommt bis {nachfragen} keine Antwort, frag nach.",
     },
+    // Before a follow-up that is due (#510), the interview it follows
+    "heute.antwort.war": { sie: "Das Gespräch war am {datum}.", du: "Das Gespräch war am {datum}.", lehrstelle: "Du warst am {datum} dort." },
     "heute.antwort.notiert": {
       sie: "Notiert: Sie warten auf die Antwort. Nachfragen ab {datum}.",
       du: "Notiert: Du wartest auf die Antwort. Nachfragen ab {datum}.",
