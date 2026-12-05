@@ -16,6 +16,12 @@ export const ADAPTERS = {
   yousty: { file: 'portals/yousty.js', start: 'https://www.yousty.ch/de-CH/lehrstellen' },
 };
 
+// How the popup names a portal (UI/UX on #513), as the app does; a portal not listed is named by its key.
+const PORTAL_NAMES = Object.freeze({ 'job-room': 'Job-Room' });
+
+/** The name the popup shows for a portal's key, «job-room» → «Job-Room». */
+export const portalName = (key) => PORTAL_NAMES[key] || key;
+
 const APPRENTICESHIP_PORTALS = new Set(['LENA', 'yousty']);
 
 /** Where each portal takes the place from: field of the plan and field of the query. */

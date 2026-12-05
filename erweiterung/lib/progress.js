@@ -1,4 +1,6 @@
 // Progress and result of a run as short German lines for the popup.
+import { problemSentences } from './portal-status.js';
+import { portalName } from './queries.js';
 
 /** Where a search stands among all of its portal (G43): „Suche 32 von 67, Etappe 2 von 3“; empty from an older run. */
 export function position(step) {
@@ -38,16 +40,28 @@ export function stepText(step) {
 // with its own catch-up line (#208); the popup has none, so it says it here.
 const CATCH_UP = 'Die nächste Suche holt die übrigen Inserate nach.';
 
-function problemText(portal) {
-  return portal.rueckfall ? `${portal.problem} ${CATCH_UP}` : portal.problem;
+// #513: each reason ends as a sentence before the next, and a status is worded as the app's page Stellen does
+function problemText(key, portal) {
+  const text = problemSentences(key, portal.problem, portalName(key));
+  return portal.rueckfall ? `${text} ${CATCH_UP}` : text;
 }
 
 // #498: a portal set aside for answering every search alike has no counts worth showing; the next run tries it again
 const SET_ASIDE = 'ausgesetzt – liefert für jede Suche dieselben Stellen. Die App versucht es bei der nächsten Suche wieder.';
+const NOT_SEARCHED = 'nicht durchsucht';
 
-function portalLine(name, portal) {
+/**
+ * Stopped before any search of it ended and without a hit: «0 gefunden» would claim a search that found nothing.
+ * The run lists each search that ran to its end in `abfragen`, none too (G103); a run without that list keeps counts.
+ */
+const notSearched = (portal) => Boolean(portal.problem) && !portal.treffer && Array.isArray(portal.abfragen)
+  && portal.abfragen.length === 0;
+
+function portalLine(key, portal) {
+  const name = portalName(key);
   if (portal.ausgesetzt) return `${name}: ${SET_ASIDE}`;
-  return `${name}: ${portal.treffer} gefunden, ${portal.neu} neu${portal.problem ? ` – ${problemText(portal)}` : ''}`;
+  const counts = notSearched(portal) ? NOT_SEARCHED : `${portal.treffer} gefunden, ${portal.neu} neu`;
+  return `${name}: ${counts}${portal.problem ? ` – ${problemText(key, portal)}` : ''}`;
 }
 
 /**
@@ -59,7 +73,7 @@ export function describeRun(run) {
   if (run.zustand === 'laeuft') {
     const step = run.schritt || { phase: 'start' };
     const text = stepText(step);
-    return { step: text ? `${step.portal}: ${text}` : 'Suche startet …', portals: [], hints: [] };
+    return { step: text ? `${portalName(step.portal)}: ${text}` : 'Suche startet …', portals: [], hints: [] };
   }
   const result = run.ergebnis || { portale: {}, hinweise: [] };
   const entries = Object.entries(result.portale || {});
@@ -88,7 +102,7 @@ export function describePlan(plan) {
     return { button: 'Suche starten', text: 'Sucht nach dem Suchprofil auf den passenden Portalen. Die Treffer gehen in die App.' };
   }
   const sites = (plan.weitere_seiten || []).map((site) => site.portal);
-  const portals = [...(plan.portale || []), ...sites].join(', ').replace(/, ([^,]*)$/, ' und $1');
+  const portals = [...(plan.portale || []).map(portalName), ...sites].join(', ').replace(/, ([^,]*)$/, ' und $1');
   const long = plan.umfang?.lang ? ` ${plan.umfang.text}` : '';
   return plan.art === 'lehrstelle'
     ? { button: OFFER_BUTTONS[(plan.angebote || []).join('+')] || OFFER_BUTTONS.lehrstelle, text: `Sucht auf ${portals} nach deinem Suchprofil. Die Treffer gehen in die App.${long}` }

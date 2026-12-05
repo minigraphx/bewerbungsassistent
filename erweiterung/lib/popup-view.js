@@ -1,6 +1,7 @@
 // What the popup shows (MIN-369): the words of the text set, the last search, the portals of a running search and the
 // rating of the open page. No DOM; tested in tests/popup.test.mjs.
 import { stepText } from './progress.js';
+import { portalName } from './queries.js';
 
 /** The text set follows the setup of the app: an apprenticeship is always du, a job Sie unless du was chosen. */
 export function textSet(plan) {
@@ -79,7 +80,9 @@ export function portalRows(plan, run) {
   const names = planPortals(plan);
   if (step.portal && !names.includes(step.portal)) names.push(step.portal);
   const current = step.portal ? names.indexOf(step.portal) : -1;
-  return names.map((name, index) => {
+  // shown by the portal's display name (#513), matched by its key
+  return names.map((key, index) => {
+    const name = portalName(key);
     if (index < current) return { name, state: 'done', text: 'fertig' };
     if (index === current) return { name, state: 'current', text: currentText(step) };
     return { name, state: 'waiting', text: 'wartet' };
