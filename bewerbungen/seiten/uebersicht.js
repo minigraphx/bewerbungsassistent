@@ -181,8 +181,11 @@
     const fristen = eintrag.eintraege.map(z => z.schritt.frist).filter(Boolean).sort();
     const fuss = anzahl > 1 && eintrag.art !== "entscheiden" ? eintrag.eintraege.map(z => z.bewerbung.firma).join(", ")
       : fristen.length && eintrag.art !== "gespraech" ? frist(fristen[0]) : "";
-    $("karte-fuss").hidden = !fuss;
-    $("karte-fuss").textContent = fuss;
+    // An urgent Job-Room deadline stands before the companies (#511).
+    const jobroom = L.jobroomMeta(eintrag, false);
+    $("karte-fuss").hidden = !jobroom && !fuss;
+    if (jobroom) $("karte-fuss").replaceChildren(...dotLine(jobroom));
+    else $("karte-fuss").textContent = fuss;
   }
 
   // Danach: what comes after the next step, each with its own button
@@ -197,6 +200,8 @@
   function auchUnter(e) {
     const anzahl = e.eintraege.length;
     if (e.art === "entscheiden" && anzahl > 1) return durchgang(anzahl);
+    const jobroom = L.jobroomMeta(e, true);
+    if (jobroom) return jobroom;
     if (anzahl > 1) return [e.eintraege.map(z => z.bewerbung.firma).join(", ")];
     const { bewerbung: b, schritt } = e.eintraege[0];
     return [[b.stelle, b.firma].filter(Boolean).join(", "), L.whenText(schritt, t)].filter(Boolean);
