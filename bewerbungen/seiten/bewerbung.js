@@ -329,7 +329,8 @@
   function zeigeJobroom(j) {
     $("jobroom").replaceChildren(...BT.jobroomFields(t).map(([key, name]) => {
       const wert = !(key in j) ? null : key === "datum" ? { text: datum(j[key]), gloss: "" } : BT.jobroomValue(key, j[key], t);
-      const wertZeile = wert?.text ? [el("span", { class: "copy-row__value" }, wert.text), ...bedeutung(wert.gloss),
+      const wertZeile = wert?.text ? [el("span", { class: "copy-row__cell" }, el("span", { class: "copy-row__value" }, wert.text),
+        ...bedeutung(wert.gloss)),
         el("button", { type: "button", class: "btn btn--sm", onclick: () => kopiere(wert.text) }, Texte.t("Kopieren"))]
         : [el("span", { class: "copy-row__value copy-row__value--missing" }, t("jobroom.fehlt"))];
       return el("div", { class: "copy-row" }, el("dt", {}, name.text, ...bedeutung(name.gloss)), el("dd", {}, ...wertZeile));

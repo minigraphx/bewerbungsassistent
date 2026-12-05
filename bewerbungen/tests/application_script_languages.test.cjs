@@ -171,12 +171,14 @@ async function jobroomPanel(jobroom = {}) {
   const copies = [];
   for (const [name, value] of page.$("jobroom").children.map(row => row.children)) {
     const button = value.children.find(child => child.tag === "button");
-    const shown = value.children.filter(child => child !== button);
+    // A value and its meaning share one cell beside the button
+    const shown = value.children.filter(child => child !== button)
+      .flatMap(child => (child.attrs.class === "copy-row__cell" ? child.children : [child]));
     rows.push(name.children.map(textOf).join(" ") + "=" + shown.map(textOf).join(" "));
     if (button) await button.attrs.onclick();
     copies.push(button ? copied.at(-1) : null);
   }
-  return { rows, copies, missing: page.$("jobroom").children.map(row => row.children[1].children[0].attrs.class) };
+  return { rows, copies, missing: page.$("jobroom").children.map(row => nodes(row.children[1]).map(node => node.attrs.class).join(" ")) };
 }
 
 test("the Job-Room details are named in the app language, with yes for an assignment", async () => {
