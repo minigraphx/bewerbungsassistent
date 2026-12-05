@@ -226,6 +226,13 @@ test("the Job-Room panel shows each value as Job-Room labels it, in English with
       "Vorstellungsgespräch (interview)=Ja (yes)"]]);
 });
 
+test("a Job-Room value and its meaning share one cell, so every Copy button stays in its column (#493)", async () => {
+  const page = await inLanguage("en", () => applicationPage({ ...NEW_ONE, jobroom: { ...NEW_ONE.jobroom, pensum: "Teilzeit" } }));
+  const shapes = page.$("jobroom").children.map(row => row.children[1].children.map(child => child.attrs.class).join(" + "));
+  assert.equal(shapes[6], "copy-row__cell + btn btn--sm", "the row is a grid of name, value and button");
+  assert.equal(shapes[2], "copy-row__value copy-row__value--missing");
+});
+
 test("a Job-Room value copies without its meaning, and a missing one says so and copies nothing (#493)", async () => {
   const panel = await inAll(() => jobroomPanel({ art: "schriftlich", ergebnis: "Absage", pensum: "Teilzeit" }));
   assert.deepEqual(panel.en.copies.slice(6), ["Teilzeit", "Brieflich", "Absage", "Nein", "Ja"], "English copies the German label only");
