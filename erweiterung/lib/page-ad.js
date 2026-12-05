@@ -1,5 +1,6 @@
 // The ad on the open page (MIN-345): readPage runs in the tab after a click, the rest here works on what it returned.
 // All of it is data from a foreign page: it is shown with textContent and goes to the app as text.
+import { linkedinAdText } from './linkedin-ad.js';
 
 export const MAX_TEXT = 30000;
 const MIN_SELECTION = 100;
@@ -126,10 +127,13 @@ function looksLikeAd(pageText) {
   return pageText.length >= MIN_PAGE_TEXT && (pageText.match(JOB_WORDS) || []).length >= MIN_JOB_WORDS;
 }
 
-function body(page, posting) {
+/** `linkedin` gives the ad from the page text on LinkedIn, or '' elsewhere and when it cannot be told apart. */
+function body(page, posting, linkedin) {
   if (page.selection.length >= MIN_SELECTION) return { inhalt: page.selection, quelle: 'markiert' };
   const description = posting ? cleanHtml(posting.description) : '';
   if (description.length >= MIN_POSTING) return { inhalt: description, quelle: 'strukturiert' };
+  const ad = linkedin();
+  if (ad) return { inhalt: ad, quelle: 'inserat' };
   return looksLikeAd(page.text.trim()) ? { inhalt: page.text.trim(), quelle: 'seite' } : null;
 }
 
@@ -165,8 +169,6 @@ function cut(value) {
 /** Title, company, place, link and text of the ad, or {fehler} instead of an empty entry. */
 export function toAd(page) {
   const posting = jobPosting(page.structured);
-  const found = body(page, posting);
-  if (!found) return { fehler: NO_AD };
   const ogTitle = cut(page.ogTitle);
   const pageTitle = cut(page.title);
   const siteName = cut(page.siteName);
@@ -175,9 +177,13 @@ export function toAd(page) {
   const linkedinTab = (onLinkedin && pageTitle.match(LINKEDIN_TAB)) || [];
   const companyLink = onLinkedin ? cut(page.companyLink) : '';
   const tail = pageTitle.split(/\s[|–—-]\s/)[0].trim();
+  const stelle = cut(text(posting && posting.title) || linkedin[2] || linkedinTab[1] || page.heading || ogTitle || tail);
+  const firma = cut(companyOf(posting && posting.hiringOrganization) || linkedin[1] || linkedinTab[2] || companyLink || (PORTALS.test(siteName) ? '' : siteName));
+  const found = body(page, posting, () => (onLinkedin ? linkedinAdText(page.text, stelle, firma) : ''));
+  if (!found) return { fehler: NO_AD };
   return {
-    stelle: cut(text(posting && posting.title) || linkedin[2] || linkedinTab[1] || page.heading || ogTitle || tail),
-    firma: cut(companyOf(posting && posting.hiringOrganization) || linkedin[1] || linkedinTab[2] || companyLink || (PORTALS.test(siteName) ? '' : siteName)),
+    stelle,
+    firma,
     ort: cut(placeOf(posting && posting.jobLocation) || linkedin[3] || ''),
     link: adLink(page.url),
     text: found.inhalt.slice(0, MAX_TEXT),
