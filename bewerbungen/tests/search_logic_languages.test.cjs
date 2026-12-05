@@ -166,6 +166,46 @@ test("the empty lists and the line of the last search come in the app language",
   assert.deepEqual(inLanguage("en", () => A.zeitfensterWahl(21).map(w => w.text).slice(1, 3)), ["14 days", "21 days (default)"]);
 });
 
+// #507: «jobs.ch: Antwort 500 Sobald die Suche …» ran the reason into the catch-up sentence, and the status stayed German.
+// The catch-up sentence comes from search_window.py, already in the app language, as the page gets it.
+const CATCH_UP = "Sobald die Suche dort wieder geht, holt sie die Inserate ab {start} nach.";
+const catchUp = () => texte.t(CATCH_UP, { start: "06.11.2026" });
+const CAUGHT_UP = {
+  de: "Sobald die Suche dort wieder geht, holt sie die Inserate ab 06.11.2026 nach.",
+  fr: "Dès que la recherche y fonctionne à nouveau, elle rattrape les annonces depuis le 06.11.2026.",
+  en: "As soon as the search works there again, it catches up on the ads from 06.11.2026.",
+};
+
+test("a portal's reason ends with a full stop before the catch-up sentence, its status in the app language (#507)", () => {
+  assert.deepEqual(inAll(catchUp), CAUGHT_UP, "the catch-up sentence as the page gets it");
+  assert.deepEqual(inAll(() => A.problemZeile("jobs.ch: Antwort 500", catchUp())), {
+    de: `jobs.ch: Antwort 500. ${CAUGHT_UP.de}`,
+    fr: `jobs.ch: réponse 500. ${CAUGHT_UP.fr}`,
+    en: `jobs.ch: response 500. ${CAUGHT_UP.en}`,
+  });
+  assert.deepEqual(inAll(() => A.problemZeilen({ "jobs.ch": { problem: "jobs.ch: Antwort 503" }, "job-room": { problem: "" } }, [],
+    { "jobs.ch": catchUp() })), {
+    de: [`jobs.ch: Antwort 503. ${CAUGHT_UP.de}`],
+    fr: [`jobs.ch: réponse 503. ${CAUGHT_UP.fr}`],
+    en: [`jobs.ch: response 503. ${CAUGHT_UP.en}`],
+  }, "as the page Stellen builds its lines");
+});
+
+test("another reason stays as it comes, with one full stop at most, and alone keeps its end (#507)", () => {
+  assert.deepEqual(inAll(() => A.problemZeile("jobs.ch: Seite nicht geladen", catchUp())), {
+    de: `jobs.ch: Seite nicht geladen. ${CAUGHT_UP.de}`,
+    fr: `jobs.ch: Seite nicht geladen. ${CAUGHT_UP.fr}`,
+    en: `jobs.ch: Seite nicht geladen. ${CAUGHT_UP.en}`,
+  });
+  for (const end of [".", "!", "?"]) {
+    assert.equal(inLanguage("en", () => A.problemZeile(`jobs.ch: Seite nicht geladen${end}`, catchUp())),
+      `jobs.ch: Seite nicht geladen${end} ${CAUGHT_UP.en}`, `a reason ending in «${end}» gets no second mark`);
+  }
+  assert.equal(inLanguage("fr", () => A.problemZeile("jobs.ch: Die Antwort ist kein JSON mehr.")), "jobs.ch: Die Antwort ist kein JSON mehr.",
+    "only a status with its code is a catalog text");
+  assert.equal(inLanguage("en", () => A.problemZeile("jobs.ch: Antwort 429")), "jobs.ch: response 429", "without a catch-up sentence");
+});
+
 // ---------- verworfen-woerter-logik.js: a word of dismissed hits ----------
 
 test("the proposal to exclude a title word keeps the word as it is", () => {

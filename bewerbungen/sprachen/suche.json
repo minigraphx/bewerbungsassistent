@@ -194,6 +194,7 @@
   "{anzahl} Tage": {"fr": "{anzahl} jours", "en": "{anzahl} days"},
   "1 Tage": {"fr": "1 jour", "en": "1 day"},
   "Problem bei der letzten Suche": {"fr": "Problème lors de la dernière recherche", "en": "Problem with the last search"},
+  "Antwort {code}": {"fr": "réponse {code}", "en": "response {code}"},
   "zuletzt {wann}": {"fr": "dernière fois {wann}", "en": "last {wann}"},
   "noch nie gesucht": {"fr": "jamais recherché", "en": "never searched"},
   "{portal}: {stand}": {"fr": "{portal}\u00a0: {stand}", "en": "{portal}: {stand}"},

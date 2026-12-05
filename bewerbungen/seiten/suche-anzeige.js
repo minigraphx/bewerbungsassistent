@@ -124,9 +124,17 @@
     return [Texte.t("Letzte Suche {tag}", { tag }), portale.length === 1 ? portale[0] : portaleText(portale.length), anzahl];
   }
 
-  /** A problem line; a portal that will catch up says from when (#208), the app words the sentence. */
+  // A portal's HTTP status as the extension words it (erweiterung/portals/common.js), stored by every version of it; the
+  // app says it in its own language. Other reasons stay as they come (#507).
+  const STATUS = /\bAntwort (\d{3})\b/g;
+  const SENTENCE_END = /[.!?]$/;
+
+  /** A problem line; a portal that will catch up says from when (#208), the app words the sentence. The reason ends
+   * with a full stop before it, so the two do not run together (#507). */
   function problemZeile(problem, nachholen = "") {
-    return nachholen ? `${problem} ${nachholen}` : problem;
+    const grund = String(problem).replace(STATUS, (_, code) => Texte.t("Antwort {code}", { code })).trimEnd();
+    if (!nachholen) return grund;
+    return `${SENTENCE_END.test(grund) ? grund : `${grund}.`} ${nachholen}`;
   }
 
   /** The problem lines of a run. A jobscout24 problem made only of plan hints shown below it is left out, catch-up
