@@ -8,7 +8,6 @@
   const $ = id => document.getElementById(id);
   const ROUTE = "/api/suche/verworfen-woerter";
   // Messages in the app language through Texte (#425); the word itself is a title word of the hits and stays.
-  const nichtGeladen = fehler => window.Texte.t("Der Vorschlag aus den verworfenen Stellen fehlt. {fehler}", { fehler });
   const nichtGespeichert = fehler => window.Texte.t("Nicht gespeichert. {fehler}", { fehler });
   let vorschlag = null;
 
@@ -25,7 +24,7 @@
 
   function reportProposalMissing(fehler) {
     zeige(null);  // the proposal is extra; the card works without it
-    status($("nicht-meldung"), nichtGeladen(fehler.message), "fehler");
+    status($("nicht-meldung"), L.nichtGeladen(fehler.message), "fehler");
   }
 
   function reportNotSaved(fehler) {

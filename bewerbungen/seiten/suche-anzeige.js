@@ -99,7 +99,7 @@
     if (zustand === "uebernommen") {
       return { titel: Texte.t("Noch nichts in Bewerbungen"), text: Texte.t("Mit Merken oder Bewerbung vorbereiten kommt ein Treffer hierher.") };
     }
-    return { titel: Texte.t("Nichts verworfen"), text: "" };
+    return { titel: Texte.t("Hier steht noch nichts."), text: "" };
   }
 
   /** „3 Treffer, 2 neu“: how many hits there are and how many of them are new. */

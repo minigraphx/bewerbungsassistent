@@ -61,27 +61,27 @@
       du: "Für beide Listen gilt: Ein Begriff passt auch als Anfang oder Ende eines Worts: „Software“ passt zu „Softwareentwickler“, „Bildung“ zu „Erwachsenenbildung“. Soll er nur als ganzes Wort passen, schreib „(ganzes Wort)“ dahinter, etwa „Sales (ganzes Wort)“. Begriffe mit höchstens drei Buchstaben wie „KI“ passen immer nur als ganzes Wort.",
     },
     "einstellen.verworfen": {
-      sie: "Aus den Stellen, die Sie verworfen haben: {anzahl} haben «{wort}» im Titel.",
-      du: "Aus den Stellen, die du verworfen hast: {anzahl} haben «{wort}» im Titel.",
+      sie: "Unter «Passt nicht» haben {anzahl} Stellen «{wort}» im Titel.",
+      du: "Unter «Passt nicht» haben {anzahl} Stellen «{wort}» im Titel.",
     },
     // The column of the counted terms (#383): „Suchen“ counts searches here and is no button (#421)
     "suchbegriffe.spalte-suchen": { sie: "Suchen", du: "Suchen" },
     // Exclusion reasons from dismissed hits by the AI (#319, G86); jobs only
     "einstellen.ki-ausschluesse": {
-      sie: "Die KI sucht in den {anzahl} verworfenen Stellen, die das Suchprofil noch nicht ausschliesst, nach gemeinsamen Gründen, etwa Pensum, Branche, Arbeitsort oder Wörter im Titel. Ins Suchprofil kommt nur, was Sie übernehmen.",
-      du: "Die KI sucht in den {anzahl} verworfenen Stellen, die das Suchprofil noch nicht ausschliesst, nach gemeinsamen Gründen, etwa Pensum, Branche, Arbeitsort oder Wörter im Titel. Ins Suchprofil kommt nur, was du übernimmst.",
+      sie: "Die KI sucht in den {anzahl} Stellen unter «Passt nicht», die das Suchprofil noch nicht ausschliesst, nach gemeinsamen Gründen, etwa Pensum, Branche, Arbeitsort oder Wörter im Titel. Ins Suchprofil kommt nur, was Sie übernehmen.",
+      du: "Die KI sucht in den {anzahl} Stellen unter «Passt nicht», die das Suchprofil noch nicht ausschliesst, nach gemeinsamen Gründen, etwa Pensum, Branche, Arbeitsort oder Wörter im Titel. Ins Suchprofil kommt nur, was du übernimmst.",
     },
     "einstellen.ki-ausschluesse-rest": {
-      sie: "Die Vorschläge unten können Sie weiter übernehmen oder zurücknehmen. Neue gibt es wieder ab {mindestens} verworfenen Stellen, die das Suchprofil noch nicht ausschliesst.",
-      du: "Die Vorschläge unten kannst du weiter übernehmen oder zurücknehmen. Neue gibt es wieder ab {mindestens} verworfenen Stellen, die das Suchprofil noch nicht ausschliesst.",
+      sie: "Die Vorschläge unten können Sie weiter übernehmen oder zurücknehmen. Neue gibt es wieder ab {mindestens} Stellen unter «Passt nicht», die das Suchprofil noch nicht ausschliesst.",
+      du: "Die Vorschläge unten kannst du weiter übernehmen oder zurücknehmen. Neue gibt es wieder ab {mindestens} Stellen unter «Passt nicht», die das Suchprofil noch nicht ausschliesst.",
     },
     "einstellen.ki-ausschluesse-was": {
-      sie: "Nur Titel, Firma, Ort und Pensum der verworfenen Stellen. Kein Lebenslauf, kein Suchprofil, nichts über Sie.",
-      du: "Nur Titel, Firma, Ort und Pensum der verworfenen Stellen. Kein Lebenslauf, kein Suchprofil, nichts über dich.",
+      sie: "Nur Titel, Firma, Ort und Pensum der Stellen unter «Passt nicht». Kein Lebenslauf, kein Suchprofil, nichts über Sie.",
+      du: "Nur Titel, Firma, Ort und Pensum der Stellen unter «Passt nicht». Kein Lebenslauf, kein Suchprofil, nichts über dich.",
     },
     "einstellen.ki-ausschluesse-leer": {
-      sie: "Ab {mindestens} verworfenen Stellen kann die KI hier vorschlagen, was Sie künftig nicht mehr sehen wollen.",
-      du: "Ab {mindestens} verworfenen Stellen kann die KI hier vorschlagen, was du künftig nicht mehr sehen willst.",
+      sie: "Ab {mindestens} Stellen unter «Passt nicht» kann die KI hier vorschlagen, was Sie künftig nicht mehr sehen wollen.",
+      du: "Ab {mindestens} Stellen unter «Passt nicht» kann die KI hier vorschlagen, was du künftig nicht mehr sehen willst.",
     },
     // After several proposals, and after one: two sets, so French and English word „einen“ and „ihn“ their own way (#425)
     "einstellen.ki-ausschluesse-fertig": {
@@ -103,6 +103,12 @@
     "suche.in-bewerbungen": {
       sie: "Treffer aus der Suche, die Sie gemerkt oder vorbereitet haben, mit ihrem Stand unter Bewerbungen.",
       du: "Treffer aus der Suche, die du gemerkt oder vorbereitet hast, mit ihrem Stand unter Bewerbungen.",
+    },
+    // #489: the caption of the tab «Passt nicht»; its hits stay stored as «verworfen»
+    "suche.passt-nicht": {
+      sie: "Stellen, die nicht passen. Aus ihnen schlägt die App vor, was die Suche künftig weglässt.",
+      du: "Stellen, die nicht passen. Aus ihnen schlägt die App vor, was die Suche künftig weglässt.",
+      lehrstelle: "Lehrstellen, die nicht passen. Aus ihnen schlägt die App vor, was die Suche künftig weglässt.",
     },
     "suche.eigene-hinweis": { sie: "Ihr Urteil, getrennt von der Note der KI. Geht nicht an die KI.", du: "Dein Urteil, getrennt von der Note der KI. Geht nicht an die KI." },
     // Firmen with kununu (G35, #188, docs/design/firmen.md); „Firma“ stays neutral, apprenticeships say „Lehrbetrieb“

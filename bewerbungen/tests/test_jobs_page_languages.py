@@ -33,15 +33,15 @@ WITHOUT_TEXT = {**HIT, "portal_id": "abc-2", "stelle": "Datenanalystin", "link":
                 "text": ""}
 # Title, button, tabs, filters, the bulk line and the dialogs, as the server sends them.
 JOBS_FR = ("<title>Offres</title>", "Rechercher maintenant", "L'extension manque", "Nouvelles", "Dans Candidatures",
-           "Écartées", "Tout évaluer", "Liste des résultats", "Par note de l'IA", "Par date", "Ordre",
+           "Ne convient pas", "Tout évaluer", "Liste des résultats", "Par note de l'IA", "Par date", "Ordre",
            f"Plusieurs à la fois{NBSP}:", "À partir de la note", "Évaluer maintenant", "Mettre de côté", "Arrêter",
            "Faire vérifier les mots-clés", "Masquer", "Afficher tous les résultats", "Modifier la période",
            "L'IA évalue les résultats", "Liste des résultats")
-JOBS_EN = ("<title>Jobs</title>", "Search now", "The extension is missing", ">New <", "In Applications", "Discarded",
+JOBS_EN = ("<title>Jobs</title>", "Search now", "The extension is missing", ">New <", "In Applications", "Does not fit",
            "Rate all", "Results list", "By AI grade", "By date", "Order", "Several at once:", "From grade", "Rate now",
            ">Save<", ">Stop<", "Have the search terms checked", "Show all results", "Change the time window",
            "The AI is rating results")
-JOBS_DE = ("Jetzt suchen", "Die Erweiterung fehlt", ">Neu <", "In Bewerbungen <", "Alle prüfen", "Trefferliste",
+JOBS_DE = ("Jetzt suchen", "Die Erweiterung fehlt", ">Neu <", "In Bewerbungen <", "Passt nicht <", "Alle prüfen", "Trefferliste",
            "Nach Note der KI", "Jetzt prüfen", ">Merken<", "Mehrere auf einmal:", "Anhalten", "Zeitfenster ändern")
 PAGE_FILES = ("seiten/treffer.html", "seiten/suchlauf-logik.js", "seiten/treffer-firma.js", "seiten/suchbegriffe-start.js",
               "seiten/haken-ausschluss-logik.js", "seiten/haken-ausschluss.js", "seiten/treffer-wieder.js",

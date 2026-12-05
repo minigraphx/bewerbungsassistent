@@ -71,7 +71,7 @@
     const last = hit && hit.zustand === "verworfen" ? latest(hit) : null;
     if (!last) return null;
     const Texte = texts();
-    return { text: Texte.t("Wieder ausgeschrieben am {datum} Die Stelle bleibt verworfen.", { datum: short(last.datum) }),
+    return { text: Texte.t("Wieder ausgeschrieben am {datum} Sie bleibt unter «Passt nicht».", { datum: short(last.datum) }),
              link: last.link, linkText: Texte.t("Neues Inserat öffnen") };
   }
 
@@ -120,7 +120,7 @@
 
   /**
    * After a run: „12 Inserate aus dem letzten Suchlauf kannte die App schon, mit neuem Link: 9 aus Ihren Bewerbungen,
-   * 3 verworfene. Sie stehen nicht unter Neu.“ A part with 0 falls away; `saved` words the first part (Sie or du).
+   * 3 unter «Passt nicht». Sie stehen nicht unter Neu.“ A part with 0 falls away; `saved` words the first part (Sie or du).
    */
   function runHint(run, saved) {
     const counts = (run && run[REPOSTS]) || {};
@@ -129,7 +129,8 @@
     const total = inRegister + discarded;
     if (total <= 0) return "";
     const Texte = texts();
-    const discardedPart = discarded === 1 ? Texte.t("1 verworfene") : Texte.t("{anzahl} verworfene", { anzahl: discarded });
+    const discardedPart = discarded === 1 ? Texte.t("1 unter «Passt nicht»")
+      : Texte.t("{anzahl} unter «Passt nicht»", { anzahl: discarded });
     const teile = [inRegister ? saved(inRegister) : "", discarded ? discardedPart : ""].filter(Boolean).join(", ");
     return total === 1
       ? Texte.t("1 Inserat aus dem letzten Suchlauf kannte die App schon, mit neuem Link: {teile}. Es steht nicht unter Neu.", { teile })

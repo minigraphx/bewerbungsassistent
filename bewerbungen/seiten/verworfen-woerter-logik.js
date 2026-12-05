@@ -18,8 +18,8 @@
     const Texte = texts();
     if (!vorschlag.andere) return Texte.t("Von den übrigen Stellen hat keine dieses Wort im Titel.");
     return vorschlag.andere === 1
-      ? Texte.t("Auch 1 Stelle, die nicht verworfen ist, hat dieses Wort im Titel.")
-      : Texte.t("Auch {anzahl} Stellen, die nicht verworfen sind, haben dieses Wort im Titel.", { anzahl: vorschlag.andere });
+      ? Texte.t("Auch 1 Stelle, die nicht unter «Passt nicht» steht, hat dieses Wort im Titel.")
+      : Texte.t("Auch {anzahl} Stellen, die nicht unter «Passt nicht» stehen, haben dieses Wort im Titel.", { anzahl: vorschlag.andere });
   }
 
   const knopf = vorschlag => Texte.t("«{wort}» nicht mehr zeigen", { wort: vorschlag.wort });
@@ -27,8 +27,10 @@
   const adresse = vorschlag => `/treffer#verworfen=${encodeURIComponent(vorschlag.wort)}`;
   const uebernommen = wort => Texte.t("«{wort}» steht jetzt unter «Im Titel». Gilt ab der nächsten Suche.", { wort });
   const filterText = (anzahl, wort) => (anzahl === 1
-    ? Texte.t("Gezeigt: 1 verworfene Stelle mit «{wort}» im Titel.", { wort })
-    : Texte.t("Gezeigt: {anzahl} verworfene Stellen mit «{wort}» im Titel.", { anzahl, wort }));
+    ? Texte.t("Gezeigt: 1 Stelle unter «Passt nicht» mit «{wort}» im Titel.", { wort })
+    : Texte.t("Gezeigt: {anzahl} Stellen unter «Passt nicht» mit «{wort}» im Titel.", { anzahl, wort }));
+  // Messages in the app language through Texte (#425); the hits are stored as «verworfen» and shown under «Passt nicht».
+  const nichtGeladen = fehler => Texte.t("Der Vorschlag aus «Passt nicht» fehlt. {fehler}", { fehler });
 
   /** The word from a link such as „#verworfen=Aussendienst“, or null. */
   function ausAdresse(hash) {
@@ -39,7 +41,7 @@
     return wort.includes("�") ? null : wort.trim() || null;
   }
 
-  const logik = { satz, andere, knopf, link, adresse, uebernommen, filterText, ausAdresse };
+  const logik = { satz, andere, knopf, link, adresse, uebernommen, filterText, nichtGeladen, ausAdresse };
   if (typeof module !== "undefined") module.exports = logik;
   else global.VerworfenWoerterLogik = logik;
 })(typeof window !== "undefined" ? window : globalThis);
