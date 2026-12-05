@@ -143,6 +143,19 @@ def test_what_did_not_load_is_named_with_the_reason(k):
     assert "fehler" not in listed["text_fehlt"]
 
 
+def test_what_did_not_load_is_handed_out_again_at_the_next_start_as_the_note_says(k):
+    # #507: the note promises a new try at the next start; a start of the app is a new Kontext with an empty cache
+    entry = saved(k, "Muster AG", JOBROOM)
+    assert [job["id"] for job in post(k, HOLEN, {})[1]["laden"]] == [entry["id"]]
+    post(k, TEXTE, {"texte": [{"art": "bewerbung", "id": entry["id"], "text": "", "fehler": "Antwort 429"}]})
+    assert details(k, entry["id"])["text_fehlt"]["grund"].endswith(
+        "Beim nächsten Start der App lädt die Erweiterung das Inserat nochmals.")
+    assert post(k, HOLEN, {})[1]["laden"] == [], "not again in the same start"
+
+    k.kontext.cache.clear()
+    assert [job["id"] for job in post(k, HOLEN, {})[1]["laden"]] == [entry["id"]]
+
+
 def test_a_jobscout24_ad_without_readable_text_is_kept_not_fetched_again_and_named_with_the_reason(k):
     # #462: the extension sends such an ad with an empty text, as its adapter reads the rebuilt detail page
     ad = {"portal": "jobscout24", "portal_id": "a1", "stelle": "Python Trainerin", "firma": "Muster AG", "ort": "Bern",

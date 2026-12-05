@@ -52,13 +52,14 @@
   }
 
   /**
-   * Why an ad text is missing (text_fehlt of the app): a status as its sentence, then that the extension tries again;
-   * any other reason as the app words it.
+   * Why an ad text is missing (text_fehlt of the app): a status as its sentence, then the next try; any other reason
+   * as the app words it. The app hands each job out again at its next start (routes_missing_ads.hand_out), and the
+   * extension asks once per start (erweiterung/background.js fetchAdsAtStart), so the sentence says when.
    */
   function missingReason(missing) {
     const found = missing && missing.fehler ? STATUS.exec(missing.fehler) : null;
     if (!found || found[2]) return missing ? missing.grund : "";
-    return `${sentence(missing.portal, Number(found[1]))} ${Texte.t("Die Erweiterung versucht es beim nächsten Start der App wieder.")}`;
+    return `${sentence(missing.portal, Number(found[1]))} ${Texte.t("Beim nächsten Start der App lädt die Erweiterung das Inserat nochmals.")}`;
   }
 
   const status = { sentence, problem, missingReason, asSentence };

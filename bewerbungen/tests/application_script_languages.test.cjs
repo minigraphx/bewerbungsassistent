@@ -250,18 +250,18 @@ test("a Job-Room value copies without its meaning, and a missing one says so and
 test("a missing ad text names the portal's status as Stellen does, in the app language (#507)", async () => {
   // text_fehlt as missing_ads.note gives it, in the words the server sends for each language
   const missing = language => ({
-    grund: { de: "Das Laden von jobs.ch ging nicht (Antwort 429). Die Erweiterung versucht es beim nächsten Start der App wieder.",
-      fr: "Le chargement depuis jobs.ch a échoué (Antwort 429). L'extension réessaiera au prochain démarrage de l'app.",
-      en: "Loading from jobs.ch failed (Antwort 429). The extension tries again the next time the app starts." }[language],
+    grund: { de: "Das Laden von jobs.ch ging nicht (Antwort 429). Beim nächsten Start der App lädt die Erweiterung das Inserat nochmals.",
+      fr: "Le chargement depuis jobs.ch a échoué (Antwort 429). Au prochain démarrage de l'app, l'extension recharge l'annonce.",
+      en: "Loading from jobs.ch failed (Antwort 429). The next time the app starts, the extension loads the ad again." }[language],
     weg: "…", portal: "jobs.ch", fehler: "Antwort 429" });
   const shown = await inAll(async () => {
     const page = await applicationPage({ ...NEW_ONE, text_fehlt: missing(texte.sprache()) });
     return page.$("stellentext-fehlt").textContent;
   });
   assert.deepEqual(shown, {
-    de: "jobs.ch lässt gerade keine weiteren Anfragen zu (Fehler 429). Die Erweiterung versucht es beim nächsten Start der App wieder. …",
-    fr: "jobs.ch n'accepte plus de demandes pour l'instant (erreur 429). L'extension réessaiera au prochain démarrage de l'app. …",
-    en: "jobs.ch isn't accepting more requests right now (error 429). The extension tries again the next time the app starts. …",
+    de: "jobs.ch lässt gerade keine weiteren Anfragen zu (Fehler 429). Beim nächsten Start der App lädt die Erweiterung das Inserat nochmals. …",
+    fr: "jobs.ch n'accepte plus de demandes pour l'instant (erreur 429). Au prochain démarrage de l'app, l'extension recharge l'annonce. …",
+    en: "jobs.ch isn't accepting more requests right now (error 429). The next time the app starts, the extension loads the ad again. …",
   });
 });
 
