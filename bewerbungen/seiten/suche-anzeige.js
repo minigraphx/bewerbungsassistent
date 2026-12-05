@@ -124,17 +124,15 @@
     return [Texte.t("Letzte Suche {tag}", { tag }), portale.length === 1 ? portale[0] : portaleText(portale.length), anzahl];
   }
 
-  // A portal's HTTP status as the extension words it (erweiterung/portals/common.js), stored by every version of it; the
-  // app says it in its own language. Other reasons stay as they come (#507).
-  const STATUS = /\bAntwort (\d{3})\b/g;
-  const SENTENCE_END = /[.!?]$/;
+  // Loaded before this file wherever problem lines are shown (portal-status.js); required in the tests.
+  const portalStatus = () => (typeof module !== "undefined" ? require("./portal-status.js") : global.PortalStatus);
 
-  /** A problem line; a portal that will catch up says from when (#208), the app words the sentence. The reason ends
-   * with a full stop before it, so the two do not run together (#507). */
-  function problemZeile(problem, nachholen = "") {
-    const grund = String(problem).replace(STATUS, (_, code) => Texte.t("Antwort {code}", { code })).trimEnd();
-    if (!nachholen) return grund;
-    return `${SENTENCE_END.test(grund) ? grund : `${grund}.`} ${nachholen}`;
+  /** A problem line; a portal that will catch up says from when (#208), the app words the sentence. With the portal
+   * named, its status reads as a sentence in the app language, and the line ends as a sentence either way (#507). */
+  function problemZeile(problem, nachholen = "", portal = "") {
+    const Status = portalStatus();
+    const grund = portal ? Status.problem(portal, problem) : Status.asSentence(String(problem).trim());
+    return nachholen ? `${grund} ${nachholen}` : grund;
   }
 
   /** The problem lines of a run. A jobscout24 problem made only of plan hints shown below it is left out, catch-up
@@ -149,7 +147,7 @@
     };
     return Object.entries(portale || {})
       .filter(([name, p]) => p.problem && !(name === "jobscout24" && nurHinweise(p.problem)))
-      .map(([name, p]) => problemZeile(p.problem, nachholen[name]));
+      .map(([name, p]) => problemZeile(p.problem, nachholen[name], name));
   }
 
   const WAHL_TAGE = [7, 14, 21, 30, 45, 60];

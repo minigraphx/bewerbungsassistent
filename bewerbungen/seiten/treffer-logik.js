@@ -374,11 +374,15 @@
     return anzahl === 1 ? Texte.t("1 Stelle ist noch nicht geprüft.") : Texte.t("{anzahl} Stellen sind noch nicht geprüft.", { anzahl });
   }
 
+  // Loaded before this file wherever a hit's details are shown (portal-status.js); required in the tests.
+  const portalStatus = () => (typeof module !== "undefined" ? require("./portal-status.js") : global.PortalStatus);
+
   /** Why a hit has no ad text and how to get it (G37), as the notice in the details shows it; null when it has one.
-   * Reason and way come worded from the app (missing_ads.py). */
+   * Reason and way come worded from the app (missing_ads.py); a portal's status reads as in the problem lines (#507). */
   function fehlenderText(treffer) {
     const fehlt = treffer.ohne_text ? treffer.text_fehlt : null;
-    return fehlt ? { titel: Texte.t("Inseratstext fehlt"), text: [fehlt.grund, fehlt.weg].filter(Boolean).join(" ") } : null;
+    const grund = fehlt ? portalStatus().missingReason(fehlt) : "";
+    return fehlt ? { titel: Texte.t("Inseratstext fehlt"), text: [grund, fehlt.weg].filter(Boolean).join(" ") } : null;
   }
 
   const logik = { reiterAus, reiterName, istAbgeschlossen, reiterZahl, standMarke, abgeschlossenText, offenText, STILLE_MS, laufNachStatus, sucheText, gesuchtText, wahlAus, beideArten, nachArt, istSchnupperlehre, zuBewerten, alleBewertet, sortiert, gueltigeSortierung, pakete, bewerteAlle, pruefSchritt, inseratSchritt, estimateLine, costLine, estimateFailedText, confirmation, schlussText, nachpruefungText, fehlenderText, money, minutes, seconds };

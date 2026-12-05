@@ -134,9 +134,13 @@ def test_what_did_not_load_is_named_with_the_reason(k):
     post(k, TEXTE, {"texte": [{"art": "bewerbung", "id": entry["id"], "text": "", "fehler": "Antwort 429"},
                               {"art": "treffer", "id": hit_id, "text": ""}]})
 
-    assert "Antwort 429" in details(k, entry["id"])["text_fehlt"]["grund"]
+    failed = details(k, entry["id"])["text_fehlt"]
+    assert "Antwort 429" in failed["grund"]
+    # #507: the pages name the status from the portal and the extension's own words, not from the translated reason
+    assert failed["portal"] == "job-room" and failed["fehler"] == "Antwort 429"
     listed = json.loads(get(k, "/api/suche/liste")[2])["treffer"][0]
     assert "keinen lesbaren Text" in listed["text_fehlt"]["grund"]
+    assert "fehler" not in listed["text_fehlt"]
 
 
 def test_a_jobscout24_ad_without_readable_text_is_kept_not_fetched_again_and_named_with_the_reason(k):

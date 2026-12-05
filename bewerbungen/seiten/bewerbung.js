@@ -282,7 +282,9 @@
     zeigeAnpassen(b);
     $("s-stelle").open = (!(daten.stellentext || "").trim() || Boolean(daten.text_fehlt)) && !gesendet;
     // Why the ad text is missing and how to get it (G37); the extension loads it at the start where the portal allows.
-    $("stellentext-fehlt").textContent = daten.text_fehlt ? `${daten.text_fehlt.grund} ${daten.text_fehlt.weg}` : "";
+    // A portal's status reads as on Stellen (portal-status.js, #507).
+    $("stellentext-fehlt").textContent = daten.text_fehlt
+      ? `${window.PortalStatus.missingReason(daten.text_fehlt)} ${daten.text_fehlt.weg}` : "";
     $("stellentext-fehlt").hidden = !daten.text_fehlt;
     if (b.beworben_am && !b.versand && !versandDatumGesetzt) {  // sent already: record it with that date
       $("v-datum").value = b.beworben_am;

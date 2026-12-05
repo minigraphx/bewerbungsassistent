@@ -88,7 +88,8 @@ def hits_without_ad(store: Hits, excluded: frozenset[str] = frozenset()) -> list
 
 def note(job: dict, failure: str | None) -> dict:
     """Why the text is missing and how to get it oneself, as T: the pass on Heute shows it in the app language (#419).
-    A failure is the extension's own words and stays as it came."""
+    A failure is the extension's own words and stays as it came; with portal and failure apart too, the pages word a
+    status such as «Antwort 429» as on Stellen (seiten/portal-status.js, #507)."""
     way = T(WAY_HIT) if job["art"] == TREFFER else T(WAY_SAVED)
     if not job["link"]:
         return {"grund": T(NO_LINK), "weg": T(WAY_NO_LINK)}
@@ -97,5 +98,6 @@ def note(job: dict, failure: str | None) -> dict:
         return {"grund": T(NOT_ALLOWED, site=site), "weg": way}
     if failure is None:
         return {"grund": T(PENDING, portal=job["portal"]), "weg": way}
-    reason = T(FAILED, portal=job["portal"], reason=failure) if failure else T(UNREADABLE, portal=job["portal"])
-    return {"grund": reason, "weg": way}
+    if not failure:
+        return {"grund": T(UNREADABLE, portal=job["portal"]), "weg": way}
+    return {"grund": T(FAILED, portal=job["portal"], reason=failure), "weg": way, "portal": job["portal"], "fehler": failure}
