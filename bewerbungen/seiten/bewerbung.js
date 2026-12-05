@@ -322,17 +322,16 @@
     geladenerText = d.stellentext;
   }
 
-  function jobroomText(key, wert) {
-    if (key === "datum") return datum(wert);
-    if (key === "rav_zuweisung") return wert ? Texte.t("Ja") : Texte.t("Nein");
-    return wert;
-  }
+  // What a Job-Room label means, in its box where Job-Room lacks the app language; read aloud, never copied (#493).
+  const bedeutung = gloss => (gloss ? [" ", el("span", { class: "copy-row__gloss" }, `(${gloss})`)] : []);
 
   function zeigeJobroom(j) {
-    $("jobroom").replaceChildren(...BT.jobroomFields().map(([key, name]) => {
-      const wert = key in j ? jobroomText(key, j[key]) : "";
-      const kopieren = wert ? el("button", { type: "button", class: "btn btn--sm", onclick: () => kopiere(wert) }, Texte.t("Kopieren")) : null;
-      return el("div", { class: "copy-row" }, el("dt", {}, name), el("dd", {}, el("span", { class: "copy-row__value" }, wert || ""), kopieren));
+    $("jobroom").replaceChildren(...BT.jobroomFields(t).map(([key, name]) => {
+      const wert = !(key in j) ? null : key === "datum" ? { text: datum(j[key]), gloss: "" } : BT.jobroomValue(key, j[key], t);
+      const wertZeile = wert?.text ? [el("span", { class: "copy-row__value" }, wert.text, ...bedeutung(wert.gloss)),
+        el("button", { type: "button", class: "btn btn--sm", onclick: () => kopiere(wert.text) }, Texte.t("Kopieren"))]
+        : [el("span", { class: "copy-row__value copy-row__value--missing" }, t("jobroom.fehlt"))];
+      return el("div", { class: "copy-row" }, el("dt", {}, name), el("dd", {}, ...wertZeile));
     }));
   }
 

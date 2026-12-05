@@ -677,6 +677,34 @@
     "status.verworfen": { sie: "Verworfen", du: "Verworfen" },
     "status.zurueckgezogen": { sie: "Zurückgezogen", du: "Zurückgezogen" },
 
+    // The Job-Room panel (#493) shows what Job-Room shows: its labels (erweiterung/form/rav-fields.js), which differ
+    // from the stored words (register.jobroom_angaben). Job-Room has no English, so en gives the German label.
+    "jobroom.art.elektronisch": { sie: "Elektronisch", du: "Elektronisch" },
+    "jobroom.art.schriftlich": { sie: "Brieflich", du: "Brieflich" },
+    "jobroom.art.persoenlich": { sie: "Persönlich", du: "Persönlich" },
+    "jobroom.art.telefonisch": { sie: "Telefonisch", du: "Telefonisch" },
+    "jobroom.ergebnis.offen": { sie: "Noch offen", du: "Noch offen" },
+    "jobroom.ergebnis.anstellung": { sie: "Anstellung", du: "Anstellung" },
+    "jobroom.ergebnis.absage": { sie: "Absage", du: "Absage" },
+    "jobroom.pensum.vollzeit": { sie: "Vollzeit", du: "Vollzeit" },
+    "jobroom.pensum.teilzeit": { sie: "Teilzeit", du: "Teilzeit" },
+    "jobroom.ja": { sie: "Ja", du: "Ja" },
+    "jobroom.nein": { sie: "Nein", du: "Nein" },
+    "jobroom.gespraech": { sie: "Vorstellungsgespräch", du: "Vorstellungsgespräch" },
+    "jobroom.fehlt": { sie: "fehlt", du: "fehlt" },
+    // What a label means, shown beside it only in an app language Job-Room does not have.
+    "jobroom.bedeutung.art.elektronisch": { sie: "elektronisch", du: "elektronisch" },
+    "jobroom.bedeutung.art.schriftlich": { sie: "brieflich", du: "brieflich" },
+    "jobroom.bedeutung.art.persoenlich": { sie: "persönlich", du: "persönlich" },
+    "jobroom.bedeutung.art.telefonisch": { sie: "telefonisch", du: "telefonisch" },
+    "jobroom.bedeutung.ergebnis.offen": { sie: "noch offen", du: "noch offen" },
+    "jobroom.bedeutung.ergebnis.anstellung": { sie: "Anstellung", du: "Anstellung" },
+    "jobroom.bedeutung.ergebnis.absage": { sie: "Absage", du: "Absage" },
+    "jobroom.bedeutung.pensum.vollzeit": { sie: "Vollzeit", du: "Vollzeit" },
+    "jobroom.bedeutung.pensum.teilzeit": { sie: "Teilzeit", du: "Teilzeit" },
+    "jobroom.bedeutung.ja": { sie: "ja", du: "ja" },
+    "jobroom.bedeutung.nein": { sie: "nein", du: "nein" },
+
     // Setup (step 2 of the redesign)
     "einrichtung.ordner.frage": {
       sie: "Wo sollen Ihre Unterlagen liegen?",

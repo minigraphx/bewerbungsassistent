@@ -229,6 +229,8 @@ def jobroom_angaben(b: dict) -> dict:
         "art": (b.get("versand") or {}).get("art", "elektronisch"),
         "ergebnis": jobroom_ergebnis(b),
         "rav_zuweisung": bool(b.get("rav_zuweisung")),
+        # Job-Room has no result for an interview and asks for it apart (#493), so a rejection after one still says so.
+        "vorstellungsgespraech": bool(b.get("gespraech_am")) or b.get("status") == "Gespräch",
     }
     return {k: v for k, v in angaben.items() if v not in (None, "")}
 

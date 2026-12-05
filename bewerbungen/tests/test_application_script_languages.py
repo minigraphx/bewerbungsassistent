@@ -7,6 +7,7 @@ and English: firm, job, the words a letter uses and file names. What the scripts
 tested in tests/application_script_languages.test.cjs. All data is invented.
 """
 import datetime
+import re
 import threading
 
 import pytest
@@ -431,3 +432,24 @@ JOB_ROOM_FRENCH = {"Elektronisch": "Par voie électronique", "Schriftlich": "Par
 @pytest.mark.parametrize("german", JOB_ROOM_FRENCH)
 def test_the_ways_of_applying_and_the_result_follow_job_room_in_french(german):
     assert catalog().text(german, "fr") == JOB_ROOM_FRENCH[german]
+
+
+def test_the_job_room_panel_says_in_english_that_its_values_are_german():
+    """#493: Job-Room has no English, so the panel gives its German labels and says why."""
+    assert catalog().text("Abgeleitet aus den Angaben zur Stelle. Eine Absage ergibt immer das Ergebnis „Absage“.", "en") == (
+        "Derived from the job details. Job-Room shows these fields in German, so the values are given as Job-Room shows "
+        "them. A rejection always gives the result “Absage”.")
+
+
+def test_every_job_room_value_the_register_derives_has_its_words_on_the_page():
+    """#493: the copy panel names each value as Job-Room does; a value the register can give but the page does not
+    know would show in stored German in every language."""
+    import register
+    from language_sources import TEXTE_JS
+    source = (TEXTE_JS.parent / "bewerbung-texte.js").read_text(encoding="utf-8")
+    block = re.search(r"const JOBROOM_VALUES = \{(.*?)\n  \};", source, re.S)
+    assert block, "bewerbung-texte.js has no JOBROOM_VALUES"
+    known = set(re.findall(r'"([^"]+)":\s*"jobroom\.', block[1]))
+    results = {register.jobroom_ergebnis({"status": status}) for status in register.STATUS}
+    workloads = {register.jobroom_pensum(text) for text in ("100%", "60%", "Vollzeit", "Teilzeit")}
+    assert sorted((set(register.JOBROOM_ART) | results | workloads) - known) == []
