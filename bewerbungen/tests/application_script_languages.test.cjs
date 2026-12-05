@@ -123,7 +123,7 @@ const certificates = async pfad => {
   throw new Error(`unexpected ${pfad}`);
 };
 // The page loads its words before its main script, as bewerbung.html does.
-const APPLICATION_SCRIPTS = ["bewerbung-texte.js", "portal-status.js", "bewerbung.js"];
+const APPLICATION_SCRIPTS = ["bewerbung-texte.js", "portal-status.js", "jobroom-panel.js", "bewerbung.js"];
 
 async function applicationPage(data, options = {}) {
   return run(APPLICATION_SCRIPTS, {
@@ -263,6 +263,24 @@ test("a missing ad text names the portal's status as Stellen does, in the app la
     fr: "jobs.ch n'accepte plus de demandes pour l'instant (erreur 429). Au prochain démarrage de l'app, l'extension recharge l'annonce. …",
     en: "jobs.ch isn't accepting more requests right now (error 429). The next time the app starts, the extension loads the ad again. …",
   });
+});
+
+test("an e-mail and an address only mark where they break, and Copy puts the stored string on the clipboard (#512)", async () => {
+  const stored = { adresse: "Musterweg 12, 3000 Bern", kontakt: "bewerbung@beispiel-energie.example" };
+  const panel = await inAll(async () => {
+    const copied = [];
+    const page = await applicationPage({ ...NEW_ONE, jobroom: { ...NEW_ONE.jobroom, ...stored } },
+      { clipboard: { writeText: async text => { copied.push(text); } } });
+    const [address, contact] = [2, 4].map(index => page.$("jobroom").children[index].children[1].children);
+    for (const [, button] of [address, contact]) await button.attrs.onclick();
+    const parts = box => box.children.map(child => (typeof child === "string" ? child : `<${child.tag}>${textOf(child)}`));
+    return { copied, address: parts(address[0]), contact: parts(contact[0]) };
+  });
+  for (const shown of Object.values(panel)) {
+    assert.deepEqual(shown.copied, [stored.adresse, stored.kontakt], "Copy writes the stored strings, byte for byte");
+    assert.deepEqual(shown.address, ["Musterweg 12, ", "<span>3000 Bern"], "postcode and town stay together");
+    assert.deepEqual(shown.contact, ["bewerbung@", "<wbr>", "<span>beispiel-energie.example"], "the e-mail breaks after «@»");
+  }
 });
 
 test("an empty list of certificates leads to CV and files in the app language", async () => {
