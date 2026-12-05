@@ -843,8 +843,12 @@ label.check input { margin-top: 3px; }
 .copy-row__gloss { color: var(--text-muted); white-space: nowrap; }
 /* #512: anywhere let a value shrink to a letter per line in a narrow window; a word breaks only if it alone is too wide */
 .copy-list .copy-row__value { min-width: 0; overflow-wrap: break-word; }
+/* A domain or postcode and town moves to the next line as one; only wider than the box itself does it break inside.
+   white-space: nowrap would let it overflow instead, so it is an inline block no wider than the box (UI/UX on #512). */
+.copy-row__whole { display: inline-block; max-width: 100%; overflow-wrap: anywhere; }
 @media (max-width: 559px) {
-  .copy-list .copy-row { grid-template-columns: minmax(0, 1fr) auto; }
+  /* the row gap beside Copy too: with Kopieren at 380 px it leaves a domain like beispiel-energie.example whole */
+  .copy-list .copy-row { grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--space-2); }
   .copy-list .copy-row dt, .copy-list .copy-row__value--missing { grid-column: 1 / -1; }
 }
 .facts { display: grid; grid-template-columns: auto 1fr; gap: 4px var(--space-3); margin: 0; font-size: 14px; line-height: 20px; }
