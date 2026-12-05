@@ -109,6 +109,151 @@ test("an interview without a date asks for it, so the app can remind in time (#2
   assert.match(read("bewerbung.js"), /location\.hash === "#termin"/, "the application opens its facts at the date field");
 });
 
+// #490: seen on 5.12.2026, three days after the interview
+const DAY_OF_WALKTHROUGH = "2026-12-05";
+const PAST_INTERVIEW = "2026-12-02";
+const sie = (key, values) => texte.text(key, "stelle-sie", values);
+
+const du = (key, values) => texte.text(key, "stelle-du", values);
+const lehrstelle = (key, values) => texte.text(key, "lehrstelle-du", values);
+const step = (job, options = {}) => L.naechsterSchritt(job, { today: DAY_OF_WALKTHROUGH, ...options });
+const interview = (fields = {}) => b("g", "Gespräch", { firma: "Muster Bank", gespraech_am: PAST_INTERVIEW, ...fields });
+
+test("the day after an interview the step asks how it went, also before the stage says Gespräch (#490)", () => {
+  assert.deepEqual(step(interview()), { art: "debrief", interview: PAST_INTERVIEW, firma: "Muster Bank" });
+  assert.equal(step(b("w", "Beworben", { gespraech_am: PAST_INTERVIEW })).art, "debrief");
+  assert.equal(step(b("w", "Beworben", { gespraech_am: PAST_INTERVIEW }), { ravGrund: null }).art, "rav",
+    "an open Job-Room entry still comes first");
+  assert.equal(step(interview({ gespraech_am: DAY_OF_WALKTHROUGH })).art, "gespraech", "on the day itself it is still to prepare");
+  assert.equal(step(interview({ gespraech_am: "2026-12-11" })).art, "gespraech");
+  const rows = L.mitSchritten([interview()], new Map(), new Map(), new Map(), DAY_OF_WALKTHROUGH);
+  assert.equal(rows[0].schritt.art, "debrief");
+});
+
+test("a past interview asks «Wie war das Gespräch?» with its four answers in the ruled order (#490)", () => {
+  const debrief = step(interview());
+  assert.deepEqual(L.schrittText(debrief, 1, sie), { titel: "Wie war das Gespräch?", zusatz: "Gespräch am 02.12.2026" });
+  assert.equal(L.debriefText(debrief, "stelle-sie"), "Das Gespräch war am 02.12.2026. Ein Klick hält fest, wie es weitergeht.");
+  assert.equal(L.debriefText(debrief, "stelle-du"), "Das Gespräch war am 02.12.2026. Ein Klick hält fest, wie es weitergeht.");
+  for (const satz of ["stelle-sie", "stelle-du"]) {
+    assert.deepEqual(L.interviewAnswers(satz).map(answer => [answer.answer, answer.label]),
+      [["waiting", "Noch keine Antwort"], ["another", "Weiteres Gespräch"], ["Zusage", "Zusage"], ["Absage", "Absage"]]);
+  }
+});
+
+test("an apprenticeship says Einladung and names the company once, in the title (#490)", () => {
+  const debrief = step(interview());
+  assert.deepEqual(L.schrittText(debrief, 1, lehrstelle), { titel: "Wie war es bei Muster Bank?", zusatz: "Einladung am 02.12.2026" });
+  assert.equal(L.debriefText(debrief, "lehrstelle-du"), "Du warst am 02.12.2026 dort. Ein Klick hält fest, wie es weitergeht.");
+  assert.equal(L.interviewAnswers("lehrstelle-du")[1].label, "Weitere Einladung");
+  assert.equal(L.whenText({ art: "gespraech", frist: "2026-12-11" }, lehrstelle), "Einladung am 11.12.2026");
+  const waiting = step(interview({ gespraech_offen_am: DAY_OF_WALKTHROUGH }));
+  assert.equal(L.waitingText(waiting, "lehrstelle-du"), "Du warst am 02.12.2026 dort. Kommt bis 09.12.2026 keine Antwort, frag nach.");
+});
+
+test("«Noch keine Antwort» stores today and waits for the reply until the interview date + 7 days (#490)", () => {
+  const job = interview();
+  const plan = L.answerPlan(job, "waiting", DAY_OF_WALKTHROUGH);
+  assert.deepEqual(plan.send, { route: "/api/bewerbung", body: { id: "g", gespraech_offen_am: DAY_OF_WALKTHROUGH } });
+  assert.deepEqual(plan.undo, { route: "/api/bewerbung", body: { id: "g", gespraech_offen_am: "" } });
+  assert.equal(L.answerNotice(job, "waiting", "stelle-sie"), "Notiert: Sie warten auf die Antwort. Nachfragen ab 09.12.2026.");
+  assert.equal(L.answerNotice(job, "waiting", "stelle-du"), "Notiert: Du wartest auf die Antwort. Nachfragen ab 09.12.2026.");
+  const waiting = step(interview({ gespraech_offen_am: DAY_OF_WALKTHROUGH }));
+  assert.deepEqual(waiting, { art: "warten", zusatz: "2026-12-09", interview: PAST_INTERVIEW, firma: "Muster Bank" });
+  assert.deepEqual(L.schrittText(waiting, 1, sie), { titel: "Antwort abwarten", zusatz: "nachfragen ab 09.12.2026" });
+  assert.equal(L.waitingText(waiting, "stelle-sie"),
+    "Das Gespräch war am 02.12.2026. Kommt bis 09.12.2026 keine Antwort, fragen Sie nach.");
+  assert.equal(L.waitingText(waiting, "stelle-du"), "Das Gespräch war am 02.12.2026. Kommt bis 09.12.2026 keine Antwort, frag nach.");
+  const longAgo = step(interview({ gespraech_am: "2026-11-02", gespraech_offen_am: "2026-11-20" }));
+  assert.equal(longAgo.zusatz, "2026-11-09", "overdue at once, no special case");
+});
+
+test("waiting for the reply is no to-do on Heute: only the follow-up date shows (#490)", () => {
+  const rows = L.mitSchritten([interview({ gespraech_offen_am: DAY_OF_WALKTHROUGH })], new Map(), new Map(), new Map(), DAY_OF_WALKTHROUGH);
+  assert.deepEqual(L.stehtAn(rows, Infinity), []);
+  assert.deepEqual(H.dates(rows, DAY_OF_WALKTHROUGH).map(entry => [entry.day, entry.text]),
+    [["09.12.", "Nachfragen bei Muster Bank, falls keine Antwort da ist"]]);
+});
+
+test("on the follow-up day a waiting interview is the same as the follow-up of a sent application (#490)", () => {
+  const FOLLOW_UP_DAY = "2026-12-09";
+  const rowsOn = job => L.mitSchritten([job], new Map(), new Map(), new Map(), FOLLOW_UP_DAY);
+  const shown = rows => ({
+    toDo: L.stehtAn(rows, Infinity),
+    dates: H.dates(rows, FOLLOW_UP_DAY).map(entry => [entry.date, entry.text]),
+    step: [rows[0].schritt.art, rows[0].schritt.zusatz],
+  });
+  const waiting = shown(rowsOn(interview({ gespraech_offen_am: DAY_OF_WALKTHROUGH })));
+  const sent = shown(rowsOn(b("g", "Beworben", { firma: "Muster Bank", beworben_am: "2026-11-25" })));
+  assert.deepEqual(waiting, sent);
+  assert.deepEqual(waiting, { toDo: [], dates: [[FOLLOW_UP_DAY, "Nachfragen bei Muster Bank, falls keine Antwort da ist"]],
+                              step: ["warten", FOLLOW_UP_DAY] });
+});
+
+test("the confirmation stands at the top with focus on «Rückgängig», then the focus goes to the next card (#490)", () => {
+  const html = read("uebersicht.html");
+  const head = html.indexOf('id="heute-zeile"');
+  const line = html.indexOf('<p id="antwort-status" class="status-line" role="status" aria-live="polite"></p>');
+  assert.ok(head > 0 && line > head && line < html.indexOf('<section id="karte"'), "right under the subtitle, before the card");
+  assert.match(html, /<h2 class="next-step__title" id="karte-titel" tabindex="-1"><\/h2>/);
+  const page = read("uebersicht.js");
+  assert.match(page, /window\.Meldungen\.zeige\(zeile, text, "success", \{ aktion:/);
+  assert.match(page, /const zeile = \$\("antwort-status"\);/);
+  assert.match(page, /rueckgaengigKnopf\(zeile\)\.focus\(\)/);
+  assert.match(page, /zurKarte\(\)/);
+});
+
+test("a later interview date starts the question again (#490)", () => {
+  assert.equal(step(interview({ gespraech_am: "2026-12-11", gespraech_offen_am: DAY_OF_WALKTHROUGH })).art, "gespraech");
+  assert.equal(L.naechsterSchritt(interview({ gespraech_am: "2026-12-11", gespraech_offen_am: DAY_OF_WALKTHROUGH }),
+    { today: "2026-12-12" }).art, "debrief");
+});
+
+test("Zusage and Absage set the stage, and Rückgängig puts back what was there (#490)", () => {
+  const job = interview();
+  for (const answer of ["Zusage", "Absage"]) {
+    const plan = L.answerPlan(job, answer, DAY_OF_WALKTHROUGH);
+    assert.deepEqual(plan.send, { route: "/api/bewerbungen/stand", body: { ids: ["g"], status: answer } });
+    assert.deepEqual(plan.undo, { route: "/api/bewerbung", body: { id: "g", status: "Gespräch", absage_am: "" } });
+  }
+  assert.equal(L.answerNotice(job, "Absage", "stelle-sie"), "1 Bewerbung auf „Absage“ gesetzt.");
+  assert.equal(L.answerPlan(job, "another", DAY_OF_WALKTHROUGH).href, "/bewerbung?id=g#termin");
+  assert.equal(L.UNDO_MS, 8000);
+  const page = read("uebersicht.js");
+  assert.match(page, /L\.answerPlan\(/);
+  assert.match(page, /Texte\.t\("Rückgängig"\)/);
+  assert.match(page, /L\.UNDO_MS/);
+});
+
+test("Heute asks about a past interview first, unless an interview is within the next 2 days (#490)", () => {
+  const order = jobs => L.stehtAn(L.mitSchritten(jobs, new Map([["send", null]]), new Map(), new Map(), DAY_OF_WALKTHROUGH), Infinity)
+    .map(item => [item.art, item.eintraege[0].bewerbung.id]);
+  const send = b("send", "Bewerben", { frist: "2026-12-06" });
+  const past = interview();
+  assert.deepEqual(order([send, b("later", "Gespräch", { gespraech_am: "2026-12-11" }), past]),
+    [["debrief", "g"], ["gespraech", "later"], ["abschicken", "send"]]);
+  assert.deepEqual(order([send, b("soon", "Gespräch", { gespraech_am: "2026-12-07" }), past]),
+    [["gespraech", "soon"], ["debrief", "g"], ["abschicken", "send"]]);
+});
+
+test("an interview date reads «Gespräch am …», never «Frist …» (#490)", () => {
+  assert.equal(L.whenText({ art: "gespraech", frist: "2026-12-11" }, sie), "Gespräch am 11.12.2026");
+  assert.equal(L.whenText({ art: "gespraech", frist: "2026-12-11" }, du), "Gespräch am 11.12.2026");
+  assert.equal(L.whenText({ art: "debrief", interview: PAST_INTERVIEW }, sie), "Gespräch am 02.12.2026");
+  assert.equal(L.whenText({ art: "abschicken", frist: "2026-12-11" }, sie), "Frist 11.12.2026");
+  assert.equal(L.whenText({ art: "warten", zusatz: "2026-12-11" }, sie), "nachfragen ab 11.12.2026");
+  assert.equal(L.whenText({ art: "gespraech" }, sie), "");
+  assert.doesNotMatch(read("uebersicht.js"), /schritt\.frist \? frist\(/, "Danach takes the words of whenText");
+});
+
+test("the pages count from today's date on this computer (#490)", () => {
+  assert.equal(L.todayIso(new Date(2026, 11, 5, 23, 30)), DAY_OF_WALKTHROUGH);
+  assert.equal(L.todayIso(new Date(2026, 0, 9, 0, 5)), "2026-01-09");
+  for (const page of ["uebersicht.js", "bewerbungen.js", "sidebar.js"]) {
+    assert.match(read(page), /mitSchritten\([^\n]*, L\.todayIso\(\)\);/, `${page} hands today to the steps`);
+  }
+});
+
 test("the list is cut after the soonest dates, never before them (#269)", () => {
   const rows = L.mitSchritten(["2026-12-05", "2026-11-13", "2026-11-30", "2026-11-14", "2026-12-01", "2026-11-20"]
     .map((frist, index) => b(`f${index}`, "Gemerkt", { frist })));

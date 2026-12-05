@@ -143,11 +143,18 @@
     return liste.find(s => !s.erledigt)?.id || null;
   }
 
+  // The days to follow up (ISO) as Heute counts them, so the card and Heute name the same day; "" without the date.
+  /** After sending, when no reply has come. */
+  const nachfragen = b => (b.beworben_am ? overview().plusTage(b.beworben_am, overview().NACHFRAGEN_NACH_TAGEN) : "");
+  /** After the interview, when no reply has come. */
+  const gespraechNachfragen = b => (b.gespraech_am ? overview().interviewFollowUp(b.gespraech_am) : "");
+
   /**
    * What the card „Nächster Schritt“ says: { art, ziel } — art names the case, ziel the section to go to.
-   * Once everything is done, the status decides (interview, waiting, finished).
+   * Once everything is done, the status decides (interview, waiting, finished); `heute` (ISO) tells a past
+   * interview from one to come.
    */
-  function naechster(daten, { befunde = null, rav = false, ki = false } = {}) {
+  function naechster(daten, { befunde = null, rav = false, ki = false, heute = "" } = {}) {
     const b = daten.bewerbung;
     const liste = schritte(daten, { befunde, rav });
     switch (aktueller(liste)) {
@@ -162,17 +169,19 @@
         if (fehler(befunde)) return { art: "klaeren", ziel: "s-pruefen" };
         return { art: zuLang(befunde) ? "kuerzen" : "bestaetigen", ziel: "s-pruefen" };
       case "abschicken": return { art: b.formular_link || b.link ? "formular" : "versand", ziel: "s-abschicken" };
-      default: return afterSending(b, rav);
+      default: return afterSending(b, rav, heute);
     }
   }
 
   // Once sent, the step comes from the rules of the list and Heute (#491), so the two never differ. The Job-Room
-  // entry is open as rav.blocker says; a dispatch not recorded is no step, only offered (offersDispatch).
-  const PAGE_ARTS = { rav: "jobroom", gespraech: "gespraech", warten: "warten" };
+  // entry is open as rav.blocker says; a dispatch not recorded is no step, only offered (offersDispatch). The page
+  // does not ask how an interview went yet (#486), so a past one without an answer stays «Gespräch vorbereiten».
+  const PAGE_ARTS = { rav: "jobroom", gespraech: "gespraech", debrief: "gespraech", warten: "warten" };
   const END_ARTS = { Absage: "absage", Zusage: "zusage" };
-  function afterSending(b, rav) {
-    const { art } = overview().afterSending(b, { ravOpen: rav && Boolean(b.beworben_am) && !b.rav_eingetragen_am });
-    return { art: PAGE_ARTS[art] || END_ARTS[b.status] || "warten", ziel: "s-festhalten" };
+  function afterSending(b, rav, heute) {
+    const step = overview().afterSending(b, { ravOpen: rav && Boolean(b.beworben_am) && !b.rav_eingetragen_am, today: heute });
+    const art = step.art === "warten" && step.interview ? "antwort" : PAGE_ARTS[step.art] || END_ARTS[b.status] || "warten";
+    return { art, ziel: "s-festhalten" };
   }
 
   /** Whether the card offers «Versand erfassen» as a quiet extra (#491): while Beworben or Gespräch has no dispatch. */
@@ -210,7 +219,8 @@
   }
 
   const logik = { SCHRITTE, get LONGEST_LABEL() { return Texte.t("Längster Absatz"); }, datum, versendet, offeneFreigabe, schritte, aktueller, naechster, beenden, verlauf,
-    erneutPruefen, befundZeile, longestParagraph, offersDispatch };
+    erneutPruefen, befundZeile, longestParagraph, nachfragen, gespraechNachfragen, offersDispatch,
+    heute: () => overview().todayIso() };
   if (typeof module !== "undefined") module.exports = logik;
   else global.BewerbungLogik = logik;
 })(typeof window !== "undefined" ? window : globalThis);

@@ -5,7 +5,7 @@
 // browser extension (MIN-346, MIN-347): one application from its card, several together from one item.
 // Texts in the app language through Texte.t and Texte.text (#419).
 (() => {
-  const { holen, el, beobachten, textsatz } = window.App;
+  const { holen, senden, el, beobachten, textsatz } = window.App;
   const { Texte } = window;
   const L = window.UebersichtLogik;
   const H = window.HeuteLogic;
@@ -81,6 +81,72 @@
     return el("a", { class: klasse, href: adresse(eintrag.eintraege[0].bewerbung) }, Texte.t("Bewerbung öffnen"));
   }
 
+  // „Wie war das Gespräch?“ (#490): another interview takes its date in the application, so Heute reminds of it
+  // again; no answer yet, an offer or a rejection is stored right here, each with «Rückgängig» for a while.
+  function antworten(eintrag) {
+    const b = eintrag.eintraege[0].bewerbung;
+    return L.interviewAnswers(satz).map(({ answer, label }) => {
+      const plan = L.answerPlan(b, answer, heuteIso());
+      if (plan.href) return el("a", { class: "btn", href: plan.href }, label);
+      const knopf = el("button", { type: "button", class: "btn" }, label);
+      knopf.addEventListener("click", () => antworte(b, answer, plan));
+      return knopf;
+    });
+  }
+
+  // The sidebar counts the steps too; it recounts on the same event as for new hits.
+  const seitenleisteNachfuehren = () => document.dispatchEvent(new CustomEvent(window.SidebarLogic.HITS_CHANGED));
+
+  // The answer and its «Rückgängig» stand where the card was, under the subtitle (UI/UX on #490).
+  const antwortFehler = fehler => window.Meldungen.zeige($("antwort-status"),
+    Texte.t("Speichern fehlgeschlagen: {fehler}", { fehler: fehler.message }), "danger");
+  const rueckgaengigKnopf = zeile => zeile.querySelector(".status__action");
+  // Once the line is gone, the focus goes on with the card that now comes next.
+  function zurKarte() {
+    if (!$("karte").hidden) $("karte-titel").focus();
+  }
+
+  async function antworte(b, answer, plan) {
+    const knoepfe = [...$("karte-knoepfe").querySelectorAll("button")];
+    for (const knopf of knoepfe) knopf.disabled = true;
+    try {
+      await senden(plan.send.route, plan.send.body);
+      zeigeRueckgaengig(L.answerNotice(b, answer, satz), plan.undo);
+      seitenleisteNachfuehren();
+      await laden();
+    } catch (fehler) {
+      antwortFehler(fehler);
+      for (const knopf of knoepfe) knopf.disabled = false;
+    }
+  }
+
+  // A message with an action stays until it is used, so the line goes by itself after UNDO_MS, unless a newer one
+  // has taken its place. The focus follows it only from inside the line, so it is never taken from elsewhere.
+  function zeigeRueckgaengig(text, undo) {
+    const zeile = $("antwort-status");
+    window.Meldungen.zeige(zeile, text, "success", { aktion: { text: Texte.t("Rückgängig"), ausfuehren: () => rueckgaengig(undo) } });
+    zeile.querySelector(".status__close").addEventListener("click", zurKarte);
+    rueckgaengigKnopf(zeile).focus();
+    setTimeout(() => {
+      const gezeigt = zeile.querySelector(".status__text");
+      if (!gezeigt || gezeigt.textContent !== text) return;
+      const imFokus = zeile.contains(document.activeElement);
+      window.Meldungen.leere(zeile);
+      if (imFokus) zurKarte();
+    }, L.UNDO_MS);
+  }
+
+  async function rueckgaengig(undo) {
+    try {
+      await senden(undo.route, undo.body);
+      seitenleisteNachfuehren();
+      await laden();
+      zurKarte();
+    } catch (fehler) {
+      antwortFehler(fehler);
+    }
+  }
+
   function kartenText(eintrag) {
     const { schritt } = eintrag.eintraege[0];
     const mehrere = eintrag.eintraege.length > 1;
@@ -93,6 +159,7 @@
       case "gespraech": return schritt.frist
         ? Texte.t("Termin am {datum}. Inserat, Anschreiben und Notizen stehen in der Bewerbung.", { datum: L.datum(schritt.frist) })
         : Texte.text("heute.gespraech.ohne-termin", satz, { firma: eintrag.eintraege[0].bewerbung.firma || Texte.t("Die Firma") });
+      case "debrief": return L.debriefText(schritt, satz);
       case "entscheiden": return mehrere ? durchgang(eintrag.eintraege.length)
         : Texte.t("Bewerben oder verwerfen? Note und Inserat stehen in der Bewerbung.");
       default: return schritt.grund || "";
@@ -109,7 +176,7 @@
     $("karte-titel").textContent = was.titel;
     const karte = kartenText(eintrag);
     $("karte-text").replaceChildren(...(Array.isArray(karte) ? dotLine(karte) : [karte]));
-    $("karte-knoepfe").replaceChildren(aktion(eintrag));
+    $("karte-knoepfe").replaceChildren(...(eintrag.art === "debrief" ? antworten(eintrag) : [aktion(eintrag)]));
     const fristen = eintrag.eintraege.map(z => z.schritt.frist).filter(Boolean).sort();
     const fuss = anzahl > 1 && eintrag.art !== "entscheiden" ? eintrag.eintraege.map(z => z.bewerbung.firma).join(", ")
       : fristen.length && eintrag.art !== "gespraech" ? frist(fristen[0]) : "";
@@ -131,8 +198,7 @@
     if (e.art === "entscheiden" && anzahl > 1) return durchgang(anzahl);
     if (anzahl > 1) return [e.eintraege.map(z => z.bewerbung.firma).join(", ")];
     const { bewerbung: b, schritt } = e.eintraege[0];
-    const wann = schritt.frist ? frist(schritt.frist) : schrittText(schritt).zusatz;
-    return [[b.stelle, b.firma].filter(Boolean).join(", "), wann].filter(Boolean);
+    return [[b.stelle, b.firma].filter(Boolean).join(", "), L.whenText(schritt, t)].filter(Boolean);
   }
 
   /** „3 neue Treffer ansehen“ with the day of the search, while there are new hits and room in Danach. */
@@ -152,10 +218,7 @@
 
   // The line under the title, Termine und Fristen, Ihr Stand
 
-  function heuteIso() {
-    const jetzt = new Date();
-    return [jetzt.getFullYear(), jetzt.getMonth() + 1, jetzt.getDate()].map(n => String(n).padStart(2, "0")).join("-");
-  }
+  const heuteIso = () => L.todayIso();
 
   function zeigeZeile() {
     const { key, values } = H.waiting(L.stehtAn(zeilen, Infinity).length);
@@ -330,7 +393,7 @@
       grundlagen = gefunden;
       gezeigt = JSON.stringify(daten.bewerbungen);
       alle = daten.bewerbungen;
-      zeilen = L.mitSchritten(alle, gruende, ravGruende, grundSchritte);
+      zeilen = L.mitSchritten(alle, gruende, ravGruende, grundSchritte, L.todayIso());
       zeige();
     } catch (fehler) {
       console.warn("Loading the applications for Heute failed:", fehler.message);  // kein UI-Text: log line
