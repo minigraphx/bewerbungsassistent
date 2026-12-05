@@ -181,7 +181,7 @@
   "Die nächste Suche nimmt nur die letzten 1 Tage, ab {start}.": {"fr": "La prochaine recherche ne couvre que le dernier jour, depuis le {start}.", "en": "The next search only covers the last day, from {start}."},
   "{names} sucht zum ersten Mal, die letzten 1 Tage.": {"fr": "{names} cherche pour la première fois, sur le dernier jour.", "en": "{names} searches for the first time, the last day."},
   "{names} suchen zum ersten Mal, die letzten 1 Tage.": {"fr": "{names} cherchent pour la première fois, sur le dernier jour.", "en": "{names} search for the first time, the last day."},
-  "Sobald die Suche dort wieder geht, holt sie die Inserate der letzten 1 Tage nach.": {"fr": "Dès que la recherche y fonctionne à nouveau, elle rattrape les annonces du dernier jour.", "en": "As soon as the search works there again, it catches up on the ads of the last day."},
+  "Sobald die Suche dort wieder geht, holt sie die Inserate des letzten Tages nach.": {"fr": "Dès que la recherche y fonctionne à nouveau, elle rattrape les annonces du dernier jour.", "en": "As soon as the search works there again, it catches up on the ads of the last day."},
   "Die erste Suche nimmt Inserate der letzten 1 Tage.": {"fr": "La première recherche couvre les annonces du dernier jour.", "en": "The first search covers ads from the last day."},
   "{names} sucht zum ersten Mal, die letzten {days} Tage.": {"fr": "{names} cherche pour la première fois, sur les {days} derniers jours.", "en": "{names} searches for the first time, the last {days} days."},
   "{names} suchen zum ersten Mal, die letzten {days} Tage.": {"fr": "{names} cherchent pour la première fois, sur les {days} derniers jours.", "en": "{names} search for the first time, the last {days} days."},

@@ -186,6 +186,21 @@ def test_a_window_of_one_day_is_said_in_the_singular():
     assert ui_texts.uebersetze(gap, "en") == "The next search only covers the last day, from 20.11.2026."
 
 
+def test_a_portal_with_a_problem_catches_up_one_day_in_the_singular():
+    run = {"datum": "2026-11-20", "portale": {"jobs.ch": {"treffer": 0, "neu": 0, "problem": "jobs.ch: Antwort 500"}}}
+
+    def after_problem(window: int) -> str:
+        return search_window.display(search_plan.KIND_JOB, window, ("jobs.ch",), run, TODAY)["nachholen"]["jobs.ch"]
+
+    one_day, many_days = after_problem(1), after_problem(21)
+    # #506: German in the singular too
+    assert one_day == "Sobald die Suche dort wieder geht, holt sie die Inserate des letzten Tages nach."
+    assert many_days == "Sobald die Suche dort wieder geht, holt sie die Inserate der letzten 21 Tage nach."
+    assert ui_texts.uebersetze(one_day, "fr") == "Dès que la recherche y fonctionne à nouveau, elle rattrape les annonces du dernier jour."
+    assert ui_texts.uebersetze(one_day, "en") == "As soon as the search works there again, it catches up on the ads of the last day."
+    assert ui_texts.uebersetze(many_days, "en") == "As soon as the search works there again, it catches up on the ads of the last 21 days."
+
+
 def test_a_gap_longer_than_the_window_is_said_in_the_app_language():
     gap = search_window.display(search_plan.KIND_JOB, 3, ("jobs.ch",), {"datum": "2026-11-10"}, TODAY)["zeile"]
 
