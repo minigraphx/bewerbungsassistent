@@ -39,6 +39,20 @@
     ["pensum", Texte.t("Pensum")], ["art", Texte.t("Art")], ["ergebnis", Texte.t("Ergebnis")],
     ["rav_zuweisung", Texte.t("Zuweisung des RAV")]];
 
+  // A value of the Job-Room details by its field and stored German value (#493); the set says it as Job-Room does.
+  const JOBROOM_VALUES = {
+    art: { "elektronisch": "jobroom.art.elektronisch", "schriftlich": "jobroom.art.schriftlich",
+           "persönlich": "jobroom.art.persoenlich", "telefonisch": "jobroom.art.telefonisch" },
+    ergebnis: { "offen": "jobroom.ergebnis.offen", "Vorstellungsgespräch": "jobroom.ergebnis.gespraech",
+                "Anstellung": "jobroom.ergebnis.anstellung", "Absage": "jobroom.ergebnis.absage" },
+    pensum: { "Vollzeit": "jobroom.pensum.vollzeit", "Teilzeit": "jobroom.pensum.teilzeit" },
+  };
+  /** The value to copy into Job-Room in the app language; one the page does not know shows as stored. */
+  function jobroomValue(key, wert, t) {
+    const set = (JOBROOM_VALUES[key] || {})[wert];
+    return set ? t(set) : wert;
+  }
+
   function gradeWord(note) {
     return note >= 5.5 ? Texte.t("passt sehr gut") : note >= 4.5 ? Texte.t("passt gut") : note >= 4 ? Texte.t("passt knapp")
       : Texte.t("passt wenig");
@@ -146,7 +160,7 @@
   }
 
   const texte = {
-    jobroomFields, gradeWord, cvFact, approvalState, reviewCount, reviewFoot, changedElsewhere, requirementLine, letterState, endingHint, withoutVariant,
+    jobroomFields, jobroomValue, gradeWord, cvFact, approvalState, reviewCount, reviewFoot, changedElsewhere, requirementLine, letterState, endingHint, withoutVariant,
     ravState, ravButton, formVersion, sentVersion, recorded,
     stepName: id => aus(STEP_NAMES, id),
     // A part the page does not know shows as stored.

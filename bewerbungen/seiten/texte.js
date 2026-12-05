@@ -669,6 +669,19 @@
     "status.verworfen": { sie: "Verworfen", du: "Verworfen" },
     "status.zurueckgezogen": { sie: "Zurückgezogen", du: "Zurückgezogen" },
 
+    // The values to copy into Job-Room (#493), in Job-Room's own labels where known; German stays as stored
+    // (register.jobroom_angaben), so these sets have a key of their own instead of the German word.
+    "jobroom.art.elektronisch": { sie: "elektronisch", du: "elektronisch" },
+    "jobroom.art.schriftlich": { sie: "schriftlich", du: "schriftlich" },
+    "jobroom.art.persoenlich": { sie: "persönlich", du: "persönlich" },
+    "jobroom.art.telefonisch": { sie: "telefonisch", du: "telefonisch" },
+    "jobroom.ergebnis.offen": { sie: "offen", du: "offen" },
+    "jobroom.ergebnis.gespraech": { sie: "Vorstellungsgespräch", du: "Vorstellungsgespräch" },
+    "jobroom.ergebnis.anstellung": { sie: "Anstellung", du: "Anstellung" },
+    "jobroom.ergebnis.absage": { sie: "Absage", du: "Absage" },
+    "jobroom.pensum.vollzeit": { sie: "Vollzeit", du: "Vollzeit" },
+    "jobroom.pensum.teilzeit": { sie: "Teilzeit", du: "Teilzeit" },
+
     // Setup (step 2 of the redesign)
     "einrichtung.ordner.frage": {
       sie: "Wo sollen Ihre Unterlagen liegen?",

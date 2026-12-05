@@ -171,6 +171,26 @@ test("the Job-Room details are named in the app language, with yes for an assign
   assert.equal(shown.en[9], "RAV assignment=Yes");
 });
 
+// #493: the panel is there to copy into Job-Room, so a value uses Job-Room's own label in the app language where we
+// know it (erweiterung/form/rav-fields.js), app words where Job-Room has none; German stays as stored.
+test("the Job-Room values to copy use Job-Room's labels in French and the app's words in English (#493)", async () => {
+  const values = async jobroom => inAll(async () => (await applicationPage({ ...NEW_ONE, jobroom: { ...NEW_ONE.jobroom, ...jobroom } }))
+    .$("jobroom").children.filter(row => ["Pensum", "Art", "Ergebnis", "Taux d'activité", "Type", "Résultat", "Workload", "Result"]
+      .includes(textOf(row.children[0]))).map(row => textOf(row.children[1].children[0])));
+  const kinds = [];
+  for (const [art, ergebnis, pensum] of [["elektronisch", "offen", "Vollzeit"], ["schriftlich", "Vorstellungsgespräch", "Teilzeit"],
+    ["persönlich", "Anstellung", "Vollzeit"], ["telefonisch", "Absage", "Teilzeit"]]) kinds.push(await values({ art, ergebnis, pensum }));
+  assert.deepEqual(kinds.map(shown => shown.de), [["Vollzeit", "elektronisch", "offen"], ["Teilzeit", "schriftlich", "Vorstellungsgespräch"],
+    ["Vollzeit", "persönlich", "Anstellung"], ["Teilzeit", "telefonisch", "Absage"]]);
+  assert.deepEqual(kinds.map(shown => shown.fr), [["À plein temps", "Par voie électronique", "En suspens"],
+    ["À temps partiel", "Par lettre", "Entretien d'embauche"], ["À plein temps", "Contact personnel", "Engagement"],
+    ["À temps partiel", "Par téléphone", "Réponse négative"]]);
+  assert.deepEqual(kinds.map(shown => shown.en), [["Full-time", "Electronic", "Open"], ["Part-time", "In writing", "Interview"],
+    ["Full-time", "In person", "Offer"], ["Part-time", "By phone", "Rejection"]]);
+  const unknown = await values({ art: "per Kurier" });
+  assert.equal(unknown.fr[1], "per Kurier", "a kind from a newer register shows as stored");
+});
+
 test("an empty list of certificates leads to CV and files in the app language", async () => {
   const shown = await inAll(async () => textOf({ children: (await applicationPage(NEW_ONE)).$("zertifikate").children }));
   assert.deepEqual(shown, {

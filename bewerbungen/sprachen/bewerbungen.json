@@ -3,6 +3,16 @@
   "texte:status.zusage": {"fr": {"sie": "Réponse positive", "du": "Réponse positive"}, "en": {"sie": "Offer"}},
   "texte:status.verworfen": {"fr": {"sie": "Écartée", "du": "Écartée"}, "en": {"sie": "Discarded"}},
   "texte:status.zurueckgezogen": {"fr": {"sie": "Retirée", "du": "Retirée"}, "en": {"sie": "Withdrawn"}},
+  "texte:jobroom.art.elektronisch": {"fr": {"sie": "Par voie électronique", "du": "Par voie électronique"}, "en": {"sie": "Electronic"}},
+  "texte:jobroom.art.schriftlich": {"fr": {"sie": "Par lettre", "du": "Par lettre"}, "en": {"sie": "In writing"}},
+  "texte:jobroom.art.persoenlich": {"fr": {"sie": "Contact personnel", "du": "Contact personnel"}, "en": {"sie": "In person"}},
+  "texte:jobroom.art.telefonisch": {"fr": {"sie": "Par téléphone", "du": "Par téléphone"}, "en": {"sie": "By phone"}},
+  "texte:jobroom.ergebnis.offen": {"fr": {"sie": "En suspens", "du": "En suspens"}, "en": {"sie": "Open"}},
+  "texte:jobroom.ergebnis.gespraech": {"fr": {"sie": "Entretien d'embauche", "du": "Entretien d'embauche"}, "en": {"sie": "Interview"}},
+  "texte:jobroom.ergebnis.anstellung": {"fr": {"sie": "Engagement", "du": "Engagement"}, "en": {"sie": "Offer"}},
+  "texte:jobroom.ergebnis.absage": {"fr": {"sie": "Réponse négative", "du": "Réponse négative"}, "en": {"sie": "Rejection"}},
+  "texte:jobroom.pensum.vollzeit": {"fr": {"sie": "À plein temps", "du": "À plein temps"}, "en": {"sie": "Full-time"}},
+  "texte:jobroom.pensum.teilzeit": {"fr": {"sie": "À temps partiel", "du": "À temps partiel"}, "en": {"sie": "Part-time"}},
 
   "texte:uebersicht.von-hand": {
     "fr": {"sie": "Saisir une offre manuellement", "du": "Saisir une offre manuellement", "lehrstelle": "Saisir une place d'apprentissage manuellement"},

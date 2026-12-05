@@ -326,7 +326,7 @@
   function jobroomText(key, wert) {
     if (key === "datum") return datum(wert);
     if (key === "rav_zuweisung") return wert ? Texte.t("Ja") : Texte.t("Nein");
-    return wert;
+    return BT.jobroomValue(key, wert, t);
   }
 
   function zeigeJobroom(j) {
