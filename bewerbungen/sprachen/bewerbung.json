@@ -93,6 +93,10 @@
   },
   "Auswahl speichern": {"fr": "Enregistrer la sélection", "en": "Save selection"},
   "Versand erfassen": {"fr": "Enregistrer l'envoi", "en": "Record as sent"},
+  "Freiwillig: legt die verschickte Fassung bei der Bewerbung ab.": {
+    "fr": "Facultatif\u00a0: range la version envoyée avec la candidature.",
+    "en": "Optional: keeps the version you sent with the application."
+  },
   "Nach dem Abschicken von Hand (E-Mail, Post) oder wenn die Leiste im Formular nicht gefragt hat. Die verschickte Fassung bleibt gespeichert.": {
     "fr": "Après un envoi à la main (e-mail, courrier) ou si la barre du formulaire n'a pas demandé. La version envoyée reste enregistrée.",
     "en": "After sending by hand (email, post) or if the bar in the form did not ask. The version sent stays saved."

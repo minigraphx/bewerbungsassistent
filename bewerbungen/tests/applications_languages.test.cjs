@@ -67,6 +67,11 @@ test("a list row names its stage, next step, deadline and date in the app langua
   const interview = row(b("g", "Gespräch"));
   assert.equal(inLanguage("fr", () => A.rowTexts(interview, "stelle-sie").bis), "à définir");
   assert.equal(inLanguage("en", () => A.rowTexts(interview, "lehrstelle-du").stand), "Invitation");
+  // The Job-Room step names its deadline (#491)
+  const jobroom = L.mitSchritten([b("j", "Beworben", { beworben_am: "2026-11-25" })], new Map(), new Map([["j", null]]))[0];
+  assert.equal(A.rowTexts(jobroom, "stelle-sie").bis, "bis 05.12.2026");
+  assert.equal(inLanguage("fr", () => A.rowTexts(jobroom, "stelle-sie").bis), "jusqu'au 05.12.2026");
+  assert.equal(inLanguage("en", () => A.rowTexts(jobroom, "stelle-sie").bis), "by 05.12.2026");
 });
 
 test("the column labels and the grade of a row come in the app language", () => {

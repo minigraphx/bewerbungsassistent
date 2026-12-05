@@ -8,7 +8,7 @@
   const texts = () => (typeof module !== "undefined" ? require("./texte.js") : global.Texte);
   // Under its own name, so each lookup reads Texte.t for the scanner; the page's Texte is found when a text is made.
   const Texte = { t: (deutsch, werte) => texts().t(deutsch, werte) };
-  // Heute's rules for dates after an interview, loaded before this file on the page.
+  // The rules of the list and Heute, loaded before this file on the page.
   const overview = () => (typeof module !== "undefined" ? require("./uebersicht-logik.js") : global.UebersichtLogik);
   const SCHRITTE = ["stelle", "lebenslauf", "anschreiben", "pruefen", "abschicken", "festhalten"];
   // The kinds of dispatch as stored (register.JOBROOM_ART) and how the history words them; an unknown kind shows as stored.
@@ -143,10 +143,6 @@
     return liste.find(s => !s.erledigt)?.id || null;
   }
 
-  // Waiting for the reply after an interview (#490): «Noch keine Antwort» on Heute stored its day, after the interview.
-  const waitsAfterInterview = (b, heute) =>
-    Boolean(heute && b.gespraech_am && b.gespraech_am < heute && b.gespraech_offen_am && b.gespraech_offen_am >= b.gespraech_am);
-
   // The days to follow up (ISO) as Heute counts them, so the card and Heute name the same day; "" without the date.
   /** After sending, when no reply has come. */
   const nachfragen = b => (b.beworben_am ? overview().plusTage(b.beworben_am, overview().NACHFRAGEN_NACH_TAGEN) : "");
@@ -173,17 +169,23 @@
         if (fehler(befunde)) return { art: "klaeren", ziel: "s-pruefen" };
         return { art: zuLang(befunde) ? "kuerzen" : "bestaetigen", ziel: "s-pruefen" };
       case "abschicken": return { art: b.formular_link || b.link ? "formular" : "versand", ziel: "s-abschicken" };
-      case "festhalten":
-        if (b.versand) return { art: "jobroom", ziel: "s-festhalten" };
-        return { art: b.beworben_am ? "nachtragen" : "versand", ziel: "s-abschicken" };
-      default:
-        if (["Gespräch", "Beworben"].includes(b.status) && waitsAfterInterview(b, heute)) return { art: "antwort", ziel: "s-festhalten" };
-        if (b.status === "Gespräch" || (b.status === "Beworben" && b.gespraech_am)) return { art: "gespraech", ziel: "s-festhalten" };
-        if (b.status === "Absage") return { art: "absage", ziel: "s-festhalten" };
-        if (b.status === "Zusage") return { art: "zusage", ziel: "s-festhalten" };
-        return { art: "warten", ziel: "s-festhalten" };
+      default: return afterSending(b, rav, heute);
     }
   }
+
+  // Once sent, the step comes from the rules of the list and Heute (#491), so the two never differ. The Job-Room
+  // entry is open as rav.blocker says; a dispatch not recorded is no step, only offered (offersDispatch). The page
+  // does not ask how an interview went yet (#486), so a past one without an answer stays «Gespräch vorbereiten».
+  const PAGE_ARTS = { rav: "jobroom", gespraech: "gespraech", debrief: "gespraech", warten: "warten" };
+  const END_ARTS = { Absage: "absage", Zusage: "zusage" };
+  function afterSending(b, rav, heute) {
+    const step = overview().afterSending(b, { ravOpen: rav && Boolean(b.beworben_am) && !b.rav_eingetragen_am, today: heute });
+    const art = step.art === "warten" && step.interview ? "antwort" : PAGE_ARTS[step.art] || END_ARTS[b.status] || "warten";
+    return { art, ziel: "s-festhalten" };
+  }
+
+  /** Whether the card offers «Versand erfassen» as a quiet extra (#491): while Beworben or Gespräch has no dispatch. */
+  const offersDispatch = b => ["Beworben", "Gespräch"].includes(b.status) && !b.versand;
 
   // G29: ending an application never depends on the deadline, the person decides when it is over.
   const ENDE = {
@@ -217,7 +219,7 @@
   }
 
   const logik = { SCHRITTE, get LONGEST_LABEL() { return Texte.t("Längster Absatz"); }, datum, versendet, offeneFreigabe, schritte, aktueller, naechster, beenden, verlauf,
-    erneutPruefen, befundZeile, longestParagraph, nachfragen, gespraechNachfragen,
+    erneutPruefen, befundZeile, longestParagraph, nachfragen, gespraechNachfragen, offersDispatch,
     heute: () => overview().todayIso() };
   if (typeof module !== "undefined") module.exports = logik;
   else global.BewerbungLogik = logik;

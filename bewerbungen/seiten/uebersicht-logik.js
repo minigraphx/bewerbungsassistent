@@ -32,6 +32,15 @@
     return tag.toISOString().slice(0, 10);
   }
 
+  // Job-Room passes a month's entries on to the RAV by this day of the next month (rav.DEADLINE_DAY).
+  const JOBROOM_DEADLINE_DAY = 5;
+  /** The last day to enter an application sent on `iso` in Job-Room (ISO), as the reminder on Heute counts it. */
+  function jobroomDeadline(iso) {
+    const [jahr, monat] = iso.split("-").map(Number);
+    const naechster = monat === 12 ? [jahr + 1, 1] : [jahr, monat + 1];
+    return `${naechster[0]}-${String(naechster[1]).padStart(2, "0")}-${String(JOBROOM_DEADLINE_DAY).padStart(2, "0")}`;
+  }
+
   function datum(iso) {
     if (!iso) return "";
     const [j, m, t] = iso.split("-");
@@ -71,7 +80,6 @@
    * still open (#269); interview the date of a past interview with its company. `today` is an ISO date (todayIso).
    */
   function naechsterSchritt(b, { grund, schritt, ravGrund, today } = {}) {
-    const ravOffen = ravGrund === null;
     switch (b.status) {
       case "Gemerkt":
         return { art: "entscheiden", frist: b.frist };
@@ -79,17 +87,25 @@
         if (grund === null) return { art: "abschicken", frist: b.frist };
         if (GRUND_SCHRITTE.includes(schritt)) return { art: schritt, frist: b.frist };
         return { art: "offen", frist: b.frist, grund: grund || "" };
-      case "Beworben": {
-        // An interview date counts before the stage says Gespräch (#268); an open Job-Room entry still comes first.
-        if (b.gespraech_am && !ravOffen) return interviewStep(b, today);
-        const nachfragen = b.beworben_am ? plusTage(b.beworben_am, NACHFRAGEN_NACH_TAGEN) : "";
-        return { art: ravOffen ? "rav" : "warten", zusatz: nachfragen };
-      }
-      case "Gespräch":
-        return interviewStep(b, today);
       default:
-        return ravOffen ? { art: "rav" } : { art: "fertig" };
+        return afterSending(b, { ravOpen: ravGrund === null, today });
     }
+  }
+
+  /**
+   * The next step once an application is sent (#491): the one source for the list, Heute, the sidebar and the page
+   * of the application. An open Job-Room entry comes first (UI/UX ruling of 5.12.2026); a dispatch not recorded is
+   * never a step. An interview date counts before the stage says Gespräch (#268), and after it the question (#490).
+   */
+  function afterSending(b, { ravOpen = false, today } = {}) {
+    const nachfragen = b.beworben_am ? plusTage(b.beworben_am, NACHFRAGEN_NACH_TAGEN) : "";
+    if (ravOpen) {
+      // bis: the Job-Room deadline, for Bis wann and wherever else the step shows its date
+      const bis = b.beworben_am ? jobroomDeadline(b.beworben_am) : undefined;
+      return b.status === "Beworben" ? { art: "rav", zusatz: nachfragen, bis } : { art: "rav", bis };
+    }
+    if (b.status === "Gespräch" || (b.status === "Beworben" && b.gespraech_am)) return interviewStep(b, today);
+    return b.status === "Beworben" ? { art: "warten", zusatz: nachfragen } : { art: "fertig" };
   }
 
   /** The place of a step in the order: an interview within two days goes before the question after an interview. */
@@ -402,7 +418,7 @@
       : Texte.t("{bewerbungen} auf „{stand}“ gesetzt. Sie stehen jetzt unter „{ansicht}“.", moved);
   }
 
-  const logik = { ANSICHTEN, STANDARD_ANSICHT, NACHFRAGEN_NACH_TAGEN, ABGESCHLOSSEN, ABGESCHLOSSEN_WORT, datum, plusTage, naechsterSchritt,
+  const logik = { ANSICHTEN, STANDARD_ANSICHT, NACHFRAGEN_NACH_TAGEN, ABGESCHLOSSEN, ABGESCHLOSSEN_WORT, datum, plusTage, naechsterSchritt, afterSending,
                   mitSchritten, grundSchritte, gefiltert, ansichtenZaehlen, gueltigeAnsicht, sortiert, naechsteSortierung, gueltigeSortierung,
                   abgeschlossenZaehlen, abgeschlossenTeil, stehtAn,
                   toggleOne, toggleAll, selectionState, selectedIds, keepKnown, showBulkBar, selectionLabel, stageQuestion, viewOfStage,

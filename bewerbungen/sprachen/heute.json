@@ -283,13 +283,24 @@
     },
     "en": {"sie": "Your details are saved. The extension now searches the portals, and the AI assesses every result. A search run takes a few minutes."}
   },
-  "{monat} {jahr}": {"fr": "{monat} {jahr}", "en": "{monat} {jahr}"},
+  "vom {monat} {jahr}": {"fr": "de {monat} {jahr}", "en": "from {monat} {jahr}"},
+  "vom April {jahr}": {"fr": "d'avril {jahr}", "en": "from April {jahr}"},
+  "vom August {jahr}": {"fr": "d'août {jahr}", "en": "from August {jahr}"},
+  "vom Oktober {jahr}": {"fr": "d'octobre {jahr}", "en": "from October {jahr}"},
+  "vom {monat}": {"fr": "de {monat}", "en": "from {monat}"},
+  "texte:heute.rav-eins": {
+    "fr": {
+      "sie": "1 candidature {monat} n'est pas encore saisie dans Job-Room. L'ORP reçoit les saisies jusqu'au {frist}.",
+      "du": "1 candidature {monat} n'est pas encore saisie dans Job-Room. L'ORP reçoit les saisies jusqu'au {frist}."
+    },
+    "en": {"sie": "Not yet entered in Job-Room: 1 application {monat}. The RAV accepts entries until {frist}."}
+  },
   "texte:heute.rav": {
     "fr": {
-      "sie": "À saisir sur Job-Room\u00a0: {anzahl} pour {monat}. L'ORP reçoit les saisies jusqu'au {frist}.",
-      "du": "À saisir sur Job-Room\u00a0: {anzahl} pour {monat}. L'ORP reçoit les saisies jusqu'au {frist}."
+      "sie": "{anzahl} candidatures {monat} ne sont pas encore saisies dans Job-Room. L'ORP reçoit les saisies jusqu'au {frist}.",
+      "du": "{anzahl} candidatures {monat} ne sont pas encore saisies dans Job-Room. L'ORP reçoit les saisies jusqu'au {frist}."
     },
-    "en": {"sie": "Not yet entered in Job-Room: {anzahl} from {monat}. The RAV accepts entries until {frist}."}
+    "en": {"sie": "Not yet entered in Job-Room: {anzahl} applications {monat}. The RAV accepts entries until {frist}."}
   },
   "Zum Ausfüllen im Browser braucht es die Erweiterung (siehe Einrichtung).": {
     "fr": "Pour remplir dans le navigateur, l'extension est nécessaire (voir la configuration).",

@@ -30,11 +30,6 @@
     "fr": "Candidature envoyée par e-mail\u00a0? Enregistrer l'envoi", "en": "Applied by email? Record as sent"
   },
   "Abschicken und festhalten": {"fr": "Envoyer et consigner", "en": "Send and record"},
-  "Versand festhalten": {"fr": "Consigner l'envoi", "en": "Record what was sent"},
-  "Beworben am {datum}, aber der Versand ist noch nicht festgehalten. «Versand erfassen» legt die Fassung ab, die verschickt wurde.": {
-    "fr": "Candidature envoyée le {datum}, mais l'envoi n'est pas encore consigné. «\u00a0Enregistrer l'envoi\u00a0» conserve la version qui a été envoyée.",
-    "en": "Applied on {datum}, but what was sent is not recorded yet. “Record as sent” keeps the version that was sent."
-  },
   "Antwort abwarten": {"fr": "Attendre la réponse", "en": "Wait for the reply"},
   "Die Antwort lässt sich unten eintragen, sobald sie kommt.": {
     "fr": "La réponse peut être saisie plus bas dès qu'elle arrive.", "en": "The reply can be entered below as soon as it comes."

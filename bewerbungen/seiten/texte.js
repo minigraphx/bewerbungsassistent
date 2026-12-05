@@ -633,9 +633,14 @@
       du: "bewerben oder verwerfen, eine nach der anderen",
       lehrstelle: "bewerben oder verwerfen, eine nach der anderen",
     },
+    // {monat} is the whole phrase, „vom November 2026“, so French can write «d'avril» (#491); one has its own set.
     "heute.rav": {
-      sie: "Noch nicht im Job-Room eingetragen: {anzahl} vom {monat}. Das RAV erhält die Einträge bis zum {frist}.",
-      du: "Noch nicht im Job-Room eingetragen: {anzahl} vom {monat}. Das RAV erhält die Einträge bis zum {frist}.",
+      sie: "Noch nicht im Job-Room eingetragen: {anzahl} Bewerbungen {monat}. Das RAV erhält die Einträge bis zum {frist}.",
+      du: "Noch nicht im Job-Room eingetragen: {anzahl} Bewerbungen {monat}. Das RAV erhält die Einträge bis zum {frist}.",
+    },
+    "heute.rav-eins": {
+      sie: "Noch nicht im Job-Room eingetragen: 1 Bewerbung {monat}. Das RAV erhält die Einträge bis zum {frist}.",
+      du: "Noch nicht im Job-Room eingetragen: 1 Bewerbung {monat}. Das RAV erhält die Einträge bis zum {frist}.",
     },
     "heute.weg": { sie: "Ihr Weg zur ersten Bewerbung", du: "Dein Weg zur ersten Bewerbung" },
     "heute.start.einrichtung": {
