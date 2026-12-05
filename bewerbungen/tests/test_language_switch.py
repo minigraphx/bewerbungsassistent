@@ -16,12 +16,19 @@ LABEL = "Sprache · Langue · Language"
 NAMES = ("Français", "English")
 
 
-def test_the_route_says_the_translation_is_off_until_434(server, monkeypatch):  # noqa: F811
+def test_the_route_says_the_translation_is_on_for_everyone_since_434(server, monkeypatch):  # noqa: F811
     monkeypatch.delenv(ui_texts.PREVIEW_ENV, raising=False)
     status, _, body = get(server, "/api/sprachen")
-    assert status == 200 and json.loads(body)["uebersetzung"] is False
+    assert status == 200 and json.loads(body)["uebersetzung"] is True
     status, answer = post(server, "/api/sprachen", {"app": "fr"})
-    assert status == 200 and answer["app"] == "fr" and answer["uebersetzung"] is False
+    assert status == 200 and answer["app"] == "fr" and answer["uebersetzung"] is True
+
+
+def test_the_route_says_the_translation_is_off_with_the_switch_off(server, monkeypatch):  # noqa: F811
+    monkeypatch.delenv(ui_texts.PREVIEW_ENV, raising=False)
+    monkeypatch.setattr(ui_texts, "SWITCH_ON", False)
+    status, answer = post(server, "/api/sprachen", {"app": "fr"})
+    assert status == 200 and answer["uebersetzung"] is False
 
 
 def test_the_route_says_the_translation_is_on_with_the_preview(server, monkeypatch):  # noqa: F811

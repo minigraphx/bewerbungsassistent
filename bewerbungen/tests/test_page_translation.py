@@ -101,13 +101,24 @@ def test_a_page_in_german_is_byte_identical_with_the_preview_on(serve, folder, p
 
 
 @pytest.mark.parametrize("name", [name for name in ALL_PAGES if path_of(name)])
-def test_the_switch_is_off_for_users_so_every_page_stays_german(serve, folder, monkeypatch, name):
+def test_with_the_switch_off_every_page_stays_german(serve, folder, monkeypatch, name):
     monkeypatch.delenv(ui_texts.PREVIEW_ENV, raising=False)
+    monkeypatch.setattr(ui_texts, "SWITCH_ON", False)
     store_language(folder, "fr")
 
     status, _, body = fetch(serve, path_of(name))
 
     assert (status, body) == (200, page_as_today(serve, name))
+
+
+@pytest.mark.parametrize("name", [name for name in ALL_PAGES if path_of(name)])
+def test_the_switch_is_on_for_everyone_so_every_page_comes_in_the_stored_language(serve, folder, monkeypatch, name):
+    monkeypatch.delenv(ui_texts.PREVIEW_ENV, raising=False)
+    store_language(folder, "en")
+
+    status, _, body = fetch(serve, path_of(name))
+
+    assert status == 200 and b'<html lang="en"' in body and body != page_as_today(serve, name)
 
 
 def test_every_page_of_the_app_stays_german_through_translate():
@@ -119,12 +130,20 @@ def test_every_page_of_the_app_stays_german_through_translate():
 # The language source
 
 
-def test_the_switch_is_off_in_the_code():
-    assert ui_texts.SWITCH_ON is False
+def test_the_switch_is_on_in_the_code():
+    assert ui_texts.SWITCH_ON is True
 
 
-def test_without_the_preview_the_app_speaks_german(folder, monkeypatch):
+def test_without_the_preview_the_app_speaks_the_stored_language(folder, monkeypatch):
     monkeypatch.delenv(ui_texts.PREVIEW_ENV, raising=False)
+    store_language(folder, "fr")
+
+    assert ui_texts.sprache(types.SimpleNamespace(daten=folder)) == "fr"
+
+
+def test_with_the_switch_off_and_without_the_preview_the_app_speaks_german(folder, monkeypatch):
+    monkeypatch.delenv(ui_texts.PREVIEW_ENV, raising=False)
+    monkeypatch.setattr(ui_texts, "SWITCH_ON", False)
     store_language(folder, "fr")
 
     assert ui_texts.sprache(types.SimpleNamespace(daten=folder)) == "de"
@@ -142,6 +161,7 @@ def test_the_preview_follows_the_stored_language(folder, preview):
 
 
 def test_the_preview_needs_exactly_one(folder, monkeypatch):
+    monkeypatch.setattr(ui_texts, "SWITCH_ON", False)
     monkeypatch.setenv(ui_texts.PREVIEW_ENV, "ja")
     store_language(folder, "fr")
 

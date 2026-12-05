@@ -1,6 +1,7 @@
 """Further sites for the search (MIN-348): only with an own API key; the AI reads the list from the page's text."""
 import json
 import pathlib
+import secrets
 import shutil
 import types
 
@@ -11,6 +12,7 @@ import own_sites
 import routes_ai
 from ai import connection, prompts, site_list
 from hits import Hits
+from test_ai_tasks import postal_code
 from test_app import get as get_raw, post, server  # noqa: F401  (fixture)
 
 SEARCH = "https://www.beispiel-stellen.ch/suche?q={begriff}&ort={ort}"
@@ -187,6 +189,22 @@ def test_only_links_from_the_page_come_back(server, with_key, answers):
     assert status == 200
     assert answer["treffer"] == [{"portal": PORTAL, "portal_id": own_sites.link_id(JOB), "stelle": "Sachbearbeitung",
                                   "firma": "Muster AG", "ort": "Bern", "pensum": "80%", "link": JOB}]
+
+
+def test_a_label_whose_random_part_reads_like_the_postal_code_is_sent_unmasked_and_maps_back(server, with_key, answers,
+                                                                                            monkeypatch):
+    # The random part of a label is hex: four digits such as the person's postal code were masked inside it (#482)
+    postal = postal_code(server.kontext.daten)
+    monkeypatch.setattr(secrets, "token_hex", lambda nbytes: postal)
+    own_sites.save(Hits(server.kontext.daten), [SEARCH])
+    answers.data = lambda keys: {"jobs": [
+        {"link": keys[0], "title": "Sachbearbeitung", "company": "Muster AG", "place": "Bern", "workload": "80%"}]}
+
+    status, answer = post(server, "/api/suche/seite-lesen", page())
+
+    keys = _keys_in(answers.calls[0]["messages"][0]["content"])
+    assert len(keys) == 1 and postal in keys[0]
+    assert status == 200 and [hit["link"] for hit in answer["treffer"]] == [JOB]
 
 
 def test_the_ai_never_sees_the_addresses_nor_the_cv(server, with_key, answers):

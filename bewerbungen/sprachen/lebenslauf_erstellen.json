@@ -98,9 +98,9 @@
   "{anzahl} Stichpunkte bei «{station}»": {"fr": "{anzahl} points de «\u00a0{station}\u00a0»", "en": "{anzahl} bullet points from “{station}”"},
   "id erwartet": {"fr": "id attendu", "en": "id expected"},
 
-  "Berufserfahrung": {"fr": "Expérience professionnelle", "en": "Work experience"},
-  "Bildung und Weiterbildung": {"fr": "Formation et perfectionnement", "en": "Education and training"},
-  "Lehre und Training": {"fr": "Enseignement et formation", "en": "Teaching and training"},
+  "Berufserfahrung": {"fr": "Expérience professionnelle", "en": "Experience"},
+  "Bildung und Weiterbildung": {"fr": "Formation et perfectionnement", "en": "Education & training"},
+  "Lehre und Training": {"fr": "Enseignement et formation", "en": "Teaching & training"},
   "Projekte": {"fr": "Projets", "en": "Projects"},
   "Freiwilligenarbeit": {"fr": "Bénévolat", "en": "Volunteer work"},
   "Publikationen": {"fr": "Publications", "en": "Publications"},

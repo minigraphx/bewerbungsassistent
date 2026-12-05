@@ -1,6 +1,6 @@
 // The language switch beside the card (#435, G10): Deutsch, Français, English in the sidebar of every page and on
-// Einrichtung, in a small stand-in DOM. It writes the same setting as the card (/api/sprachen, app); until #434
-// switches the translation on it stores, moves the marking and says the translation is coming, without reloading.
+// Einrichtung, in a small stand-in DOM. It writes the same setting as the card (/api/sprachen, app); with the
+// translation on (#434) the page reloads in the new language, with it off it stores and moves the marking.
 "use strict";
 const test = require("node:test");
 const assert = require("node:assert/strict");
@@ -155,11 +155,9 @@ test("the group label is the same in the three languages and is no catalog text"
   assert.equal(logic.SWITCH_LABEL, LABEL);
 });
 
-test("until the translation is on, French and English say in their language that it is coming", () => {
-  assert.deepEqual(logic.switchView(FRENCH).pending, logic.PENDING_TRANSLATION.fr);
-  assert.deepEqual(logic.switchView(ENGLISH).pending, logic.PENDING_TRANSLATION.en);
-  assert.equal(logic.switchView(GERMAN).pending, null);
-  assert.equal(logic.switchView({ ...FRENCH, uebersetzung: true }).pending, null, "after #434 the page itself is French");
+test("since #434 no language says its translation is coming; the page reloads when the translation is on", () => {
+  assert.equal(logic.PENDING_TRANSLATION, undefined);
+  for (const state of [GERMAN, FRENCH, ENGLISH]) assert.equal("pending" in logic.switchView(state), false, state.app);
   assert.equal(logic.switchView(FRENCH).translated, false);
   assert.equal(logic.switchView({ ...FRENCH, uebersetzung: true }).translated, true);
 });
@@ -205,7 +203,7 @@ test("the switch stays hidden when the setting cannot be read", async () => {
   assert.equal(shown.nav.hidden, true);
 });
 
-test("before #434 a click stores the language, moves the marking and says the translation is coming, without reload", async () => {
+test("with the translation off a click stores the language and moves the marking, without reload or line", async () => {
   const shown = page({ holen: [GERMAN], senden: [FRENCH, GERMAN] });
   await settle();
   const [german, french] = shown.options(shown.nav);
@@ -217,20 +215,19 @@ test("before #434 a click stores the language, moves the marking and says the tr
   assert.equal(shown.calls.reloads, 0);
   assert.deepEqual(pressed(shown.options(shown.nav)), ["false", "true", "false"]);
   const line = shown.line(shown.nav);
-  assert.equal(line.textContent, logic.PENDING_TRANSLATION.fr.text);
-  assert.equal(line.querySelector(".status__text").getAttribute("lang"), "fr");
+  assert.equal(line.textContent, "", "no line says a translation is coming");
 
   german.click();
   await settle();
   assert.deepEqual(shown.calls.senden[1], ["/api/sprachen", { app: "de" }]);
-  assert.equal(line.textContent, "", "choosing Deutsch clears the line");
+  assert.equal(line.textContent, "");
   assert.deepEqual(pressed(shown.options(shown.nav)), ["true", "false", "false"]);
 });
 
-test("a stored French choice shows its line on every page, as the card does", async () => {
-  const shown = page({ holen: [FRENCH], senden: [] });
+test("a stored French choice shows no line under the switch", async () => {
+  const shown = page({ holen: [{ ...FRENCH, uebersetzung: true }], senden: [] });
   await settle();
-  assert.equal(shown.line(shown.nav).textContent, logic.PENDING_TRANSLATION.fr.text);
+  assert.equal(shown.line(shown.nav).textContent, "");
 });
 
 test("clicking the current language sends nothing", async () => {

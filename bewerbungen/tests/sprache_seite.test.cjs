@@ -10,7 +10,8 @@ const vm = require("node:vm");
 const SEITEN = path.join(__dirname, "..", "seiten");
 const SUGGESTED = { app: "de", app_gewaehlt: false, bewerbung: ["de", "en"], bewerbung_gewaehlt: false,
                     vorschlag: [{ sprache: "de", stufe: "Muttersprache" }, { sprache: "en", stufe: "Fliessend" }] };
-const CARD_IDS = ["sprache-app", "sprache-folgt", "sprache-bewerbung", "sprache-optionen", "sprache-meldung"];
+const CARD_IDS = ["sprache-app", "sprache-bewerbung", "sprache-optionen", "sprache-meldung"];
+const RELOAD_KEY = "bewerbungsbegleiter.sprachkarte";
 const CHOSEN = { ...SUGGESTED, bewerbung: ["de", "en", "fr"], bewerbung_gewaehlt: true };
 
 class FakeText {
@@ -66,14 +67,26 @@ class FakeElement {
   querySelectorAll(selector) { return this.all().filter(node => node.matches(selector)); }
 }
 
-/** The card's fixed elements, the page script and its logic, with holen and senden answering from `answers`. */
-function setup(answers) {
+/**
+ * The card's fixed elements, the page script and its logic, with holen and senden answering from `answers`, and a
+ * sessionStorage that can be preset or blocked.
+ */
+function setup(answers, { stored = {}, blocked = false } = {}) {
+  const calls = { holen: 0, senden: [], failures: [], statuses: [], reloads: 0, focused: null };
   const root = new FakeElement("section");
   for (const id of CARD_IDS) {
     const element = new FakeElement(id === "sprache-app" ? "select" : "div");
     element.setAttribute("id", id);
+    element.focus = () => { calls.focused = id; };
     root.append(element);
   }
+  const storage = new Map(Object.entries(stored));
+  const sessionStorage = {
+    getItem: key => { if (blocked) throw new Error("blocked"); return storage.has(key) ? storage.get(key) : null; },
+    setItem: (key, value) => { if (blocked) throw new Error("blocked"); storage.set(key, String(value)); },
+    removeItem: key => { if (blocked) throw new Error("blocked"); storage.delete(key); },
+  };
+  const location = { reload: () => { calls.reloads += 1; } };
   const doc = {
     createElement: tag => new FakeElement(tag),
     createTextNode: text => new FakeText(text),
@@ -83,7 +96,6 @@ function setup(answers) {
     addEventListener(type, handler) { (this.listeners[type] ||= []).push(handler); },
     dispatchEvent(event) { for (const handler of this.listeners[event.type] || []) handler(event); return true; },
   };
-  const calls = { holen: 0, senden: [], failures: [], statuses: [] };
   function el(tag, attributes = {}, ...children) {
     const element = doc.createElement(tag);
     for (const [name, value] of Object.entries(attributes)) {
@@ -110,11 +122,11 @@ function setup(answers) {
     Texte: require("../seiten/texte.js"),  // loaded first on the page, as in einstellungen.html
   };
   class CustomEvent { constructor(type, init = {}) { this.type = type; this.detail = init.detail; } }
-  const context = { window, document: doc, console, CustomEvent };
+  const context = { window, document: doc, console, CustomEvent, location, sessionStorage };
   vm.createContext(context);
   vm.runInContext(fs.readFileSync(path.join(SEITEN, "sprache-logik.js"), "utf8"), context);
   vm.runInContext(fs.readFileSync(path.join(SEITEN, "sprache.js"), "utf8"), context);
-  return { root, doc, calls, boxes: () => root.querySelectorAll('input[name="bewerbungssprache"]') };
+  return { root, doc, calls, storage, boxes: () => root.querySelectorAll('input[name="bewerbungssprache"]') };
 }
 
 const settle = async () => { for (let i = 0; i < 10; i += 1) await new Promise(resolve => setImmediate(resolve)); };
@@ -174,25 +186,62 @@ test("the first change to a box saves every visible box, and the notes go away",
   }
 });
 
-test("the translation line speaks the chosen language and carries its lang, German shows none", async () => {
-  const french = { ...SUGGESTED, app: "fr", app_gewaehlt: true };
-  const page = setup({ holen: [french], senden: [{ ...french, app: "de" }] });
+test("since #434 a saved app language reloads the page in it, after telling the switch and leaving a mark", async () => {
+  const french = { ...SUGGESTED, app: "fr", app_gewaehlt: true, uebersetzung: true };
+  const page = setup({ holen: [{ ...SUGGESTED, uebersetzung: true }], senden: [french] });
+  const told = [];
+  page.doc.addEventListener("sprache-gespeichert", event => told.push(event.detail.app));
   await settle();
-  const line = page.root.querySelector("#sprache-folgt");
-
-  assert.equal(line.textContent, "La traduction arrive bientôt. D'ici là, l'application reste en allemand.");
-  assert.equal(line.getAttribute("lang"), "fr");
-  assert.equal(line.hidden, false);
+  assert.equal(page.root.querySelector("#sprache-folgt"), null, "no line says a translation is coming");
 
   const select = page.root.querySelector("#sprache-app");
-  select.value = "de";
+  select.value = "fr";
   select.dispatch("change");
   await settle();
 
-  assert.deepEqual(page.calls.senden, [{ app: "de" }]);
-  assert.equal(line.hidden, true);
-  assert.equal(line.textContent, "");
-  assert.equal(line.getAttribute("lang"), null);
+  assert.deepEqual(page.calls.senden, [{ app: "fr" }]);
+  assert.deepEqual(told, ["fr"]);
+  assert.equal(page.calls.reloads, 1);
+  assert.equal(page.storage.get(RELOAD_KEY), "1");
+});
+
+test("after the reload the select has the focus and says, now in the new language, that it saved, once", async () => {
+  const french = { ...SUGGESTED, app: "fr", app_gewaehlt: true, uebersetzung: true };
+  const page = setup({ holen: [french], senden: [] }, { stored: { [RELOAD_KEY]: "1" } });
+  await settle();
+
+  assert.equal(page.calls.focused, "sprache-app");
+  assert.deepEqual(page.calls.statuses, [["Sprache der App gespeichert.", "ok"]]);
+  assert.equal(page.storage.has(RELOAD_KEY), false);
+
+  const later = setup({ holen: [french], senden: [] });
+  await settle();
+  assert.deepEqual([later.calls.focused, later.calls.statuses], [null, []], "without the mark nothing moves");
+});
+
+test("a saved application language, a save with the translation off and blocked storage reload nothing", async () => {
+  const page = setup({ holen: [{ ...SUGGESTED, uebersetzung: true }],
+                       senden: [{ ...CHOSEN, uebersetzung: true }, { ...SUGGESTED, app: "en", app_gewaehlt: true }] });
+  await settle();
+  const french = page.boxes()[2];
+  french.checked = true;
+  french.dispatch("change");
+  await settle();
+  const select = page.root.querySelector("#sprache-app");
+  select.value = "en";
+  select.dispatch("change");
+  await settle();
+  assert.equal(page.calls.reloads, 0);
+  assert.deepEqual(page.calls.statuses, [["Bewerbungssprachen gespeichert.", "ok"], ["Sprache der App gespeichert.", "ok"]]);
+
+  const blocked = setup({ holen: [{ ...SUGGESTED, uebersetzung: true }],
+                          senden: [{ ...SUGGESTED, app: "en", app_gewaehlt: true, uebersetzung: true }] }, { blocked: true });
+  await settle();
+  const choice = blocked.root.querySelector("#sprache-app");
+  choice.value = "en";
+  choice.dispatch("change");
+  await settle();
+  assert.equal(blocked.calls.reloads, 1, "blocked storage still reloads, only the focus starts at the top");
 });
 
 test("the card tells the language switch what it saved and follows a choice made there (#435)", async () => {
@@ -210,5 +259,4 @@ test("the card tells the language switch what it saved and follows a choice made
 
   page.doc.dispatchEvent({ type: "sprache-gespeichert", detail: { ...SUGGESTED, app: "en", app_gewaehlt: true } });
   assert.equal(select.value, "en");
-  assert.equal(page.root.querySelector("#sprache-folgt").getAttribute("lang"), "en");
 });

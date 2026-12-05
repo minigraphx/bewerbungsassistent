@@ -88,7 +88,9 @@ test("the guide names the switch in the sidebar, in Einrichtung and for sprachen
   assert.ok(guide.includes("ganz unten **Einstellungen**. Darunter wechseln Sie die Sprache der App: **Deutsch**, **Français** oder **English**; im schmalen Fenster steht die Wahl unter **Menü**."));
   assert.ok(guide.includes("**Sprachen:** Die **Sprache der App** wählen Sie unten in der Seitenleiste, oben auf der Seite **Einrichtung** oder unter **Einstellungen**, **KI, Budget und Sprache**, bei **Sprache**. Dort wählen Sie unter **Ich bewerbe mich auf** auch die Sprachen, in denen Sie sich bewerben."));
   assert.ok(guide.includes("Wählen Sie die Sprache in der Einrichtung, bevor der Datenordner feststeht, übernimmt die App sie in diesen Ordner; ist dort schon eine Sprache der App gespeichert, gilt diese, und die Einrichtung sagt es. Solange Sie nichts gewählt haben"));
-  assert.ok(guide.includes("Die App selbst gibt es vorerst nur auf Deutsch; Französisch und Englisch folgen."));
+  // the translation is on since #434, so the guide no longer promises it for later
+  assert.ok(guide.includes("Solange Sie nichts gewählt haben, schlägt die App die Sprachen vor, die Ihr Lebenslauf mit fliessend oder besser nennt, sonst Deutsch. Der Vorschlag gilt, bis Sie ein Häkchen ändern. Die App gibt es auf Deutsch, Französisch und Englisch."));
+  assert.ok(!guide.includes("Französisch und Englisch folgen"));
   assert.ok(guide.includes("bei **Sprache**, oder mit der Sprachwahl in der Seitenleiste oder auf der Seite **Einrichtung**."));
   assert.equal(guide.split("oben rechts die Sprachwahl Deutsch, Français, English](bilder/einrichtung-start.jpg)").length, 3,
                "both pictures of Einrichtung name the switch");

@@ -135,9 +135,9 @@
     "fr": "Le formulaire dans le navigateur a reçu une autre version\u00a0: {dateien}. Sans coche, c'est la version actuelle qui est consignée.",
     "en": "The form in the browser got a different version: {dateien}. Without the tick, the current one is recorded."
   },
-  "Elektronisch": {"fr": "Électronique", "en": "Electronic"},
-  "Schriftlich": {"fr": "Par écrit", "en": "In writing"},
-  "Persönlich": {"fr": "En personne", "en": "In person"},
+  "Elektronisch": {"fr": "Par voie électronique", "en": "Electronic"},
+  "Schriftlich": {"fr": "Par lettre", "en": "In writing"},
+  "Persönlich": {"fr": "Contact personnel", "en": "In person"},
   "Telefonisch": {"fr": "Par téléphone", "en": "By phone"},
   "Beworben am {datum}": {"fr": "Candidature envoyée le {datum}", "en": "Applied on {datum}"},
   "{art}. Diese Fassung ist fest gespeichert und ändert sich nicht mehr.": {

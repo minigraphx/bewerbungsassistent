@@ -39,7 +39,7 @@ def _resolve(hits: list[dict], wanted: str) -> str:
     for hit in hits:
         if wanted in (hit["id"], hit.get("bewerbung_id")):
             return hit["id"]
-    raise ValueError(f"Kein Treffer zu {wanted}.")
+    raise ValueError(f"Kein Treffer zu {wanted}.")  # kein UI-Text: a measuring tool for developers
 
 
 def choose(store: Hits, count: int, wanted: tuple[str, ...] | list[str] = ()) -> list[str]:

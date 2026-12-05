@@ -6,10 +6,10 @@ Die Oberfläche der App kommt auf Französisch und Englisch dazu. Deutsch bleibt
 
 ## Entscheide von Andy (23.11.2026)
 
-1. **Der Schalter geht einmal am Ende an** (#434, letzter Schritt von #95). Bis dahin spricht die App immer Deutsch, auch wenn die Person Französisch oder Englisch gewählt hat. Halb übersetzte Seiten sieht niemand.
+1. **Der Schalter geht einmal am Ende an** (#434, letzter Schritt von #95, seither an). Bis dahin sprach die App immer Deutsch, auch wenn die Person Französisch oder Englisch gewählt hatte. Halb übersetzte Seiten sah niemand.
 2. **Französisch duzt mit tu**, wo der deutsche Textsatz du verwendet (Stelle mit du, Lehrstelle). Die Sie-Form wird zu vous.
 3. **`onboarding/dist/einstieg.html` bleibt deutsch.** Die eigenständige Einstiegsvorlage bekommt keine Übersetzung.
-4. **Nach dem Einschalten verlangt das Gate fr und en für jeden neuen Text der Oberfläche.** Der letzte Schritt ersetzt dafür die Liste `FERTIG` durch alle Quellen.
+4. **Nach dem Einschalten verlangt das Gate fr und en für jeden neuen Text der Oberfläche.** Der letzte Schritt hat dafür die Liste `FERTIG` durch alle Quellen ersetzt.
 5. Übersetzt wird von Agenten, ohne eigenes Lektorat. Sichtbarer Wortlaut läuft wie immer über die UI/UX-Prüfung.
 
 ## Wie es funktioniert
@@ -37,12 +37,8 @@ Die Übersetzungen liegen in `bewerbungen/sprachen/`, eine JSON-Datei pro Gruppe
 
 `bewerbungen/ui_texts.py` gibt mit `sprache(k)` die Sprache der App für den Datenordner. Seiten, Skripte und die Meldungen des Servers (#415) lesen sie nur dort.
 
-- Solange der Schalter aus ist (`SWITCH_ON = False`), gibt `sprache(k)` immer `de`.
-- Für die Entwicklung und für die Prüfung eines Items schaltet die Umgebungsvariable `BEWERBUNGSBEGLEITER_SPRACHE_VORSCHAU=1` die Vorschau ein: Dann gilt die gespeicherte Sprache der App aus `sprachen.yaml` (Einstellungen, Karte „Sprache“).
-
-```
-BEWERBUNGSBEGLEITER_SPRACHE_VORSCHAU=1 PYTHONPATH=bewerbungen:lebenslauf:onboarding python desktop/start.py
-```
+- Seit #434 ist der Schalter an (`SWITCH_ON = True`): Es gilt die gespeicherte Sprache der App aus `sprachen.yaml` (Einstellungen, Karte „Sprache“, oder die Sprachwahl).
+- Wäre er aus, gäbe `sprache(k)` immer `de`, und die Umgebungsvariable `BEWERBUNGSBEGLEITER_SPRACHE_VORSCHAU=1` zeigte für die Entwicklung trotzdem die gespeicherte Sprache.
 
 ### Seiten
 
@@ -86,7 +82,7 @@ Eine Meldung mit Werten braucht `T`: Ein f-String ergibt einen Text, der nie im 
 
 ```
 cd bewerbungen
-python -m sprachen_pruefen              # die Dateien in FERTIG
+python -m sprachen_pruefen              # die Dateien in FERTIG, seit #434 jede Quelle
 python -m sprachen_pruefen --alle       # jede Quelle der App
 python -m sprachen_pruefen seiten/heute.html seiten/heute.js
 ```
@@ -112,17 +108,14 @@ Nicht als Text zählen:
 - dass er keine Waisen hat (Einträge, die keine Quelle zeigt);
 - dass jede Datei in `FERTIG` jeden Text in fr und en hat.
 
-`FERTIG` steht in `bewerbungen/sprachen_pruefen.py` und ist noch leer; die Beispieldateien unter `bewerbungen/tests/fixtures/sprachen/` vertreten die Seiten, eine davon mit einem absichtlich fehlenden Text.
+`FERTIG` steht in `bewerbungen/sprachen_pruefen.py` und ist seit #434 jede Quelle der App (`app_sources()`). Die Beispieldateien unter `bewerbungen/tests/fixtures/sprachen/` prüfen den Scanner selbst, eine davon mit einem absichtlich fehlenden Text.
 
-## Eine Seite übersetzen (spätere Schritte)
+## Einen neuen Text hinzufügen
 
-1. `python -m sprachen_pruefen --alle | grep <seite>` zeigt, was fehlt.
-2. Deutsch aussehende Texte in Skripten über `Texte.t` holen. Verkettungen werden Vorlagen mit Platzhaltern. Was kein Text für die Person ist, bekommt den Vermerk `kein UI-Text`.
+1. `python -m sprachen_pruefen` zeigt, was fehlt.
+2. Deutsch aussehende Texte in Skripten über `Texte.t` holen, in Python über `T`. Verkettungen werden Vorlagen mit Platzhaltern. Was kein Text für die Person ist, bekommt den Vermerk `kein UI-Text`.
 3. Die Übersetzungen in die Datei der Gruppe in `bewerbungen/sprachen/` schreiben, nach dem Glossar unten.
-4. Die HTML-Datei, jedes Skript, das sie lädt, und ihre Routen-Module in `FERTIG` eintragen. Eine Seite ist fertig, wenn alle drei darin stehen.
-5. Mit der Vorschau ansehen und den Wortlaut durch die UI/UX-Prüfung geben.
-
-Nur Schritt 1 und der letzte Schritt ändern `bewerbungen/CLAUDE.md`.
+4. Den Wortlaut wie immer durch die UI/UX-Prüfung geben.
 
 ## Glossar
 

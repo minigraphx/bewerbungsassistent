@@ -6,13 +6,14 @@ every call, and only known keys come back. A draft that would give contact detai
 """
 import dataclasses
 import re
-import secrets
 
 from ai import prompts, tasks
 from ai.errors import AiError, AnswerError, BAD_ANSWER
 from ai.gateway import Gateway, Request
+from ai.labels import new as new_label
 from ai.personal import secrets_from_building_blocks, secrets_from_cv
 from ai.pseudonym import Pseudonymizer
+from ui_message import T
 
 KEYS = {
     "full_name": "Vor- und Nachname zusammen in einem Feld", "first_name": "Vorname", "last_name": "Nachname",
@@ -38,12 +39,11 @@ MAX_OPTION = 60
 MAX_OPTIONS = 20
 MAX_ANSWER_CHARS = 1500
 MAX_LINE_CHARS = 200
-LABEL_BYTES = 2
 REF = re.compile(r"f\d{1,6}")
 # A name is what a person signs with; a short number or a user name can be an ordinary word in a text.
 ALLOWED_IN_DRAFTS = ("NAME", "POSTAL_CODE", "PROFILE_USER")
 UNKNOWN_FORM = "Die Felder haben eine unbekannte Form."
-TOO_MANY = f"Pro Anfrage gehen höchstens {MAX_FIELDS} Felder."
+TOO_MANY = T("Pro Anfrage gehen höchstens {anzahl} Felder.", anzahl=MAX_FIELDS)
 NO_AD = "Für Textentwürfe fehlt das Inserat. Offene Fragen bleiben leer."
 NO_MATERIAL = "Für Textentwürfe fehlt noch {name}. Offene Fragen bleiben leer."
 SUSPICIOUS = "Im Formular stehen Zeilen, die sich an eine KI richten. Entwürfe bitte besonders genau prüfen."
@@ -106,7 +106,7 @@ def clean_fields(raw: object) -> list[FormField]:
 
 
 def _labels(fields: list[FormField]) -> dict[str, FormField]:
-    return {f"F{n}-{secrets.token_hex(LABEL_BYTES)}": field for n, field in enumerate(fields, 1)}
+    return {new_label("F", n): field for n, field in enumerate(fields, 1)}
 
 
 def _entries(data: object, list_key: str, labels: dict) -> dict[str, dict]:
