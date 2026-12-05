@@ -42,6 +42,14 @@ function problemText(portal) {
   return portal.rueckfall ? `${portal.problem} ${CATCH_UP}` : portal.problem;
 }
 
+// #498: a portal set aside for answering every search alike has no counts worth showing; the next run tries it again
+const SET_ASIDE = 'ausgesetzt – liefert für jede Suche dieselben Stellen. Die App versucht es bei der nächsten Suche wieder.';
+
+function portalLine(name, portal) {
+  if (portal.ausgesetzt) return `${name}: ${SET_ASIDE}`;
+  return `${name}: ${portal.treffer} gefunden, ${portal.neu} neu${portal.problem ? ` – ${problemText(portal)}` : ''}`;
+}
+
 /**
  * @param {{zustand: string, schritt?: object, ergebnis?: object, fehler?: string}} run
  * @returns {{step: string, portals: Array<{text: string, problem: boolean}>, hints: string[]}}
@@ -58,10 +66,7 @@ export function describeRun(run) {
   const fresh = entries.reduce((sum, [, p]) => sum + (p.neu || 0), 0);
   return {
     step: result.abgebrochen ? `Abgebrochen: ${fresh} neue Treffer bis dahin.` : `Fertig: ${fresh} neue Treffer.`,
-    portals: entries.map(([name, p]) => ({
-      text: `${name}: ${p.treffer} gefunden, ${p.neu} neu${p.problem ? ` – ${problemText(p)}` : ''}`,
-      problem: Boolean(p.problem),
-    })),
+    portals: entries.map(([name, p]) => ({ text: portalLine(name, p), problem: Boolean(p.problem) })),
     hints: result.hinweise || [],
   };
 }

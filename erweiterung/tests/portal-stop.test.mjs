@@ -1,7 +1,8 @@
-// #498: a portal whose page changed is not asked again in the same run; invented terms, places and hits.
+// #498: a portal whose page changed, or that answers every search alike, is not asked again in the same run; invented data.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
+import { describeRun } from '../lib/progress.js';
 import { runSearch, searchPortal } from '../lib/search.js';
 
 const TERMS = ['Begriff1', 'Begriff2', 'Begriff3', 'Begriff4'];
@@ -13,6 +14,8 @@ const PLAN = {
 };
 const SEARCHES = TERMS.length * PLACES.length;
 const CHANGED = 'Die Treffer haben eine unbekannte Form.';
+const SET_ASIDE_PROBLEM = 'jobs.ch liefert gerade für jede Suche dieselben Stellen. Die App sucht dort darum vorerst nicht; '
+  + 'die anderen Portale suchen normal weiter.';
 
 function hit(portal, id) {
   return { portal, portal_id: id, stelle: `Stelle ${id}`, firma: 'Muster AG', link: `https://example.org/${portal}/${id}` };
@@ -79,13 +82,21 @@ test('a changed page on the first search runs no further search on that portal a
   assert.deepEqual(pausesOn(reports, 'jobs.ch'), []);
 });
 
-test('the same hits from two different searches stop the portal after the second', async () => {
+test('the reason of a changed page loses its full stop before the bracket', async () => {
+  const browser = fakeBrowser(() => ({ ok: false, fehler: CHANGED, changed: true }));
+  const { deps } = recorded(browser);
+  const summary = await searchPortal('jobs.ch', PLAN, deps);
+  assert.match(summary.problem, /\(Die Treffer haben eine unbekannte Form\)\. Die Suche dort/);
+});
+
+test('the same hits from two different searches set the portal aside after the second, said in its own words', async () => {
   const browser = fakeBrowser((portal) => sameEverywhere(portal));
   const { deps } = recorded(browser);
   const summary = await searchPortal('jobs.ch', PLAN, deps);
   assert.equal(listsOn(browser.log, 'jobs.ch'), 2);
-  assert.equal(summary.problem.split('hat sich verändert').length - 1, 1);
-  assert.match(summary.problem, /dieselben Treffer/);
+  // the app adds from when the next run catches up, so the sentence about it is not here
+  assert.equal(summary.problem, SET_ASIDE_PROBLEM);
+  assert.equal(summary.ausgesetzt, true);
 });
 
 test('a stopped portal leaves out its remaining stages and their pauses', async () => {
@@ -101,7 +112,7 @@ test('identical hits stop only their own portal: the other portal runs every sea
   const { reports, deps } = recorded(browser);
   const result = await runSearch(deps);
   assert.equal(listsOn(browser.log, 'jobs.ch'), 2);
-  assert.match(result.portale['jobs.ch'].problem, /dieselben Treffer/);
+  assert.equal(result.portale['jobs.ch'].problem, SET_ASIDE_PROBLEM);
   // job-room searches every term once in all cantons, so it has four searches in one stage
   assert.equal(listsOn(browser.log, 'job-room'), TERMS.length);
   assert.equal(result.portale['job-room'].problem, '');
@@ -116,6 +127,26 @@ test('searches without hits, or with fewer than a full page, never count as the 
     const { deps } = recorded(browser);
     const summary = await searchPortal('jobs.ch', PLAN, deps);
     assert.equal(listsOn(browser.log, 'jobs.ch'), SEARCHES);
-    assert.doesNotMatch(summary.problem, /dieselben Treffer/);
+    assert.equal(summary.problem, '');
+    assert.equal(summary.ausgesetzt, undefined);
   }
+});
+
+test('the popup says a portal is set aside in place of its counts; the other portals keep theirs', () => {
+  const run = {
+    zustand: 'fertig',
+    ergebnis: {
+      portale: {
+        'job-room': { treffer: 80, neu: 3, problem: '' },
+        jobscout24: { treffer: 0, neu: 0, problem: SET_ASIDE_PROBLEM, ausgesetzt: true },
+        'jobs.ch': { treffer: 5, neu: 1, problem: 'jobs.ch: Antwort 500' },
+      },
+      hinweise: [],
+    },
+  };
+  assert.deepEqual(describeRun(run).portals, [
+    { text: 'job-room: 80 gefunden, 3 neu', problem: false },
+    { text: 'jobscout24: ausgesetzt – liefert für jede Suche dieselben Stellen. Die App versucht es bei der nächsten Suche wieder.', problem: true },
+    { text: 'jobs.ch: 5 gefunden, 1 neu – jobs.ch: Antwort 500', problem: true },
+  ]);
 });

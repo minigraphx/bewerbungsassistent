@@ -21,7 +21,9 @@ async function loadPortal(portal, plan, tab, deps) {
 }
 
 function changedText(portal, message) {
-  return `Die Seite von ${portal} hat sich verändert (${message}). Die Suche dort braucht ein Update der Erweiterung.`;
+  // #498: the reasons of the adapters end with a full stop, which must not stand before the bracket
+  const reason = String(message).replace(/[.!?]$/, '');
+  return `Die Seite von ${portal} hat sich verändert (${reason}). Die Suche dort braucht ein Update der Erweiterung.`;
 }
 
 /** A changed page ends the portal's run (#498): its remaining searches would only meet the same page. */
@@ -29,8 +31,15 @@ function changedError(message) {
   return Object.assign(new Error(message), { changed: true });
 }
 
-// #498: a portal that ignores term or place answers every search alike, so the run stops it there
-const SAME_HITS = 'Verschiedene Suchen liefern dieselben Treffer.';
+/**
+ * #498: a portal that ignores term or place answers every search alike, so the run sets it aside. The app adds
+ * from when the next run catches up, as for every portal with a problem.
+ */
+function repeatedText(portal) {
+  return `${portal} liefert gerade für jede Suche dieselben Stellen. Die App sucht dort darum vorerst nicht; die anderen Portale suchen normal weiter.`;
+}
+
+const repeatedError = () => Object.assign(new Error('same hits'), { repeated: true });
 
 /**
  * Whether this search found exactly the hits of an earlier one on the portal, and else notes them. Only a full list
@@ -152,7 +161,7 @@ async function listAll(portal, plan, tab, deps, log) {
       const position = { nummer: index * size + offset + 1, abfragen: queries.length, etappe: index + 1, etappen: stages.length };
       const listed = { keys: new Set(), full: false };
       problems.push(await searchOne(portal, plan, query, tab, found, position, deps, log, listed));
-      if (repeatsEarlier(seen, listed)) throw changedError(SAME_HITS);
+      if (repeatsEarlier(seen, listed)) throw repeatedError();
     }
   }
   // The same problem on every query, like a fallback for the whole run, is said once.
@@ -220,6 +229,8 @@ export async function searchPortal(portal, plan, deps) {
   } catch (error) {
     // Closing the tab is a way to cancel too: then the error is only about the tab being gone.
     if (error.cancelled || deps.cancelled?.()) return { ...summary, problem: `${portal}: ${CANCELLED}` };
+    // `ausgesetzt` lets the popup word it as a portal set aside; the app keeps only counts and problem (#498)
+    if (error.repeated) return { ...summary, ausgesetzt: true, problem: repeatedText(portal) };
     return { ...summary, problem: error.changed ? changedText(portal, error.message) : `${portal}: ${error.message}` };
   } finally {
     if (tab !== null) await deps.browser.closeTab(tab).catch(() => {});
