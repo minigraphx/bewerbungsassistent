@@ -43,6 +43,7 @@ NOT_FOUND = "Treffer {wanted} nicht gefunden"
 STARS_RANGE = "Sterne: 0 bis {max}."
 ORDER_CHOICES = "Sortierung: {orders}."
 STATE_CHOICES = "zustand muss eines von {states} sein"
+NOT_OF_PORTAL = "Link gehört nicht zu {portal}"
 TEXTS = "texte"
 DOMAINS = {"job-room": "job-room.ch", "jobs.ch": "jobs.ch", "jobscout24": "jobscout24.ch", "ictjobs": "ictjobs.ch",
            "LENA": "berufsberatung.ch", "yousty": "yousty.ch"}
@@ -93,10 +94,10 @@ def bounded_text(value, field: str, required: bool = False, limit: int = MAX_FIE
     if value is None:
         value = ""
     if not isinstance(value, (str, int, float)) or isinstance(value, bool):
-        raise ValueError(f"{field} muss Text sein")
+        raise ValueError(T("{feld} muss Text sein", feld=field))
     text = " ".join(str(value).split())[:limit]
     if required and not text:
-        raise ValueError(f"{field} fehlt")
+        raise ValueError(T("{feld} fehlt", feld=field))
     return text
 
 
@@ -128,15 +129,15 @@ def portal_of(link: str) -> str | None:
 
 
 def checked_link(value, portal: str) -> str:
-    link = bounded_text(value, "Link", required=True, limit=1000)
+    link = bounded_text(value, T("Link"), required=True, limit=1000)
     # Browsers read "\\" as "/" and take the host before "@" differently than urlsplit: refuse both.
     if any(c in link for c in "\\@ ") or any(ord(c) < 0x20 for c in link):
-        raise ValueError(f"Link gehört nicht zu {portal}")
+        raise ValueError(T(NOT_OF_PORTAL, portal=portal))
     parts = urllib.parse.urlsplit(link)
     host = (parts.hostname or "").lower()
     domain = DOMAINS.get(portal, portal)  # a site the person named has its host as its name (MIN-348)
     if parts.scheme != "https" or parts.netloc.lower() != host or not (host == domain or host.endswith("." + domain)):
-        raise ValueError(f"Link gehört nicht zu {portal}")
+        raise ValueError(T(NOT_OF_PORTAL, portal=portal))
     return link
 
 
@@ -180,7 +181,7 @@ def validate(raw, own_portals: frozenset[str] = frozenset()) -> dict:
         raise ValueError("Treffer muss ein Objekt sein")
     portal = raw.get("portal")
     if portal not in DOMAINS and portal not in own_portals:
-        raise ValueError(f"Unbekanntes Portal: {portal!r}")
+        raise ValueError(T("Unbekanntes Portal: {portal}", portal=repr(portal)))
     hit = {"portal": portal, "portal_id": bounded_text(raw.get("portal_id"), "portal_id", True, MAX_ID),
            "stelle": bounded_text(plain_text(raw.get("stelle")), "stelle", True),
            "firma": bounded_text(plain_text(raw.get("firma")), "firma") or "unbekannt",
@@ -625,7 +626,7 @@ class Hits:
 
     def hide_term(self, term: str) -> dict:
         """No more hint about this term; it comes back for a term that is new or changed."""
-        name = bounded_text(term, "Begriff", required=True).casefold()
+        name = bounded_text(term, T("Begriff"), required=True).casefold()
         with _LOCK:
             current = self.settings()
             hidden = [t for t in current[HIDDEN_TERMS] if t != name][-(MAX_HIDDEN_TERMS - 1):]
@@ -633,7 +634,7 @@ class Hits:
 
     def hide_word(self, word: str, count: int) -> dict:
         """No proposal for this title word until more dismissed hits have it than now (#225)."""
-        name = bounded_text(word, "Wort", required=True).casefold()
+        name = bounded_text(word, T("Wort"), required=True).casefold()
         with _LOCK:
             current = self.settings()
             others = [(key, value) for key, value in current[HIDDEN_WORDS].items() if key != name]
@@ -680,7 +681,7 @@ class Hits:
 
     def set_stars(self, profession: str, stars: int) -> dict:
         """The person's own rating of a profession, 1 to 5; 0 takes it away."""
-        name = bounded_text(profession, "Beruf", required=True)
+        name = bounded_text(profession, T("Beruf"), required=True)
         if type(stars) is not int or not 0 <= stars <= MAX_STARS:
             raise ValueError(T(STARS_RANGE, max=MAX_STARS))
         with _LOCK:

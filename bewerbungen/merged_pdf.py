@@ -66,7 +66,7 @@ def _pages_of(path: pathlib.Path) -> PdfReader:
     data = _image_as_pdf(path) if path.suffix.lower() in IMAGES else path.read_bytes()
     reader = PdfReader(io.BytesIO(data))
     if reader.is_encrypted or not reader.pages:
-        raise ValueError("encrypted or empty")
+        raise ValueError("encrypted or empty")  # kein UI-Text: build says CANNOT_JOIN instead
     return reader
 
 
@@ -75,7 +75,7 @@ def build(paths: list[pathlib.Path]) -> bytes:
     for path in paths:
         try:
             if path.suffix.lower() not in (".pdf", *IMAGES):
-                raise ValueError("no pages")
+                raise ValueError("no pages")  # kein UI-Text: said as CANNOT_JOIN below
             writer.append(_pages_of(path), import_outline=False)
         except Exception as error:  # noqa: BLE001 (a broken PDF raises nearly anything; the person needs the name of the file)
             raise ValueError(CANNOT_JOIN.format(name=path.name)) from error

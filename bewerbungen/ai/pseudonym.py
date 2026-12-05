@@ -14,6 +14,8 @@ import dataclasses
 import re
 import unicodedata
 
+from ui_message import T
+
 PLACEHOLDER = re.compile(r"\{\{\s*([A-Za-z][A-Za-z0-9_]*)\s*\}\}")
 NEUTRALIZE_BRACES = re.compile(r"\{(?=\{)")  # {{{X}}} → { { {X}}}: no placeholder can come from the input
 EMAIL = re.compile(r"(?<![\w.+-])[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
@@ -250,8 +252,8 @@ class Pseudonymizer:
             leaked |= {"Telefon"} if phone_numbers(normalized) else set()
             leaked |= {label(field) for field in self._folded_leaks(normalized)}
         if leaked:
-            raise PseudonymError(f"Persönliche Angaben wären an die KI gegangen ({', '.join(sorted(leaked))}); "
-                                 "nichts gesendet.")
+            raise PseudonymError(T("Persönliche Angaben wären an die KI gegangen ({angaben}); nichts gesendet.",
+                                   angaben=", ".join(sorted(leaked))))
 
     def _folded_leaks(self, text: str) -> set[str]:
         folded = _fold(PLACEHOLDER.sub(" ", text))
@@ -267,7 +269,8 @@ class Pseudonymizer:
     def unmask(self, text: str) -> str:
         unknown = sorted({m.group(1) for m in PLACEHOLDER.finditer(text) if m.group(1).upper() not in self._by_field})
         if unknown:
-            raise PseudonymError(f"Die Antwort der KI enthält unbekannte Platzhalter ({', '.join(unknown)}).")
+            raise PseudonymError(T("Die Antwort der KI enthält unbekannte Platzhalter ({platzhalter}).",
+                                   platzhalter=", ".join(unknown)))
         return PLACEHOLDER.sub(lambda m: self._by_field[m.group(1).upper()], text)
 
     def unmask_data(self, value):

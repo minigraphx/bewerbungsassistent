@@ -1,10 +1,9 @@
 "use strict";
 // The language switch (#435, G10, UI/UX design before building): Deutsch, Français and English, each in its own
 // language, at the bottom of the sidebar (inside «Menü» below 900 px) and, on Einrichtung, beside its heading instead.
-// It writes the same setting as the card «Sprache» (POST /api/sprachen with `app`), one save after the other. Until
-// #434 turns the translation on, a choice is stored and the line under the buttons says the translation is coming;
-// afterwards the page reloads in the new language, through the page's own guard for unsaved input, and the focus
-// comes back to the chosen language.
+// It writes the same setting as the card «Sprache» (POST /api/sprachen with `app`), one save after the other. With the
+// translation on (#434) the page then reloads in the new language, through the page's own guard for unsaved input,
+// and the focus comes back to the chosen language; with it off, a choice is only stored.
 (() => {
   const L = window.SpracheLogik;
   const App = window.App;
@@ -39,18 +38,13 @@
     group.hidden = false;
   }
 
-  function drawPending(pending) {
-    window.Meldungen.leere(line);
-    if (pending) line.append(el("span", { class: "status__text", lang: pending.lang }, pending.text));
-  }
-
-  /** The marking follows the stored setting, like the card, even while the page is still German. */
+  /** The marking follows the stored setting, like the card; a new state clears an old message under the buttons. */
   function draw(state, { withLine = true } = {}) {
     stored = state;
     const view = L.switchView(state);
     buildOnce();
     for (const button of buttons()) button.setAttribute("aria-pressed", String(button.getAttribute("data-value") === view.app));
-    if (withLine) drawPending(view.pending);
+    if (withLine) window.Meldungen.leere(line);
     return view;
   }
 

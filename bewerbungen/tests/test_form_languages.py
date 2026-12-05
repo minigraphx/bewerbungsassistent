@@ -347,6 +347,9 @@ def test_the_intros_quote_the_headings_the_cv_prints():
 def test_the_app_names_the_cv_sections_as_the_cv_prints_them():
     printed = print_labels()
 
-    assert catalog().text("Lehre und Training", "fr") == printed["fr"]["lehre"]
+    for language in ("fr", "en"):  # the headings of Lebenslauf erstellen too (#434)
+        assert catalog().text("Lehre und Training", language) == printed[language]["lehre"]
+        assert catalog().text("Berufserfahrung", language) == printed[language]["erfahrung"]
+        assert catalog().text("Bildung und Weiterbildung", language) == printed[language]["bildung"]
     assert catalog().text("Weitere Projekte", "fr") == printed["fr"]["weitere-projekte"]
     assert catalog().text("Weitere Projekte", "en") == printed["en"]["weitere-projekte"]

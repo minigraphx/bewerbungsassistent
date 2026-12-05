@@ -60,9 +60,9 @@ def _read(path: pathlib.Path) -> dict:
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, UnicodeDecodeError, json.JSONDecodeError) as error:
-        raise CatalogError(f"{path.name}: not readable as JSON ({error})") from error
+        raise CatalogError(f"{path.name}: not readable as JSON ({error})") from error  # kein UI-Text
     if not isinstance(data, dict):
-        raise CatalogError(f"{path.name}: expected an object of German texts")
+        raise CatalogError(f"{path.name}: expected an object of German texts")  # kein UI-Text
     return data
 
 
@@ -74,7 +74,7 @@ def load(folder: pathlib.Path) -> Catalog:
     origins: dict[str, tuple[str, ...]] = {}
     for key, value, name in pairs:
         if key in entries and entries[key] != value:
-            raise CatalogError(f"{key!r}: {origins[key][0]} and {name} translate it differently")
+            raise CatalogError(f"{key!r}: {origins[key][0]} and {name} translate it differently")  # kein UI-Text
         entries[key] = value
         origins[key] = (*origins.get(key, ()), name)
     return Catalog(types.MappingProxyType(entries), types.MappingProxyType(origins))

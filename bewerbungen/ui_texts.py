@@ -1,8 +1,8 @@
 """The language the app speaks to the person (#414, #415, G10, docs/design/sprachen.md).
 
-`sprache(k)` is the one source for pages, scripts and the server's messages. Until every page is translated (#95,
-step 15) the switch stays off and the app speaks German whatever the person chose. For development and for verifying
-an item, `BEWERBUNGSBEGLEITER_SPRACHE_VORSCHAU=1` turns it on: the app then speaks the stored app language.
+`sprache(k)` is the one source for pages, scripts and the server's messages. Since every page is translated (#434)
+the switch is on and the app speaks the stored app language. Turned off, the app speaks German whatever the person
+chose; `BEWERBUNGSBEGLEITER_SPRACHE_VORSCHAU=1` then still shows the stored language, for development.
 
 A message for the person is `T("Abgabe bis {datum}", datum=…)`: the German text as a string, so code and tests read it
 as before, keeping its template, which is the catalog's key. The server says T messages in the app language
@@ -20,8 +20,8 @@ import translation_catalog
 from ui_message import PLACEHOLDER, T  # noqa: F401  (T is given to the routes from here)
 from ui_message import fill as _fill
 
-# Turned on once, with the last item of #95 (Andy, 23.11.2026).
-SWITCH_ON = False
+# Turned on with the last item of #95, #434 (Andy, 23.11.2026).
+SWITCH_ON = True
 PREVIEW_ENV = "BEWERBUNGSBEGLEITER_SPRACHE_VORSCHAU"
 GERMAN = language_settings.DEFAULT_APP
 log = logging.getLogger("bewerbungsbegleiter")
@@ -44,7 +44,7 @@ def _stored(data_dir: pathlib.Path, stamp: int | None) -> str:
 
 
 def sprache(k: Any) -> str:
-    """The app language for the data folder of `k`: de while the switch is off, else what `sprachen.yaml` says."""
+    """The app language for the data folder of `k`: what `sprachen.yaml` says, de with the switch off."""
     data_dir = getattr(k, "daten", None)
     if not is_on() or data_dir is None:
         return GERMAN
