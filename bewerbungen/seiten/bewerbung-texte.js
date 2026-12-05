@@ -34,10 +34,35 @@
     "abgedeckt": () => Texte.t("abgedeckt"), "fehlt": () => Texte.t("fehlt"), "überdehnt": () => Texte.t("überdehnt"),
   };
 
-  const jobroomFields = () => [["datum", Texte.t("Datum")], ["arbeitgeber", Texte.t("Arbeitgeber")], ["adresse", Texte.t("Adresse")],
+  // Job-Room has its labels in German and French; in another app language the German label is what goes in, so its
+  // meaning stands beside it (#493).
+  const JOBROOM_LANGUAGES = ["de", "fr"];
+  const MEANING = "jobroom.bedeutung.";
+  /** A text of the Job-Room panel as Job-Room shows it, and its meaning where Job-Room does not speak the app language. */
+  const jobroomLabel = (set, t) => ({ text: t(set),
+    gloss: JOBROOM_LANGUAGES.includes(texts().sprache()) ? "" : t(set.replace("jobroom.", MEANING)) });
+
+  /** Each row of the panel: its field and its name; Job-Room asks for an interview apart from the result. */
+  const jobroomFields = t => [["datum", Texte.t("Datum")], ["arbeitgeber", Texte.t("Arbeitgeber")], ["adresse", Texte.t("Adresse")],
     ["kontaktperson", Texte.t("Kontaktperson")], ["kontakt", Texte.t("Telefon / E-Mail")], ["stelle", Texte.t("Stelle")],
     ["pensum", Texte.t("Pensum")], ["art", Texte.t("Art")], ["ergebnis", Texte.t("Ergebnis")],
-    ["rav_zuweisung", Texte.t("Zuweisung des RAV")]];
+    ["vorstellungsgespraech", t("jobroom.gespraech")], ["rav_zuweisung", Texte.t("Zuweisung des RAV")]];
+
+  // A value of the Job-Room details by its field and stored German value; the set says it as Job-Room does. Job-Room
+  // has no result for an interview (register.jobroom_ergebnis gives one), so that result is still open there.
+  const JOBROOM_VALUES = {
+    art: { "elektronisch": "jobroom.art.elektronisch", "schriftlich": "jobroom.art.schriftlich",
+           "persönlich": "jobroom.art.persoenlich", "telefonisch": "jobroom.art.telefonisch" },
+    ergebnis: { "offen": "jobroom.ergebnis.offen", "Vorstellungsgespräch": "jobroom.ergebnis.offen",
+                "Anstellung": "jobroom.ergebnis.anstellung", "Absage": "jobroom.ergebnis.absage" },
+    pensum: { "Vollzeit": "jobroom.pensum.vollzeit", "Teilzeit": "jobroom.pensum.teilzeit" },
+  };
+  const JOBROOM_YES_NO = { true: "jobroom.ja", false: "jobroom.nein" };
+  /** The value to copy into Job-Room and its meaning; one the page does not know shows as stored, without one. */
+  function jobroomValue(key, wert, t) {
+    const set = typeof wert === "boolean" ? JOBROOM_YES_NO[wert] : (JOBROOM_VALUES[key] || {})[wert];
+    return set ? jobroomLabel(set, t) : { text: wert, gloss: "" };
+  }
 
   function gradeWord(note) {
     return note >= 5.5 ? Texte.t("passt sehr gut") : note >= 4.5 ? Texte.t("passt gut") : note >= 4 ? Texte.t("passt knapp")
@@ -144,7 +169,7 @@
   }
 
   const texte = {
-    jobroomFields, gradeWord, cvFact, approvalState, reviewCount, reviewFoot, changedElsewhere, requirementLine, letterState, endingHint, withoutVariant,
+    jobroomFields, jobroomValue, gradeWord, cvFact, approvalState, reviewCount, reviewFoot, changedElsewhere, requirementLine, letterState, endingHint, withoutVariant,
     ravState, ravButton, formVersion, sentVersion, recorded,
     stepName: id => aus(STEP_NAMES, id),
     // A part the page does not know shows as stored.

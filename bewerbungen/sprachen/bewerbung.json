@@ -129,7 +129,7 @@
   "Job-Room (Arbeitsbemühungen)": {"fr": "Job-Room (recherches d'emploi)", "en": "Job-Room (job search efforts)"},
   "Abgeleitet aus den Angaben zur Stelle. Eine Absage ergibt immer das Ergebnis „Absage“.": {
     "fr": "Déduit des informations sur le poste. Un refus donne toujours le résultat «\u00a0Réponse négative\u00a0».",
-    "en": "Derived from the job details. A rejection always gives the result “Rejection”."
+    "en": "Derived from the job details. Job-Room shows these fields in German, so the values are given as Job-Room shows them. A rejection always gives the result “Absage”."
   },
   "Job-Room öffnen": {"fr": "Ouvrir Job-Room", "en": "Open Job-Room"},
   "Bewerbung beenden": {"fr": "Mettre fin à la candidature", "en": "End the application"},

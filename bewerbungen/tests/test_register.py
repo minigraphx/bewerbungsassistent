@@ -126,7 +126,8 @@ def test_jobroom_angaben_aus_der_bewerbung():
 
     assert j == {"datum": "2026-09-23", "arbeitgeber": "Beispiel AG", "adresse": "Musterweg 1, 3000 Bern",
                  "kontaktperson": "Frau Meier", "kontakt": "jobs@beispiel.ch", "stelle": "Data Engineer",
-                 "pensum": "Teilzeit", "art": "schriftlich", "ergebnis": "offen", "rav_zuweisung": False}
+                 "pensum": "Teilzeit", "art": "schriftlich", "ergebnis": "offen", "rav_zuweisung": False,
+                 "vorstellungsgespraech": False}
 
 
 @pytest.mark.parametrize(
@@ -143,6 +144,21 @@ def test_jobroom_angaben_aus_der_bewerbung():
 )
 def test_jobroom_ergebnis(angaben, ergebnis):
     assert register.jobroom_angaben({"id": "x", "firma": "F", "stelle": "S", **angaben})["ergebnis"] == ergebnis
+
+
+@pytest.mark.parametrize(
+    "angaben, interview",
+    [
+        ({"status": "Beworben"}, False),
+        ({"status": "Gespräch"}, True),
+        ({"status": "Beworben", "gespraech_am": "2026-11-05"}, True),
+        ({"status": "Absage", "absage_am": "2026-11-08", "gespraech_am": "2026-11-05"}, True),
+        ({"status": "Zusage"}, False),
+    ],
+)
+def test_job_room_asks_for_an_interview_apart_from_the_result(angaben, interview):
+    """#493: Job-Room has no result for an interview; the copy panel and the form fill ask for it on its own."""
+    assert register.jobroom_angaben({"id": "x", "firma": "F", "stelle": "S", **angaben})["vorstellungsgespraech"] is interview
 
 
 @pytest.mark.parametrize("pensum, erwartet", [("100%", "Vollzeit"), ("80–100%", "Teilzeit"), ("Vollzeit", "Vollzeit"),

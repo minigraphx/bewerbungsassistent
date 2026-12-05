@@ -97,7 +97,7 @@ def form_values(entry: dict) -> dict:
         "workload": WORKLOADS.get(details.get("pensum")),
         "through_rav": details["rav_zuweisung"],
         "result": RESULTS.get(jobroom_ergebnis(entry), "open"),
-        "interview": bool(entry.get("gespraech_am")) or entry.get("status") == "Gespräch",
+        "interview": details["vorstellungsgespraech"],
         **(_address_parts(entry.get("adresse"), entry.get("firma")) if channel in CHANNELS_WITH_ADDRESS else {}),
     }
     return {key: value for key, value in values.items() if value not in (None, "")}
