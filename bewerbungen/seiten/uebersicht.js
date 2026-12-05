@@ -202,18 +202,12 @@
     zeigeAuch(an.slice(1));
   }
 
-  /** The month of the reminder in the app language, „November 2026“, from its `monat_iso`. */
-  function ravMonat() {
-    const found = /^(\d{4})-(0[1-9]|1[0-2])$/.exec(erinnerung.monat_iso || "");
-    return found ? Texte.t("{monat} {jahr}", { monat: Texte.monthName(Number(found[2])), jahr: found[1] }) : erinnerung.monat;
-  }
-
   function zeigeRavHinweis() {
     const offen = erinnerung ? erinnerung.ids.filter(id => ravGruende.get(id) === null) : [];
     $("rav-hinweis").hidden = !rav || offen.length === 0;
     if (offen.length) {
-      const anzahl = offen.length === 1 ? Texte.t("1 Bewerbung") : Texte.t("{anzahl} Bewerbungen", { anzahl: offen.length });
-      $("rav-hinweis-text").textContent = Texte.text("heute.rav", satz, { anzahl, monat: ravMonat(), frist: erinnerung.frist });
+      const { monat_iso, monat, frist } = erinnerung;
+      $("rav-hinweis-text").textContent = H.ravText({ anzahl: offen.length, monat_iso, monat, frist }, satz);
     }
   }
 

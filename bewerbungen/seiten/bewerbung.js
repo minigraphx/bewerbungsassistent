@@ -122,7 +122,7 @@
 
   // Title and text of most cards come from bewerbung-texte.js, with the dates as this page writes them.
   function karten(b, fehlerZahl) {
-    const c = { t, firma: b.firma, offen: offeneAussagen().length, beworben: datum(b.beworben_am), gespraech: datum(b.gespraech_am),
+    const c = { t, firma: b.firma, offen: offeneAussagen().length, gespraech: datum(b.gespraech_am),
       nachfragen: b.beworben_am ? datum(plusTage(b.beworben_am, NACHFRAGEN_NACH_TAGEN)) : "" };
     const karte = (art, ...knoepfe) => [...BT.card(art, c), knoepfe];
     const versandErfassen = () => knopf(Texte.t("Versand erfassen"), zuAbschnitt("versand-titel"));
@@ -143,7 +143,6 @@
       formular: () => karte("formular", knopf(Texte.t("Formular öffnen"), e => oeffneFormular(e.currentTarget, false)),
         knopf(Texte.t("Per E-Mail beworben? Versand erfassen"), zuAbschnitt("versand-titel"), false)),
       versand: () => karte("versand", versandErfassen()),
-      nachtragen: () => karte("nachtragen", versandErfassen()),
       jobroom: () => karte("jobroom", knopf(Texte.t("Job-Room öffnen"), e => oeffneJobroom(e.currentTarget))),
       warten: () => karte("warten", zuDenBewerbungen()),
       gespraech: () => karte("gespraech", b.gespraech_am ? knopf(Texte.t("Inserat lesen"), zuAbschnitt("s-stelle"))
@@ -161,6 +160,7 @@
     $("naechster-titel").textContent = titel;
     $("naechster-text").textContent = text;
     $("naechster-knoepfe").replaceChildren(...knoepfe);
+    $("naechster-versand").hidden = !L.offersDispatch(bewerbung);
   }
 
   // Side column

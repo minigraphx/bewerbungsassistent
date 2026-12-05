@@ -8,6 +8,8 @@
   const texts = () => (typeof module !== "undefined" ? require("./texte.js") : global.Texte);
   // Under its own name, so each lookup reads Texte.t for the scanner; the page's Texte is found when a text is made.
   const Texte = { t: (deutsch, werte) => texts().t(deutsch, werte) };
+  // The rules of the list and Heute, loaded before this file on the page.
+  const overview = () => (typeof module !== "undefined" ? require("./uebersicht-logik.js") : global.UebersichtLogik);
   const SCHRITTE = ["stelle", "lebenslauf", "anschreiben", "pruefen", "abschicken", "festhalten"];
   // The kinds of dispatch as stored (register.JOBROOM_ART) and how the history words them; an unknown kind shows as stored.
   const ART_NAMEN = {
@@ -160,16 +162,21 @@
         if (fehler(befunde)) return { art: "klaeren", ziel: "s-pruefen" };
         return { art: zuLang(befunde) ? "kuerzen" : "bestaetigen", ziel: "s-pruefen" };
       case "abschicken": return { art: b.formular_link || b.link ? "formular" : "versand", ziel: "s-abschicken" };
-      case "festhalten":
-        if (b.versand) return { art: "jobroom", ziel: "s-festhalten" };
-        return { art: b.beworben_am ? "nachtragen" : "versand", ziel: "s-abschicken" };
-      default:
-        if (b.status === "Gespräch" || (b.status === "Beworben" && b.gespraech_am)) return { art: "gespraech", ziel: "s-festhalten" };
-        if (b.status === "Absage") return { art: "absage", ziel: "s-festhalten" };
-        if (b.status === "Zusage") return { art: "zusage", ziel: "s-festhalten" };
-        return { art: "warten", ziel: "s-festhalten" };
+      default: return afterSending(b, rav);
     }
   }
+
+  // Once sent, the step comes from the rules of the list and Heute (#491), so the two never differ. The Job-Room
+  // entry is open as rav.blocker says; a dispatch not recorded is no step, only offered (offersDispatch).
+  const PAGE_ARTS = { rav: "jobroom", gespraech: "gespraech", warten: "warten" };
+  const END_ARTS = { Absage: "absage", Zusage: "zusage" };
+  function afterSending(b, rav) {
+    const { art } = overview().afterSending(b, { ravOpen: rav && Boolean(b.beworben_am) && !b.rav_eingetragen_am });
+    return { art: PAGE_ARTS[art] || END_ARTS[b.status] || "warten", ziel: "s-festhalten" };
+  }
+
+  /** Whether the card offers «Versand erfassen» as a quiet extra (#491): while Beworben or Gespräch has no dispatch. */
+  const offersDispatch = b => ["Beworben", "Gespräch"].includes(b.status) && !b.versand;
 
   // G29: ending an application never depends on the deadline, the person decides when it is over.
   const ENDE = {
@@ -203,7 +210,7 @@
   }
 
   const logik = { SCHRITTE, get LONGEST_LABEL() { return Texte.t("Längster Absatz"); }, datum, versendet, offeneFreigabe, schritte, aktueller, naechster, beenden, verlauf,
-    erneutPruefen, befundZeile, longestParagraph };
+    erneutPruefen, befundZeile, longestParagraph, offersDispatch };
   if (typeof module !== "undefined") module.exports = logik;
   else global.BewerbungLogik = logik;
 })(typeof window !== "undefined" ? window : globalThis);

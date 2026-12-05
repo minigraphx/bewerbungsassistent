@@ -64,13 +64,11 @@
       Texte.t("Die Prüfung meldet etwas am Satz der PDFs, mit Dokument und Seite. Erst nach «So lassen» öffnet sich ein Formular.")],
     formular: c => [Texte.t("Formular bei {firma} ausfüllen", { firma: c.firma }), c.t("bewerbung.formular")],
     versand: c => [Texte.t("Abschicken und festhalten"), c.t("bewerbung.versand")],
-    nachtragen: c => [Texte.t("Versand festhalten"),
-      Texte.t("Beworben am {datum}, aber der Versand ist noch nicht festgehalten. «Versand erfassen» legt die Fassung ab, die verschickt wurde.",
-        { datum: c.beworben })],
     jobroom: c => [Texte.t("Im Job-Room eintragen"), c.t("bewerbung.jobroom")],
     warten: c => [Texte.t("Antwort abwarten"), c.nachfragen ? c.t("bewerbung.warten", { datum: c.nachfragen })
       : Texte.t("Die Antwort lässt sich unten eintragen, sobald sie kommt.")],
-    gespraech: c => [c.t("bewerbung.gespraech"), c.gespraech
+    // The title as the list and Heute word it (#491): without a date the step is to enter it.
+    gespraech: c => [c.gespraech ? c.t("bewerbung.gespraech") : c.t("heute.gespraech.termin"), c.gespraech
       ? Texte.t("Termin am {datum}. Inserat und Anschreiben stehen auf dieser Seite.", { datum: c.gespraech })
       : Texte.t("Den Termin bei den Angaben eintragen, dann steht er hier und in der Übersicht.")],
     absage: c => [Texte.t("Absage erhalten"), c.t("bewerbung.absage")],

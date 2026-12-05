@@ -373,12 +373,6 @@ RULED = {
     "Die Bewerbung nicht weiterverfolgen: Sie bleibt mit dem Stand „Zurückgezogen“ in der Liste.": (
         f"Ne pas poursuivre la candidature{NBSP}: elle reste dans la liste avec le statut «{NBSP}Retirée{NBSP}».",
         "Stop pursuing the application: it stays in the list with the status “Withdrawn”."),
-    "Versand festhalten": ("Consigner l'envoi", "Record what was sent"),
-    ("Beworben am {datum}, aber der Versand ist noch nicht festgehalten. «Versand erfassen» legt die Fassung ab, die "
-     "verschickt wurde."): (
-        (f"Candidature envoyée le {{datum}}, mais l'envoi n'est pas encore consigné. «{NBSP}Enregistrer l'envoi{NBSP}» "
-         "conserve la version qui a été envoyée."),
-        "Applied on {datum}, but what was sent is not recorded yet. “Record as sent” keeps the version that was sent."),
     "Wirklich erfassen? Nochmals klicken": (
         f"Vraiment enregistrer l'envoi{NBSP}? Cliquer encore une fois", "Really record as sent? Click again"),
     "Passt": ("Ce qui correspond", "What fits"),

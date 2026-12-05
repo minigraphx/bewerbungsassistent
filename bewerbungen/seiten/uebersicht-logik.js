@@ -42,7 +42,6 @@
    * for a sent application, the date to follow up from, also while the Job-Room entry is still open (#269).
    */
   function naechsterSchritt(b, { grund, schritt, ravGrund } = {}) {
-    const ravOffen = ravGrund === null;
     switch (b.status) {
       case "Gemerkt":
         return { art: "entscheiden", frist: b.frist };
@@ -50,17 +49,21 @@
         if (grund === null) return { art: "abschicken", frist: b.frist };
         if (GRUND_SCHRITTE.includes(schritt)) return { art: schritt, frist: b.frist };
         return { art: "offen", frist: b.frist, grund: grund || "" };
-      case "Beworben": {
-        // An interview date counts before the stage says Gespräch (#268); an open Job-Room entry still comes first.
-        if (b.gespraech_am && !ravOffen) return { art: "gespraech", frist: b.gespraech_am };
-        const nachfragen = b.beworben_am ? plusTage(b.beworben_am, NACHFRAGEN_NACH_TAGEN) : "";
-        return { art: ravOffen ? "rav" : "warten", zusatz: nachfragen };
-      }
-      case "Gespräch":
-        return { art: "gespraech", frist: b.gespraech_am };
       default:
-        return ravOffen ? { art: "rav" } : { art: "fertig" };
+        return afterSending(b, { ravOpen: ravGrund === null });
     }
+  }
+
+  /**
+   * The next step once an application is sent (#491): the one source for the list, Heute, the sidebar and the page
+   * of the application. An open Job-Room entry comes first (UI/UX ruling of 5.12.2026); a dispatch not recorded is
+   * never a step. An interview date counts before the stage says Gespräch (#268).
+   */
+  function afterSending(b, { ravOpen = false } = {}) {
+    const nachfragen = b.beworben_am ? plusTage(b.beworben_am, NACHFRAGEN_NACH_TAGEN) : "";
+    if (ravOpen) return b.status === "Beworben" ? { art: "rav", zusatz: nachfragen } : { art: "rav" };
+    if (b.status === "Gespräch" || (b.status === "Beworben" && b.gespraech_am)) return { art: "gespraech", frist: b.gespraech_am };
+    return b.status === "Beworben" ? { art: "warten", zusatz: nachfragen } : { art: "fertig" };
   }
 
   function vergleiche(a, b) {
@@ -310,7 +313,7 @@
       : Texte.t("{bewerbungen} auf „{stand}“ gesetzt. Sie stehen jetzt unter „{ansicht}“.", moved);
   }
 
-  const logik = { ANSICHTEN, STANDARD_ANSICHT, NACHFRAGEN_NACH_TAGEN, ABGESCHLOSSEN, ABGESCHLOSSEN_WORT, datum, plusTage, naechsterSchritt,
+  const logik = { ANSICHTEN, STANDARD_ANSICHT, NACHFRAGEN_NACH_TAGEN, ABGESCHLOSSEN, ABGESCHLOSSEN_WORT, datum, plusTage, naechsterSchritt, afterSending,
                   mitSchritten, grundSchritte, gefiltert, ansichtenZaehlen, gueltigeAnsicht, sortiert, naechsteSortierung, gueltigeSortierung,
                   abgeschlossenZaehlen, abgeschlossenTeil, stehtAn,
                   toggleOne, toggleAll, selectionState, selectedIds, keepKnown, showBulkBar, selectionLabel, stageQuestion, viewOfStage,

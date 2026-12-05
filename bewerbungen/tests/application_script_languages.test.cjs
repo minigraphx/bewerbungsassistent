@@ -287,13 +287,10 @@ test("Job-Room says signing in comes first, and sending yourself ends in recordi
   const jobroom = await said("jobroom", "stelle-sie");
   const jobroomDu = await said("jobroom", "stelle-du");
   const versand = await said("versand", "stelle-sie");
-  const later = await inAll(async () => BT.card("nachtragen", { t: () => "", beworben: "02.11.2026" }));
   assert.ok(jobroom.fr[1].includes("Vous vous connectez et enregistrez vous-même."), jobroom.fr[1]);
   assert.ok(jobroomDu.fr[1].includes("Tu te connectes et enregistres toi-même."), jobroomDu.fr[1]);
   assert.ok(jobroom.en[1].includes("You sign in and save yourself."), jobroom.en[1]);
   assert.ok(versand.en[1].endsWith("and then record it as sent."), versand.en[1]);
-  assert.deepEqual(later.en, ["Record what was sent",
-    "Applied on 02.11.2026, but what was sent is not recorded yet. “Record as sent” keeps the version that was sent."]);
 });
 
 // ---------- ki.js ----------

@@ -74,9 +74,10 @@ test("the history lists the dates in order", () => {
   assert.deepEqual(logik.verlauf(b).map(v => v.text), ["Erfasst", "Beworben", "Versand erfasst (elektronisch)", "Gespräch"]);
 });
 
-test("sent but not recorded: the sending is recorded afterwards, the steps before need nothing", () => {
+test("sent but not recorded: no step to record it (#491), the steps before need nothing", () => {
   const nur = daten({ status: "Beworben", beworben_am: "2026-10-28" }, { stellentext: "" });
-  assert.equal(naechster(nur), "nachtragen");
+  assert.equal(naechster(nur), "warten");
+  assert.equal(naechster(nur, { rav: true }), "jobroom");
   assert.deepEqual(logik.schritte(nur).slice(0, 4).map(s => s.erledigt), [true, true, true, true]);
   assert.equal(logik.schritte(nur)[0].meta, "");
 });
