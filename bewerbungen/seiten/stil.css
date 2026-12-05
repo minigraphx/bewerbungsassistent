@@ -432,6 +432,10 @@ textarea.input { min-height: 120px; resize: vertical; }
 .next-step__eyebrow { margin: 0 0 var(--space-1); font: 500 14px/20px var(--font-sans); color: var(--text); }
 .next-step__title { margin: 0 0 var(--space-2); font: 700 22px/28px var(--font-sans); }
 .next-step__text { margin: 0 0 var(--space-4); max-width: 60ch; }
+/* #491: recording the dispatch is optional after sending, so it stays a quiet link under the main action */
+.next-step__optional { margin: var(--space-4) 0 0; font-size: 14px; line-height: 20px; }
+.next-step__optional a.link { color: var(--text-strong); font-weight: 500; text-underline-offset: 3px; }
+.next-step__caption { margin: var(--space-1) 0 0; color: var(--text-muted); max-width: 60ch; }
 .next-step__after { margin: var(--space-4) 0 0; font-size: 14px; line-height: 20px; color: var(--text-muted); }
 
 /* ---------- Steps ---------- */

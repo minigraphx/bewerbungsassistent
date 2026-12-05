@@ -117,6 +117,30 @@ test("the stage of an application is named in the singular, as the #420 ruling s
   assert.equal(inLanguage("en", () => texte.statusName("Beworben", "stelle-sie")), "Applied");
 });
 
+test("the Job-Room reminder is one French sentence after «Pour l'ORP :», one and more apart (#491)", () => {
+  const reminder = (language, anzahl, monat_iso = "2026-11") =>
+    inLanguage(language, () => H.ravText({ anzahl, monat_iso, monat: "November 2026", frist: "10.12.2026" }, "stelle-sie"));
+  assert.equal(catalogFor("fr").texte["Fürs RAV:"], `Pour l'ORP${NBSP}:`);
+  assert.equal(reminder("fr", 3),
+    "3 candidatures de novembre 2026 ne sont pas encore saisies dans Job-Room. L'ORP reçoit les saisies jusqu'au 10.12.2026.");
+  assert.equal(reminder("fr", 1),
+    "1 candidature de novembre 2026 n'est pas encore saisie dans Job-Room. L'ORP reçoit les saisies jusqu'au 10.12.2026.");
+  assert.equal(reminder("fr", 2, "2026-04"),
+    "2 candidatures d'avril 2026 ne sont pas encore saisies dans Job-Room. L'ORP reçoit les saisies jusqu'au 10.12.2026.",
+    "French drops the e of «de» before a vowel");
+  assert.match(reminder("fr", 2, "2026-08"), /^2 candidatures d'août 2026 /);
+  assert.match(reminder("fr", 2, "2026-10"), /^2 candidatures d'octobre 2026 /);
+  assert.equal(reminder("en", 3), "Not yet entered in Job-Room: 3 applications from November 2026. The RAV accepts entries until 10.12.2026.");
+  assert.equal(reminder("en", 1), "Not yet entered in Job-Room: 1 application from November 2026. The RAV accepts entries until 10.12.2026.");
+  assert.equal(H.ravText({ anzahl: 3, monat_iso: "2026-11", frist: "10.12.2026" }, "stelle-sie"),
+    "Noch nicht im Job-Room eingetragen: 3 Bewerbungen vom November 2026. Das RAV erhält die Einträge bis zum 10.12.2026.");
+  assert.equal(H.ravText({ anzahl: 1, monat_iso: "2026-04", frist: "10.05.2026" }, "stelle-du"),
+    "Noch nicht im Job-Room eingetragen: 1 Bewerbung vom April 2026. Das RAV erhält die Einträge bis zum 10.05.2026.");
+  assert.equal(H.ravText({ anzahl: 2, monat: "November 2026", frist: "10.12.2026" }, "stelle-sie"),
+    "Noch nicht im Job-Room eingetragen: 2 Bewerbungen vom November 2026. Das RAV erhält die Einträge bis zum 10.12.2026.",
+    "without monat_iso the German name the server sends");
+});
+
 test("a past interview asks how it went, with its date, its text and the four answers, in French and English (#490)", () => {
   const debrief = { art: "debrief", interview: "2026-12-02", firma: "Muster Bank" };
   const words = (language, satz) => inLanguage(language, () => {

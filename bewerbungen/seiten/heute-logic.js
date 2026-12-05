@@ -127,6 +127,29 @@
     return date.getDate() === 1 ? Texte.t("{wochentag}, 1. {monat}", words) : Texte.t("{wochentag}, {tag}. {monat}", words);
   }
 
+  // French writes «d'avril», «d'août», «d'octobre», so these months have phrases of their own (#491).
+  const VOWEL_MONTHS = {
+    4: (Texte, jahr) => Texte.t("vom April {jahr}", { jahr }),
+    8: (Texte, jahr) => Texte.t("vom August {jahr}", { jahr }),
+    10: (Texte, jahr) => Texte.t("vom Oktober {jahr}", { jahr }),
+  };
+  const REMINDER_MONTH = /^(\d{4})-(0[1-9]|1[0-2])$/;
+
+  /** „vom November 2026“ from `monat_iso`; without it the German name the server sends. */
+  function reminderMonth(monatIso, monat) {
+    const Texte = texts();
+    const found = REMINDER_MONTH.exec(monatIso || "");
+    if (!found) return Texte.t("vom {monat}", { monat });
+    const [jahr, month] = [found[1], Number(found[2])];
+    return VOWEL_MONTHS[month] ? VOWEL_MONTHS[month](Texte, jahr) : Texte.t("vom {monat} {jahr}", { monat: Texte.monthName(month), jahr });
+  }
+
+  /** The Job-Room reminder after „Fürs RAV:“ (#491): one sentence, with a set of its own for a single application. */
+  function ravText({ anzahl, monat_iso: monatIso, monat, frist }, satz) {
+    const values = { anzahl, monat: reminderMonth(monatIso, monat), frist };
+    return texts().text(anzahl === 1 ? "heute.rav-eins" : "heute.rav", satz, values);
+  }
+
   // The pass over saved jobs (G38): one after the other, the person decides, the app changes only the stage.
 
   /** Ids of the saved jobs not decided yet, in the order of the list (closest deadline first). */
@@ -161,7 +184,7 @@
     return { zeilen: lines, link: WEB_LINK.test(job.link || "") ? job.link : "" };
   }
 
-  const logic = { dates, stand, waiting, todayLine, passQueue, passProgress, passResult, passAd };
+  const logic = { dates, stand, waiting, todayLine, ravText, passQueue, passProgress, passResult, passAd };
   if (typeof module !== "undefined") module.exports = logic;
   else global.HeuteLogic = logic;
 })(typeof window !== "undefined" ? window : globalThis);
