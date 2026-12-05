@@ -108,6 +108,8 @@ code, pre { font-family: var(--font-mono); }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 /* #337, #340: a part of a «·» line (dot-line.js) breaks to the next line only as a whole, with the «·» it carries */
 .whole-part { display: inline-block; max-width: 100%; }
+/* #509: a name that must not break at its hyphen, such as «Job-Room» (nobr.js) */
+.nobr { white-space: nowrap; }
 
 /* ---------- Layout ---------- */
 main { max-width: var(--width-content); margin: 0 auto; padding: var(--space-5) var(--space-4) var(--space-7); }
