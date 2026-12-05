@@ -66,12 +66,12 @@
     return last && !FINISHED.includes(entry.status) ? Texte.t("wieder ausgeschrieben am {datum}", { datum: short(last.datum) }) : "";
   }
 
-  /** The line below the head of a discarded hit: { text, link, linkText } or null. */
-  function discardedLine(hit) {
+  /** The line below the head of a discarded hit in the page's text set: { text, link, linkText } or null. */
+  function discardedLine(hit, satz) {
     const last = hit && hit.zustand === "verworfen" ? latest(hit) : null;
     if (!last) return null;
     const Texte = texts();
-    return { text: Texte.t("Wieder ausgeschrieben am {datum} Sie bleibt unter «Passt nicht».", { datum: short(last.datum) }),
+    return { text: Texte.text("suche.wieder-passt-nicht", satz, { datum: short(last.datum) }),
              link: last.link, linkText: Texte.t("Neues Inserat öffnen") };
   }
 

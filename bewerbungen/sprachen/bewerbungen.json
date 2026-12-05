@@ -138,9 +138,17 @@
     "en": "Last seen on {datum} on {portal}, at least {anzahl} times in all."
   },
   "wieder ausgeschrieben am {datum}": {"fr": "republiée le {datum}", "en": "advertised again on {datum}"},
-  "Wieder ausgeschrieben am {datum} Sie bleibt unter «Passt nicht».": {
-    "fr": "Republiée le {datum} Elle reste dans «\u00a0Ne convient pas\u00a0».",
-    "en": "Advertised again on {datum} It stays under “Does not fit”."
+  "texte:suche.wieder-passt-nicht": {
+    "fr": {
+      "sie": "Republiée le {datum} Elle reste dans «\u00a0Ne convient pas\u00a0».",
+      "du": "Republiée le {datum} Elle reste dans «\u00a0Ne convient pas\u00a0».",
+      "lehrstelle": "Republiée le {datum} Elle reste dans «\u00a0Ne convient pas\u00a0»."
+    },
+    "en": {
+      "sie": "Advertised again on {datum} It stays under “Does not fit”.",
+      "du": "Advertised again on {datum} It stays under “Does not fit”.",
+      "lehrstelle": "Advertised again on {datum} It stays under “Does not fit”."
+    }
   },
   "Auch auf {portal}": {"fr": "Aussi sur {portal}", "en": "Also on {portal}"},
   "Dasselbe Inserat einmal mehr auf {portal}": {"fr": "La même annonce une fois de plus sur {portal}", "en": "The same ad once more on {portal}"},

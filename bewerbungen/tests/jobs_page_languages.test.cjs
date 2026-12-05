@@ -219,7 +219,7 @@ async function page({ hits = [HIT], art = "stelle", satz = "stelle-sie", hash = 
   const $ = id => { if (!elements.has(id)) elements.set(id, element()); return elements.get(id); };
   for (const id of ["lauf-box", "bewerten-box"]) $(id).hidden = true;
   const said = [];
-  const seen = { haken: [] };
+  const seen = { haken: [], wieder: [] };
   const document = {
     title: "", getElementById: $, querySelectorAll: () => [], querySelector: () => element(), addEventListener() {},
     dispatchEvent() {}, documentElement: { dataset: { bewerbungsbegleiterErweiterung: "1" } },
@@ -245,7 +245,7 @@ async function page({ hits = [HIT], art = "stelle", satz = "stelle-sie", hash = 
     Meldungen: { zeige: (element, inhalt) => { said.push(textOf({ children: [inhalt].flat() })); }, leere() {} },
     FirmenLogik: { nachTreffer: () => new Map() }, TrefferFirma: { zeile: () => null, marke: () => null },
     WiederLogik: require("../seiten/wieder-logik.js"),
-    TrefferWieder: { zeile: () => null, vermittler: () => null, marke: () => "", gleicheInserate: () => null },
+    TrefferWieder: { zeile: (treffer, textSet) => { seen.wieder.push(textSet); return null; }, vermittler: () => null, marke: () => "", gleicheInserate: () => null },
     HakenAusschluss: { liste: (treffer, titel) => { seen.haken.push(titel); return null; } },
     SuchbegriffeStart: { zeige() {}, ids: () => null }, Sidebar: { currency: Promise.resolve("CHF") },
     addEventListener() {}, postMessage() {}, matchMedia: () => ({ matches: false }),
@@ -292,6 +292,14 @@ test("a hit that does not fit lands under «Passt nicht», with the tab's captio
   assert.equal(neu.$("reiter-erklaerung-passt-nicht").hidden, true, "under Neu the caption stays hidden");
   const empty = await page({ hits: [], hash: "#verworfen" });
   assert.equal(empty.$("leer-titel").textContent, "Hier steht noch nichts.");
+});
+
+test("the repost line of a hit under «Passt nicht» gets the page's text set, so an apprenticeship says Lehrstelle (#489)", async () => {
+  const hit = { ...HIT, zustand: "verworfen" };
+  const apprenticeship = await page({ hits: [hit], art: "lehrstelle", satz: "lehrstelle-du", hash: "#verworfen" });
+  assert.deepEqual([...new Set(apprenticeship.seen.wieder)], ["lehrstelle-du"]);
+  const job = await page({ hits: [hit], hash: "#verworfen" });
+  assert.deepEqual([...new Set(job.seen.wieder)], ["stelle-sie"]);
 });
 
 test("the AI's assessment of a hit comes in the app language, its own words stay", async () => {

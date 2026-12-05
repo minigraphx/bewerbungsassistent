@@ -66,23 +66,32 @@ test("the empty tab says there is nothing yet", () => {
       en: { titel: "Nothing here yet.", text: "" } });
 });
 
-test("the caption of the tab says what the hits there are for, for jobs and for apprenticeships", () => {
+test("the caption of the tab says what the hits there are for jobs, and how one comes back for apprenticeships", () => {
   const caption = satz => inAll(() => texte.text("suche.passt-nicht", satz));
   const jobs = tr("Stellen, die nicht passen. Aus ihnen schlägt die App vor, was die Suche künftig weglässt.",
     "Des offres qui ne conviennent pas. L'app s'en sert pour proposer ce que la recherche ignorera à l'avenir.",
     "Jobs that do not fit. From them, the app suggests what the search leaves out in future.");
   assert.deepEqual(caption("stelle-sie"), jobs);
   assert.deepEqual(caption("stelle-du"), jobs);
+  // UI/UX ruling on #489: suggestions from these hits exist only for jobs, so the apprenticeship caption names «Zurückholen»,
+  // which puts a hit back under «Neu» (routes_search.discard with zurueck)
   assert.deepEqual(caption("lehrstelle-du"), tr(
-    "Lehrstellen, die nicht passen. Aus ihnen schlägt die App vor, was die Suche künftig weglässt.",
-    "Des places d'apprentissage qui ne conviennent pas. L'app s'en sert pour proposer ce que la recherche ignorera à l'avenir.",
-    "Apprenticeships that do not fit. From them, the app suggests what the search leaves out in future."));
+    "Lehrstellen, die nicht passen. Mit «Zurückholen» kommt eine wieder zu Neu.",
+    "Places d'apprentissage qui ne conviennent pas. «~Récupérer~» en remet une dans Nouvelles.",
+    "Apprenticeships that do not fit. “Restore” puts one back under New."));
+  assert.deepEqual(inAll(() => [texte.t("Zurückholen"), texte.t("Neu")]),
+    { de: ["Zurückholen", "Neu"], fr: ["Récupérer", "Nouvelles"], en: ["Restore", "New"] }, "the caption names the labels the page shows");
 });
 
 test("a hit under «Passt nicht» that is advertised again stays there, and the run's hint counts it there", () => {
   const hit = { zustand: "verworfen", wieder_ausgeschrieben: [{ datum: "2026-11-18", portal: "jobs.ch", link: "https://www.jobs.ch/x" }] };
-  assert.deepEqual(inAll(() => W.discardedLine(hit).text), tr("Wieder ausgeschrieben am 18.11. Sie bleibt unter «Passt nicht».",
-    "Republiée le 18.11. Elle reste dans «~Ne convient pas~».", "Advertised again on 18.11. It stays under “Does not fit”."));
+  const line = satz => inAll(() => W.discardedLine(hit, satz).text);
+  const stays = de => tr(de, "Republiée le 18.11. Elle reste dans «~Ne convient pas~».", "Advertised again on 18.11. It stays under “Does not fit”.");
+  // UI/UX ruling on #489: the German sentence names what stays, never a sentence-initial «Sie»
+  assert.deepEqual(line("stelle-sie"), stays("Wieder ausgeschrieben am 18.11. Die Stelle bleibt unter «Passt nicht»."));
+  assert.deepEqual(line("stelle-du"), stays("Wieder ausgeschrieben am 18.11. Die Stelle bleibt unter «Passt nicht»."));
+  assert.deepEqual(line(undefined), stays("Wieder ausgeschrieben am 18.11. Die Stelle bleibt unter «Passt nicht»."));
+  assert.deepEqual(line("lehrstelle-du"), stays("Wieder ausgeschrieben am 18.11. Die Lehrstelle bleibt unter «Passt nicht»."));
   const part = verworfen => inAll(() => W.runHint({ wieder_ausgeschrieben: { bewerbungen: 0, verworfen } }, () => ""));
   assert.equal(part(1).de, "1 Inserat aus dem letzten Suchlauf kannte die App schon, mit neuem Link: 1 unter «Passt nicht». "
     + "Es steht nicht unter Neu.");
@@ -91,6 +100,17 @@ test("a hit under «Passt nicht» that is advertised again stays there, and the 
   assert.ok(part(3).de.includes("3 unter «Passt nicht»"), part(3).de);
   assert.ok(part(3).fr.includes(fr("3 dans «~Ne convient pas~»")), part(3).fr);
   assert.ok(part(3).en.includes("3 under “Does not fit”"), part(3).en);
+});
+
+test("the repost line on the page says Lehrstelle in an apprenticeship's text set", () => {
+  const vm = require("node:vm");
+  const el = (tag, attrs, ...children) => ({ tag, attrs, children });
+  const window = { App: { el }, WiederLogik: W };
+  vm.runInNewContext(fs.readFileSync(path.join(SEITEN, "treffer-wieder.js"), "utf8"), { window });
+  const hit = { zustand: "verworfen", wieder_ausgeschrieben: [{ datum: "2026-11-18", portal: "jobs.ch", link: "https://www.jobs.ch/x" }] };
+  const said = satz => window.TrefferWieder.zeile(hit, satz).children[0];
+  assert.equal(said("lehrstelle-du"), "Wieder ausgeschrieben am 18.11. Die Lehrstelle bleibt unter «Passt nicht». ");
+  assert.equal(said("stelle-du"), "Wieder ausgeschrieben am 18.11. Die Stelle bleibt unter «Passt nicht». ");
 });
 
 test("saving all from a grade leaves the hits under «Passt nicht» as they are", () => {

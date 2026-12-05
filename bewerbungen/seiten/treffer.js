@@ -234,7 +234,7 @@
         el("p", { class: "search__hint" }, dotLine([
           el("a", { href: treffer.link, target: "_blank", rel: "noopener" }, Texte.t("Inserat auf {portal} öffnen", { portal: treffer.portal })),
           Texte.t("gefunden {datum}", { datum: datum(treffer.gefunden_am) }), online])),
-        wieder.zeile(treffer)),
+        wieder.zeile(treffer, satz)),
       entscheidung(treffer),
       wieder.vermittler(treffer, Texte.text("suche.vielleicht-titel", satz)),
       schonHinweis ? el("div", { class: "notice" }, el("span", { class: "notice__title" }, Texte.text("suche.schon-titel", satz)),

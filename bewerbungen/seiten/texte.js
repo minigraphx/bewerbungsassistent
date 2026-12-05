@@ -104,11 +104,18 @@
       sie: "Treffer aus der Suche, die Sie gemerkt oder vorbereitet haben, mit ihrem Stand unter Bewerbungen.",
       du: "Treffer aus der Suche, die du gemerkt oder vorbereitet hast, mit ihrem Stand unter Bewerbungen.",
     },
-    // #489: the caption of the tab «Passt nicht»; its hits stay stored as «verworfen»
+    // #489: the caption of the tab «Passt nicht»; its hits stay stored as «verworfen». Suggestions from them exist only
+    // for jobs, so apprenticeships name «Zurückholen», which puts a hit back under «Neu».
     "suche.passt-nicht": {
       sie: "Stellen, die nicht passen. Aus ihnen schlägt die App vor, was die Suche künftig weglässt.",
       du: "Stellen, die nicht passen. Aus ihnen schlägt die App vor, was die Suche künftig weglässt.",
-      lehrstelle: "Lehrstellen, die nicht passen. Aus ihnen schlägt die App vor, was die Suche künftig weglässt.",
+      lehrstelle: "Lehrstellen, die nicht passen. Mit «Zurückholen» kommt eine wieder zu Neu.",
+    },
+    // #489: below a hit under «Passt nicht» that came again; the short date supplies the full stop
+    "suche.wieder-passt-nicht": {
+      sie: "Wieder ausgeschrieben am {datum} Die Stelle bleibt unter «Passt nicht».",
+      du: "Wieder ausgeschrieben am {datum} Die Stelle bleibt unter «Passt nicht».",
+      lehrstelle: "Wieder ausgeschrieben am {datum} Die Lehrstelle bleibt unter «Passt nicht».",
     },
     "suche.eigene-hinweis": { sie: "Ihr Urteil, getrennt von der Note der KI. Geht nicht an die KI.", du: "Dein Urteil, getrennt von der Note der KI. Geht nicht an die KI." },
     // Firmen with kununu (G35, #188, docs/design/firmen.md); „Firma“ stays neutral, apprenticeships say „Lehrbetrieb“

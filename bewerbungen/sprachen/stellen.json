@@ -218,11 +218,11 @@
     "fr": {
       "sie": "Des offres qui ne conviennent pas. L'app s'en sert pour proposer ce que la recherche ignorera à l'avenir.",
       "du": "Des offres qui ne conviennent pas. L'app s'en sert pour proposer ce que la recherche ignorera à l'avenir.",
-      "lehrstelle": "Des places d'apprentissage qui ne conviennent pas. L'app s'en sert pour proposer ce que la recherche ignorera à l'avenir."
+      "lehrstelle": "Places d'apprentissage qui ne conviennent pas. «\u00a0Récupérer\u00a0» en remet une dans Nouvelles."
     },
     "en": {
       "sie": "Jobs that do not fit. From them, the app suggests what the search leaves out in future.",
-      "lehrstelle": "Apprenticeships that do not fit. From them, the app suggests what the search leaves out in future."
+      "lehrstelle": "Apprenticeships that do not fit. “Restore” puts one back under New."
     }
   },
   "texte:suche.eigene-hinweis": {

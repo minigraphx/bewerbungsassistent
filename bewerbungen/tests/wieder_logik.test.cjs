@@ -40,7 +40,7 @@ test("the list Bewerbungen names the repost for open applications only", () => {
 
 test("a discarded hit says it came again and stays discarded", () => {
   const hit = { zustand: "verworfen", wieder_ausgeschrieben: [repost("2026-11-18")] };
-  assert.deepEqual(W.discardedLine(hit), { text: "Wieder ausgeschrieben am 18.11. Sie bleibt unter «Passt nicht».",
+  assert.deepEqual(W.discardedLine(hit), { text: "Wieder ausgeschrieben am 18.11. Die Stelle bleibt unter «Passt nicht».",
                                           link: "https://www.jobs.ch/x/2026-11-18", linkText: "Neues Inserat öffnen" });
   assert.equal(W.discardedLine({ ...hit, zustand: "neu" }), null);
 });
