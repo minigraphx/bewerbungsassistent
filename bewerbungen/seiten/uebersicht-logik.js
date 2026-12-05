@@ -36,6 +36,8 @@
 
   // Job-Room passes a month's entries on to the RAV by this day of the next month (rav.DEADLINE_DAY).
   const JOBROOM_DEADLINE_DAY = 5;
+  // From this many days before that deadline, entering takes the top of Heute (#511): today or tomorrow.
+  const JOBROOM_URGENT_DAYS = 1;
   /** The last day to enter an application sent on `iso` in Job-Room (ISO), as the reminder on Heute counts it. */
   function jobroomDeadline(iso) {
     const [jahr, monat] = iso.split("-").map(Number);
@@ -110,14 +112,18 @@
     if (ravOpen) {
       // bis: the Job-Room deadline, for Bis wann and wherever else the step shows its date
       const bis = b.beworben_am ? jobroomDeadline(b.beworben_am) : undefined;
-      return b.status === "Beworben" ? { art: "rav", zusatz: nachfragen, bis, ...due } : { art: "rav", bis };
+      const urgent = today && bis && bis >= today && bis <= plusTage(today, JOBROOM_URGENT_DAYS) ? { urgent: true } : {};
+      return b.status === "Beworben" ? { art: "rav", zusatz: nachfragen, bis, ...due, ...urgent } : { art: "rav", bis, ...urgent };
     }
     if (b.status === "Gespräch" || (b.status === "Beworben" && b.gespraech_am)) return interviewStep(b, today);
     return b.status === "Beworben" ? { art: "warten", zusatz: nachfragen, ...due } : { art: "fertig" };
   }
 
-  /** The place of a step in the order: an interview within two days goes before the question after an interview. */
-  const rank = schritt => (schritt.soon ? RANG.debrief - 1 : RANG[schritt.art]);
+  /**
+   * The place of a step in the order: an interview within two days first, then a Job-Room entry due today or tomorrow
+   * (#511), then the question after an interview.
+   */
+  const rank = schritt => (schritt.soon ? RANG.debrief - 2 : schritt.urgent ? RANG.debrief - 1 : RANG[schritt.art]);
 
   function vergleiche(a, b) {
     return rank(a.schritt) - rank(b.schritt)
