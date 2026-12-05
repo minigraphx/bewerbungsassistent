@@ -6,11 +6,11 @@ every call, and only known keys come back. A draft that would give contact detai
 """
 import dataclasses
 import re
-import secrets
 
 from ai import prompts, tasks
 from ai.errors import AiError, AnswerError, BAD_ANSWER
 from ai.gateway import Gateway, Request
+from ai.labels import new as new_label
 from ai.personal import secrets_from_building_blocks, secrets_from_cv
 from ai.pseudonym import Pseudonymizer
 from ui_message import T
@@ -39,7 +39,6 @@ MAX_OPTION = 60
 MAX_OPTIONS = 20
 MAX_ANSWER_CHARS = 1500
 MAX_LINE_CHARS = 200
-LABEL_BYTES = 2
 REF = re.compile(r"f\d{1,6}")
 # A name is what a person signs with; a short number or a user name can be an ordinary word in a text.
 ALLOWED_IN_DRAFTS = ("NAME", "POSTAL_CODE", "PROFILE_USER")
@@ -107,7 +106,7 @@ def clean_fields(raw: object) -> list[FormField]:
 
 
 def _labels(fields: list[FormField]) -> dict[str, FormField]:
-    return {f"F{n}-{secrets.token_hex(LABEL_BYTES)}": field for n, field in enumerate(fields, 1)}
+    return {new_label("F", n): field for n, field in enumerate(fields, 1)}
 
 
 def _entries(data: object, list_key: str, labels: dict) -> dict[str, dict]:
