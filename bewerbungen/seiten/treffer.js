@@ -585,11 +585,11 @@
     $("letzte").replaceChildren(...dotLine(anzeige.letzteSuche(suchStand.lauf, alle, datum, suchStand.wann)));
   }
 
-  function zeigeLetzteSuche(lauf, hinweise, felder, zeitraum = {}) {
+  function zeigeLetzteSuche(lauf, hinweise, felder, zeitraum = {}, namen = {}) {
     suchStand = { lauf, wann: zeitraum.letzte };
     zeigeZahlen();
     zeigeZeitraum(zeitraum);
-    const probleme = anzeige.problemZeilen(lauf?.portale, hinweise, zeitraum.nachholen || {});
+    const probleme = anzeige.problemZeilen(lauf?.portale, hinweise, zeitraum.nachholen || {}, namen);
     const offen = text => !geschlossen.has(text);
     // G109, #385: what the run knew already, by content, is not under Neu; the person can close the line
     const bekannt = W.runHint(lauf, anzahl => Texte.text("suche.wieder-bewerbungen", satz, { anzahl }));
@@ -642,7 +642,8 @@
       window.SuchbegriffeStart.zeige(daten.art);
       zeigeListe();
       loadEstimate();
-      zeigeLetzteSuche(daten.letzte_suche, daten.hinweise || [], daten.hinweis_felder || [], daten.zeitraum || {});
+      zeigeLetzteSuche(daten.letzte_suche, daten.hinweise || [], daten.hinweis_felder || [], daten.zeitraum || {},
+        daten.portal_namen || {});
       zeigeNichtUebernommen();
       geladen = true;
       zeigeSuchen();

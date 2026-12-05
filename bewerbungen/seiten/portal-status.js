@@ -42,13 +42,13 @@
 
   /**
    * A portal's problem as the page shows it, ending as a sentence. The extension starts each reason with
-   * «<portal>: », the name it keys the portal by, so the text splits at exactly that; what stands before the first
-   * one stays as it is.
+   * «<portal>: », the key it stores the portal by, so the text splits at exactly that; what stands before the first
+   * one stays as it is. The sentences name the portal by `name`, as the app names it (search_plan.PORTAL_NAMES).
    */
-  function problem(portal, text) {
+  function problem(portal, text, name = portal) {
     const head = `${portal}: `;
     const [before, ...reasons] = String(text).trim().split(head);
-    return [asSentence(before.trim()), ...reasons.map(part => reason(portal, part.trim()))].filter(Boolean).join(" ");
+    return [asSentence(before.trim()), ...reasons.map(part => reason(name, part.trim()))].filter(Boolean).join(" ");
   }
 
   /**

@@ -28,6 +28,13 @@ ALL_PORTALS = PORTALS + APPRENTICESHIP_PORTALS
 PORTAL_HINTS = {"job-room": T("Stellen der RAV, alle Berufe"), "jobs.ch": T("alle Berufe"), "jobscout24": T("alle Berufe"),
                 "ictjobs": T("nur Informatik"), "LENA": T("offizielle Lehrstellen der Kantone"),
                 "yousty": T("Lehrstellen und Schnupperlehren")}
+# How a sentence names a portal (#507); only names that differ from the key. The key stays where people type it, in the
+# Suchprofil and on Suche einstellen (#514).
+PORTAL_NAMES = {"job-room": "Job-Room"}
+
+
+def portal_name(portal: str) -> str:
+    return PORTAL_NAMES.get(portal, portal)
 SPECIALIST_PORTAL = "ictjobs"
 # Word starts alone match too much (#107): Administration, Datenschutz, Systemgastronomie, Testfahrer.
 COMPUTING = re.compile(r"informati|software|entwickl|developer|programm|devops|cloud|netzwerk|cyber|security"
