@@ -31,28 +31,55 @@ test('a status is the sentence of its class, naming the portal', () => {
   assert.equal(said(418), `${head}jobscout24 hat mit Fehler 418 geantwortet.`);
 });
 
-test('a reason of its own ends with a full stop before the next sentence', () => {
+test('a reason of its own ends with a full stop before the next sentence, without the portal again', () => {
   assert.equal(line('jobs.ch', failed('jobs.ch: Zeitüberschreitung beim Laden', { treffer: 4, neu: 2, rueckfall: true })),
-    `jobs.ch: 4 gefunden, 2 neu – jobs.ch: Zeitüberschreitung beim Laden. ${CATCH_UP}`);
+    `jobs.ch: 4 gefunden, 2 neu – Zeitüberschreitung beim Laden. ${CATCH_UP}`);
   assert.equal(line('jobs.ch', failed('jobs.ch: Zeitüberschreitung beim Laden')),
-    'jobs.ch: 0 gefunden, 0 neu – jobs.ch: Zeitüberschreitung beim Laden.');
+    'jobs.ch: 0 gefunden, 0 neu – Zeitüberschreitung beim Laden.');
   assert.equal(line('jobs.ch', failed('jobs.ch: Seite leer!', { rueckfall: true })),
-    `jobs.ch: 0 gefunden, 0 neu – jobs.ch: Seite leer! ${CATCH_UP}`);
-  assert.equal(line('jobs.ch', failed('jobs.ch: Angemeldet?')), 'jobs.ch: 0 gefunden, 0 neu – jobs.ch: Angemeldet?');
+    `jobs.ch: 0 gefunden, 0 neu – Seite leer! ${CATCH_UP}`);
+  assert.equal(line('jobs.ch', failed('jobs.ch: Angemeldet?')), 'jobs.ch: 0 gefunden, 0 neu – Angemeldet?');
 });
 
-test('several reasons each end as a sentence, a status among them too', () => {
-  assert.equal(line('job-room', failed('job-room: Antwort 502 job-room: Zeitüberschreitung', { treffer: 3, neu: 1 })),
-    'job-room: 3 gefunden, 1 neu – Die Seite von job-room hat gerade ein Problem (Fehler 502). job-room: Zeitüberschreitung.');
-  assert.equal(line('job-room', failed('job-room: Antwort 500 kein Inhalt')),
-    'job-room: 0 gefunden, 0 neu – Die Seite von job-room hat gerade ein Problem (Fehler 500). kein Inhalt.');
+test('a reason of its own never names the portal twice in one line (UI/UX on #513)', () => {
+  for (const [key, name] of [['jobs.ch', 'jobs.ch'], ['jobscout24', 'jobscout24'], ['ictjobs', 'ictjobs'], ['job-room', 'Job-Room']]) {
+    const said = line(key, failed(`${key}: Zeitüberschreitung ${key}: Seite leer`, { treffer: 2, neu: 1 }));
+    assert.equal(said.split(name).length - 1, 1, said);
+    assert.ok(!said.includes(`${key}: Zeitüberschreitung`), said);
+  }
+});
+
+test('Job-Room is named Job-Room at the start of its line and in a status sentence (UI/UX on #513)', () => {
+  const said = line('job-room', failed('job-room: Antwort 502 job-room: Zeitüberschreitung', { treffer: 3, neu: 1 }));
+  assert.ok(said.startsWith('Job-Room: '), said);
+  assert.equal(said, 'Job-Room: 3 gefunden, 1 neu – Die Seite von Job-Room hat gerade ein Problem (Fehler 502). Zeitüberschreitung.');
+  assert.equal(line('job-room', failed('job-room: Antwort 500 kein Inhalt', { treffer: 1 })),
+    'Job-Room: 1 gefunden, 0 neu – Die Seite von Job-Room hat gerade ein Problem (Fehler 500). kein Inhalt.');
+  assert.equal(line('job-room', { treffer: 80, neu: 3, problem: '' }), 'Job-Room: 80 gefunden, 3 neu');
+  assert.equal(describeRun({ zustand: 'laeuft', schritt: { portal: 'job-room', phase: 'texte', fertig: 0, von: 3 } }).step,
+    'Job-Room: lese Inserat 1 von 3');
+});
+
+test('a portal stopped before any search ended is «nicht durchsucht»; with a search that ended it keeps its counts', () => {
+  const status = 'Die Seite von jobscout24 hat gerade ein Problem (Fehler 500).';
+  // the run records each search that ran to its end in `abfragen`, none too (G103); a failed one is not there
+  assert.equal(line('jobscout24', failed('jobscout24: Antwort 500', { abfragen: [] })), `jobscout24: nicht durchsucht – ${status}`);
+  assert.equal(line('job-room', failed('job-room: Antwort 503', { abfragen: [] })),
+    'Job-Room: nicht durchsucht – Die Seite von Job-Room hat gerade ein Problem (Fehler 503).');
+  const ended = [{ stichwort: 'Begriff1', ort: 'Nordstadt', treffer: 0 }];
+  assert.equal(line('jobscout24', failed('jobscout24: Antwort 500', { abfragen: ended })), `jobscout24: 0 gefunden, 0 neu – ${status}`);
+  assert.equal(line('jobscout24', failed('jobscout24: Antwort 500', { treffer: 4, neu: 1, abfragen: [] })),
+    `jobscout24: 4 gefunden, 1 neu – ${status}`, 'hits of a page before the error keep the counts');
+  assert.equal(line('jobscout24', { treffer: 0, neu: 0, problem: '', abfragen: ended }), 'jobscout24: 0 gefunden, 0 neu');
+  assert.equal(line('jobscout24', failed('jobscout24: Antwort 500')), `jobscout24: 0 gefunden, 0 neu – ${status}`,
+    'a run without the record of its searches (before G103, a further site) keeps the counts');
 });
 
 test('a note without the portal in front stays as it is, and a sentence keeps its stop', () => {
   assert.equal(line('jobscout24', failed('1 Inserate ohne lesbaren Text.', { treffer: 5, neu: 5 })),
     'jobscout24: 5 gefunden, 5 neu – 1 Inserate ohne lesbaren Text.');
-  const fallback = 'jobs.ch: Die gründliche Suche ging diesmal nicht. Gefunden wurden nur Inserate, die den Suchbegriff genau so enthalten.';
-  assert.equal(line('jobs.ch', failed(fallback, { treffer: 4, neu: 2, rueckfall: true })),
+  const fallback = 'Die gründliche Suche ging diesmal nicht. Gefunden wurden nur Inserate, die den Suchbegriff genau so enthalten.';
+  assert.equal(line('jobs.ch', failed(`jobs.ch: ${fallback}`, { treffer: 4, neu: 2, rueckfall: true })),
     `jobs.ch: 4 gefunden, 2 neu – ${fallback} ${CATCH_UP}`);
   assert.equal(line('jobs.ch', { treffer: 4, neu: 2, problem: '' }), 'jobs.ch: 4 gefunden, 2 neu');
 });

@@ -145,7 +145,7 @@ test('the popup says a portal is set aside in place of its counts; the other por
     },
   };
   assert.deepEqual(describeRun(run).portals, [
-    { text: 'job-room: 80 gefunden, 3 neu', problem: false },
+    { text: 'Job-Room: 80 gefunden, 3 neu', problem: false },
     { text: 'jobscout24: ausgesetzt – liefert für jede Suche dieselben Stellen. Die App versucht es bei der nächsten Suche wieder.', problem: true },
     // #513: a status as the app words it on Stellen
     { text: 'jobs.ch: 5 gefunden, 1 neu – Die Seite von jobs.ch hat gerade ein Problem (Fehler 500).', problem: true },

@@ -33,14 +33,15 @@ test('while a search runs, portals before the current one are done and later one
   const run = { zustand: 'laeuft', schritt: { phase: 'suche', portal: 'job-room', seite: 2 } };
   assert.deepEqual(portalRows(PLAN, run), [
     { name: 'jobs.ch', state: 'done', text: 'fertig' },
-    { name: 'job-room', state: 'current', text: 'Seite 2' },
+    { name: 'Job-Room', state: 'current', text: 'Seite 2' },
     { name: 'jobscout24', state: 'waiting', text: 'wartet' },
     { name: 'karriere.muster-ag.ch', state: 'waiting', text: 'wartet' },
   ]);
   const reading = portalRows(PLAN, { zustand: 'laeuft', schritt: { phase: 'texte', portal: 'jobs.ch', fertig: 3, von: 9 } });
   assert.equal(reading[0].text, 'lese Inserat 4 von 9');
   assert.ok(portalRows(PLAN, { zustand: 'laeuft' }).every((row) => row.state === 'waiting'));
-  assert.deepEqual(portalRows(null, run), [{ name: 'job-room', state: 'current', text: 'Seite 2' }]);
+  // #513: shown as Job-Room, found by its key
+  assert.deepEqual(portalRows(null, run), [{ name: 'Job-Room', state: 'current', text: 'Seite 2' }]);
   assert.deepEqual(portalRows(PLAN, { zustand: 'fertig' }), []);
 });
 

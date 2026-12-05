@@ -37,17 +37,19 @@ export function statusSentence(portal, code) {
 /** The text as a sentence: a full stop unless it ends in one, or in «!» or «?». */
 export const asSentence = (text) => (!text || SENTENCE_END.test(text) ? text : `${text}.`);
 
-function reason(portal, text) {
+// The popup's line names the portal before the dash, so a reason of its own goes without the name (UI/UX on #513).
+function reason(name, text) {
   const found = STATUS.exec(text);
-  if (!found) return asSentence(`${portal}: ${text}`);
-  return [statusSentence(portal, Number(found[1])), asSentence(found[2] || '')].filter(Boolean).join(' ');
+  if (!found) return asSentence(text);
+  return [statusSentence(name, Number(found[1])), asSentence(found[2] || '')].filter(Boolean).join(' ');
 }
 
 /**
- * A portal's stored problem as sentences. Each reason starts with «<portal>: », so the text splits at exactly that;
- * what stands before the first one stays as it is, ending as a sentence.
+ * A portal's stored problem as sentences. Each reason starts with «<portal>: », the key it is stored by, so the text
+ * splits at exactly that; what stands before the first one stays as it is, ending as a sentence. Status sentences
+ * name the portal by `name`, as the popup shows it.
  */
-export function problemSentences(portal, text) {
+export function problemSentences(portal, text, name = portal) {
   const [before, ...reasons] = String(text).trim().split(`${portal}: `);
-  return [asSentence(before.trim()), ...reasons.map((part) => reason(portal, part.trim()))].filter(Boolean).join(' ');
+  return [asSentence(before.trim()), ...reasons.map((part) => reason(name, part.trim()))].filter(Boolean).join(' ');
 }
