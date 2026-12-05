@@ -99,6 +99,16 @@ test('the same hits from two different searches set the portal aside after the s
   assert.equal(summary.ausgesetzt, true);
 });
 
+test('a job-room run names Job-Room inside the sentences it composes (#513)', async () => {
+  const changed = await searchPortal('job-room', PLAN, recorded(fakeBrowser(() => ({ ok: false, fehler: CHANGED, changed: true }))).deps);
+  assert.equal(changed.problem,
+    'Die Seite von Job-Room hat sich verändert (Die Treffer haben eine unbekannte Form). Die Suche dort braucht ein Update der Erweiterung.');
+  const aside = await searchPortal('job-room', { ...PLAN, kantone: [] }, recorded(fakeBrowser((portal) => sameEverywhere(portal))).deps);
+  assert.equal(aside.problem, 'Job-Room liefert gerade für jede Suche dieselben Stellen. Die App sucht dort darum vorerst nicht; '
+    + 'die anderen Portale suchen normal weiter.');
+  assert.equal(aside.ausgesetzt, true);
+});
+
 test('a stopped portal leaves out its remaining stages and their pauses', async () => {
   const browser = fakeBrowser((portal) => sameEverywhere(portal));
   const { reports, deps } = recorded(browser);
@@ -145,8 +155,9 @@ test('the popup says a portal is set aside in place of its counts; the other por
     },
   };
   assert.deepEqual(describeRun(run).portals, [
-    { text: 'job-room: 80 gefunden, 3 neu', problem: false },
+    { text: 'Job-Room: 80 gefunden, 3 neu', problem: false },
     { text: 'jobscout24: ausgesetzt – liefert für jede Suche dieselben Stellen. Die App versucht es bei der nächsten Suche wieder.', problem: true },
-    { text: 'jobs.ch: 5 gefunden, 1 neu – jobs.ch: Antwort 500', problem: true },
+    // #513: a status as the app words it on Stellen
+    { text: 'jobs.ch: 5 gefunden, 1 neu – Die Seite von jobs.ch hat gerade ein Problem (Fehler 500).', problem: true },
   ]);
 });

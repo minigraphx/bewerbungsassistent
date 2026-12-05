@@ -1,7 +1,8 @@
 // One search run: plan from the app, per portal a background tab, result lists, screening by the app,
 // full texts of the new hits, hits to the app, summary. Only started by the person (popup or app page).
 
-import { ADAPTERS, buildQueries, chunks, hitKey, pagesOf, placeOf } from './queries.js';
+// The sentences a run composes name the portal as the popup does (#513); a prefix «<portal>: » stays the key.
+import { ADAPTERS, buildQueries, chunks, hitKey, pagesOf, placeOf, portalName } from './queries.js';
 import { followKey, searchSites } from './sites.js';
 import { CANCELLED, screen, stopIfCancelled } from './steps.js';
 
@@ -23,7 +24,7 @@ async function loadPortal(portal, plan, tab, deps) {
 function changedText(portal, message) {
   // #498: the reasons of the adapters end with a full stop, which must not stand before the bracket
   const reason = String(message).replace(/[.!?]$/, '');
-  return `Die Seite von ${portal} hat sich verändert (${reason}). Die Suche dort braucht ein Update der Erweiterung.`;
+  return `Die Seite von ${portalName(portal)} hat sich verändert (${reason}). Die Suche dort braucht ein Update der Erweiterung.`;
 }
 
 /** A changed page ends the portal's run (#498): its remaining searches would only meet the same page. */
@@ -36,7 +37,7 @@ function changedError(message) {
  * from when the next run catches up, as for every portal with a problem.
  */
 function repeatedText(portal) {
-  return `${portal} liefert gerade für jede Suche dieselben Stellen. Die App sucht dort darum vorerst nicht; die anderen Portale suchen normal weiter.`;
+  return `${portalName(portal)} liefert gerade für jede Suche dieselben Stellen. Die App sucht dort darum vorerst nicht; die anderen Portale suchen normal weiter.`;
 }
 
 const repeatedError = () => Object.assign(new Error('same hits'), { repeated: true });
