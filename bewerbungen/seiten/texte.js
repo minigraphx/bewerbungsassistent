@@ -701,7 +701,6 @@
     "jobroom.bedeutung.pensum.teilzeit": { sie: "Teilzeit", du: "Teilzeit" },
     "jobroom.bedeutung.ja": { sie: "ja", du: "ja" },
     "jobroom.bedeutung.nein": { sie: "nein", du: "nein" },
-    "jobroom.bedeutung.gespraech": { sie: "Vorstellungsgespräch", du: "Vorstellungsgespräch" },
 
     // Setup (step 2 of the redesign)
     "einrichtung.ordner.frage": {

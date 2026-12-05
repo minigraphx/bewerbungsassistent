@@ -46,8 +46,7 @@
   const jobroomFields = t => [["datum", Texte.t("Datum")], ["arbeitgeber", Texte.t("Arbeitgeber")], ["adresse", Texte.t("Adresse")],
     ["kontaktperson", Texte.t("Kontaktperson")], ["kontakt", Texte.t("Telefon / E-Mail")], ["stelle", Texte.t("Stelle")],
     ["pensum", Texte.t("Pensum")], ["art", Texte.t("Art")], ["ergebnis", Texte.t("Ergebnis")],
-    ["vorstellungsgespraech", jobroomLabel("jobroom.gespraech", t)], ["rav_zuweisung", Texte.t("Zuweisung des RAV")]]
-    .map(([key, name]) => [key, typeof name === "string" ? { text: name, gloss: "" } : name]);
+    ["vorstellungsgespraech", t("jobroom.gespraech")], ["rav_zuweisung", Texte.t("Zuweisung des RAV")]];
 
   // A value of the Job-Room details by its field and stored German value; the set says it as Job-Room does. Job-Room
   // has no result for an interview (register.jobroom_ergebnis gives one), so that result is still open there.

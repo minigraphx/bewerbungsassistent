@@ -162,7 +162,8 @@ test("the facts in the side column are named in the app language, their values s
   assert.deepEqual([shown.en[1], shown.en[11], shown.en[15]], ["Muster AG", "full CV", "no assignment"]);
 });
 
-// The rows of the Job-Room panel as "name=value", each part with its gloss beside it, and what each Copy button copies.
+// The rows of the Job-Room panel as "name=value" (a value with its meaning, as a screen reader reads the box), and
+// what each Copy button copies.
 async function jobroomPanel(jobroom = {}) {
   const copied = [];
   const page = await applicationPage({ ...NEW_ONE, jobroom: { ...NEW_ONE.jobroom, ...jobroom } },
@@ -171,9 +172,7 @@ async function jobroomPanel(jobroom = {}) {
   const copies = [];
   for (const [name, value] of page.$("jobroom").children.map(row => row.children)) {
     const button = value.children.find(child => child.tag === "button");
-    // A value and its meaning share one cell beside the button
-    const shown = value.children.filter(child => child !== button)
-      .flatMap(child => (child.attrs.class === "copy-row__cell" ? child.children : [child]));
+    const shown = value.children.filter(child => child !== button);
     rows.push(name.children.map(textOf).join(" ") + "=" + shown.map(textOf).join(" "));
     if (button) await button.attrs.onclick();
     copies.push(button ? copied.at(-1) : null);
@@ -193,7 +192,7 @@ test("the Job-Room details are named in the app language, with yes for an assign
 
 // #493: the panel is there to copy into Job-Room, so it shows what Job-Room shows: its labels (erweiterung/form/
 // rav-fields.js) in German and French. Job-Room has no English, so English shows the German label with its meaning
-// beside it, which is never copied. Job-Room has no result for an interview; it asks for one apart.
+// in the box, which is never copied. Job-Room has no result for an interview; it asks for one apart.
 const JOB_ROOM_KINDS = [["elektronisch", "offen", "Vollzeit", false], ["schriftlich", "Vorstellungsgespräch", "Teilzeit", true],
   ["persönlich", "Anstellung", "Vollzeit", false], ["telefonisch", "Absage", "Teilzeit", true]];
 const JOB_ROOM_ROWS = [6, 7, 8, 9];  // Pensum, Art, Ergebnis, Vorstellungsgespräch
@@ -217,20 +216,20 @@ test("the Job-Room panel shows each value as Job-Room labels it, in English with
     ["Taux d'activité=À plein temps", "Type=Contact personnel", "Résultat=Engagement", "Entretien d'embauche=Non"],
     ["Taux d'activité=À temps partiel", "Type=Par téléphone", "Résultat=Réponse négative", "Entretien d'embauche=Oui"]]);
   assert.deepEqual(kinds.map(shown => shown.en), [
-    ["Workload=Vollzeit (full-time)", "Type=Elektronisch (electronic)", "Result=Noch offen (open)",
-      "Vorstellungsgespräch (interview)=Nein (no)"],
-    ["Workload=Teilzeit (part-time)", "Type=Brieflich (by letter)", "Result=Noch offen (open)", "Vorstellungsgespräch (interview)=Ja (yes)"],
-    ["Workload=Vollzeit (full-time)", "Type=Persönlich (in person)", "Result=Anstellung (hired)",
-      "Vorstellungsgespräch (interview)=Nein (no)"],
-    ["Workload=Teilzeit (part-time)", "Type=Telefonisch (by phone)", "Result=Absage (rejection)",
-      "Vorstellungsgespräch (interview)=Ja (yes)"]]);
+    ["Workload=Vollzeit (full-time)", "Type=Elektronisch (electronic)", "Result=Noch offen (open)", "Interview=Nein (no)"],
+    ["Workload=Teilzeit (part-time)", "Type=Brieflich (by letter)", "Result=Noch offen (open)", "Interview=Ja (yes)"],
+    ["Workload=Vollzeit (full-time)", "Type=Persönlich (in person)", "Result=Anstellung (hired)", "Interview=Nein (no)"],
+    ["Workload=Teilzeit (part-time)", "Type=Telefonisch (by phone)", "Result=Absage (rejection)", "Interview=Ja (yes)"]]);
 });
 
-test("a Job-Room value and its meaning share one cell, so every Copy button stays in its column (#493)", async () => {
+test("a Job-Room value carries its meaning inside its box, so every box and Copy button lines up (#493)", async () => {
   const page = await inLanguage("en", () => applicationPage({ ...NEW_ONE, jobroom: { ...NEW_ONE.jobroom, pensum: "Teilzeit" } }));
-  const shapes = page.$("jobroom").children.map(row => row.children[1].children.map(child => child.attrs.class).join(" + "));
-  assert.equal(shapes[6], "copy-row__cell + btn btn--sm", "the row is a grid of name, value and button");
-  assert.equal(shapes[2], "copy-row__value copy-row__value--missing");
+  const rows = page.$("jobroom").children.map(row => row.children[1].children);
+  assert.deepEqual(rows[6].map(child => child.attrs.class), ["copy-row__value", "btn btn--sm"],
+    "the row is a grid of name, value box and button, as for Date and Job");
+  assert.deepEqual(rows[6][0].children.map(child => child.attrs?.class ?? child), ["Teilzeit", " ", "copy-row__gloss"]);
+  assert.equal(textOf(rows[6][0]), "Teilzeit (part-time)", "a screen reader reads the value with its meaning");
+  assert.deepEqual(rows[2].map(child => child.attrs.class), ["copy-row__value copy-row__value--missing"]);
 });
 
 test("a Job-Room value copies without its meaning, and a missing one says so and copies nothing (#493)", async () => {

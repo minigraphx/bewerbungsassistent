@@ -14,7 +14,7 @@
   "texte:jobroom.pensum.teilzeit": {"fr": {"sie": "À temps partiel", "du": "À temps partiel"}, "en": {"sie": "Teilzeit"}},
   "texte:jobroom.ja": {"fr": {"sie": "Oui", "du": "Oui"}, "en": {"sie": "Ja"}},
   "texte:jobroom.nein": {"fr": {"sie": "Non", "du": "Non"}, "en": {"sie": "Nein"}},
-  "texte:jobroom.gespraech": {"fr": {"sie": "Entretien d'embauche", "du": "Entretien d'embauche"}, "en": {"sie": "Vorstellungsgespräch"}},
+  "texte:jobroom.gespraech": {"fr": {"sie": "Entretien d'embauche", "du": "Entretien d'embauche"}, "en": {"sie": "Interview"}},
   "texte:jobroom.fehlt": {"fr": {"sie": "à compléter", "du": "à compléter"}, "en": {"sie": "missing"}},
   "texte:jobroom.bedeutung.art.elektronisch": {"fr": {"sie": "par voie électronique", "du": "par voie électronique"}, "en": {"sie": "electronic"}},
   "texte:jobroom.bedeutung.art.schriftlich": {"fr": {"sie": "par lettre", "du": "par lettre"}, "en": {"sie": "by letter"}},
@@ -27,8 +27,6 @@
   "texte:jobroom.bedeutung.pensum.teilzeit": {"fr": {"sie": "à temps partiel", "du": "à temps partiel"}, "en": {"sie": "part-time"}},
   "texte:jobroom.bedeutung.ja": {"fr": {"sie": "oui", "du": "oui"}, "en": {"sie": "yes"}},
   "texte:jobroom.bedeutung.nein": {"fr": {"sie": "non", "du": "non"}, "en": {"sie": "no"}},
-  "texte:jobroom.bedeutung.gespraech": {"fr": {"sie": "entretien d'embauche", "du": "entretien d'embauche"}, "en": {"sie": "interview"}},
-
   "texte:uebersicht.von-hand": {
     "fr": {"sie": "Saisir une offre manuellement", "du": "Saisir une offre manuellement", "lehrstelle": "Saisir une place d'apprentissage manuellement"},
     "en": {"sie": "Add a job by hand", "lehrstelle": "Add an apprenticeship by hand"}
