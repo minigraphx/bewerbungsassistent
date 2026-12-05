@@ -24,6 +24,26 @@ function changedText(portal, message) {
   return `Die Seite von ${portal} hat sich verändert (${message}). Die Suche dort braucht ein Update der Erweiterung.`;
 }
 
+/** A changed page ends the portal's run (#498): its remaining searches would only meet the same page. */
+function changedError(message) {
+  return Object.assign(new Error(message), { changed: true });
+}
+
+// #498: a portal that ignores term or place answers every search alike, so the run stops it there
+const SAME_HITS = 'Verschiedene Suchen liefern dieselben Treffer.';
+
+/**
+ * Whether this search found exactly the hits of an earlier one on the portal, and else notes them. Only a full list
+ * counts: two searches with few or no hits may well find the same ads.
+ */
+function repeatsEarlier(seen, listed) {
+  if (!listed.full || !listed.keys.size) return false;
+  const fingerprint = [...listed.keys].sort().join('\n');
+  if (seen.has(fingerprint)) return true;
+  seen.add(fingerprint);
+  return false;
+}
+
 /**
  * G124: the portal's own search failed and a page came from its plainer one, which finds fewer ads. The reason stays
  * out of the line; support finds it in the log of the extension's service worker.
@@ -61,22 +81,23 @@ function withQuery(earlier, hit, asked) {
 
 /**
  * One query, page by page; the problem it ran into, or ''. `position` says where it stands in the stages.
- * A query that ran to its end goes into `log` with the hits its list had, none too (G103).
+ * A query that ran to its end goes into `log` with the hits its list had, none too (G103). `listed` gets the keys of
+ * its hits and whether its first page was full (#498).
  */
-async function searchOne(portal, plan, query, tab, found, position, deps, log) {
+async function searchOne(portal, plan, query, tab, found, position, deps, log, listed) {
   if (ADAPTERS[portal].opensPages) {
     stopIfCancelled(deps);
     const opened = await openResults(portal, plan, query, tab, deps);
     await deps.sleep(DELAY_MS);
     if (!opened.ok) {
-      if (opened.changed) throw Object.assign(new Error(opened.fehler), { changed: true });
+      if (opened.changed) throw changedError(opened.fehler);
       return `${portal}: ${opened.fehler}`;
     }
   }
   const place = placeOf(query);
   const where = place ? { ort: place } : {};
   const asked = { stichwort: query.keyword, ort: place };
-  let listed = 0;
+  let count = 0;
   let fallback = '';
   const pages = pagesOf(query, plan);  // a jobscout24 region search reads more (G107)
   for (let page = 1; page <= pages; page += 1) {
@@ -85,18 +106,22 @@ async function searchOne(portal, plan, query, tab, found, position, deps, log) {
     const result = await deps.browser.run(tab, portal, 'list', [query, page]);
     await deps.sleep(DELAY_MS);
     if (!result.ok) {
-      if (result.changed) throw Object.assign(new Error(result.fehler), { changed: true });
+      if (result.changed) throw changedError(result.fehler);
       return `${portal}: ${result.fehler}`;
     }
-    for (const hit of result.value.hits) found.set(hitKey(hit), withQuery(found.get(hitKey(hit)), hit, asked));
-    listed += result.value.hits.length;
+    for (const hit of result.value.hits) {
+      found.set(hitKey(hit), withQuery(found.get(hitKey(hit)), hit, asked));
+      listed.keys.add(hitKey(hit));
+    }
+    count += result.value.hits.length;
+    if (page === 1) listed.full = Boolean(result.value.more);
     if (result.value.fallback && !fallback) {
       fallback = result.value.fallback;
       console.warn(`${portal}: semantic search failed, page ${page} came from the classic API: ${fallback}`);
     }
     if (!result.value.more || pastLastRun(portal, query, result.value)) break;
   }
-  log.push({ ...asked, treffer: listed });
+  log.push({ ...asked, treffer: count });
   return fallback ? fallbackText(portal) : '';
 }
 
@@ -120,11 +145,14 @@ async function listAll(portal, plan, tab, deps, log) {
   const problems = [unsearched];
   const size = plan.etappe_abfragen || STAGE_SIZE;
   const stages = chunks(queries, size);
+  const seen = new Set();
   for (const [index, stage] of stages.entries()) {
     if (index > 0) await stagePause(portal, index + 1, stages.length, plan.etappe_pause_sekunden ?? STAGE_PAUSE_S, deps);
     for (const [offset, query] of stage.entries()) {
       const position = { nummer: index * size + offset + 1, abfragen: queries.length, etappe: index + 1, etappen: stages.length };
-      problems.push(await searchOne(portal, plan, query, tab, found, position, deps, log));
+      const listed = { keys: new Set(), full: false };
+      problems.push(await searchOne(portal, plan, query, tab, found, position, deps, log, listed));
+      if (repeatsEarlier(seen, listed)) throw changedError(SAME_HITS);
     }
   }
   // The same problem on every query, like a fallback for the whole run, is said once.
@@ -149,7 +177,7 @@ async function sendWithTexts(portal, hits, tab, deps) {
       const result = await deps.browser.run(tab, portal, 'details', [hit]);
       await deps.sleep(DELAY_MS);
       if (!result.ok) {
-        if (result.changed) throw Object.assign(new Error(result.fehler), { changed: true });
+        if (result.changed) throw changedError(result.fehler);
         failed += 1;
         continue;
       }
