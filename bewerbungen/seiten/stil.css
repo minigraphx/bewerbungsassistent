@@ -839,8 +839,14 @@ label.check input { margin-top: 3px; }
 .application__date { color: var(--text-muted); }
 .application__dialog { width: min(760px, calc(100% - 2 * var(--space-4))); }
 /* #493: a missing value is text in the app language and looks like the old placeholder; a label's meaning stays quiet */
-.copy-row__value--missing { color: var(--text-muted); font-style: italic; }
+.copy-row__value--missing { color: var(--text-muted); font-style: italic; white-space: nowrap; }
 .copy-row__gloss { color: var(--text-muted); white-space: nowrap; }
+/* #512: anywhere let a value shrink to a letter per line in a narrow window; a word breaks only if it alone is too wide */
+.copy-list .copy-row__value { min-width: 0; overflow-wrap: break-word; }
+@media (max-width: 559px) {
+  .copy-list .copy-row { grid-template-columns: minmax(0, 1fr) auto; }
+  .copy-list .copy-row dt, .copy-list .copy-row__value--missing { grid-column: 1 / -1; }
+}
 .facts { display: grid; grid-template-columns: auto 1fr; gap: 4px var(--space-3); margin: 0; font-size: 14px; line-height: 20px; }
 .facts dt { color: var(--text-muted); }
 .facts dd { margin: 0; color: var(--text-strong); overflow-wrap: anywhere; }
