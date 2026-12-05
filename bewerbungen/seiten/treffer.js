@@ -1,6 +1,7 @@
 "use strict";
-// Stellen (MIN-339, #262): the hits of the job search in the tabs Neu, In Bewerbungen and Verworfen, rated with the AI in
-// packages (MIN-372); per hit Bewerbung vorbereiten, Merken or Verwerfen (G58). Firmen is the fourth tab, its own page.
+// Stellen (MIN-339, #262): the hits of the job search in the tabs Neu, In Bewerbungen and Passt nicht, rated with the AI in
+// packages (MIN-372); per hit Bewerbung vorbereiten, Merken or Passt nicht (G58, #489: stored as «verworfen»). Firmen is
+// the fourth tab, its own page.
 // The search itself runs in the browser extension; this page starts it through app-bridge.js.
 (() => {
   const { holen, senden, el, status, datum, beobachten, textsatz } = window.App;
@@ -181,7 +182,7 @@
     vorbereiten.addEventListener("click", () => bereiteVor(treffer, vorbereiten));
     const merken = el("button", { type: "button", class: "btn" }, Texte.t("Merken"));
     merken.addEventListener("click", () => uebernimm(treffer, merken));
-    const verwerfen = el("button", { type: "button", class: "btn", onclick: () => verwirf(treffer, false) }, Texte.t("Verwerfen"));
+    const verwerfen = el("button", { type: "button", class: "btn", onclick: () => verwirf(treffer, false) }, Texte.t("Passt nicht"));
     return el("div", { class: "decision" }, el("p", { class: "decision__question" }, Texte.text("suche.entscheiden", satz)),
       el("div", { class: "btn-row" }, vorbereiten, merken, verwerfen));
   }
@@ -233,7 +234,7 @@
         el("p", { class: "search__hint" }, dotLine([
           el("a", { href: treffer.link, target: "_blank", rel: "noopener" }, Texte.t("Inserat auf {portal} öffnen", { portal: treffer.portal })),
           Texte.t("gefunden {datum}", { datum: datum(treffer.gefunden_am) }), online])),
-        wieder.zeile(treffer)),
+        wieder.zeile(treffer, satz)),
       entscheidung(treffer),
       wieder.vermittler(treffer, Texte.text("suche.vielleicht-titel", satz)),
       schonHinweis ? el("div", { class: "notice" }, el("span", { class: "notice__title" }, Texte.text("suche.schon-titel", satz)),
@@ -394,6 +395,7 @@
     $("leer-text").textContent = leer.text;
     $("leer-einstellen").hidden = zustand !== "neu";
     $("reiter-erklaerung").hidden = Boolean(beleg) || zustand !== "uebernommen";
+    $("reiter-erklaerung-passt-nicht").hidden = Boolean(beleg) || zustand !== "verworfen";
     zeigeBewerten();
   }
 

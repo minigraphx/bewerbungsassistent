@@ -19,30 +19,30 @@ const VORSCHLAG = { nummer: 1, art: "ausschluss", ort: "Im Inserat", kategorie: 
 test("with enough dismissed hits the box names their count and what goes to the AI, in the address of the set", () => {
   assert.equal(L.zuWenige(STAND), false);
   assert.equal(L.einleitung(STAND, "stelle-sie", Texte),
-    "Die KI sucht in den 5 verworfenen Stellen, die das Suchprofil noch nicht ausschliesst, nach gemeinsamen "
+    "Die KI sucht in den 5 Stellen unter «Passt nicht», die das Suchprofil noch nicht ausschliesst, nach gemeinsamen "
     + "Gründen, etwa Pensum, Branche, Arbeitsort oder Wörter im Titel. Ins Suchprofil kommt nur, was Sie übernehmen.");
   assert.equal(L.einleitung(STAND, "stelle-du", Texte),
-    "Die KI sucht in den 5 verworfenen Stellen, die das Suchprofil noch nicht ausschliesst, nach gemeinsamen "
+    "Die KI sucht in den 5 Stellen unter «Passt nicht», die das Suchprofil noch nicht ausschliesst, nach gemeinsamen "
     + "Gründen, etwa Pensum, Branche, Arbeitsort oder Wörter im Titel. Ins Suchprofil kommt nur, was du übernimmst.");
 });
 
 test("what goes to the AI is said to the person, in the address of the set", () => {
-  assert.equal(L.wasGeht("stelle-sie", Texte), "Nur Titel, Firma, Ort und Pensum der verworfenen Stellen. "
+  assert.equal(L.wasGeht("stelle-sie", Texte), "Nur Titel, Firma, Ort und Pensum der Stellen unter «Passt nicht». "
     + "Kein Lebenslauf, kein Suchprofil, nichts über Sie.");
-  assert.equal(L.wasGeht("stelle-du", Texte), "Nur Titel, Firma, Ort und Pensum der verworfenen Stellen. "
+  assert.equal(L.wasGeht("stelle-du", Texte), "Nur Titel, Firma, Ort und Pensum der Stellen unter «Passt nicht». "
     + "Kein Lebenslauf, kein Suchprofil, nichts über dich.");
 });
 
 test("with too few dismissed hits the box says how many it takes and offers no AI", () => {
   for (const anzahl of [0, 1, 2]) assert.equal(L.zuWenige({ ...STAND, anzahl }), true);
   assert.equal(L.leer({ ...STAND, anzahl: 0 }, "stelle-sie", Texte),
-    "Keine verworfenen Stellen, die das Suchprofil noch nicht ausschliesst. Ab 3 verworfenen Stellen kann die KI "
-    + "hier vorschlagen, was Sie künftig nicht mehr sehen wollen.");
+    "Unter «Passt nicht» steht keine Stelle, die das Suchprofil noch nicht ausschliesst. Ab 3 Stellen unter «Passt nicht» "
+    + "kann die KI hier vorschlagen, was Sie künftig nicht mehr sehen wollen.");
   assert.equal(L.leer({ ...STAND, anzahl: 1 }, "stelle-du", Texte),
-    "Erst 1 verworfene Stelle, die das Suchprofil noch nicht ausschliesst. Ab 3 verworfenen Stellen kann die KI "
-    + "hier vorschlagen, was du künftig nicht mehr sehen willst.");
+    "Erst 1 Stelle unter «Passt nicht», die das Suchprofil noch nicht ausschliesst. Ab 3 Stellen unter «Passt nicht» "
+    + "kann die KI hier vorschlagen, was du künftig nicht mehr sehen willst.");
   assert.match(L.leer({ ...STAND, anzahl: 2 }, "stelle-sie", Texte),
-    /^Erst 2 verworfene Stellen, die das Suchprofil noch nicht ausschliesst\./);
+    /^Erst 2 Stellen unter «Passt nicht», die das Suchprofil noch nicht ausschliesst\./);
 });
 
 test("the box shows its start, its empty state, or keeps the proposals still shown with their own intro", () => {
@@ -55,11 +55,11 @@ test("the box shows its start, its empty state, or keeps the proposals still sho
     { satz: L.leer(wenige, "stelle-sie", Texte), start: false, was: false });
   assert.deepEqual(L.ansicht(wenige, true, "stelle-sie", Texte), {
     satz: "Die Vorschläge unten können Sie weiter übernehmen oder zurücknehmen. Neue gibt es wieder ab 3 "
-      + "verworfenen Stellen, die das Suchprofil noch nicht ausschliesst.",
+      + "Stellen unter «Passt nicht», die das Suchprofil noch nicht ausschliesst.",
     start: false, was: true });
   assert.equal(L.ansicht(wenige, true, "stelle-du", Texte).satz,
     "Die Vorschläge unten kannst du weiter übernehmen oder zurücknehmen. Neue gibt es wieder ab 3 "
-    + "verworfenen Stellen, die das Suchprofil noch nicht ausschliesst.");
+    + "Stellen unter «Passt nicht», die das Suchprofil noch nicht ausschliesst.");
 });
 
 test("a proposal shown follows the profile when another card adds or removes the same entry", () => {
@@ -95,8 +95,8 @@ test("over the credit the cost line names what is left, not CHF 0.00 after (#334
 });
 
 test("each proposal names the hits it rests on", () => {
-  assert.equal(L.stuetze(VORSCHLAG), "Aus 2 verworfenen Stellen:");
-  assert.equal(L.stuetze({ ...VORSCHLAG, treffer: [...TREFFER, { ...TREFFER[0], id: "c" }] }), "Aus 3 verworfenen Stellen:");
+  assert.equal(L.stuetze(VORSCHLAG), "Aus 2 Stellen unter «Passt nicht»:");
+  assert.equal(L.stuetze({ ...VORSCHLAG, treffer: [...TREFFER, { ...TREFFER[0], id: "c" }] }), "Aus 3 Stellen unter «Passt nicht»:");
   assert.equal(L.trefferZeile(TREFFER[0]), "Python Entwickler Detailhandel – Muster Detail AG, Lyss, 60%");
   assert.equal(L.trefferZeile(TREFFER[1]), "Web Entwickler Detailhandel – Probe Laden AG");
   assert.equal(L.wo(VORSCHLAG), "Branche, kommt unter «Im Inserat»");

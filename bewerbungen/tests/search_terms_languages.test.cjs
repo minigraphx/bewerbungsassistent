@@ -256,31 +256,32 @@ test("the box of the AI exclusions speaks the app language, Sie and du, with the
   const shown = await inAll(() => [L.einleitung(STAND, "stelle-sie", texte), L.wasGeht("stelle-du", texte),
     L.leer({ ...STAND, anzahl: 0 }, "stelle-sie", texte), L.leer({ ...STAND, anzahl: 1 }, "stelle-du", texte),
     L.leer({ ...STAND, anzahl: 2 }, "stelle-sie", texte), L.ansicht({ ...STAND, anzahl: 1 }, true, "stelle-du", texte).satz]);
-  assert.equal(shown.de[3], "Erst 1 verworfene Stelle, die das Suchprofil noch nicht ausschliesst. Ab 3 verworfenen Stellen kann "
-    + "die KI hier vorschlagen, was du künftig nicht mehr sehen willst.");
+  assert.equal(shown.de[3], "Erst 1 Stelle unter «Passt nicht», die das Suchprofil noch nicht ausschliesst. Ab 3 Stellen unter "
+    + "«Passt nicht» kann die KI hier vorschlagen, was du künftig nicht mehr sehen willst.");
   assert.deepEqual(shown.fr, fr([
     "L'IA cherche des motifs communs, comme le taux d'activité, le secteur, le lieu de travail ou des mots du titre, dans les 5 "
-      + "offres écartées que le profil de recherche n'exclut pas encore. Seul ce que vous appliquez entre dans le profil de recherche.",
-    "Seulement le titre, l'entreprise, le lieu et le taux d'activité des offres écartées. Pas de CV, pas de profil de recherche, "
-      + "rien sur toi.",
-    "Aucune offre écartée que le profil de recherche n'exclut pas encore. À partir de 3 offres écartées, l'IA peut proposer ici "
-      + "ce que vous ne voulez plus voir.",
-    "Seulement 1 offre écartée que le profil de recherche n'exclut pas encore. À partir de 3 offres écartées, l'IA peut proposer "
-      + "ici ce que tu ne veux plus voir.",
-    "Seulement 2 offres écartées que le profil de recherche n'exclut pas encore. À partir de 3 offres écartées, l'IA peut proposer "
-      + "ici ce que vous ne voulez plus voir.",
+      + "offres dans «~Ne convient pas~» que le profil de recherche n'exclut pas encore. Seul ce que vous appliquez entre dans le "
+      + "profil de recherche.",
+    "Seulement le titre, l'entreprise, le lieu et le taux d'activité des offres dans «~Ne convient pas~». Pas de CV, pas de profil "
+      + "de recherche, rien sur toi.",
+    "Aucune offre dans «~Ne convient pas~» que le profil de recherche n'exclut pas encore. À partir de 3 offres dans "
+      + "«~Ne convient pas~», l'IA peut proposer ici ce que vous ne voulez plus voir.",
+    "Seulement 1 offre dans «~Ne convient pas~» que le profil de recherche n'exclut pas encore. À partir de 3 offres dans "
+      + "«~Ne convient pas~», l'IA peut proposer ici ce que tu ne veux plus voir.",
+    "Seulement 2 offres dans «~Ne convient pas~» que le profil de recherche n'exclut pas encore. À partir de 3 offres dans "
+      + "«~Ne convient pas~», l'IA peut proposer ici ce que vous ne voulez plus voir.",
     "Tu peux continuer à appliquer ou retirer les propositions ci-dessous. De nouvelles propositions sont possibles à partir de "
-      + "3 offres écartées que le profil de recherche n'exclut pas encore."]));
+      + "3 offres dans «~Ne convient pas~» que le profil de recherche n'exclut pas encore."]));
   assert.deepEqual(shown.en.slice(0, 3), [
-    "The AI looks for common reasons, such as workload, industry, place of work or words in the title, in the 5 discarded jobs "
-      + "that the search profile does not exclude yet. Only what you apply goes into the search profile.",
-    "Only title, company, place and workload of the discarded jobs. No CV, no search profile, nothing about you.",
-    "No discarded jobs that the search profile does not exclude yet. Once there are 3 discarded jobs, the AI can suggest here "
-      + "what you no longer want to see."]);
+    "The AI looks for common reasons, such as workload, industry, place of work or words in the title, in the 5 jobs under "
+      + "“Does not fit” that the search profile does not exclude yet. Only what you apply goes into the search profile.",
+    "Only title, company, place and workload of the jobs under “Does not fit”. No CV, no search profile, nothing about you.",
+    "No job under “Does not fit” that the search profile does not exclude yet. Once there are 3 jobs under “Does not fit”, "
+      + "the AI can suggest here what you no longer want to see."]);
   const du = await inLanguage("fr", () => L.einleitung(STAND, "stelle-du", texte));
-  assert.equal(du, "L'IA cherche des motifs communs, comme le taux d'activité, le secteur, le lieu de travail ou des mots du titre, "
-    + "dans les 5 offres écartées que le profil de recherche n'exclut pas encore. Seul ce que tu appliques entre dans le profil "
-    + "de recherche.");
+  assert.equal(du, fr("L'IA cherche des motifs communs, comme le taux d'activité, le secteur, le lieu de travail ou des mots du titre, "
+    + "dans les 5 offres dans «~Ne convient pas~» que le profil de recherche n'exclut pas encore. Seul ce que tu appliques "
+    + "entre dans le profil de recherche."));
 });
 
 test("a proposal of the AI says where it goes and what happened, the value and its place in quotes", async () => {
@@ -289,7 +290,7 @@ test("a proposal of the AI says where it goes and what happened, the value and i
     L.knopfLabel(PROPOSAL), L.uebernommen(PROPOSAL), L.uebernommen(TITLE), L.zurueck(PROPOSAL), L.schonDa(PROPOSAL),
     L.nichtGeladen("x"), L.nichtUebernommen("x"), L.nichtZurueck("x")]);
   assert.deepEqual(shown.de, ["Übernehmen", "Rückgängig", "Neu vorschlagen lassen",
-    "Die KI sucht nach gemeinsamen Gründen, das dauert einen Moment …", "Aus 2 verworfenen Stellen:",
+    "Die KI sucht nach gemeinsamen Gründen, das dauert einen Moment …", "Aus 2 Stellen unter «Passt nicht»:",
     "Branche, kommt unter «Im Inserat»", "Kommt unter «Im Titel»", "«Detailhandel» übernehmen",
     "«Detailhandel» steht jetzt unter «Im Inserat». Gilt ab der nächsten Einschätzung.",
     "«Praktikum» steht jetzt unter «Im Titel». Gilt ab der nächsten Suche.", "«Detailhandel» steht nicht mehr unter «Im Inserat».",
@@ -297,13 +298,13 @@ test("a proposal of the AI says where it goes and what happened, the value and i
     "Nicht übernommen. x", "Nicht zurückgenommen. x"]);
   assert.deepEqual(shown.fr, fr(["Appliquer", "Annuler", "Demander de nouvelles propositions",
     "L'IA cherche des motifs communs, cela prend un moment…",
-    "D'après 2 offres écartées~:", "Branche, s'ajoute sous «~Im Inserat~»", "S'ajoute sous «~Im Titel~»", "Appliquer «~Detailhandel~»",
+    "D'après 2 offres de «~Ne convient pas~»~:", "Branche, s'ajoute sous «~Im Inserat~»", "S'ajoute sous «~Im Titel~»", "Appliquer «~Detailhandel~»",
     "«~Detailhandel~» figure maintenant sous «~Im Inserat~». S'applique dès la prochaine évaluation.",
     "«~Praktikum~» figure maintenant sous «~Im Titel~». S'applique dès la prochaine recherche.",
     "«~Detailhandel~» ne figure plus sous «~Im Inserat~».", "«~Detailhandel~» figure déjà sous «~Im Inserat~».",
     "Les exclusions de l'IA ne peuvent pas être proposées pour le moment. x", "Non appliqué. x", "Non retiré. x"]));
   assert.deepEqual(shown.en, ["Apply", "Undo", "Ask for new proposals", "The AI is looking for common reasons, this takes a moment…",
-    "From 2 discarded jobs:", "Branche, goes under “Im Inserat”", "Goes under “Im Titel”", "Apply “Detailhandel”",
+    "From 2 jobs under “Does not fit”:", "Branche, goes under “Im Inserat”", "Goes under “Im Titel”", "Apply “Detailhandel”",
     "“Detailhandel” is now under “Im Inserat”. Applies from the next assessment.",
     "“Praktikum” is now under “Im Titel”. Applies from the next search.", "“Detailhandel” is no longer under “Im Inserat”.",
     "“Detailhandel” is already under “Im Inserat”.", "Exclusions from the AI cannot be offered right now. x", "Not applied. x",
@@ -385,13 +386,14 @@ test("further sites say saved and what the extension does in the app language", 
 
 test("the word from dismissed hits says a failed load and a failed save in the app language", async () => {
   const shown = await inAll(async () => {
-    const page = run(["verworfen-woerter.js"], { VerworfenWoerterLogik: {}, App: {
+    // the message lives in the logic since #489, so the page gets the real one
+    const page = run(["verworfen-woerter.js"], { VerworfenWoerterLogik: require("../seiten/verworfen-woerter-logik.js"), App: {
       holen: async () => { throw new Error("x"); } } });
     await settle();
     return page.said.map(m => m.text);
   });
-  assert.deepEqual(shown, { de: ["Der Vorschlag aus den verworfenen Stellen fehlt. x"],
-    fr: ["La proposition tirée des offres écartées manque. x"], en: ["The proposal from the discarded jobs is missing. x"] });
+  assert.deepEqual(shown, { de: ["Der Vorschlag aus «Passt nicht» fehlt. x"],
+    fr: fr(["La proposition tirée de «~Ne convient pas~» manque. x"]), en: ["The suggestion from “Does not fit” is missing. x"] });
 });
 
 test("the AI exclusions page script shows the count, the value and its buttons in the app language", async () => {
@@ -509,7 +511,7 @@ test("taking the proposal over offers to undo and to search, and discarding it s
     page.$("verwerfen").click();
     return [...taken, ...notice(page)];
   });
-  // „Vorschlag verworfen“ is the title's own key (UI/UX ruling #425), so «Verworfen» of Stellen stays «Écartées»
+  // „Vorschlag verworfen“ is the title's own key (UI/UX ruling #425), apart from the tab «Passt nicht» of Stellen
   assert.deepEqual(shown.de, ["Rückgängig machen", "Jetzt suchen", "Vorschlag verworfen", "Am Suchprofil hat sich nichts geändert.",
     "Neu vorschlagen"]);
   assert.deepEqual(shown.fr, ["Annuler", "Rechercher maintenant", "Proposition écartée", "Le profil de recherche n'a pas changé.",

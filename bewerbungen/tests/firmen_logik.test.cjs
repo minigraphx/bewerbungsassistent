@@ -46,7 +46,7 @@ test("numbers are written as on the page", () => {
 
 test("the hits of a company read as a count with the new ones", () => {
   assert.equal(logik.trefferText([{ zustand: "neu" }, { zustand: "neu" }, { zustand: "uebernommen" }]), "3 Treffer, 2 neu");
-  assert.equal(logik.trefferText([{ zustand: "verworfen" }]), "1 Treffer, verworfen");
+  assert.equal(logik.trefferText([{ zustand: "verworfen" }]), "1 Treffer, passt nicht");
   assert.equal(logik.trefferText([{ zustand: "uebernommen" }]), "1 Treffer");
   assert.equal(logik.trefferText([]), "");
 });

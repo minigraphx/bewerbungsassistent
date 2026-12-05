@@ -53,7 +53,7 @@
   "Speichern": {"fr": "Enregistrer", "en": "Save"},
   "Was der Titelfilter aussortiert hat": {"fr": "Ce qu'a retiré le filtre de titre", "en": "What the title filter filtered out"},
   "Nicht jetzt": {"fr": "Pas maintenant", "en": "Not now"},
-  "Gründe aus verworfenen Stellen": {"fr": "Motifs tirés des offres écartées", "en": "Reasons from discarded jobs"},
+  "Gründe aus «Passt nicht»": {"fr": "Motifs tirés de «\u00a0Ne convient pas\u00a0»", "en": "Reasons from “Does not fit”"},
   "Gründe vorschlagen lassen": {"fr": "Faire proposer des motifs", "en": "Have reasons suggested"},
   "Im Inserat, eins pro Zeile": {"fr": "Dans l'annonce, un par ligne", "en": "In the ad, one per line"},
   "Im Titel, eins pro Zeile": {"fr": "Dans le titre, un par ligne", "en": "In the title, one per line"},

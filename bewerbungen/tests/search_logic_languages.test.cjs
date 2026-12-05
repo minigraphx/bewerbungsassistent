@@ -262,14 +262,14 @@ test("a missing ad text names a portal's status as the problem lines do, then th
 test("the proposal to exclude a title word keeps the word as it is", () => {
   const vorschlag = { wort: "Aussendienst", verworfen: 3, andere: 2 };
   assert.deepEqual(inAll(() => V.satz(vorschlag, "stelle-du", texte)), {
-    de: "Aus den Stellen, die du verworfen hast: 3 haben «Aussendienst» im Titel.",
-    fr: `Parmi les offres que tu as écartées, 3 ont «${NBSP}Aussendienst${NBSP}» dans le titre.`,
-    en: "Of the jobs you discarded, 3 have “Aussendienst” in the title.",
+    de: "Unter «Passt nicht» haben 3 Stellen «Aussendienst» im Titel.",
+    fr: `Dans «${NBSP}Ne convient pas${NBSP}», 3 offres ont «${NBSP}Aussendienst${NBSP}» dans le titre.`,
+    en: "Under “Does not fit”, 3 jobs have “Aussendienst” in the title.",
   });
   assert.equal(inLanguage("en", () => V.knopf(vorschlag)), "Stop showing “Aussendienst”");
   assert.equal(inLanguage("fr", () => V.filterText(1, "Aussendienst")),
-    `Affichée${NBSP}: 1 offre écartée avec «${NBSP}Aussendienst${NBSP}» dans le titre.`);
-  assert.equal(inLanguage("en", () => V.andere(vorschlag)), "2 jobs that are not discarded also have this word in their title.");
+    `Affichée${NBSP}: 1 offre de «${NBSP}Ne convient pas${NBSP}» avec «${NBSP}Aussendienst${NBSP}» dans le titre.`);
+  assert.equal(inLanguage("en", () => V.andere(vorschlag)), "2 jobs not under “Does not fit” also have this word in the title.");
 });
 
 // ---------- firmen-logik.js and kununu-pruefen.js: kununu ----------

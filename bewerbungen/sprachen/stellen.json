@@ -17,7 +17,7 @@
   "Stellen anzeigen": {"fr": "Afficher les offres", "en": "Show jobs"},
   "Neu": {"fr": "Nouvelles", "en": "New"},
   "In Bewerbungen": {"fr": "Dans Candidatures", "en": "In Applications"},
-  "Verworfen": {"fr": "Écartées", "en": "Discarded"},
+  "Passt nicht": {"fr": "Ne convient pas", "en": "Does not fit"},
   "Art": {"fr": "Type", "en": "Type"},
   "Alle Arten": {"fr": "Tous les types", "en": "All types"},
   "Nur Lehrstellen": {"fr": "Places d'apprentissage seulement", "en": "Apprenticeships only"},
@@ -96,7 +96,10 @@
   "{anzahl} Treffer ab Note {note} merken?": {"fr": "Mettre de côté {anzahl} résultats dès la note {note}\u00a0?", "en": "Save {anzahl} results from grade {note}?"},
   "Dieser Treffer kommt unter Bewerbungen:": {"fr": "Ce résultat va dans Candidatures\u00a0:", "en": "This result goes to Applications:"},
   "Diese Treffer kommen unter Bewerbungen:": {"fr": "Ces résultats vont dans Candidatures\u00a0:", "en": "These results go to Applications:"},
-  "Treffer ohne Note und solche, die schon gemerkt oder verworfen sind, bleiben, wie sie sind.": {"fr": "Les résultats sans note et ceux déjà mis de côté ou écartés restent tels quels.", "en": "Unrated results and those already saved or discarded stay as they are."},
+  "Treffer ohne Note und solche, die schon gemerkt sind oder unter «Passt nicht» stehen, bleiben, wie sie sind.": {
+    "fr": "Les résultats sans note et ceux déjà mis de côté ou dans «\u00a0Ne convient pas\u00a0» restent tels quels.",
+    "en": "Unrated results and those already saved or under “Does not fit” stay as they are."
+  },
   "1 Treffer merken": {"fr": "Mettre de côté 1 résultat", "en": "Save 1 result"},
   "{anzahl} Treffer merken": {"fr": "Mettre de côté {anzahl} résultats", "en": "Save {anzahl} results"},
   "Keine neuen Treffer mit Note {note} oder besser.": {"fr": "Aucun nouveau résultat avec la note {note} ou mieux.", "en": "No new results with grade {note} or better."},
@@ -210,6 +213,17 @@
   "texte:suche.in-bewerbungen": {
     "fr": {"sie": "Résultats de la recherche que vous avez mis de côté ou préparés, avec leur statut dans Candidatures.", "du": "Résultats de la recherche que tu as mis de côté ou préparés, avec leur statut dans Candidatures."},
     "en": {"sie": "Results from the search that you saved or prepared, with their status under Applications."}
+  },
+  "texte:suche.passt-nicht": {
+    "fr": {
+      "sie": "Des offres qui ne conviennent pas. L'app s'en sert pour proposer ce que la recherche ignorera à l'avenir.",
+      "du": "Des offres qui ne conviennent pas. L'app s'en sert pour proposer ce que la recherche ignorera à l'avenir.",
+      "lehrstelle": "Places d'apprentissage qui ne conviennent pas. «\u00a0Récupérer\u00a0» en remet une dans Nouvelles."
+    },
+    "en": {
+      "sie": "Jobs that do not fit. From them, the app suggests what the search leaves out in future.",
+      "lehrstelle": "Apprenticeships that do not fit. “Restore” puts one back under New."
+    }
   },
   "texte:suche.eigene-hinweis": {
     "fr": {"sie": "Votre jugement, séparé de la note de l'IA. N'est pas transmis à l'IA.", "du": "Ton jugement, séparé de la note de l'IA. N'est pas transmis à l'IA."},

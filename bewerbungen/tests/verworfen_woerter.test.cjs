@@ -8,14 +8,14 @@ const Texte = require("../seiten/texte.js");
 const VORSCHLAG = { wort: "Aussendienst", ids: ["t1", "t2", "t3"], verworfen: 3, andere: 1 };
 
 test("the sentence names the count and the word in the address of the set", () => {
-  assert.equal(L.satz(VORSCHLAG, "stelle-sie", Texte), "Aus den Stellen, die Sie verworfen haben: 3 haben «Aussendienst» im Titel.");
-  assert.equal(L.satz(VORSCHLAG, "stelle-du", Texte), "Aus den Stellen, die du verworfen hast: 3 haben «Aussendienst» im Titel.");
+  assert.equal(L.satz(VORSCHLAG, "stelle-sie", Texte), "Unter «Passt nicht» haben 3 Stellen «Aussendienst» im Titel.");
+  assert.equal(L.satz(VORSCHLAG, "stelle-du", Texte), "Unter «Passt nicht» haben 3 Stellen «Aussendienst» im Titel.");
 });
 
 test("it says how many hits that are not dismissed the exclusion would also keep away", () => {
   assert.equal(L.andere({ ...VORSCHLAG, andere: 0 }), "Von den übrigen Stellen hat keine dieses Wort im Titel.");
-  assert.equal(L.andere(VORSCHLAG), "Auch 1 Stelle, die nicht verworfen ist, hat dieses Wort im Titel.");
-  assert.equal(L.andere({ ...VORSCHLAG, andere: 4 }), "Auch 4 Stellen, die nicht verworfen sind, haben dieses Wort im Titel.");
+  assert.equal(L.andere(VORSCHLAG), "Auch 1 Stelle, die nicht unter «Passt nicht» steht, hat dieses Wort im Titel.");
+  assert.equal(L.andere({ ...VORSCHLAG, andere: 4 }), "Auch 4 Stellen, die nicht unter «Passt nicht» stehen, haben dieses Wort im Titel.");
 });
 
 test("the three answers of the design", () => {
@@ -35,8 +35,8 @@ test("the link leads to exactly these hits and reads back", () => {
 });
 
 test("the narrowed list says what it shows", () => {
-  assert.equal(L.filterText(3, "Aussendienst"), "Gezeigt: 3 verworfene Stellen mit «Aussendienst» im Titel.");
-  assert.equal(L.filterText(1, "Aussendienst"), "Gezeigt: 1 verworfene Stelle mit «Aussendienst» im Titel.");
+  assert.equal(L.filterText(3, "Aussendienst"), "Gezeigt: 3 Stellen unter «Passt nicht» mit «Aussendienst» im Titel.");
+  assert.equal(L.filterText(1, "Aussendienst"), "Gezeigt: 1 Stelle unter «Passt nicht» mit «Aussendienst» im Titel.");
 });
 
 test("no sharp s in what the person reads", () => {

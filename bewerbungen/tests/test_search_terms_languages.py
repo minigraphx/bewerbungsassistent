@@ -391,12 +391,12 @@ def test_the_exclusions_of_the_ai_refuse_in_the_app_language(started, preview, w
 
     store_language(folder, "fr")
     assert refused(server, "/api/suche/ki-ausschluesse/vorschlag", {})["fehler"] == (
-        "L'IA ne propose des exclusions qu'à partir de 3 offres écartées.")
+        f"L'IA ne propose des exclusions qu'à partir de 3 offres dans «{NBSP}Ne convient pas{NBSP}».")
     assert refused(server, "/api/suche/ki-ausschluesse/uebernehmen", {"vorschlag": "weg", "nummer": 0})["fehler"] == (
         "Cette proposition n'existe plus. Merci d'en demander une nouvelle.")
     store_language(folder, "en")
     assert refused(server, "/api/suche/ki-ausschluesse/vorschlag", {})["fehler"] == (
-        "The AI only suggests exclusions once there are 3 discarded jobs.")
+        "The AI suggests exclusions only from 3 jobs under “Does not fit”.")
 
 
 def test_a_proposed_exclusion_names_its_place_and_category_in_the_app_language(catalog):
@@ -461,7 +461,8 @@ REVIEWED = {
     "Kein Titelfilter": ("Aucun filtre de titre", "No title filter"),
     # The UI/UX ruling on #425
     "Vorschlag verworfen": ("Proposition écartée", "Proposal discarded"),
-    "Verworfen": ("Écartées", "Discarded"),
+    # the tab once «Verworfen», named by the criterion of #489
+    "Passt nicht": ("Ne convient pas", "Does not fit"),
     "Abgebrochen": ("Annulé", "Cancelled"),
     "Nichts berechnet.": ("Rien n'a été facturé.", "Nothing charged."),
     "Neu vorschlagen lassen": ("Demander de nouvelles propositions", "Ask for new proposals"),

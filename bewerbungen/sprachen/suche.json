@@ -184,7 +184,7 @@
     "fr": "Avec «\u00a0Mettre de côté\u00a0» ou «\u00a0Préparer la candidature\u00a0», un résultat arrive ici.",
     "en": "With “Save” or “Prepare application”, a result comes here."
   },
-  "Nichts verworfen": {"fr": "Rien d'écarté", "en": "Nothing discarded"},
+  "Hier steht noch nichts.": {"fr": "Rien ici pour l'instant.", "en": "Nothing here yet."},
   "1 Treffer": {"fr": "1 résultat", "en": "1 result"},
   "{anzahl} Treffer": {"fr": "{anzahl} résultats", "en": "{anzahl} results"},
   "1 neu": {"fr": "1 à voir", "en": "1 new"},
@@ -207,22 +207,22 @@
 
   "texte:einstellen.verworfen": {
     "fr": {
-      "sie": "Parmi les offres que vous avez écartées, {anzahl} ont «\u00a0{wort}\u00a0» dans le titre.",
-      "du": "Parmi les offres que tu as écartées, {anzahl} ont «\u00a0{wort}\u00a0» dans le titre."
+      "sie": "Dans «\u00a0Ne convient pas\u00a0», {anzahl} offres ont «\u00a0{wort}\u00a0» dans le titre.",
+      "du": "Dans «\u00a0Ne convient pas\u00a0», {anzahl} offres ont «\u00a0{wort}\u00a0» dans le titre."
     },
-    "en": {"sie": "Of the jobs you discarded, {anzahl} have “{wort}” in the title."}
+    "en": {"sie": "Under “Does not fit”, {anzahl} jobs have “{wort}” in the title."}
   },
   "Von den übrigen Stellen hat keine dieses Wort im Titel.": {
     "fr": "Aucune des autres offres n'a ce mot dans le titre.",
     "en": "None of the other jobs has this word in its title."
   },
-  "Auch 1 Stelle, die nicht verworfen ist, hat dieses Wort im Titel.": {
-    "fr": "1 offre non écartée a aussi ce mot dans le titre.",
-    "en": "1 job that is not discarded also has this word in its title."
+  "Auch 1 Stelle, die nicht unter «Passt nicht» steht, hat dieses Wort im Titel.": {
+    "fr": "1 offre hors de «\u00a0Ne convient pas\u00a0» a aussi ce mot dans le titre.",
+    "en": "1 job not under “Does not fit” also has this word in the title."
   },
-  "Auch {anzahl} Stellen, die nicht verworfen sind, haben dieses Wort im Titel.": {
-    "fr": "{anzahl} offres non écartées ont aussi ce mot dans le titre.",
-    "en": "{anzahl} jobs that are not discarded also have this word in their title."
+  "Auch {anzahl} Stellen, die nicht unter «Passt nicht» stehen, haben dieses Wort im Titel.": {
+    "fr": "{anzahl} offres hors de «\u00a0Ne convient pas\u00a0» ont aussi ce mot dans le titre.",
+    "en": "{anzahl} jobs not under “Does not fit” also have this word in the title."
   },
   "«{wort}» nicht mehr zeigen": {"fr": "Ne plus afficher «\u00a0{wort}\u00a0»", "en": "Stop showing “{wort}”"},
   "Die {anzahl} Stellen ansehen": {"fr": "Voir les {anzahl} offres", "en": "View the {anzahl} jobs"},
@@ -230,21 +230,21 @@
     "fr": "«\u00a0{wort}\u00a0» figure désormais sous «\u00a0Dans le titre\u00a0». S'applique dès la prochaine recherche.",
     "en": "“{wort}” is now under “In the title”. Applies from the next search."
   },
-  "Gezeigt: 1 verworfene Stelle mit «{wort}» im Titel.": {
-    "fr": "Affichée\u00a0: 1 offre écartée avec «\u00a0{wort}\u00a0» dans le titre.",
-    "en": "Shown: 1 discarded job with “{wort}” in the title."
+  "Gezeigt: 1 Stelle unter «Passt nicht» mit «{wort}» im Titel.": {
+    "fr": "Affichée\u00a0: 1 offre de «\u00a0Ne convient pas\u00a0» avec «\u00a0{wort}\u00a0» dans le titre.",
+    "en": "Shown: 1 job under “Does not fit” with “{wort}” in the title."
   },
-  "Gezeigt: {anzahl} verworfene Stellen mit «{wort}» im Titel.": {
-    "fr": "Affichées\u00a0: {anzahl} offres écartées avec «\u00a0{wort}\u00a0» dans le titre.",
-    "en": "Shown: {anzahl} discarded jobs with “{wort}” in the title."
+  "Gezeigt: {anzahl} Stellen unter «Passt nicht» mit «{wort}» im Titel.": {
+    "fr": "Affichées\u00a0: {anzahl} offres de «\u00a0Ne convient pas\u00a0» avec «\u00a0{wort}\u00a0» dans le titre.",
+    "en": "Shown: {anzahl} jobs under “Does not fit” with “{wort}” in the title."
   },
 
   "1 Bewertung": {"fr": "1 avis", "en": "1 review"},
   "{anzahl} Bewertungen": {"fr": "{anzahl} avis", "en": "{anzahl} reviews"},
   "{seite}, von Hand eingetragen": {"fr": "{seite}, saisi à la main", "en": "{seite}, entered by hand"},
   "von Hand eingetragen": {"fr": "saisi à la main", "en": "entered by hand"},
-  "1 Treffer, verworfen": {"fr": "1 résultat, écarté", "en": "1 result, discarded"},
-  "{anzahl} Treffer, verworfen": {"fr": "{anzahl} résultats, écartés", "en": "{anzahl} results, discarded"},
+  "1 Treffer, passt nicht": {"fr": "1 résultat, ne convient pas", "en": "1 result, does not fit"},
+  "{anzahl} Treffer, passen nicht": {"fr": "{anzahl} résultats, ne conviennent pas", "en": "{anzahl} results, do not fit"},
   "Der Tab bleibt offen; der Wert lässt sich von Hand eintragen.": {
     "fr": "L'onglet reste ouvert\u00a0; la valeur peut être saisie à la main.",
     "en": "The tab stays open; the value can be entered by hand."
