@@ -22,8 +22,8 @@
   // Loaded before this file on every page; required in the tests. Texts in the app language through Texte.t (#417).
   const texts = () => (typeof module !== "undefined" ? require("./texte.js") : global.Texte);
   // The order of what to do: an interview first, then sending, then what is missing, then the RAV, then deciding.
-  // A past interview (debrief, #490) shares the rank; without a date to come it follows the interviews still ahead.
-  const RANG = { gespraech: 0, debrief: 0, abschicken: 1, freigeben: 1, unterlagen: 2, link: 2, offen: 2, rav: 3, entscheiden: 4, warten: 5, fertig: 6 };
+  // The question after a past interview (debrief, #490) comes before an interview, unless that one is close (rank).
+  const RANG = { debrief: -1, gespraech: 0, abschicken: 1, freigeben: 1, unterlagen: 2, link: 2, offen: 2, rav: 3, entscheiden: 4, warten: 5, fertig: 6 };
   const GRUPPE_AB = 2;  // from two of a kind, one line does them together
 
   function plusTage(iso, tage) {
@@ -43,16 +43,32 @@
     return [now.getFullYear(), now.getMonth() + 1, now.getDate()].map(n => String(n).padStart(2, "0")).join("-");
   }
 
-  // From the day after its date an interview is no longer to prepare but to look back on (#490). Without `today` the
-  // date never passes, so a caller that does not know the day keeps the step of #268.
-  function interviewStep(date, today) {
-    return today && date && date < today ? { art: "debrief", interview: date } : { art: "gespraech", frist: date };
+  // After an interview (#490): asked how it went from the day after; «Noch keine Antwort» stores its day, and then the
+  // reply is due a week after the interview. An interview this close keeps the top of Heute (soon).
+  const ANSWER_AFTER_INTERVIEW_DAYS = 7;
+  const INTERVIEW_SOON_DAYS = 2;
+  const UNDO_MS = 8000;
+
+  /** When to follow up after an interview: its date and a week. */
+  const interviewFollowUp = date => plusTage(date, ANSWER_AFTER_INTERVIEW_DAYS);
+
+  // Without `today` the date never passes, so a caller that does not know the day keeps the step of #268. A later
+  // interview date than the stored «Noch keine Antwort» starts the question again.
+  function interviewStep(b, today) {
+    const date = b.gespraech_am;
+    if (!today || !date || date >= today) {
+      const soon = Boolean(today && date && date <= plusTage(today, INTERVIEW_SOON_DAYS));
+      return soon ? { art: "gespraech", frist: date, soon } : { art: "gespraech", frist: date };
+    }
+    const waiting = b.gespraech_offen_am && b.gespraech_offen_am >= date;
+    return waiting ? { art: "warten", zusatz: interviewFollowUp(date), interview: date, firma: b.firma }
+      : { art: "debrief", interview: date, firma: b.firma };
   }
 
   /**
-   * { art, frist?, zusatz?, grund?, interview? } — art is one of RANG; frist an ISO date that orders and shows in the
-   * list; zusatz, for a sent application, the date to follow up from, also while the Job-Room entry is still open
-   * (#269); interview the date of a past interview. `today` is an ISO date (todayIso).
+   * { art, frist?, zusatz?, grund?, interview?, firma?, soon? } — art is one of RANG; frist an ISO date that orders and
+   * shows in the list; zusatz, for a sent application, the date to follow up from, also while the Job-Room entry is
+   * still open (#269); interview the date of a past interview with its company. `today` is an ISO date (todayIso).
    */
   function naechsterSchritt(b, { grund, schritt, ravGrund, today } = {}) {
     const ravOffen = ravGrund === null;
@@ -65,19 +81,22 @@
         return { art: "offen", frist: b.frist, grund: grund || "" };
       case "Beworben": {
         // An interview date counts before the stage says Gespräch (#268); an open Job-Room entry still comes first.
-        if (b.gespraech_am && !ravOffen) return interviewStep(b.gespraech_am, today);
+        if (b.gespraech_am && !ravOffen) return interviewStep(b, today);
         const nachfragen = b.beworben_am ? plusTage(b.beworben_am, NACHFRAGEN_NACH_TAGEN) : "";
         return { art: ravOffen ? "rav" : "warten", zusatz: nachfragen };
       }
       case "Gespräch":
-        return interviewStep(b.gespraech_am, today);
+        return interviewStep(b, today);
       default:
         return ravOffen ? { art: "rav" } : { art: "fertig" };
     }
   }
 
+  /** The place of a step in the order: an interview within two days goes before the question after an interview. */
+  const rank = schritt => (schritt.soon ? RANG.debrief - 1 : RANG[schritt.art]);
+
   function vergleiche(a, b) {
-    return RANG[a.schritt.art] - RANG[b.schritt.art]
+    return rank(a.schritt) - rank(b.schritt)
       || (a.schritt.frist || "9999").localeCompare(b.schritt.frist || "9999")
       || (b.bewerbung.eingetragen_am || "").localeCompare(a.bewerbung.eingetragen_am || "");
   }
@@ -122,7 +141,7 @@
     stelle: z => z.bewerbung.stelle || null,
     stand: z => position(VERLAUF.indexOf(z.bewerbung.status)),
     note: z => (typeof z.bewerbung.passung === "number" ? z.bewerbung.passung : null),
-    schritt: z => RANG[z.schritt.art] ?? null,
+    schritt: z => rank(z.schritt) ?? null,
     frist: z => z.schritt.frist || null,
     erfasst: z => z.bewerbung.eingetragen_am || null,  // ISO, so the alphabet is the calendar (#168)
     geaendert: z => z.bewerbung.stand_geaendert_am || null,  // older entries have none (G135)
@@ -233,7 +252,7 @@
         : { titel: Texte.t("Im Job-Room eintragen"), zusatz: Texte.t("fürs RAV") };
       case "gespraech": return schritt.frist ? { titel: t("bewerbung.gespraech"), zusatz: datum(schritt.frist) }
         : { titel: t("heute.gespraech.termin"), zusatz: "" };
-      case "debrief": return { titel: Texte.t("Wie war das Gespräch?"), zusatz: interviewOn(schritt.interview) };
+      case "debrief": return { titel: t("heute.debrief.titel", { firma: schritt.firma || "" }), zusatz: interviewOn(schritt.interview, t) };
       case "entscheiden": return anzahl > 1
         ? { titel: Texte.t("Gemerkte Stellen in einem Durchgang bewerten"), zusatz: t("heute.durchgang.unter") }
         : { titel: Texte.t("Entscheiden"), zusatz: Texte.t("bewerben oder verwerfen") };
@@ -243,29 +262,63 @@
     }
   }
 
-  /** „Gespräch am 02.12.2026“: an interview date, never worded as a deadline (#490). */
-  function interviewOn(iso) {
-    const Texte = texts();
-    return iso ? Texte.t("Gespräch am {datum}", { datum: datum(iso) }) : "";
+  /** „Gespräch am 02.12.2026“, for an apprenticeship „Einladung am …“: an interview date, never a deadline (#490). */
+  function interviewOn(iso, t) {
+    return iso ? t("heute.gespraech.am", { datum: datum(iso) }) : "";
   }
 
   /** When a task in Danach is due, under its title: an interview by its date, a deadline as one, else the step's own
-   *  words. `t` as for schrittText; a past interview needs none. */
+   *  words. `t` as for schrittText. */
   function whenText(schritt, t) {
     const Texte = texts();
-    if (schritt.art === "gespraech" || schritt.art === "debrief") return interviewOn(schritt.frist || schritt.interview);
+    if (schritt.art === "gespraech" || schritt.art === "debrief") return interviewOn(schritt.frist || schritt.interview, t);
     if (schritt.frist) return Texte.t("Frist {datum}", { datum: datum(schritt.frist) });
     return schrittText(schritt, 1, t).zusatz;
   }
 
-  // What the person answers to „Wie war das Gespräch?“ (#490); a rejection and an offer are named as their stages.
-  const INTERVIEW_ANSWERS = ["second", "Absage", "Zusage", "open"];
+  /** The text of the question card after an interview, in the set `satz`. */
+  function debriefText(schritt, satz) {
+    return texts().text("heute.debrief.text", satz, { datum: datum(schritt.interview), firma: schritt.firma || "" });
+  }
+
+  /** What waiting for the reply after an interview says, on the application and wherever its step shows. */
+  function waitingText(schritt, satz) {
+    return texts().text("heute.antwort.text", satz,
+      { datum: datum(schritt.interview), nachfragen: datum(schritt.zusatz), firma: schritt.firma || "" });
+  }
+
+  // What the person answers to „Wie war das Gespräch?“, in the order of the UI/UX ruling (#490); an offer and a
+  // rejection are named as their stages.
+  const INTERVIEW_ANSWERS = ["waiting", "another", "Zusage", "Absage"];
 
   /** The answers to a past interview, each { answer, label } in the set `satz` and the app language. */
   function interviewAnswers(satz) {
     const Texte = texts();
-    const label = { second: () => Texte.t("Zweites Gespräch"), open: () => Texte.text("heute.debrief.offen", satz) };
-    return INTERVIEW_ANSWERS.map(answer => ({ answer, label: label[answer] ? label[answer]() : Texte.statusName(answer, satz) }));
+    const keys = { waiting: "heute.debrief.keine-antwort", another: "heute.debrief.weiteres" };
+    return INTERVIEW_ANSWERS.map(answer => ({
+      answer, label: keys[answer] ? Texte.text(keys[answer], satz) : Texte.statusName(answer, satz),
+    }));
+  }
+
+  /**
+   * What an answer does to application `b`: { href } to enter another interview date, else { send, undo } as
+   * { route, body } for App.senden. Rückgängig writes back the fields the answer changed, as they were.
+   */
+  function answerPlan(b, answer, today) {
+    if (answer === "another") return { href: `/bewerbung?id=${encodeURIComponent(b.id)}#termin` };
+    if (answer === "waiting") {
+      return { send: { route: "/api/bewerbung", body: { id: b.id, gespraech_offen_am: today } },
+               undo: { route: "/api/bewerbung", body: { id: b.id, gespraech_offen_am: b.gespraech_offen_am || "" } } };
+    }
+    return { send: { route: "/api/bewerbungen/stand", body: { ids: [b.id], status: answer } },
+             undo: { route: "/api/bewerbung", body: { id: b.id, status: b.status, absage_am: b.absage_am || "" } } };
+  }
+
+  /** The confirmation line after an answer, in the set `satz`; it comes with «Rückgängig». */
+  function answerNotice(b, answer, satz) {
+    const Texte = texts();
+    if (answer === "waiting") return Texte.text("heute.antwort.notiert", satz, { datum: datum(interviewFollowUp(b.gespraech_am)) });
+    return stageDone(1, answer, Texte.statusName(answer, satz), "alle");
   }
 
   // Changing the stage of several applications at once (#170). A selection is a Set of ids; every change
@@ -353,7 +406,8 @@
                   mitSchritten, grundSchritte, gefiltert, ansichtenZaehlen, gueltigeAnsicht, sortiert, naechsteSortierung, gueltigeSortierung,
                   abgeschlossenZaehlen, abgeschlossenTeil, stehtAn,
                   toggleOne, toggleAll, selectionState, selectedIds, keepKnown, showBulkBar, selectionLabel, stageQuestion, viewOfStage,
-                  stageDone, schrittText, whenText, interviewAnswers, todayIso };
+                  stageDone, schrittText, whenText, interviewAnswers, todayIso, debriefText, waitingText, answerPlan, answerNotice,
+                  interviewFollowUp, UNDO_MS };
   if (typeof module !== "undefined") module.exports = logik;
   else global.UebersichtLogik = logik;
 })(typeof window !== "undefined" ? window : globalThis);

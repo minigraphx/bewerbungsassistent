@@ -215,19 +215,41 @@
     "fr": {"sie": "Saisir la date de l'entretien", "du": "Saisir la date de l'entretien", "lehrstelle": "Saisir la date de l'invitation"},
     "en": {"sie": "Enter the interview date", "lehrstelle": "Enter the date of the invitation"}
   },
-  "Wie war das Gespräch?": {"fr": "Comment s'est passé l'entretien ?", "en": "How did the interview go?"},
-  "Gespräch am {datum}": {"fr": "Entretien le {datum}", "en": "Interview on {datum}"},
-  "Zweites Gespräch": {"fr": "Deuxième entretien", "en": "Second interview"},
-  "texte:heute.debrief.offen": {
+  "texte:heute.debrief.titel": {
+    "fr": {"sie": "Comment s'est passé l'entretien ?", "du": "Comment s'est passé l'entretien ?",
+           "lehrstelle": "Comment ça s'est passé chez {firma} ?"},
+    "en": {"sie": "How did the interview go?", "lehrstelle": "How did it go at {firma}?"}
+  },
+  "texte:heute.debrief.text": {
+    "fr": {"sie": "L'entretien a eu lieu le {datum}. Un clic suffit pour noter la suite.",
+           "du": "L'entretien a eu lieu le {datum}. Un clic suffit pour noter la suite.",
+           "lehrstelle": "Tu étais chez {firma} le {datum}. Un clic suffit pour noter la suite."},
+    "en": {"sie": "The interview was on {datum}. One click records what happens next.",
+           "lehrstelle": "You were at {firma} on {datum}. One click records what happens next."}
+  },
+  "texte:heute.debrief.keine-antwort": {
     "fr": {"sie": "Pas encore de réponse", "du": "Pas encore de réponse"},
     "en": {"sie": "No answer yet"}
   },
-  "texte:heute.debrief.text": {
-    "fr": {
-      "sie": "L'entretien a eu lieu le {datum}. Choisissez la suite ; l'app adapte les prochaines étapes.",
-      "du": "L'entretien a eu lieu le {datum}. Choisis la suite ; l'app adapte les prochaines étapes."
-    },
-    "en": {"sie": "The interview was on {datum}. Choose what happens next; the app sets the next steps by it."}
+  "texte:heute.debrief.weiteres": {
+    "fr": {"sie": "Autre entretien", "du": "Autre entretien", "lehrstelle": "Autre invitation"},
+    "en": {"sie": "Another interview", "lehrstelle": "Another invitation"}
+  },
+  "texte:heute.gespraech.am": {
+    "fr": {"sie": "Entretien le {datum}", "du": "Entretien le {datum}", "lehrstelle": "Invitation le {datum}"},
+    "en": {"sie": "Interview on {datum}", "lehrstelle": "Invitation on {datum}"}
+  },
+  "texte:heute.antwort.text": {
+    "fr": {"sie": "L'entretien a eu lieu le {datum}. Sans réponse d'ici le {nachfragen}, relancez l'entreprise.",
+           "du": "L'entretien a eu lieu le {datum}. Sans réponse d'ici le {nachfragen}, relance l'entreprise.",
+           "lehrstelle": "Tu étais chez {firma} le {datum}. Sans réponse d'ici le {nachfragen}, relance l'entreprise."},
+    "en": {"sie": "The interview was on {datum}. If there's no reply by {nachfragen}, follow up.",
+           "lehrstelle": "You were at {firma} on {datum}. If there's no reply by {nachfragen}, follow up."}
+  },
+  "texte:heute.antwort.notiert": {
+    "fr": {"sie": "Noté : vous attendez la réponse. Relance dès le {datum}.",
+           "du": "Noté : tu attends la réponse. Relance dès le {datum}."},
+    "en": {"sie": "Noted: you're waiting for the reply. Follow up from {datum}."}
   },
   "texte:bewerbung.gespraech": {
     "fr": {"sie": "Préparer l'entretien", "du": "Préparer l'entretien", "lehrstelle": "Se préparer à l'invitation"},

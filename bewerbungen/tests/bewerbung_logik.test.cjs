@@ -64,6 +64,22 @@ test("after sending: the Job-Room with RAV, waiting without", () => {
   assert.equal(naechster(termin, { rav: true }), "jobroom");
 });
 
+test("after «Noch keine Antwort» on Heute the application waits for the reply after its interview (#490)", () => {
+  const sent = { status: "Gespräch", beworben_am: "2026-11-06", gespraech_am: "2026-12-02", versand: { datum: "2026-11-06", art: "elektronisch" } };
+  const waiting = daten({ ...sent, gespraech_offen_am: "2026-12-05" });
+  assert.equal(naechster(waiting, { rav: false, heute: "2026-12-05" }), "antwort");
+  assert.equal(naechster(daten({ ...sent, gespraech_am: "2026-12-11", gespraech_offen_am: "2026-12-05" }), { rav: false, heute: "2026-12-05" }),
+    "gespraech", "a later interview date starts again");
+  const BT = require("../seiten/bewerbung-texte.js");
+  const texte = require("../seiten/texte.js");
+  const c = satz => ({ t: (key, values) => texte.text(key, satz, values), firma: "Muster AG", gespraech: "02.12.2026",
+                       gespraechNachfragen: "09.12.2026" });
+  assert.deepEqual(BT.card("antwort", c("stelle-sie")),
+    ["Antwort abwarten", "Das Gespräch war am 02.12.2026. Kommt bis 09.12.2026 keine Antwort, fragen Sie nach."]);
+  assert.equal(BT.card("antwort", c("lehrstelle-du"))[1], "Du warst am 02.12.2026 bei Muster AG. Kommt bis 09.12.2026 keine Antwort, frag nach.");
+  assert.equal(logik.gespraechNachfragen({ gespraech_am: "2026-12-02" }), "2026-12-09");
+});
+
 test("the address decides who sends", () => {
   assert.equal(logik.schritte(daten(), { du: true })[4].meta, "machst du selbst");
   assert.equal(logik.schritte(daten())[4].meta, "machen Sie selbst");

@@ -43,18 +43,21 @@
   }
 
   // An interview date counts once the application is sent, even if the stage still says Beworben; with one set,
-  // following up no longer applies. The follow-up date comes with the step, also while the Job-Room entry is open.
+  // following up no longer applies, until «Noch keine Antwort» after it (#490) brings it back with a date of its own.
+  // The follow-up date comes with the step, also while the Job-Room entry is open.
   function datesOf({ bewerbung: b, schritt }, apprenticeship, today) {
     const Texte = texts();
     const found = [];
     if (SAVED.includes(b.status) && b.frist) {
       found.push({ date: b.frist, text: Texte.t("Frist für {stelle}", { stelle: [b.stelle, b.firma].filter(Boolean).join(", ") }) });
     }
+    const followUp = () => ({ date: schritt.zusatz, text: Texte.t("Nachfragen bei {firma}, falls keine Antwort da ist", { firma: b.firma }) });
     if (APPLIED.includes(b.status) && b.gespraech_am) {
       const { date, prepare } = interviewTexts(b.firma, apprenticeship);
       found.push(...preparation(b.gespraech_am, today, prepare), { date: b.gespraech_am, text: date });
+      if (schritt.art === "warten" && schritt.interview) found.push(followUp());
     } else if (b.status === "Beworben" && schritt.zusatz) {
-      found.push({ date: schritt.zusatz, text: Texte.t("Nachfragen bei {firma}, falls keine Antwort da ist", { firma: b.firma }) });
+      found.push(followUp());
     }
     return found;
   }

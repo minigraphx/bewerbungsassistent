@@ -115,6 +115,15 @@ test("after an interview Bis wann names its date as the interview, not as a dead
   assert.deepEqual(due, { g: "Gespräch am 02.12.2026", i: "Gespräch am 02.12.2026" });
   const step = L.schrittText(rows[0].schritt, 1, (key, values) => texte.text(key, "stelle-sie", values));
   assert.equal(step.titel, "Wie war das Gespräch?");
+  const [apprenticeship] = L.mitSchritten([b("g", "Gespräch", { gespraech_am: "2026-12-02" })], new Map(), new Map(), new Map(), "2026-12-05");
+  assert.equal(A.rowTexts(apprenticeship, "lehrstelle-du").bis, "Einladung am 02.12.2026");
+});
+
+test("waiting for the reply after an interview shows in the list with its follow-up date (#490)", () => {
+  const rows = L.mitSchritten([b("g", "Gespräch", { gespraech_am: "2026-12-02", gespraech_offen_am: "2026-12-05" })],
+    new Map(), new Map(), new Map(), "2026-12-05");
+  const shown = A.rowTexts(rows[0], "stelle-sie");
+  assert.deepEqual([shown.schritt, shown.bis], ["Antwort abwarten", "nachfragen ab 09.12.2026"]);
 });
 
 test("a view comes from the address, so Heute can open the list at Gemerkt", () => {
