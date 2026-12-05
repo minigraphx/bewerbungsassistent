@@ -177,9 +177,9 @@ def test_a_window_of_one_day_is_said_in_the_singular():
     first = search_window.display(search_plan.KIND_JOB, 1, ("jobs.ch",), None, TODAY)["zeile"]
     gap = search_window.display(search_plan.KIND_JOB, 1, ("jobs.ch",), {"datum": "2026-11-10"}, TODAY)["zeile"]
 
-    # German stays as it was; its singular is #448
-    assert first == "Die erste Suche nimmt Inserate der letzten 1 Tage."
-    assert gap == "Die nächste Suche nimmt nur die letzten 1 Tage, ab 20.11.2026."
+    # #448 for fr and en, #506 for German
+    assert first == "Die erste Suche nimmt Inserate des letzten Tages."
+    assert gap == "Die nächste Suche nimmt nur den letzten Tag, ab 20.11.2026."
     assert ui_texts.uebersetze(first, "fr") == "La première recherche couvre les annonces du dernier jour."
     assert ui_texts.uebersetze(first, "en") == "The first search covers ads from the last day."
     assert ui_texts.uebersetze(gap, "fr") == "La prochaine recherche ne couvre que le dernier jour, depuis le 20.11.2026."
@@ -199,6 +199,49 @@ def test_a_portal_with_a_problem_catches_up_one_day_in_the_singular():
     assert ui_texts.uebersetze(one_day, "fr") == "Dès que la recherche y fonctionne à nouveau, elle rattrape les annonces du dernier jour."
     assert ui_texts.uebersetze(one_day, "en") == "As soon as the search works there again, it catches up on the ads of the last day."
     assert ui_texts.uebersetze(many_days, "en") == "As soon as the search works there again, it catches up on the ads of the last 21 days."
+
+
+FIRST_SEARCH = {"datum": "2026-11-20", "portale": {}}  # a run today, but no portal searched with success yet
+
+
+def first_time(window: int, portals: tuple[str, ...]) -> str:
+    return search_window.display(search_plan.KIND_JOB, window, portals, FIRST_SEARCH, TODAY)["zeile"]
+
+
+def test_portals_that_search_for_the_first_time_over_one_day_are_said_in_the_singular():
+    one, many = first_time(1, ("jobs.ch",)), first_time(1, ("jobs.ch", "job-room"))
+
+    # #506
+    assert one == "jobs.ch sucht zum ersten Mal, den letzten Tag."
+    assert many == "jobs.ch und job-room suchen zum ersten Mal, den letzten Tag."
+    assert ui_texts.uebersetze(one, "en") == "jobs.ch searches for the first time, covering the last day."
+    assert ui_texts.uebersetze(many, "en") == "jobs.ch and job-room search for the first time, covering the last day."
+    assert ui_texts.uebersetze(one, "fr") == "jobs.ch cherche pour la première fois, sur le dernier jour."
+    assert ui_texts.uebersetze(many, "fr") == "jobs.ch et job-room cherchent pour la première fois, sur le dernier jour."
+
+
+def test_portals_that_search_for_the_first_time_over_several_days_cover_them_in_english():
+    one, many = first_time(21, ("jobs.ch",)), first_time(21, ("jobs.ch", "job-room"))
+
+    assert one == "jobs.ch sucht zum ersten Mal, die letzten 21 Tage."
+    assert many == "jobs.ch und job-room suchen zum ersten Mal, die letzten 21 Tage."
+    assert ui_texts.uebersetze(one, "en") == "jobs.ch searches for the first time, covering the last 21 days."
+    assert ui_texts.uebersetze(many, "en") == "jobs.ch and job-room search for the first time, covering the last 21 days."
+    assert ui_texts.uebersetze(one, "fr") == "jobs.ch cherche pour la première fois, sur les 21 derniers jours."
+
+
+def test_no_sentence_of_a_one_day_window_says_letzten_1_tage():
+    problem = {"datum": "2026-11-20", "portale": {"jobs.ch": {"treffer": 0, "neu": 0, "problem": "jobs.ch: Antwort 500"}}}
+    shown = [
+        search_window.display(search_plan.KIND_JOB, 1, ("jobs.ch",), None, TODAY)["zeile"],
+        search_window.display(search_plan.KIND_JOB, 1, ("jobs.ch",), {"datum": "2026-11-10"}, TODAY)["zeile"],
+        first_time(1, ("jobs.ch",)),
+        first_time(1, ("jobs.ch", "job-room")),
+        search_window.display(search_plan.KIND_JOB, 1, ("jobs.ch",), problem, TODAY)["nachholen"]["jobs.ch"],
+    ]
+
+    assert all(shown)
+    assert [line for line in shown if "letzten 1 Tage" in line] == []
 
 
 def test_a_gap_longer_than_the_window_is_said_in_the_app_language():

@@ -17,12 +17,11 @@ NEW_ONE = "{names} sucht zum ersten Mal, die letzten {days} Tage."
 NEW_MANY = "{names} suchen zum ersten Mal, die letzten {days} Tage."
 AFTER_PROBLEM = "Sobald die Suche dort wieder geht, holt sie die Inserate ab {start} nach."
 AFTER_PROBLEM_WINDOW = "Sobald die Suche dort wieder geht, holt sie die Inserate der letzten {days} Tage nach."
-# A window of one day: own keys, so French and English say it in the singular (#448); German so far only after a
-# problem (#506), the other sentences still as they were
-FIRST_ONE_DAY = "Die erste Suche nimmt Inserate der letzten 1 Tage."
-GAP_ONE_DAY = "Die nächste Suche nimmt nur die letzten 1 Tage, ab {start}."
-NEW_ONE_ONE_DAY = "{names} sucht zum ersten Mal, die letzten 1 Tage."
-NEW_MANY_ONE_DAY = "{names} suchen zum ersten Mal, die letzten 1 Tage."
+# A window of one day: own keys, so that every language can say it in the singular (#448, #506)
+FIRST_ONE_DAY = "Die erste Suche nimmt Inserate des letzten Tages."
+GAP_ONE_DAY = "Die nächste Suche nimmt nur den letzten Tag, ab {start}."
+NEW_ONE_ONE_DAY = "{names} sucht zum ersten Mal, den letzten Tag."
+NEW_MANY_ONE_DAY = "{names} suchen zum ersten Mal, den letzten Tag."
 AFTER_PROBLEM_ONE_DAY = "Sobald die Suche dort wieder geht, holt sie die Inserate des letzten Tages nach."
 TODAY = "heute"
 YESTERDAY = "gestern"
