@@ -1,6 +1,7 @@
 """AI help for the fields of a form (MIN-346): what the AI sees, what may come back, what reaches the extension."""
 import json
 import re
+import secrets
 import shutil
 import types
 
@@ -11,7 +12,7 @@ import routes_ai
 from ai import errors, form_help, tasks
 from ai.connection import KEY_VARIABLE
 from register import Register
-from test_ai_tasks import AD, VORLAGEN, gateway_for
+from test_ai_tasks import AD, VORLAGEN, gateway_for, postal_code
 from test_app import get, post, server  # noqa: F401  (server is a fixture)
 
 ENTRY = {"id": "a", "firma": "Beispiel AG", "stelle": "Data Engineer"}
@@ -94,6 +95,20 @@ def test_a_label_with_a_personal_value_is_masked(daten):
     run(daten, client, [raw(label=f"Hallo {name}, Ihr Bürgerort")])
 
     assert name not in client.sent()
+
+
+def test_a_label_whose_random_part_reads_like_the_postal_code_is_sent_unmasked_and_maps_back(daten, monkeypatch):
+    # The random part of a label is hex: four digits such as the person's postal code were masked inside it (#482)
+    postal = postal_code(daten)
+    monkeypatch.setattr(secrets, "token_hex", lambda nbytes: postal)
+    client = Scripted(assign("city"), answer("Weil mich die Datenpipelines reizen."))
+
+    result = run(daten, client, [raw(label="Wohngemeinde"), question()])
+
+    labels = [re.findall(r'kennung="([^"]+)"', call["messages"][0]["content"]) for call in client.calls]
+    assert [len(found) for found in labels] == [1, 1] and all(postal in label for found in labels for label in found)
+    assert result["zuordnung"] == {"f1": "city"}
+    assert result["entwuerfe"] == {"f2": "Weil mich die Datenpipelines reizen."}
 
 
 def test_every_value_of_the_form_can_be_named(daten):
