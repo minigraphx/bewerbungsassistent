@@ -22,7 +22,11 @@
     return false;
   }
 
-  /** One text node replaced by its parts, the names in span.nobr; nothing to do without a name. */
+  /**
+   * One text node replaced by its parts, the names in span.nobr; nothing to do without a name. Several parts go into one
+   * plain span: in a flex or grid box such as .btn, each loose part would be an item of its own, with the gap between
+   * them on top of the space (UI/UX on #509: «Ouvrir  Job-Room»).
+   */
   function wrapText(node) {
     if (!PATTERN.test(node.data) || leftAlone(node)) return;
     const doc = node.ownerDocument;
@@ -33,7 +37,10 @@
       span.append(doc.createTextNode(part.name));
       return span;
     });
-    node.replaceWith(...nodes);
+    if (nodes.length === 1) return node.replaceWith(nodes[0]);
+    const whole = doc.createElement("span");
+    whole.append(...nodes);
+    node.replaceWith(whole);
   }
 
   /** Every text node in `root` (an element or a text node) with a name, wrapped. */

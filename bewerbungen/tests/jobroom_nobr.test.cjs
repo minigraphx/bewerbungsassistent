@@ -102,6 +102,31 @@ const MEASURE = fill => `
   const show = node => { for (let n = node; n && n !== document.body; n = n.parentElement) { n.hidden = false;
     if (n.tagName === "DETAILS") n.open = true; } };
   const put = (id, text) => { const node = document.getElementById(id); node.textContent = text; show(node); };
+  // The room on screen between the name and the visible character before and after it, on the same line, with the
+  // number of spaces the text has there: one space must look like one space (UI/UX on #509).
+  const gapsAround = node => {
+    const chars = [];
+    const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
+    while (walker.nextNode()) for (let at = 0; at < walker.currentNode.data.length; at += 1) chars.push([walker.currentNode, at]);
+    const text = chars.map(([textNode, at]) => textNode.data[at]).join("");
+    const box = index => { const range = document.createRange(); range.setStart(...chars[index]);
+      range.setEnd(chars[index][0], chars[index][1] + 1); return range.getBoundingClientRect(); };
+    const gap = (left, right) => { const [a, b] = [box(left), box(right)];
+      return Math.abs(a.top - b.top) < 2 ? [{ spaces: right - left - 1, gap: b.left - a.right }] : []; };
+    const found = [];
+    for (let start = text.indexOf("${NAME}"); start >= 0; start = text.indexOf("${NAME}", start + 1)) {
+      const end = start + "${NAME}".length - 1;
+      let before = start - 1;
+      while (before >= 0 && text[before] === " ") before -= 1;
+      let after = end + 1;
+      while (after < text.length && text[after] === " ") after += 1;
+      if (before >= 0) found.push(...gap(before, start));
+      if (after < text.length) found.push(...gap(end, after));
+    }
+    return found;
+  };
+  const spaceWidth = node => { const style = getComputedStyle(node); const context = document.createElement("canvas").getContext("2d");
+    context.font = style.fontWeight + " " + style.fontSize + " " + style.fontFamily; return context.measureText(" ").width; };
   const places = (() => { ${fill} })().map(place => (typeof place === "string" ? document.getElementById(place) : place));
   await new Promise(resolve => setTimeout(resolve, 50));
   await document.fonts.ready;
@@ -109,6 +134,7 @@ const MEASURE = fill => `
     place: node.id || node.tagName, text: node.textContent,
     names: [...node.querySelectorAll(".nobr")].map(span => ({ text: span.textContent,
       whiteSpace: getComputedStyle(span).whiteSpace, lines: span.getClientRects().length })),
+    gaps: gapsAround(node), space: spaceWidth(node),
   })));
   if (parent !== window) return parent.postMessage(measured, "*");
   const out = document.createElement("pre");
@@ -160,7 +186,20 @@ function assertWrapped(places) {
       assert.deepEqual(name, { text: NAME, whiteSpace: "nowrap", lines: 1 }, `${place}: ${NAME} on one line`);
     }
   }
+  places.forEach(assertSpacing);
 }
+
+// UI/UX on #509: «Ouvrir  Job-Room» showed two spaces, as a flex button set a gap between the text and the span.
+const SPACE_TOLERANCE_PX = 1.5;
+
+function assertSpacing({ place, text, gaps, space }) {
+  for (const { spaces, gap } of gaps) {
+    assert.ok(Math.abs(gap - spaces * space) <= SPACE_TOLERANCE_PX,
+      `${place}: ${spaces} space(s) next to ${NAME} look like ${spaces}, not ${(gap / space).toFixed(1)} («${text}»)`);
+  }
+}
+
+const BUTTON_TEXTS = { de: "Job-Room öffnen", fr: "Ouvrir Job-Room", en: "Open Job-Room" };
 
 test(`Heute wraps ${NAME} in its RAV box, its card, a Danach row and its status line, in French at ${NARROW_PX} px`,
   { skip: SKIP }, () => {
@@ -174,7 +213,16 @@ test(`the application page wraps ${NAME} in its card, its button and the Job-Roo
     const places = measure("bewerbung", ["stil.css", "unterlagen.css"], ["dot-line.js", "bewerbung-texte.js"]);
     assert.equal(places.length, 6);
     assertWrapped(places);
+    assert.equal(places.find(found => found.place === "BUTTON").text, BUTTON_TEXTS.fr);
   });
+
+for (const language of ["de", "en"]) {
+  test(`in ${language}, the Job-Room button reads its catalog text with one space, and the panel too`, { skip: SKIP }, () => {
+    const places = measure("bewerbung", ["stil.css", "unterlagen.css"], ["dot-line.js", "bewerbung-texte.js"], language);
+    assertWrapped(places);
+    assert.equal(places.find(found => found.place === "BUTTON").text, BUTTON_TEXTS[language]);
+  });
+}
 
 test(`in German too, the RAV box on Heute keeps ${NAME} whole`, { skip: SKIP }, () => {
   const places = measure("uebersicht", ["stil.css", "heute.css"], ["dot-line.js", "uebersicht-logik.js", "heute-logic.js"], "de");
