@@ -134,9 +134,29 @@ def test_what_did_not_load_is_named_with_the_reason(k):
     post(k, TEXTE, {"texte": [{"art": "bewerbung", "id": entry["id"], "text": "", "fehler": "Antwort 429"},
                               {"art": "treffer", "id": hit_id, "text": ""}]})
 
-    assert "Antwort 429" in details(k, entry["id"])["text_fehlt"]["grund"]
+    failed = details(k, entry["id"])["text_fehlt"]
+    assert "Antwort 429" in failed["grund"]
+    # #507: the pages name the status from the portal and the extension's own words, not from the translated reason
+    assert failed["fehler"] == "Antwort 429"
+    # the application page names a stored «job-room» as the app shows it (#507, UI/UX on v2)
+    assert failed["portal"] == "Job-Room"
+    assert "Das Laden von Job-Room ging nicht" in failed["grund"]
     listed = json.loads(get(k, "/api/suche/liste")[2])["treffer"][0]
     assert "keinen lesbaren Text" in listed["text_fehlt"]["grund"]
+    assert "fehler" not in listed["text_fehlt"]
+
+
+def test_what_did_not_load_is_handed_out_again_at_the_next_start_as_the_note_says(k):
+    # #507: the note promises a new try at the next start; a start of the app is a new Kontext with an empty cache
+    entry = saved(k, "Muster AG", JOBROOM)
+    assert [job["id"] for job in post(k, HOLEN, {})[1]["laden"]] == [entry["id"]]
+    post(k, TEXTE, {"texte": [{"art": "bewerbung", "id": entry["id"], "text": "", "fehler": "Antwort 429"}]})
+    assert details(k, entry["id"])["text_fehlt"]["grund"].endswith(
+        "Beim nächsten Start der App lädt die Erweiterung das Inserat nochmals.")
+    assert post(k, HOLEN, {})[1]["laden"] == [], "not again in the same start"
+
+    k.kontext.cache.clear()
+    assert [job["id"] for job in post(k, HOLEN, {})[1]["laden"]] == [entry["id"]]
 
 
 def test_a_jobscout24_ad_without_readable_text_is_kept_not_fetched_again_and_named_with_the_reason(k):

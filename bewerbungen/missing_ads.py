@@ -9,6 +9,7 @@ import re
 import urllib.parse
 
 from hits import DOMAINS, Hits, checked_link, company_key, portal_of
+from search_plan import portal_name
 from ui_texts import T
 
 TREFFER, BEWERBUNG = "treffer", "bewerbung"
@@ -20,7 +21,7 @@ ID_IN_LINK = {"job-room": re.compile(r"/job-search/([^/?#]+)"), "jobs.ch": re.co
 NO_LINK = "Ohne Link zum Inserat kann die Erweiterung den Text nicht holen."
 NOT_ALLOWED = "{site} ist keines der Portale, die automatisches Laden erlauben."
 PENDING = "Die Erweiterung holt den Text beim nächsten Start der App von {portal}."
-FAILED = "Das Laden von {portal} ging nicht ({reason}). Die Erweiterung versucht es beim nächsten Start der App wieder."
+FAILED = "Das Laden von {portal} ging nicht ({reason}). Beim nächsten Start der App lädt die Erweiterung das Inserat nochmals."
 UNREADABLE = "Die Seite auf {portal} hatte keinen lesbaren Text."
 WAY_SAVED = "Das Inserat öffnen und es mit der Erweiterung speichern, oder den Text unter „Stellentext“ einfügen."
 WAY_HIT = "Das Inserat öffnen und es mit der Erweiterung speichern."
@@ -88,14 +89,17 @@ def hits_without_ad(store: Hits, excluded: frozenset[str] = frozenset()) -> list
 
 def note(job: dict, failure: str | None) -> dict:
     """Why the text is missing and how to get it oneself, as T: the pass on Heute shows it in the app language (#419).
-    A failure is the extension's own words and stays as it came."""
+    A failure is the extension's own words and stays as it came; with portal and failure apart too, the pages word a
+    status such as «Antwort 429» as on Stellen (seiten/portal-status.js, #507). The portal goes by its name there."""
     way = T(WAY_HIT) if job["art"] == TREFFER else T(WAY_SAVED)
     if not job["link"]:
         return {"grund": T(NO_LINK), "weg": T(WAY_NO_LINK)}
     if not loadable(job):
         site = (urllib.parse.urlsplit(job["link"]).hostname or job["link"]).removeprefix("www.")
         return {"grund": T(NOT_ALLOWED, site=site), "weg": way}
+    portal = portal_name(job["portal"])
     if failure is None:
-        return {"grund": T(PENDING, portal=job["portal"]), "weg": way}
-    reason = T(FAILED, portal=job["portal"], reason=failure) if failure else T(UNREADABLE, portal=job["portal"])
-    return {"grund": reason, "weg": way}
+        return {"grund": T(PENDING, portal=portal), "weg": way}
+    if not failure:
+        return {"grund": T(UNREADABLE, portal=portal), "weg": way}
+    return {"grund": T(FAILED, portal=portal, reason=failure), "weg": way, "portal": portal, "fehler": failure}

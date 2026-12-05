@@ -11,6 +11,7 @@
   // Loaded before this file on every page; required in the tests.
   const texts = () => (typeof module !== "undefined" ? require("./texte.js") : global.Texte);
   const overview = () => (typeof module !== "undefined" ? require("./uebersicht-logik.js") : global.UebersichtLogik);
+  const portalStatus = () => (typeof module !== "undefined" ? require("./portal-status.js") : global.PortalStatus);
 
   const day = iso => `${iso.slice(8, 10)}.${iso.slice(5, 7)}.`;
 
@@ -177,12 +178,14 @@
 
   /**
    * The ad the pass shows (G38): the text, or the lines saying it is missing, why and how to get it (G37), with the
-   * link to the ad when it is a web address. `missing` is `text_fehlt` of /api/bewerbung.
+   * link to the ad when it is a web address. `missing` is `text_fehlt` of /api/bewerbung; a portal's status reads as
+   * on Stellen (portal-status.js, #507).
    */
   function passAd(job, text, missing) {
     if (!missing && (text || "").trim()) return { text: text.trim() };
     const Texte = texts();
-    const lines = [Texte.t("Zu dieser Stelle fehlt der Inseratstext."), missing && missing.grund, missing && missing.weg].filter(Boolean);
+    const lines = [Texte.t("Zu dieser Stelle fehlt der Inseratstext."), missing && portalStatus().missingReason(missing),
+      missing && missing.weg].filter(Boolean);
     return { zeilen: lines, link: WEB_LINK.test(job.link || "") ? job.link : "" };
   }
 

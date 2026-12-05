@@ -110,6 +110,15 @@ test("the pass over saved jobs counts and ends in the app language", () => {
   assert.deepEqual(inLanguage("fr", () => H.passAd({ link: "" }, "", null).zeilen), ["Le texte de l'annonce manque pour cette offre."]);
 });
 
+test("the pass names a portal's status as Stellen does (#507)", () => {
+  const missing = { grund: "Le chargement depuis jobs.ch a échoué (Antwort 503). Au prochain démarrage de l'app, l'extension recharge l'annonce.",
+    weg: "…", portal: "jobs.ch", fehler: "Antwort 503" };
+  assert.deepEqual(inLanguage("fr", () => H.passAd({ link: "" }, "", missing).zeilen), [
+    "Le texte de l'annonce manque pour cette offre.",
+    "Le site de jobs.ch a un problème en ce moment (erreur 503). Au prochain démarrage de l'app, l'extension recharge l'annonce.",
+    "…"]);
+});
+
 test("the stage of an application is named in the singular, as the #420 ruling says", () => {
   assert.deepEqual(inLanguage("fr", () => ["Gemerkt", "Bewerben", "Beworben", "Gespräch"].map(s => texte.statusName(s, "stelle-sie"))),
     ["Mise de côté", "À postuler", "Envoyée", "Entretien"]);

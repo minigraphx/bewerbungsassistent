@@ -96,6 +96,7 @@ SEITEN = {
     "/bewerbung.js": "bewerbung.js",
     "/bewerbung-logik.js": "bewerbung-logik.js",
     "/bewerbung-texte.js": "bewerbung-texte.js",
+    "/portal-status.js": "portal-status.js",
     "/jobroom-panel.js": "jobroom-panel.js",
     "/lebenslauf-anpassen.js": "lebenslauf-anpassen.js",
     "/lebenslauf-erstellen.js": "lebenslauf-erstellen.js",

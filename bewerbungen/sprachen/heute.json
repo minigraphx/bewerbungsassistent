@@ -444,9 +444,9 @@
     "fr": "L'extension récupère le texte sur {portal} au prochain démarrage de l'app.",
     "en": "The extension fetches the text from {portal} the next time the app starts."
   },
-  "Das Laden von {portal} ging nicht ({reason}). Die Erweiterung versucht es beim nächsten Start der App wieder.": {
-    "fr": "Le chargement depuis {portal} a échoué ({reason}). L'extension réessaiera au prochain démarrage de l'app.",
-    "en": "Loading from {portal} failed ({reason}). The extension tries again the next time the app starts."
+  "Das Laden von {portal} ging nicht ({reason}). Beim nächsten Start der App lädt die Erweiterung das Inserat nochmals.": {
+    "fr": "Le chargement depuis {portal} a échoué ({reason}). Au prochain démarrage de l'app, l'extension recharge l'annonce.",
+    "en": "Loading from {portal} failed ({reason}). The next time the app starts, the extension loads the ad again."
   },
   "Die Seite auf {portal} hatte keinen lesbaren Text.": {
     "fr": "La page sur {portal} n'avait pas de texte lisible.",

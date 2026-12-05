@@ -35,6 +35,15 @@ def listing(s):
     return json.loads(get(s, "/api/suche/liste")[2])
 
 
+def test_the_list_names_each_portal_as_the_problem_lines_show_it(search):
+    # #507: Stellen keys a run's problems by the stored key and shows the name; the key stays wherever people type it
+    names = listing(search)["portal_namen"]
+    assert names["job-room"] == "Job-Room"
+    assert search_plan.portal_name("job-room") == "Job-Room"
+    assert search_plan.portal_name("jobs.ch") == "jobs.ch"
+    assert search_plan.portal_name("unbekannt") == "unbekannt"
+
+
 def test_plan_comes_from_the_profile(search):
     status, _, content = get(search, "/api/suche/plan")
     assert status == 200

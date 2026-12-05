@@ -166,6 +166,97 @@ test("the empty lists and the line of the last search come in the app language",
   assert.deepEqual(inLanguage("en", () => A.zeitfensterWahl(21).map(w => w.text).slice(1, 3)), ["14 days", "21 days (default)"]);
 });
 
+// #507: «jobs.ch: Antwort 500 Sobald die Suche …» ran the reason into the catch-up sentence, and the status stayed German.
+// The catch-up sentence comes from search_window.py, already in the app language, as the page gets it.
+const CATCH_UP = "Sobald die Suche dort wieder geht, holt sie die Inserate ab {start} nach.";
+const catchUp = () => texte.t(CATCH_UP, { start: "06.11.2026" });
+const CAUGHT_UP = {
+  de: "Sobald die Suche dort wieder geht, holt sie die Inserate ab 06.11.2026 nach.",
+  fr: "Dès que la recherche y fonctionne à nouveau, elle rattrape les annonces depuis le 06.11.2026.",
+  en: "As soon as the search works there again, it catches up on the ads from 06.11.2026.",
+};
+
+// The page builds its lines with problemZeilen: one line per portal with a problem, its catch-up sentence after it.
+const lineOf = (problem, catchUpSentence) => A.problemZeilen({ "jobs.ch": { problem }, "job-room": { problem: "" } }, [],
+  catchUpSentence ? { "jobs.ch": catchUpSentence } : {})[0];
+
+test("a portal's 5xx status is a sentence naming the portal, in the app language, before the catch-up (#507)", () => {
+  assert.deepEqual(inAll(catchUp), CAUGHT_UP, "the catch-up sentence as the page gets it");
+  assert.deepEqual(inAll(() => lineOf("jobs.ch: Antwort 500", catchUp())), {
+    de: `Die Seite von jobs.ch hat gerade ein Problem (Fehler 500). ${CAUGHT_UP.de}`,
+    fr: `Le site de jobs.ch a un problème en ce moment (erreur 500). ${CAUGHT_UP.fr}`,
+    en: `The jobs.ch site is having a problem right now (error 500). ${CAUGHT_UP.en}`,
+  });
+  assert.equal(inLanguage("en", () => lineOf("jobs.ch: Antwort 503", catchUp())),
+    `The jobs.ch site is having a problem right now (error 503). ${CAUGHT_UP.en}`, "every code from 500 to 599");
+});
+
+test("a 429 and the other classes of status have their own sentences (#507)", () => {
+  assert.deepEqual(inAll(() => lineOf("jobs.ch: Antwort 429")), {
+    de: "jobs.ch lässt gerade keine weiteren Anfragen zu (Fehler 429).",
+    fr: "jobs.ch n'accepte plus de demandes pour l'instant (erreur 429).",
+    en: "jobs.ch isn't accepting more requests right now (error 429).",
+  });
+  assert.deepEqual(inAll(() => [401, 403, 404, 410, 418].map(code => lineOf(`jobs.ch: Antwort ${code}`))), {
+    de: ["jobs.ch hat die Anfrage abgelehnt (Fehler 401).", "jobs.ch hat die Anfrage abgelehnt (Fehler 403).",
+      "jobs.ch hat die Seite nicht gefunden (Fehler 404).", "jobs.ch hat die Seite nicht gefunden (Fehler 410).",
+      "jobs.ch hat mit Fehler 418 geantwortet."],
+    fr: ["jobs.ch a refusé la demande (erreur 401).", "jobs.ch a refusé la demande (erreur 403).",
+      "jobs.ch n'a pas trouvé la page (erreur 404).", "jobs.ch n'a pas trouvé la page (erreur 410).",
+      "jobs.ch a répondu avec l'erreur 418."],
+    en: ["jobs.ch refused the request (error 401).", "jobs.ch refused the request (error 403).",
+      "jobs.ch couldn't find the page (error 404).", "jobs.ch couldn't find the page (error 410).",
+      "jobs.ch answered with error 418."],
+  });
+});
+
+test("another reason keeps its words after the portal, in French «jobs.ch : …» with a no-break space (#507)", () => {
+  assert.deepEqual(inAll(() => lineOf("jobs.ch: Seite nicht geladen", catchUp())), {
+    de: `jobs.ch: Seite nicht geladen. ${CAUGHT_UP.de}`,
+    fr: `jobs.ch${NBSP}: Seite nicht geladen. ${CAUGHT_UP.fr}`,
+    en: `jobs.ch: Seite nicht geladen. ${CAUGHT_UP.en}`,
+  });
+  assert.ok(inLanguage("fr", () => lineOf("jobs.ch: Die Antwort ist kein JSON mehr.")).startsWith(`jobs.ch${NBSP}: `));
+  assert.equal(inLanguage("fr", () => lineOf("jobs.ch: Die Antwort ist kein JSON mehr.")), `jobs.ch${NBSP}: Die Antwort ist kein JSON mehr.`,
+    "only a status with its code becomes a sentence");
+});
+
+test("every problem line ends as a sentence, with or without a catch-up sentence, and never twice (#507)", () => {
+  assert.deepEqual(inAll(() => lineOf("jobs.ch: Seite nicht geladen")),
+    { de: "jobs.ch: Seite nicht geladen.", fr: `jobs.ch${NBSP}: Seite nicht geladen.`, en: "jobs.ch: Seite nicht geladen." });
+  for (const end of [".", "!", "?"]) {
+    assert.equal(inLanguage("en", () => lineOf(`jobs.ch: Seite nicht geladen${end}`, catchUp())),
+      `jobs.ch: Seite nicht geladen${end} ${CAUGHT_UP.en}`, `a reason ending in «${end}» gets no second mark`);
+    assert.equal(inLanguage("de", () => lineOf(`jobs.ch: Seite nicht geladen${end}`)), `jobs.ch: Seite nicht geladen${end}`);
+  }
+  assert.equal(inLanguage("de", () => lineOf("jobs.ch: Antwort 500 jobs.ch: Seite nicht geladen")),
+    "Die Seite von jobs.ch hat gerade ein Problem (Fehler 500). jobs.ch: Seite nicht geladen.", "each reason of the portal in turn");
+  assert.equal(inLanguage("de", () => lineOf("jobs.ch: Antwort 500 2 weitere neue Inserate kommen bei der nächsten Suche dran.")),
+    "Die Seite von jobs.ch hat gerade ein Problem (Fehler 500). 2 weitere neue Inserate kommen bei der nächsten Suche dran.",
+    "what the extension adds after a status stays after its sentence");
+});
+
+// ---------- portal-status.js: why an ad text is missing (text_fehlt) ----------
+
+const P = require("../seiten/portal-status.js");
+const MISSING_429 = { grund: "Das Laden von jobs.ch ging nicht (Antwort 429). Beim nächsten Start der App lädt die Erweiterung das Inserat nochmals.",
+  weg: "Das Inserat öffnen und es mit der Erweiterung speichern.", portal: "jobs.ch", fehler: "Antwort 429" };
+
+test("a missing ad text names a portal's status as the problem lines do, then that the extension tries again (#507)", () => {
+  assert.deepEqual(inAll(() => P.missingReason(MISSING_429)), {
+    de: "jobs.ch lässt gerade keine weiteren Anfragen zu (Fehler 429). Beim nächsten Start der App lädt die Erweiterung das Inserat nochmals.",
+    fr: "jobs.ch n'accepte plus de demandes pour l'instant (erreur 429). Au prochain démarrage de l'app, l'extension recharge l'annonce.",
+    en: "jobs.ch isn't accepting more requests right now (error 429). The next time the app starts, the extension loads the ad again.",
+  });
+  const other = { ...MISSING_429, fehler: "Zeitüberschreitung", grund: "Das Laden von jobs.ch ging nicht (Zeitüberschreitung). …" };
+  assert.equal(inLanguage("fr", () => P.missingReason(other)), other.grund, "another failure as the app words it");
+  const { portal, fehler, ...older } = MISSING_429;
+  assert.equal(P.missingReason(older), MISSING_429.grund, "a reason without portal and failure apart stays");
+  assert.equal(inLanguage("en", () => T.fehlenderText({ ohne_text: true, text_fehlt: MISSING_429 }).text),
+    "jobs.ch isn't accepting more requests right now (error 429). The next time the app starts, the extension loads the ad again. "
+    + "Das Inserat öffnen und es mit der Erweiterung speichern.", "a hit's details on Stellen, its way as the app sent it");
+});
+
 // ---------- verworfen-woerter-logik.js: a word of dismissed hits ----------
 
 test("the proposal to exclude a title word keeps the word as it is", () => {
