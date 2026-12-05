@@ -75,6 +75,9 @@
     return c.offen === 1 ? c.t("bewerbung.freigeben-offen-eins") : c.t("bewerbung.freigeben-offen", { anzahl: c.offen });
   }
 
+  // From the follow-up day on, the waiting card says to follow up (UI/UX ruling on #510).
+  const waitingTitle = c => (c.faellig ? Texte.t("Nachfragen") : Texte.t("Antwort abwarten"));
+
   // Title and text of the card „Nächster Schritt“ by its kind; `c` holds the page's text sets (`t`), the firm, the
   // number of open statements and the dates as the page writes them. Kinds that other modules word are not here.
   const CARDS = {
@@ -90,11 +93,10 @@
     formular: c => [Texte.t("Formular bei {firma} ausfüllen", { firma: c.firma }), c.t("bewerbung.formular")],
     versand: c => [Texte.t("Abschicken und festhalten"), c.t("bewerbung.versand")],
     jobroom: c => [Texte.t("Im Job-Room eintragen"), c.t("bewerbung.jobroom")],
-    warten: c => [Texte.t("Antwort abwarten"), c.nachfragen ? c.t("bewerbung.warten", { datum: c.nachfragen })
-      : Texte.t("Die Antwort lässt sich unten eintragen, sobald sie kommt.")],
+    // c.nachfragen: what following up is, by date; c.faellig: whether it is due (BewerbungLogik.waitingCard, #510)
+    warten: c => [waitingTitle(c), c.nachfragen || Texte.t("Die Antwort lässt sich unten eintragen, sobald sie kommt.")],
     // after «Noch keine Antwort» on Heute (#490), in the words of the step there
-    antwort: c => [Texte.t("Antwort abwarten"),
-      c.t("heute.antwort.text", { datum: c.gespraech, nachfragen: c.gespraechNachfragen })],
+    antwort: c => [waitingTitle(c), c.nachfragen],
     // The title as the list and Heute word it (#491): without a date the step is to enter it.
     gespraech: c => [c.gespraech ? c.t("bewerbung.gespraech") : c.t("heute.gespraech.termin"), c.gespraech
       ? Texte.t("Termin am {datum}. Inserat und Anschreiben stehen auf dieser Seite.", { datum: c.gespraech })

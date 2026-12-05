@@ -51,13 +51,15 @@
     if (SAVED.includes(b.status) && b.frist) {
       found.push({ date: b.frist, text: Texte.t("Frist für {stelle}", { stelle: [b.stelle, b.firma].filter(Boolean).join(", ") }) });
     }
-    const followUp = () => ({ date: schritt.zusatz, text: Texte.t("Nachfragen bei {firma}, falls keine Antwort da ist", { firma: b.firma }) });
+    // A due follow-up is a to-do on Heute (#510), so it is not listed again here, on its day neither.
+    const followUp = () => (schritt.faellig ? []
+      : [{ date: schritt.zusatz, text: Texte.t("Nachfragen bei {firma}, falls keine Antwort da ist", { firma: b.firma }) }]);
     if (APPLIED.includes(b.status) && b.gespraech_am) {
       const { date, prepare } = interviewTexts(b.firma, apprenticeship);
       found.push(...preparation(b.gespraech_am, today, prepare), { date: b.gespraech_am, text: date });
-      if (schritt.art === "warten" && schritt.interview) found.push(followUp());
+      if (schritt.art === "warten" && schritt.interview) found.push(...followUp());
     } else if (b.status === "Beworben" && schritt.zusatz) {
-      found.push(followUp());
+      found.push(...followUp());
     }
     return found;
   }

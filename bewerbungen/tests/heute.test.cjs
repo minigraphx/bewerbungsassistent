@@ -178,16 +178,16 @@ test("waiting for the reply is no to-do on Heute: only the follow-up date shows 
 test("on the follow-up day a waiting interview is the same as the follow-up of a sent application (#490)", () => {
   const FOLLOW_UP_DAY = "2026-12-09";
   const rowsOn = job => L.mitSchritten([job], new Map(), new Map(), new Map(), FOLLOW_UP_DAY);
+  // From that day on following up is a to-do on Heute (#510), the same for both, and no longer a date there.
   const shown = rows => ({
-    toDo: L.stehtAn(rows, Infinity),
+    toDo: L.stehtAn(rows, Infinity).map(entry => [entry.art, ...entry.eintraege.map(e => [e.bewerbung.id, e.schritt.zusatz])]),
     dates: H.dates(rows, FOLLOW_UP_DAY).map(entry => [entry.date, entry.text]),
     step: [rows[0].schritt.art, rows[0].schritt.zusatz],
   });
   const waiting = shown(rowsOn(interview({ gespraech_offen_am: DAY_OF_WALKTHROUGH })));
   const sent = shown(rowsOn(b("g", "Beworben", { firma: "Muster Bank", beworben_am: "2026-11-25" })));
   assert.deepEqual(waiting, sent);
-  assert.deepEqual(waiting, { toDo: [], dates: [[FOLLOW_UP_DAY, "Nachfragen bei Muster Bank, falls keine Antwort da ist"]],
-                              step: ["warten", FOLLOW_UP_DAY] });
+  assert.deepEqual(waiting, { toDo: [["nachfragen", ["g", FOLLOW_UP_DAY]]], dates: [], step: ["warten", FOLLOW_UP_DAY] });
 });
 
 test("the confirmation stands at the top with focus on «Rückgängig», then the focus goes to the next card (#490)", () => {
