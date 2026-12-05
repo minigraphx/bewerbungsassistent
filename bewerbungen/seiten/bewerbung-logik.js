@@ -184,6 +184,13 @@
     return { art, ziel: "s-festhalten" };
   }
 
+  /** What the waiting card says about following up (#510), after sending or after an interview, by `heute` (ISO). */
+  function waitingCardText(b, t, heute) {
+    const step = overview().afterSending(b, { today: heute });
+    if (step.art === "warten" && step.interview) return overview().interviewFollowUpText(step.interview, heute, t);
+    return overview().followUpText(nachfragen(b), heute, t);
+  }
+
   /** Whether the card offers «Versand erfassen» as a quiet extra (#491): while Beworben or Gespräch has no dispatch. */
   const offersDispatch = b => ["Beworben", "Gespräch"].includes(b.status) && !b.versand;
 
@@ -219,7 +226,7 @@
   }
 
   const logik = { SCHRITTE, get LONGEST_LABEL() { return Texte.t("Längster Absatz"); }, datum, versendet, offeneFreigabe, schritte, aktueller, naechster, beenden, verlauf,
-    erneutPruefen, befundZeile, longestParagraph, nachfragen, gespraechNachfragen, offersDispatch,
+    erneutPruefen, befundZeile, longestParagraph, nachfragen, gespraechNachfragen, waitingCardText, offersDispatch,
     heute: () => overview().todayIso() };
   if (typeof module !== "undefined") module.exports = logik;
   else global.BewerbungLogik = logik;

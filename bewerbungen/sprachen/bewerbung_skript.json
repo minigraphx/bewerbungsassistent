@@ -486,10 +486,10 @@
   },
   "texte:bewerbung.warten": {
     "fr": {
-      "sie": "Sans réponse, la page Aujourd'hui vous rappellera de relancer le {datum}.",
-      "du": "Sans réponse, la page Aujourd'hui te rappellera de relancer le {datum}."
+      "sie": "Sans réponse d'ici le {datum}, relancez l'entreprise.",
+      "du": "Sans réponse d'ici le {datum}, relance l'entreprise."
     },
-    "en": {"sie": "Without a reply, the Today page reminds you to follow up on {datum}."}
+    "en": {"sie": "If there's no reply by {datum}, follow up."}
   },
   "texte:bewerbung.absage": {
     "fr": {

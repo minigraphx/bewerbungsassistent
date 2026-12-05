@@ -160,6 +160,7 @@
         ? Texte.t("Termin am {datum}. Inserat, Anschreiben und Notizen stehen in der Bewerbung.", { datum: L.datum(schritt.frist) })
         : Texte.text("heute.gespraech.ohne-termin", satz, { firma: eintrag.eintraege[0].bewerbung.firma || Texte.t("Die Firma") });
       case "debrief": return L.debriefText(schritt, satz);
+      case "nachfragen": return schrittText(schritt).zusatz;
       case "entscheiden": return mehrere ? durchgang(eintrag.eintraege.length)
         : Texte.t("Bewerben oder verwerfen? Note und Inserat stehen in der Bewerbung.");
       default: return schritt.grund || "";

@@ -23,7 +23,9 @@
   const texts = () => (typeof module !== "undefined" ? require("./texte.js") : global.Texte);
   // The order of what to do: an interview first, then sending, then what is missing, then the RAV, then deciding.
   // The question after a past interview (debrief, #490) comes before an interview, unless that one is close (rank).
-  const RANG = { debrief: -1, gespraech: 0, abschicken: 1, freigeben: 1, unterlagen: 2, link: 2, offen: 2, rav: 3, entscheiden: 4, warten: 5, fertig: 6 };
+  // A follow-up that is due (#510) comes after the RAV.
+  const RANG = { debrief: -1, gespraech: 0, abschicken: 1, freigeben: 1, unterlagen: 2, link: 2, offen: 2, rav: 3, nachfragen: 4,
+                 entscheiden: 5, warten: 6, fertig: 7 };
   const GRUPPE_AB = 2;  // from two of a kind, one line does them together
 
   function plusTage(iso, tage) {
@@ -60,6 +62,9 @@
 
   /** When to follow up after an interview: its date and a week. */
   const interviewFollowUp = date => plusTage(date, ANSWER_AFTER_INTERVIEW_DAYS);
+  // From its date on, following up is due (#510): { faellig: "heute" } on the day, { faellig: "seit" } after it.
+  // Without `today` it never is.
+  const followUpDue = (date, today) => (today && date && date <= today ? { faellig: date === today ? "heute" : "seit" } : {});
 
   // Without `today` the date never passes, so a caller that does not know the day keeps the step of #268. A later
   // interview date than the stored «Noch keine Antwort» starts the question again.
@@ -70,7 +75,8 @@
       return soon ? { art: "gespraech", frist: date, soon } : { art: "gespraech", frist: date };
     }
     const waiting = b.gespraech_offen_am && b.gespraech_offen_am >= date;
-    return waiting ? { art: "warten", zusatz: interviewFollowUp(date), interview: date, firma: b.firma }
+    const zusatz = interviewFollowUp(date);
+    return waiting ? { art: "warten", zusatz, interview: date, firma: b.firma, ...followUpDue(zusatz, today) }
       : { art: "debrief", interview: date, firma: b.firma };
   }
 
@@ -99,13 +105,15 @@
    */
   function afterSending(b, { ravOpen = false, today } = {}) {
     const nachfragen = b.beworben_am ? plusTage(b.beworben_am, NACHFRAGEN_NACH_TAGEN) : "";
+    // With an interview date, following up after sending no longer applies (Termine und Fristen, heute-logic.js).
+    const due = b.gespraech_am ? {} : followUpDue(nachfragen, today);
     if (ravOpen) {
       // bis: the Job-Room deadline, for Bis wann and wherever else the step shows its date
       const bis = b.beworben_am ? jobroomDeadline(b.beworben_am) : undefined;
-      return b.status === "Beworben" ? { art: "rav", zusatz: nachfragen, bis } : { art: "rav", bis };
+      return b.status === "Beworben" ? { art: "rav", zusatz: nachfragen, bis, ...due } : { art: "rav", bis };
     }
     if (b.status === "Gespräch" || (b.status === "Beworben" && b.gespraech_am)) return interviewStep(b, today);
-    return b.status === "Beworben" ? { art: "warten", zusatz: nachfragen } : { art: "fertig" };
+    return b.status === "Beworben" ? { art: "warten", zusatz: nachfragen, ...due } : { art: "fertig" };
   }
 
   /** The place of a step in the order: an interview within two days goes before the question after an interview. */
@@ -245,8 +253,35 @@
     }
     const gruppiert = new Set(gruppen.map(g => g.art));
     for (const z of zuTun) if (!gruppiert.has(z.schritt.art)) einzeln.push({ art: z.schritt.art, eintraege: [z] });
-    const alle = [...gruppen, ...einzeln].sort((a, b) => vergleiche(a.eintraege[0], b.eintraege[0]));
+    const alle = [...gruppen, ...einzeln, ...followUps(zeilen)].sort((a, b) => vergleiche(a.eintraege[0], b.eintraege[0]));
     return alle.slice(0, hoechstens);
+  }
+
+  /** Each due follow-up as a to-do of its own (#510), also beside an open Job-Room entry of the same application. */
+  const followUps = zeilen => zeilen.filter(z => z.schritt.faellig).map(({ bewerbung, schritt }) => ({
+    art: "nachfragen",
+    eintraege: [{ bewerbung, schritt: { art: "nachfragen", zusatz: schritt.zusatz, faellig: schritt.faellig, firma: bewerbung.firma } }],
+  }));
+
+  /** Following up from its date on (#510): due today, or due since its date. */
+  function dueText(date, today) {
+    const Texte = texts();
+    return today ? Texte.t("Nachfragen ist heute fällig, falls noch keine Antwort da ist.")
+      : Texte.t("Nachfragen ist seit {datum} fällig, falls noch keine Antwort da ist.", { datum: datum(date) });
+  }
+
+  /** What waiting says about following up (#510): by when before its date, due from it on. `t` as for schrittText. */
+  function followUpText(date, today, t) {
+    if (!date) return "";
+    const due = followUpDue(date, today).faellig;
+    return due ? dueText(date, due === "heute") : t("bewerbung.warten", { datum: datum(date) });
+  }
+
+  /** The same after «Noch keine Antwort» (#490), behind the sentence that names the interview. */
+  function interviewFollowUpText(interview, today, t) {
+    const date = interviewFollowUp(interview);
+    if (!followUpDue(date, today).faellig) return t("heute.antwort.text", { datum: datum(interview), nachfragen: datum(date) });
+    return `${t("heute.antwort.war", { datum: datum(interview) })} ${followUpText(date, today, t)}`;
   }
 
   /**
@@ -272,6 +307,8 @@
       case "entscheiden": return anzahl > 1
         ? { titel: Texte.t("Gemerkte Stellen in einem Durchgang bewerten"), zusatz: t("heute.durchgang.unter") }
         : { titel: Texte.t("Entscheiden"), zusatz: Texte.t("bewerben oder verwerfen") };
+      case "nachfragen": return { titel: Texte.t("Nachfragen bei {firma}", { firma: schritt.firma || "" }),
+                                  zusatz: dueText(schritt.zusatz, schritt.faellig === "heute") };
       case "warten": return { titel: Texte.t("Antwort abwarten"),
                               zusatz: schritt.zusatz ? Texte.t("nachfragen ab {datum}", { datum: datum(schritt.zusatz) }) : "" };
       default: return { titel: "", zusatz: "" };
@@ -423,7 +460,7 @@
                   abgeschlossenZaehlen, abgeschlossenTeil, stehtAn,
                   toggleOne, toggleAll, selectionState, selectedIds, keepKnown, showBulkBar, selectionLabel, stageQuestion, viewOfStage,
                   stageDone, schrittText, whenText, interviewAnswers, todayIso, debriefText, waitingText, answerPlan, answerNotice,
-                  interviewFollowUp, UNDO_MS };
+                  interviewFollowUp, followUpText, interviewFollowUpText, UNDO_MS };
   if (typeof module !== "undefined") module.exports = logik;
   else global.UebersichtLogik = logik;
 })(typeof window !== "undefined" ? window : globalThis);

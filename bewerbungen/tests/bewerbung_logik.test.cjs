@@ -72,8 +72,9 @@ test("after «Noch keine Antwort» on Heute the application waits for the reply 
     "gespraech", "a later interview date starts again");
   const BT = require("../seiten/bewerbung-texte.js");
   const texte = require("../seiten/texte.js");
-  const c = satz => ({ t: (key, values) => texte.text(key, satz, values), firma: "Muster AG", gespraech: "02.12.2026",
-                       gespraechNachfragen: "09.12.2026" });
+  const t = satz => (key, values) => texte.text(key, satz, values);
+  const c = satz => ({ t: t(satz), firma: "Muster AG", gespraech: "02.12.2026",
+                       nachfragen: logik.waitingCardText({ ...sent, gespraech_offen_am: "2026-12-05" }, t(satz), "2026-12-05") });
   assert.deepEqual(BT.card("antwort", c("stelle-sie")),
     ["Antwort abwarten", "Das Gespräch war am 02.12.2026. Kommt bis 09.12.2026 keine Antwort, fragen Sie nach."]);
   assert.equal(BT.card("antwort", c("lehrstelle-du"))[1], "Du warst am 02.12.2026 dort. Kommt bis 09.12.2026 keine Antwort, frag nach.");
@@ -85,7 +86,7 @@ test("the page counts the days to follow up as Heute does, so it keeps no dates 
   assert.equal(logik.nachfragen({ beworben_am: "2026-11-25" }), "2026-12-09");
   assert.equal(logik.nachfragen({}), "");
   const page = require("node:fs").readFileSync(require("node:path").join(__dirname, "..", "seiten", "bewerbung.js"), "utf8");
-  assert.match(page, /nachfragen: datum\(L\.nachfragen\(b\)\),\s+gespraechNachfragen: datum\(L\.gespraechNachfragen\(b\)\)/);
+  assert.match(page, /nachfragen: L\.waitingCardText\(b, t, L\.heute\(\)\)/);
   assert.doesNotMatch(page, /function plusTage|NACHFRAGEN_NACH_TAGEN/);
 });
 
