@@ -78,6 +78,15 @@ test("after «Noch keine Antwort» on Heute the application waits for the reply 
     ["Antwort abwarten", "Das Gespräch war am 02.12.2026. Kommt bis 09.12.2026 keine Antwort, fragen Sie nach."]);
   assert.equal(BT.card("antwort", c("lehrstelle-du"))[1], "Du warst am 02.12.2026 bei Muster AG. Kommt bis 09.12.2026 keine Antwort, frag nach.");
   assert.equal(logik.gespraechNachfragen({ gespraech_am: "2026-12-02" }), "2026-12-09");
+  assert.equal(logik.gespraechNachfragen({}), "");
+});
+
+test("the page counts the days to follow up as Heute does, so it keeps no dates of its own", () => {
+  assert.equal(logik.nachfragen({ beworben_am: "2026-11-25" }), "2026-12-09");
+  assert.equal(logik.nachfragen({}), "");
+  const page = require("node:fs").readFileSync(require("node:path").join(__dirname, "..", "seiten", "bewerbung.js"), "utf8");
+  assert.match(page, /nachfragen: datum\(L\.nachfragen\(b\)\),\s+gespraechNachfragen: datum\(L\.gespraechNachfragen\(b\)\)/);
+  assert.doesNotMatch(page, /function plusTage|NACHFRAGEN_NACH_TAGEN/);
 });
 
 test("the address decides who sends", () => {

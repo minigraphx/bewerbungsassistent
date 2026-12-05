@@ -143,18 +143,21 @@
     return liste.find(s => !s.erledigt)?.id || null;
   }
 
-  /**
-   * What the card „Nächster Schritt“ says: { art, ziel } — art names the case, ziel the section to go to.
-   * Once everything is done, the status decides (interview, waiting, finished).
-   */
   // Waiting for the reply after an interview (#490): «Noch keine Antwort» on Heute stored its day, after the interview.
   const waitsAfterInterview = (b, heute) =>
     Boolean(heute && b.gespraech_am && b.gespraech_am < heute && b.gespraech_offen_am && b.gespraech_offen_am >= b.gespraech_am);
 
-  /** The day to follow up after the interview (ISO), when the reply has not come: as Heute counts it; "" without one. */
+  // The days to follow up (ISO) as Heute counts them, so the card and Heute name the same day; "" without the date.
+  /** After sending, when no reply has come. */
+  const nachfragen = b => (b.beworben_am ? overview().plusTage(b.beworben_am, overview().NACHFRAGEN_NACH_TAGEN) : "");
+  /** After the interview, when no reply has come. */
   const gespraechNachfragen = b => (b.gespraech_am ? overview().interviewFollowUp(b.gespraech_am) : "");
 
-  /** The next step of the application; `heute` (ISO) tells a past interview from one to come. */
+  /**
+   * What the card „Nächster Schritt“ says: { art, ziel } — art names the case, ziel the section to go to.
+   * Once everything is done, the status decides (interview, waiting, finished); `heute` (ISO) tells a past
+   * interview from one to come.
+   */
   function naechster(daten, { befunde = null, rav = false, ki = false, heute = "" } = {}) {
     const b = daten.bewerbung;
     const liste = schritte(daten, { befunde, rav });
@@ -214,7 +217,7 @@
   }
 
   const logik = { SCHRITTE, get LONGEST_LABEL() { return Texte.t("Längster Absatz"); }, datum, versendet, offeneFreigabe, schritte, aktueller, naechster, beenden, verlauf,
-    erneutPruefen, befundZeile, longestParagraph, gespraechNachfragen,
+    erneutPruefen, befundZeile, longestParagraph, nachfragen, gespraechNachfragen,
     heute: () => overview().todayIso() };
   if (typeof module !== "undefined") module.exports = logik;
   else global.BewerbungLogik = logik;
