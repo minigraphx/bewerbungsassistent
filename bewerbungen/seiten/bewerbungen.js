@@ -95,7 +95,7 @@
         el("td", { "data-label": kopf.stand, class: "table__stage" }, stand.cell(b)),
         el("td", { "data-label": kopf.note }, note(b)),
         el("td", { "data-label": kopf.schritt, class: "table__next" }, texte.schritt),
-        el("td", { "data-label": kopf.bis }, texte.bis),
+        el("td", { "data-label": kopf.bis }, A.dueCellText(texte.bis)),
         el("td", { "data-label": kopf.erfasst, class: "num" }, texte.erfasst),
         el("td", { "data-label": kopf.geaendert, class: "num" }, texte.geaendert),
         el("td", { "data-label": "", class: "table__delete" }, loeschen.cell(b))]));

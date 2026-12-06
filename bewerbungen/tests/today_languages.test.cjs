@@ -9,6 +9,7 @@ const path = require("node:path");
 const texte = require("../seiten/texte.js");
 const L = require("../seiten/uebersicht-logik.js");
 const H = require("../seiten/heute-logic.js");
+const A = require("../seiten/bewerbungen-logic.js");
 
 const CATALOG = path.join(__dirname, "..", "sprachen");
 const SET_PREFIX = "texte:";
@@ -190,6 +191,34 @@ test("waiting for the reply after an interview speaks French and English (#490)"
     "Entretien le 11.12.2026");
   assert.equal(inLanguage("en", () => L.whenText({ art: "gespraech", frist: "2026-12-11" }, (key, values) => texte.text(key, "stelle-sie", values))),
     "Interview on 11.12.2026");
+});
+
+test("an interview four days ahead reads «Gespräch am …» on Heute, in German, French and English (#515, fails on main)", () => {
+  const [row] = L.mitSchritten([b("g", "Gespräch", { gespraech_am: "2026-12-10", firma: "Muster Bank" })],
+    new Map(), new Map(), new Map(), "2026-12-06");
+  assert.deepEqual(row.schritt, { art: "gespraech", frist: "2026-12-10" });
+  const words = (language, satz) => inLanguage(language, () => {
+    const t = (key, values) => texte.text(key, satz, values);
+    const step = L.schrittText(row.schritt, 1, t);
+    return [step.titel, step.zusatz, L.whenText(row.schritt, t)];
+  });
+  assert.deepEqual(words("de", "stelle-sie"), ["Gespräch vorbereiten", "Gespräch am 10.12.2026", "Gespräch am 10.12.2026"]);
+  assert.deepEqual(words("de", "lehrstelle-du").slice(1), ["Einladung am 10.12.2026", "Einladung am 10.12.2026"]);
+  assert.deepEqual(words("fr", "stelle-sie").slice(1), ["Entretien le 10.12.2026", "Entretien le 10.12.2026"]);
+  assert.deepEqual(words("fr", "lehrstelle-du").slice(1), ["Invitation le 10.12.2026", "Invitation le 10.12.2026"]);
+  assert.deepEqual(words("en", "stelle-sie").slice(1), ["Interview on 10.12.2026", "Interview on 10.12.2026"]);
+  assert.deepEqual(words("en", "lehrstelle-du").slice(1), ["Invitation on 10.12.2026", "Invitation on 10.12.2026"]);
+  // Only the list's column holds the words together; the «Danach» line on Heute keeps its plain spaces
+  for (const language of ["de", "fr", "en"]) assert.ok(!words(language, "stelle-sie").join(" ").includes(NBSP), language);
+});
+
+test("a past interview and a plain deadline keep their wording on Heute and in Bis wann (#515)", () => {
+  const rows = L.mitSchritten([b("p", "Gespräch", { gespraech_am: "2026-12-02" }), b("m", "Gemerkt", { frist: "2026-12-10" })],
+    new Map(), new Map(), new Map(), "2026-12-06");
+  const t = (key, values) => texte.text(key, "stelle-sie", values);
+  assert.deepEqual(rows.map(row => [L.schrittText(row.schritt, 1, t).zusatz, L.whenText(row.schritt, t), A.dueText(row, t)]), [
+    ["Gespräch am 02.12.2026", "Gespräch am 02.12.2026", "Gespräch am 02.12.2026"],
+    ["bewerben oder verwerfen", "Frist 10.12.2026", "10.12.2026"]]);
 });
 
 test("German stays as it was", () => {
