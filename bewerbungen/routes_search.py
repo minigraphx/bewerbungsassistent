@@ -34,6 +34,10 @@ from server import json_antwort, pflicht
 from ui_texts import T
 
 MAX_PROBLEM = 600
+# Why a portal's run ended early (#520): the pages word each code; anything else is kept only as the unknown code
+REASON = "grund"
+REASON_CODES = ("timeout", "seite-geaendert")
+UNKNOWN_REASON = "unbekannt"
 MAX_RATED_PER_RUN = 30  # one search must not use up the budget; the page says how many are left
 _TAKE_OVER = threading.Lock()
 BAD_RATING = T("Die KI hat diesen Treffer nicht bewertet. Bitte nochmals versuchen.")
@@ -150,7 +154,8 @@ def _portal_summary(raw) -> dict:
     problem = raw.get("problem") or ""
     if not isinstance(problem, str):
         raise ValueError(T("problem muss Text sein"))
-    return {**counts, "problem": " ".join(problem.split())[:MAX_PROBLEM]}
+    reason = {REASON: raw[REASON] if raw[REASON] in REASON_CODES else UNKNOWN_REASON} if REASON in raw else {}
+    return {**counts, "problem": " ".join(problem.split())[:MAX_PROBLEM], **reason}
 
 
 def finish(k, parameter, body):

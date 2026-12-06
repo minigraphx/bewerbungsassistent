@@ -722,8 +722,12 @@ class Hits:
             return self._save_settings({**current, "beruf_sterne": {**others, **({name: stars} if stars else {})}})
 
     def save_run(self, summary: dict, today: datetime.date) -> dict:
-        """The run as the page shows it; each portal without a problem also counts as its last success (G32)."""
-        succeeded = {name: today.isoformat() for name, portal in summary.get("portale", {}).items() if not portal.get("problem")}
+        """The run as the page shows it; each portal without a problem also counts as its last success (G32).
+
+        A reason code alone (`grund`, #520) is a problem too: the portal's run ended early.
+        """
+        succeeded = {name: today.isoformat() for name, portal in summary.get("portale", {}).items()
+                     if not (portal.get("problem") or portal.get("grund"))}
         run = {"datum": today.isoformat(), **summary, LAST_SUCCESS: {**self.last_success(), **succeeded}}
         schreibe_yaml(self.folder / RUN_FILE, run)
         return run

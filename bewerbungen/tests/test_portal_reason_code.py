@@ -4,8 +4,12 @@ The extension reports `grund` beside `problem`. The app keeps the codes timeout 
 anything else only as the unknown code (coordinator, #2428), so no raw reason text is stored, and a portal with a code
 alone still counts as a problem (G32).
 """
+import datetime
+
 import pytest
 
+import search_plan
+import search_window
 from hits import Hits
 from test_app import post, server  # noqa: F401  (server is a fixture)
 from test_routes_search import listing, search  # noqa: F401  (search is a fixture)
@@ -37,6 +41,15 @@ def test_a_portal_with_a_reason_code_alone_is_no_success(search):  # noqa: F811
     finished(search, {"problem": "", "grund": "timeout"})
 
     assert "jobs.ch" not in Hits(search.kontext.daten).last_success()
+
+
+def test_a_portal_with_a_reason_code_alone_says_when_it_catches_up():
+    portals = {"job-room": {"treffer": 5, "neu": 2, "problem": ""}, "jobs.ch": {"treffer": 0, "neu": 0, "problem": "", "grund": "timeout"}}
+    last = {"datum": "2026-11-09", "portale": portals, "erfolgreich_am": {"job-room": "2026-11-09", "jobs.ch": "2026-11-06"}}
+
+    shown = search_window.display(search_plan.KIND_JOB, 21, ("job-room", "jobs.ch"), last, datetime.date(2026, 11, 10))
+
+    assert shown["nachholen"] == {"jobs.ch": "Sobald die Suche dort wieder geht, holt sie die Inserate ab 06.11.2026 nach."}
 
 
 def test_a_run_without_reason_code_stays_as_it_was(search):  # noqa: F811

@@ -102,7 +102,9 @@ test('the sentences per code are the app catalog entries, byte for byte, in each
     assert.ok(Object.hasOwn(catalog, text), text);
     for (const language of LANGUAGES) {
       const asked = code === 'unknown' ? UNKNOWN : code;
-      assert.equal(status.reasonSentence('jobs.ch', asked, language), catalog[text][language].replaceAll('{portal}', 'jobs.ch'));
+      // the catalog's key is the German text
+      const expected = language === 'de' ? text : catalog[text][language];
+      assert.equal(status.reasonSentence('jobs.ch', asked, language), expected.replaceAll('{portal}', 'jobs.ch'));
     }
   }
 });
@@ -145,6 +147,14 @@ test('fr and en: the counts in the popup language, the catch-up sentence after t
   assert.equal(line(portal, 'en'), `jobs.ch: 0 found, 0 new. ${en}`);
   assert.equal(line({ ...portal, treffer: 4, neu: 2, rueckfall: true }, 'en'),
     `jobs.ch: 4 found, 2 new. ${en} The next search catches up on the other ads.`);
+});
+
+test('stopped before any search ended, the line keeps «nicht durchsucht» (#498), in the popup language', () => {
+  const portal = { treffer: 0, neu: 0, problem: '', grund: 'timeout', abfragen: [] };
+  const line = (language) => describeRun({ zustand: 'fertig', ergebnis: { portale: { 'jobs.ch': portal } } }, language).portals[0].text;
+  assert.equal(line('de'), `jobs.ch: nicht durchsucht. ${SENTENCES.de.timeout}`);
+  assert.equal(line('fr'), `jobs.ch${NBSP}: pas parcouru. ${SENTENCES.fr.timeout}`);
+  assert.equal(line('en'), `jobs.ch: not searched. ${SENTENCES.en.timeout}`);
 });
 
 test('without a language the popup line stays German', () => {

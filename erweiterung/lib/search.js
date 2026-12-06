@@ -21,10 +21,12 @@ async function loadPortal(portal, plan, tab, deps) {
   if (plan.zuschauen) await deps.browser.showWatching(tab, portal);
 }
 
-function changedText(portal, message) {
-  // #498: the reasons of the adapters end with a full stop, which must not stand before the bracket
-  const reason = String(message).replace(/[.!?]$/, '');
-  return `Die Seite von ${portalName(portal)} hat sich verändert (${reason}). Die Suche dort braucht ein Update der Erweiterung.`;
+// #520: why a portal's run ended early, as a code the app and the popup turn into one catalog sentence
+export const REASONS = Object.freeze({ timeout: 'timeout', changed: 'seite-geaendert', unknown: 'unbekannt' });
+
+function reasonOf(error) {
+  if (error.changed) return REASONS.changed;
+  return error.timeout ? REASONS.timeout : REASONS.unknown;
 }
 
 /** A changed page ends the portal's run (#498): its remaining searches would only meet the same page. */
@@ -208,7 +210,7 @@ export async function searchPortal(portal, plan, deps) {
   const log = [];
   const summary = { treffer: 0, neu: 0, problem: '', abfragen: log };
   const adapter = ADAPTERS[portal];
-  if (!adapter) return { ...summary, problem: `${portal}: unbekanntes Portal` };
+  if (!adapter) return { ...summary, grund: REASONS.unknown };
   let tab = null;
   try {
     tab = await deps.browser.openTab(adapter.start, Boolean(plan.zuschauen));
@@ -232,7 +234,10 @@ export async function searchPortal(portal, plan, deps) {
     if (error.cancelled || deps.cancelled?.()) return { ...summary, problem: `${portal}: ${CANCELLED}` };
     // `ausgesetzt` lets the popup word it as a portal set aside; the app keeps only counts and problem (#498)
     if (error.repeated) return { ...summary, ausgesetzt: true, problem: repeatedText(portal) };
-    return { ...summary, problem: error.changed ? changedText(portal, error.message) : `${portal}: ${error.message}` };
+    // The raw reason stays out of the summary (#520); support finds it in the log of the extension's service worker
+    const grund = reasonOf(error);
+    console.warn(`${portal}: search ended early (${grund}): ${error.message}`);
+    return { ...summary, grund };
   } finally {
     if (tab !== null) await deps.browser.closeTab(tab).catch(() => {});
   }

@@ -147,8 +147,17 @@
       return !rest || (problem.endsWith(rest) && hinweise.some(h => h.startsWith(rest)));
     };
     return Object.entries(portale || {})
-      .filter(([name, p]) => p.problem && !(name === "jobscout24" && nurHinweise(p.problem)))
-      .map(([name, p]) => problemZeile(p.problem, nachholen[name], name, namen[name] || name));
+      .filter(([name, p]) => p.grund || (p.problem && !(name === "jobscout24" && nurHinweise(p.problem))))
+      .map(([name, p]) => portalZeile(name, p, nachholen[name], namen[name] || name));
+  }
+
+  /** A portal's line: with a reason code (#520) its catalog sentence first, then the run's other notes. */
+  function portalZeile(portal, summary, nachholen, name) {
+    if (!summary.grund) return problemZeile(summary.problem, nachholen, portal, name);
+    const Status = portalStatus();
+    const notes = summary.problem ? Status.problem(portal, summary.problem, name) : "";
+    const line = [Status.reasonSentence(name, summary.grund), notes].filter(Boolean).join(" ");
+    return nachholen ? `${line} ${nachholen}` : line;
   }
 
   const WAHL_TAGE = [7, 14, 21, 30, 45, 60];

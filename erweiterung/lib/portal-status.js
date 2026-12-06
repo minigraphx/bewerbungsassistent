@@ -1,6 +1,8 @@
 // A portal's problem as plain sentences for the popup (#513, UI/UX 5.12.2026): the same rule as the app's page Stellen
 // (#507, bewerbungen/seiten/portal-status.js). The extension cannot load the app's pages or catalog, so it keeps the
-// German sentences here; tests/popup-problem-line.test.mjs holds them byte for byte to the app's. The popup stays German.
+// German sentences here; tests/popup-problem-line.test.mjs holds them byte for byte to the app's. The status sentences
+// stay German; the reason sentences (#520) come in the popup's language, held to the app's catalog by
+// tests/portal-reason-code.test.mjs.
 
 // Adapters throw «Antwort {code}» for an HTTP status (portals/common.js); what follows the code stays as text.
 const STATUS = /^Antwort (\d{3})(?:\s+([\s\S]*))?$/;
@@ -32,6 +34,38 @@ function classOf(code) {
 /** The sentence for a portal's status code, by its class. */
 export function statusSentence(portal, code) {
   return fill(STATUS_SENTENCES[classOf(code)], portal, code);
+}
+
+// French puts a no-break space before «;», as the app's catalog does; a char code, so no file holds the raw character
+const NBSP = String.fromCharCode(0xa0);
+
+/** Why a portal's run ended early (#520): the app's German sentence per reason code, `unknown` for any other code. */
+export const REASON_SENTENCES = Object.freeze({
+  timeout: 'Die Seite von {portal} hat zu lange nicht geantwortet.',
+  'seite-geaendert': 'Die Seite von {portal} hat sich verändert; die App konnte keine Treffer lesen.',
+  unknown: 'Die Suche auf {portal} hat nicht geklappt.',
+});
+
+const REASON_TRANSLATIONS = Object.freeze({
+  de: REASON_SENTENCES,
+  fr: Object.freeze({
+    timeout: 'Le site de {portal} a mis trop de temps à répondre.',
+    'seite-geaendert': `Le site de {portal} a changé${NBSP}; l'app n'a pu lire aucun résultat.`,
+    unknown: "La recherche sur {portal} n'a pas abouti.",
+  }),
+  en: Object.freeze({
+    timeout: '{portal} took too long to respond.',
+    'seite-geaendert': 'The {portal} site has changed; the app could not read any results.',
+    unknown: 'The search on {portal} did not work.',
+  }),
+});
+
+const KNOWN_REASONS = ['timeout', 'seite-geaendert'];
+
+/** The sentence for a reason code in a popup language (German for any other); any other code gets the general one. */
+export function reasonSentence(portal, code, language = 'de') {
+  const sentences = REASON_TRANSLATIONS[language] || REASON_SENTENCES;
+  return sentences[KNOWN_REASONS.includes(code) ? code : 'unknown'].replaceAll('{portal}', portal);
 }
 
 /** The text as a sentence: a full stop unless it ends in one, or in «!» or «?». */
