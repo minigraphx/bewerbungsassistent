@@ -23,6 +23,7 @@ const SKIP = CHROME ? false : "no Chrome or Chromium on this computer";
 const MIN_WINDOW_PX = 500;
 const NARROW_WIDTHS = [375, 480, 760];
 const WIDE_WIDTH = 1280;
+const PILL_WIDTH = 760;
 const SUB_PIXEL = 0.5;
 const SENTENCE = "Job-Room: noch nicht eingetragen";
 const BUTTON = "Als eingetragen markieren";
@@ -73,7 +74,9 @@ const MEASURE = (lines) => `
     fonts: document.fonts.check("16px 'DM Sans'"),
     lines: heads.map(({ language, slot }) => {
       const [text, button] = [slot.querySelector(".stage-jobroom__text"), slot.querySelector("button")];
-      return { language, label: button.textContent, slotRight: box(slot).right, textLeft: box(text).left,
+      const pill = slot.closest(".application__head").querySelector(".stage-menu__button");
+      return { language, label: button.textContent, pillLeft: box(pill).left, pillBottom: box(pill).bottom,
+        slotRight: box(slot).right, textLeft: box(text).left,
         textRight: box(text).right, textTop: box(text).top, textBottom: box(text).bottom, buttonLeft: box(button).left,
         buttonRight: box(button).right, buttonTop: box(button).top, buttonBottom: box(button).bottom };
     }),
@@ -141,6 +144,17 @@ for (const width of NARROW_WIDTHS) {
     }
   });
 }
+
+// UI/UX ruling 6.12.2026: at 760 px the Job-Room line has a line of its own under the pill, starting where the pill starts.
+test(`at ${PILL_WIDTH} px the Job-Room sentence starts under the status pill, at its left edge, in de, fr and en`, { skip: SKIP }, () => {
+  const { lines } = measure(PILL_WIDTH);
+  for (const line of lines) {
+    assert.ok(Math.abs(line.textLeft - line.pillLeft) <= SUB_PIXEL,
+      `${line.language}: the sentence starts at the pill's left edge (${line.textLeft} vs ${line.pillLeft})`);
+    assert.ok(line.textTop >= line.pillBottom - SUB_PIXEL,
+      `${line.language}: the sentence is below the pill (${line.textTop} vs ${line.pillBottom})`);
+  }
+});
 
 test(`at ${WIDE_WIDTH} px the button stays beside the status sentence, in de, fr and en`, { skip: SKIP }, () => {
   const { lines, pageWidth } = measure(WIDE_WIDTH);
