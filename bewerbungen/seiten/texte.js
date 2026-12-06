@@ -671,13 +671,14 @@
       lehrstelle: "bewerben oder verwerfen, eine nach der anderen",
     },
     // {monat} is the whole phrase, „vom November 2026“, so French can write «d'avril» (#491); one has its own set.
+    // The deadline follows as a sentence of its own, in the tense of the day (#519, HeuteLogic.ravText).
     "heute.rav": {
-      sie: "Noch nicht im Job-Room eingetragen: {anzahl} Bewerbungen {monat}. Das RAV erhält die Einträge bis zum {frist}.",
-      du: "Noch nicht im Job-Room eingetragen: {anzahl} Bewerbungen {monat}. Das RAV erhält die Einträge bis zum {frist}.",
+      sie: "{anzahl} Bewerbungen {monat} sind noch nicht im Job-Room eingetragen.",
+      du: "{anzahl} Bewerbungen {monat} sind noch nicht im Job-Room eingetragen.",
     },
     "heute.rav-eins": {
-      sie: "Noch nicht im Job-Room eingetragen: 1 Bewerbung {monat}. Das RAV erhält die Einträge bis zum {frist}.",
-      du: "Noch nicht im Job-Room eingetragen: 1 Bewerbung {monat}. Das RAV erhält die Einträge bis zum {frist}.",
+      sie: "1 Bewerbung {monat} ist noch nicht im Job-Room eingetragen.",
+      du: "1 Bewerbung {monat} ist noch nicht im Job-Room eingetragen.",
     },
     "heute.weg": { sie: "Ihr Weg zur ersten Bewerbung", du: "Dein Weg zur ersten Bewerbung" },
     "heute.start.einrichtung": {

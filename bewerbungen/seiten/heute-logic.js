@@ -137,6 +137,7 @@
     10: (Texte, jahr) => Texte.t("vom Oktober {jahr}", { jahr }),
   };
   const REMINDER_MONTH = /^(\d{4})-(0[1-9]|1[0-2])$/;
+  const FULL_DATE = /^(\d{2})\.(\d{2})\.(\d{4})$/;  // the deadline as rav.py writes it, „05.12.2026“
 
   /** „vom November 2026“ from `monat_iso`; without it the German name the server sends. */
   function reminderMonth(monatIso, monat) {
@@ -147,10 +148,30 @@
     return VOWEL_MONTHS[month] ? VOWEL_MONTHS[month](Texte, jahr) : Texte.t("vom {monat} {jahr}", { monat: Texte.monthName(month), jahr });
   }
 
-  /** The Job-Room reminder after „Fürs RAV:“ (#491): one sentence, with a set of its own for a single application. */
-  function ravText({ anzahl, monat_iso: monatIso, monat, frist }, satz) {
-    const values = { anzahl, monat: reminderMonth(monatIso, monat), frist };
-    return texts().text(anzahl === 1 ? "heute.rav-eins" : "heute.rav", satz, values);
+  /** The deadline sentence (#519): its tense follows `heute`; without a day or a full date it reads «Frist: …». */
+  function deadlineSentence(frist, heute) {
+    const Texte = texts();
+    const found = FULL_DATE.exec(frist || "");
+    const due = found ? `${found[3]}-${found[2]}-${found[1]}` : null;
+    if (!due || !heute || heute < due) return Texte.t("Frist: {frist}.", { frist });
+    return heute === due ? Texte.t("Frist: heute.") : Texte.t("Die Frist war am {frist}.", { frist });
+  }
+
+  /** The Job-Room reminder after „Fürs RAV:“ (#491, #519): what is not entered, a set of its own for one, then the
+   * deadline in the tense of `heute`. */
+  function ravText({ anzahl, monat_iso: monatIso, monat, frist, heute }, satz) {
+    const values = { anzahl, monat: reminderMonth(monatIso, monat) };
+    const open = texts().text(anzahl === 1 ? "heute.rav-eins" : "heute.rav", satz, values);
+    return `${open} ${deadlineSentence(frist, heute)}`;
+  }
+
+  /** The reminder, or null while it is hidden (#519): without the RAV, with nothing open, or while a task Heute
+   * draws, the card or a «Danach» row, is the Job-Room task already. */
+  function ravNotice({ rav, erinnerung, offen, tasks, heute }, satz) {
+    if (!rav || !erinnerung || !offen) return null;
+    if ((tasks || []).some(task => task && task.art === "rav")) return null;
+    const { monat_iso, monat, frist } = erinnerung;
+    return ravText({ anzahl: offen, monat_iso, monat, frist, heute }, satz);
   }
 
   // The pass over saved jobs (G38): one after the other, the person decides, the app changes only the stage.
@@ -189,7 +210,7 @@
     return { zeilen: lines, link: WEB_LINK.test(job.link || "") ? job.link : "" };
   }
 
-  const logic = { dates, stand, waiting, todayLine, ravText, passQueue, passProgress, passResult, passAd };
+  const logic = { dates, stand, waiting, todayLine, ravText, ravNotice, passQueue, passProgress, passResult, passAd };
   if (typeof module !== "undefined") module.exports = logic;
   else global.HeuteLogic = logic;
 })(typeof window !== "undefined" ? window : globalThis);
