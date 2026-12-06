@@ -49,7 +49,7 @@
     return k.link ? Texte.t("{seite}, von Hand eingetragen", { seite: ort }) : Texte.t("von Hand eingetragen");
   }
 
-  /** „3 Treffer, 2 neu“, „1 Treffer, passt nicht“ or „“. */
+  /** „3 Treffer, 2 neu“, „1 Treffer, passt nicht“, „1 Treffer, nicht jetzt“ (#483) or „“; a mix says the plain count. */
   function trefferText(treffer) {
     if (!treffer.length) return "";
     const Texte = texts();
@@ -59,6 +59,9 @@
       neu === 1 ? Texte.t("1 neu") : Texte.t("{anzahl} neu", { anzahl: neu })].join(", ");
     if (treffer.every(t => t.zustand === "verworfen")) {
       return alle === 1 ? Texte.t("1 Treffer, passt nicht") : Texte.t("{anzahl} Treffer, passen nicht", { anzahl: alle });
+    }
+    if (treffer.every(t => t.zustand === "archiviert")) {
+      return alle === 1 ? Texte.t("1 Treffer, nicht jetzt") : Texte.t("{anzahl} Treffer, nicht jetzt", { anzahl: alle });
     }
     return alle === 1 ? Texte.t("1 Treffer") : Texte.t("{anzahl} Treffer", { anzahl: alle });
   }

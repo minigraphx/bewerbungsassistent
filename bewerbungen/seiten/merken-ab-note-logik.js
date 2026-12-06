@@ -27,7 +27,7 @@
       einleitung: eins ? Texte.t("Dieser Treffer kommt unter Bewerbungen:") : Texte.t("Diese Treffer kommen unter Bewerbungen:"),
       // each row as the parts of a «·» line (#342)
       zeilen: vorschau.treffer.map(t => [`${t.stelle}${t.firma ? `, ${t.firma}` : ""}`, Texte.t("Note {note}", { note: notenText(t.note) })]),
-      nachsatz: Texte.t("Treffer ohne Note und solche, die schon gemerkt sind oder unter «Passt nicht» stehen, bleiben, wie sie sind."),
+      nachsatz: Texte.t("Treffer ohne Note und solche, die schon gemerkt sind oder unter «Nicht jetzt» oder «Passt nicht» stehen, bleiben, wie sie sind."),
       ok: eins ? Texte.t("1 Treffer merken") : Texte.t("{anzahl} Treffer merken", werte),
     };
   }

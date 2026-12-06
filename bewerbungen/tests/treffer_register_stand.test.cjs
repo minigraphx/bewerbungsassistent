@@ -269,5 +269,6 @@ test("on Firmen the tab counts the saved hits without the finished ones", async 
     window: { App: { holen: async () => ({ treffer: hits }) }, TrefferLogik: logik },
   });
   await settle();
-  assert.deepEqual(counts, { '[data-zahl="neu"]': "1", '[data-zahl="uebernommen"]': "1", '[data-zahl="verworfen"]': "1" });
+  assert.deepEqual(counts, { '[data-zahl="neu"]': "1", '[data-zahl="uebernommen"]': "1", '[data-zahl="archiviert"]': "0",
+    '[data-zahl="verworfen"]': "1" });
 });

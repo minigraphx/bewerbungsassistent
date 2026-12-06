@@ -99,19 +99,19 @@ test("the button and the question before saving from a grade come in the app lan
   assert.deepEqual(question.de, {
     titel: "1 Treffer ab Note 5 merken?", einleitung: "Dieser Treffer kommt unter Bewerbungen:",
     zeilen: [["Datenanalyst, Muster AG", "Note 5.5"]],
-    nachsatz: "Treffer ohne Note und solche, die schon gemerkt sind oder unter «Passt nicht» stehen, bleiben, wie sie sind.",
+    nachsatz: "Treffer ohne Note und solche, die schon gemerkt sind oder unter «Nicht jetzt» oder «Passt nicht» stehen, bleiben, wie sie sind.",
     ok: "1 Treffer merken",
   });
   assert.deepEqual(question.fr, {
     titel: `Mettre de côté 1 résultat dès la note 5${NBSP}?`, einleitung: `Ce résultat va dans Candidatures${NBSP}:`,
     zeilen: [["Datenanalyst, Muster AG", "Note 5.5"]],
-    nachsatz: `Les résultats sans note et ceux déjà mis de côté ou dans «${NBSP}Ne convient pas${NBSP}» restent tels quels.`,
+    nachsatz: `Les résultats sans note et ceux déjà mis de côté ou dans «${NBSP}Pas maintenant${NBSP}» ou «${NBSP}Ne convient pas${NBSP}» restent tels quels.`,
     ok: "Mettre de côté 1 résultat",
   });
   assert.deepEqual(question.en, {
     titel: "Save 1 result from grade 5?", einleitung: "This result goes to Applications:",
     zeilen: [["Datenanalyst, Muster AG", "Grade 5.5"]],
-    nachsatz: "Unrated results and those already saved or under “Does not fit” stay as they are.",
+    nachsatz: "Unrated results and those already saved or under “Not now” or “Does not fit” stay as they are.",
     ok: "Save 1 result",
   });
   const many = syncAll(() => M.bestaetigung({ ...one, anzahl: 3 }));

@@ -53,9 +53,11 @@ function tabs(page) {
   return [...html.matchAll(/<a class="tabs__tab"[^>]*data-reiter="([^"]+)"[^>]*>([^<]*)</g)].map(([, name, label]) => [name, label.trim()]);
 }
 
-test("the button and the tab say «Passt nicht», between In Bewerbungen and Firmen, on Stellen and on Firmen", () => {
+test("the button and the tab say «Passt nicht», between Nicht jetzt and Firmen, on Stellen and on Firmen", () => {
   assert.deepEqual(inAll(() => texte.t("Passt nicht")), tr("Passt nicht", "Ne convient pas", "Does not fit"));
-  const order = [["neu", "Neu"], ["in-bewerbungen", "In Bewerbungen"], ["verworfen", "Passt nicht"], ["firmen", "Firmen"]];
+  // #483 puts «Nicht jetzt» before it (tests/nicht_jetzt.test.cjs)
+  const order = [["neu", "Neu"], ["in-bewerbungen", "In Bewerbungen"], ["nicht-jetzt", "Nicht jetzt"], ["verworfen", "Passt nicht"],
+    ["firmen", "Firmen"]];
   assert.deepEqual(tabs("treffer.html"), order, "the address stays #verworfen");
   assert.deepEqual(tabs("firmen.html"), order);
 });
@@ -114,10 +116,11 @@ test("the repost line on the page says Lehrstelle in an apprenticeship's text se
 });
 
 test("saving all from a grade leaves the hits under «Passt nicht» as they are", () => {
+  // #483 names «Nicht jetzt» in the same sentence
   assert.deepEqual(inAll(() => M.bestaetigung({ anzahl: 1, note: 4.5, treffer: [] }).nachsatz), tr(
-    "Treffer ohne Note und solche, die schon gemerkt sind oder unter «Passt nicht» stehen, bleiben, wie sie sind.",
-    "Les résultats sans note et ceux déjà mis de côté ou dans «~Ne convient pas~» restent tels quels.",
-    "Unrated results and those already saved or under “Does not fit” stay as they are."));
+    "Treffer ohne Note und solche, die schon gemerkt sind oder unter «Nicht jetzt» oder «Passt nicht» stehen, bleiben, wie sie sind.",
+    "Les résultats sans note et ceux déjà mis de côté ou dans «~Pas maintenant~» ou «~Ne convient pas~» restent tels quels.",
+    "Unrated results and those already saved or under “Not now” or “Does not fit” stay as they are."));
 });
 
 test("a company whose hits all do not fit says so on Firmen", () => {

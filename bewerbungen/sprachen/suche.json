@@ -245,6 +245,8 @@
   "von Hand eingetragen": {"fr": "saisi à la main", "en": "entered by hand"},
   "1 Treffer, passt nicht": {"fr": "1 résultat, ne convient pas", "en": "1 result, does not fit"},
   "{anzahl} Treffer, passen nicht": {"fr": "{anzahl} résultats, ne conviennent pas", "en": "{anzahl} results, do not fit"},
+  "1 Treffer, nicht jetzt": {"fr": "1 résultat, pas maintenant", "en": "1 result, not now"},
+  "{anzahl} Treffer, nicht jetzt": {"fr": "{anzahl} résultats, pas maintenant", "en": "{anzahl} results, not now"},
   "Der Tab bleibt offen; der Wert lässt sich von Hand eintragen.": {
     "fr": "L'onglet reste ouvert\u00a0; la valeur peut être saisie à la main.",
     "en": "The tab stays open; the value can be entered by hand."

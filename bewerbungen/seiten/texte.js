@@ -111,6 +111,18 @@
       du: "Stellen, die nicht passen. Aus ihnen schlägt die App vor, was die Suche künftig weglässt.",
       lehrstelle: "Lehrstellen, die nicht passen. Mit «Zurückholen» kommt eine wieder zu Neu.",
     },
+    // #483: the caption of the tab «Nicht jetzt» (stored as «archiviert»), shown even when the tab is empty
+    "suche.nicht-jetzt": {
+      sie: "Stellen, die passen, für die es gerade nicht ging. Wird eine neu ausgeschrieben, steht sie wieder unter Neu.",
+      du: "Stellen, die passen, für die es gerade nicht ging. Wird eine neu ausgeschrieben, steht sie wieder unter Neu.",
+      lehrstelle: "Lehrstellen, die passen, für die es gerade nicht ging. Wird eine neu ausgeschrieben, steht sie wieder unter Neu.",
+    },
+    // #483: hint A under the decision of a new hit and of one under «Passt nicht»; impersonal, so Sie and du share it
+    "suche.nicht-jetzt-hinweis": {
+      sie: "Nicht jetzt: Die Stelle passt, es geht aber gerade nicht. Wird sie neu ausgeschrieben, zeigt die App sie wieder.",
+      du: "Nicht jetzt: Die Stelle passt, es geht aber gerade nicht. Wird sie neu ausgeschrieben, zeigt die App sie wieder.",
+      lehrstelle: "Nicht jetzt: Die Lehrstelle passt, es geht aber gerade nicht. Wird sie neu ausgeschrieben, zeigt die App sie wieder.",
+    },
     // #489: below a hit under «Passt nicht» that came again; the short date supplies the full stop
     "suche.wieder-passt-nicht": {
       sie: "Wieder ausgeschrieben am {datum} Die Stelle bleibt unter «Passt nicht».",
