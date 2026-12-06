@@ -8,6 +8,7 @@ import datetime
 
 import pytest
 
+import own_sites
 import search_plan
 import search_window
 from hits import Hits
@@ -50,6 +51,18 @@ def test_a_portal_with_a_reason_code_alone_says_when_it_catches_up():
     shown = search_window.display(search_plan.KIND_JOB, 21, ("job-room", "jobs.ch"), last, datetime.date(2026, 11, 10))
 
     assert shown["nachholen"] == {"jobs.ch": "Sobald die Suche dort wieder geht, holt sie die Inserate ab 06.11.2026 nach."}
+
+
+@pytest.mark.parametrize(("sent", "kept"), [("timeout", "timeout"), ("seite-geaendert", "seite-geaendert"),
+                                            ("Die Seite lädt nicht.", UNKNOWN)])
+def test_a_further_site_keeps_only_the_reason_code(search, sent, kept):  # noqa: F811
+    site = "beispielseite.ch"
+    own_sites.save(Hits(search.kontext.daten), [f"https://www.{site}/suche?q={{begriff}}"])
+    status, _ = post(search, FINISH, {"portale": {site: {"treffer": 0, "neu": 0, "problem": "", "grund": sent}}})
+    assert status == 200
+
+    portal = listing(search)["letzte_suche"]["portale"][site]
+    assert portal["grund"] == kept and "lädt" not in str(portal)
 
 
 def test_a_run_without_reason_code_stays_as_it_was(search):  # noqa: F811

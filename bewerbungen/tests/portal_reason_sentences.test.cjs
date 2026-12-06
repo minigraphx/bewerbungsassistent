@@ -76,6 +76,16 @@ for (const language of ["de", "fr", "en"]) {
   }
 }
 
+test("a further site gets the same sentence under its own name, in every language", () => {
+  const site = "beispielseite.ch";
+  for (const language of ["de", "fr", "en"]) {
+    for (const [kind, code] of Object.entries(CODES)) {
+      const lines = inLanguage(language, () => anzeige.problemZeilen({ [site]: failed(code) }, [], {}, {}));
+      assert.deepEqual(lines, [SENTENCES[language][kind].replace(PORTAL, site)]);
+    }
+  }
+});
+
 test("Job-Room is named Job-Room in the sentence", () => {
   const lines = inLanguage("de", () => anzeige.problemZeilen({ "job-room": failed("timeout") }, [], {}, { "job-room": "Job-Room" }));
   assert.deepEqual(lines, ["Die Seite von Job-Room hat zu lange nicht geantwortet."]);
