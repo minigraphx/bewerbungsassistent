@@ -19,9 +19,15 @@
     if (typeof raw !== "string") return null;
     try {
       return JSON.parse(raw);
-    } catch {
-      return null;  // something else wrote the key: as if nothing were stored, like bewerbungen.js
+    } catch (fehler) {
+      return reportStoredValueUnreadable(fehler);
     }
+  }
+
+  /** Something else wrote the key: the page acts as if nothing were stored, like bewerbungen.js. */
+  function reportStoredValueUnreadable(fehler) {
+    console.warn("A stored list view or sequence is no JSON and is left aside:", fehler.message);  // kein UI-Text: log line
+    return null;
   }
 
   /** The search and sort of the list as last stored; none stored means the list's own order. */
