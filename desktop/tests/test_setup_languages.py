@@ -28,7 +28,7 @@ SETUP_FR = ("<title>Configuration</title>", "<h1>Configuration</h1>", f"Que faut
             "Une place d'apprentissage", f"Inscription à l'ORP{NBSP}?", "Informations depuis un fichier",
             "Charger l'extension de navigateur", "Presque terminé", "Saisir mes informations", "Passer",
             "Configurer plus tard", f"Ça ne marche pas{NBSP}?", "Guide illustré (en allemand)",
-            "Si oui, l'app aide à saisir les recherches d'emploi sur Job-Room.")
+            "Si oui, l'app aide à saisir les recherches d'emploi dans Job-Room.")
 SETUP_EN = ("<title>Setup</title>", "<h1>Setup</h1>", "What are you looking for?", "A job", "An apprenticeship",
             "Registered with the RAV?", "Details from a file", "Load the browser extension", "Almost done",
             "Illustrated guide (in German)", "If yes, the app helps you log your job search efforts in Job-Room.",

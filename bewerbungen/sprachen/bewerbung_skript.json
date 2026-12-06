@@ -493,7 +493,7 @@
       "sie": "L'extension remplit l'entrée dans Job-Room. Vous vous connectez et enregistrez vous-même. Ou copiez les informations une par une.",
       "du": "L'extension remplit l'entrée dans Job-Room. Tu te connectes et enregistres toi-même. Ou copie les informations une par une."
     },
-    "en": {"sie": "The extension fills in the entry in Job-Room. You sign in and save yourself. Or copy the details one by one."}
+    "en": {"sie": "The extension fills in the entry in Job-Room. You sign in and save it yourself. Or copy the details one by one."}
   },
   "texte:bewerbung.warten": {
     "fr": {

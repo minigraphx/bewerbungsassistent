@@ -168,10 +168,10 @@
   },
   "texte:uebersicht.karte.rav": {
     "fr": {
-      "sie": "Candidature envoyée, mais pas encore saisie comme recherche d'emploi. L'extension remplit le formulaire sur Job-Room\u00a0; c'est vous qui vous connectez et enregistrez.",
-      "du": "Candidature envoyée, mais pas encore saisie comme recherche d'emploi. L'extension remplit le formulaire sur Job-Room\u00a0; c'est toi qui te connectes et enregistres."
+      "sie": "Candidature envoyée, mais pas encore saisie comme recherche d'emploi. L'extension remplit l'entrée dans Job-Room. Vous vous connectez et enregistrez vous-même.",
+      "du": "Candidature envoyée, mais pas encore saisie comme recherche d'emploi. L'extension remplit l'entrée dans Job-Room. Tu te connectes et enregistres toi-même."
     },
-    "en": {"sie": "Applied, but not yet entered as a job search effort. The extension fills in the form in Job-Room; you sign in and save it yourself."}
+    "en": {"sie": "Applied, but not yet entered as a job search effort. The extension fills in the entry in Job-Room. You sign in and save it yourself."}
   },
   "texte:uebersicht.karte.freigeben": {
     "fr": {

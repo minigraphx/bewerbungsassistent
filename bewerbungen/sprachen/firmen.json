@@ -27,7 +27,7 @@
   "Stand ": {"fr": "État au ", "en": "As of "},
   "Selbst zuordnen": {"fr": "Associer à la main", "en": "Assign by hand"},
   "Passende wählen": {"fr": "Choisir la bonne", "en": "Choose the matching one"},
-  "Von Hand eintragen": {"fr": "Saisir à la main", "en": "Enter by hand"},
+  "Wert selbst angeben": {"fr": "Indiquer la valeur", "en": "Type in the value"},
   "Nicht mehr in der Suche": {"fr": "Plus dans la recherche", "en": "No longer in the search"},
   "zuletzt geprüft am {datum}": {"fr": "dernière vérification le {datum}", "en": "last checked on {datum}"},
   "Keine davon passt": {"fr": "Aucune ne correspond", "en": "None of them matches"},
@@ -46,7 +46,7 @@
     "fr": "{firma}\u00a0: page kununu associée. La valeur arrive avec la prochaine vérification.",
     "en": "{firma}: kununu page assigned. The value comes with the next check."
   },
-  "kununu-Wert für {firma} eintragen": {"fr": "Saisir la valeur kununu pour {firma}", "en": "Enter the kununu value for {firma}"},
+  "kununu-Wert für {firma} angeben": {"fr": "Indiquer la valeur kununu pour {firma}", "en": "Type in the kununu value for {firma}"},
   "{firma}: kununu-Wert eingetragen.": {"fr": "{firma}\u00a0: valeur kununu saisie.", "en": "{firma}: kununu value entered."},
 
   "Das ist kein Link zu einer Firma bei kununu.": {
