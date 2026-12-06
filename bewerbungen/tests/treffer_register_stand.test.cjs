@@ -84,7 +84,7 @@ function page({ hits = [HIT], art = "stelle", hash = "#in-bewerbungen", satz = "
     SidebarLogic: sidebarLogic, Meldungen: { zeige() {}, leere() {} }, FirmenLogik: { nachTreffer: () => new Map() },
     TrefferFirma: { zeile: () => null, marke: () => null }, WiederLogik: require("../seiten/wieder-logik.js"),
     EntschiedenLogik: require("../seiten/entschieden-logik.js"),
-    TrefferWieder: { zeile: () => null, zurueckgestellt: () => null, vermittler: () => null, marke: () => "", gleicheInserate: () => null }, HakenAusschluss: { liste: () => null }, PortalWahl: { zeige() {} }, Suchbegriffe: { zeige() {} },
+    TrefferWieder: { zeile: () => null, zurueckgestellt: () => null, fokus() {}, vermittler: () => null, marke: () => "", gleicheInserate: () => null }, HakenAusschluss: { liste: () => null }, PortalWahl: { zeige() {} }, Suchbegriffe: { zeige() {} },
     SuchbegriffeStart: { zeige() {}, ids: () => null }, Sidebar: { currency: Promise.resolve("USD") },
     addEventListener() {}, postMessage() {}, matchMedia: () => ({ matches: false }),
   };

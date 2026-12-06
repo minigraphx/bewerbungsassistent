@@ -52,11 +52,16 @@ const NEW = { id: "muster-neu", stelle: "Datenanalyst 80 %", firma: "Muster Müh
 
 // ---------- the words ----------
 
-test("C: the chip of the new hit names the day it was set aside, with a short date", async () => {
+test("C: the chip of the new hit names the day it was set aside, with a short date, the same in every text set", async () => {
   assert.deepEqual(await inAll(() => W.setAsideChip(NEW)),
-    tr("zurückgestellt am 19.10.", "reportée le 19.10.", "set aside on 19.10."));
+    tr("schon am 19.10. zurückgestellt", "déjà reportée le 19.10.", "previously set aside on 19.10."));
   assert.equal(W.setAsideChip(OLD), "", "the old hit itself has no chip");
-  assert.equal(W.setAsideChip({ ...NEW, archiviert: { id: "muster-alt" } }), "", "no chip without a day");
+});
+
+test("C without a decision day still shows the chip, without a date", async () => {
+  const undated = { ...NEW, archiviert: { id: "muster-alt" } };
+  assert.deepEqual(await inAll(() => W.setAsideChip(undated)),
+    tr("schon einmal zurückgestellt", "déjà reportée", "previously set aside"));
 });
 
 test("D and E: the notice says when and with which grade, the long date and the grade through Texte.notenText", async () => {
@@ -81,6 +86,12 @@ test("E without an old grade is only the first sentence", async () => {
     "Am 19. Oktober mit «Nicht jetzt» zurückgestellt.", "Reportée le 19~octobre avec «~Pas maintenant~».",
     "Set aside on 19~October with “Not now”."));
   assert.equal(W.setAsideNotice(OLD, "stelle-sie"), null);
+});
+
+test("E without a decision day but with an old grade still names the grade", async () => {
+  const undated = { ...NEW, archiviert: { id: "muster-alt", note: 4.5 } };
+  assert.deepEqual(await inAll(() => W.setAsideNotice(undated, "stelle-sie").text), tr(
+    "Note der KI damals: 4.5.", "Note de l'IA à l'époque~: 4.5.", "The AI's grade then: 4.5."));
 });
 
 test("F: the link to the earlier hit, with Lehrstelle for apprenticeships", async () => {
@@ -110,12 +121,24 @@ test("the texts are built without a raw no-break space in the code", () => {
 
 // ---------- treffer.js with treffer-wieder.js: the page itself, with a stand-in app ----------
 
+const focused = { element: null };  // document.activeElement of the page under test
+
+// Only the selectors the page asks a list for: `tag.class[attr="value"]`, every part optional.
+function matches(node, selector) {
+  const [, tag, cls, attr, value] = selector.match(/^(\w*)(?:\.([\w-]+))?(?:\[([\w-]+)="([^"]*)"\])?$/) || [];
+  if (tag === undefined) throw new Error(`selector not supported here: ${selector}`);
+  return (!tag || node.tag === tag) && (!cls || String(node.attrs?.class || "").split(" ").includes(cls))
+    && (!attr || node.attrs?.[attr] === value);
+}
+
 function element(tag = "div", attrs = {}, children = []) {
   return {
-    tag, attrs, children, hidden: false, disabled: false, textContent: "", value: "", dataset: {}, attributes: {},
+    tag, attrs, children, hidden: false, disabled: false, textContent: "", value: "", dataset: {}, attributes: {}, scrolled: null,
     addEventListener() {}, setAttribute(key, value) { this.attributes[key] = value; },
     removeAttribute(key) { delete this.attributes[key]; }, replaceChildren(...items) { this.children = items; },
-    scrollIntoView() {}, focus() {}, showModal() {}, close() {}, classList: { toggle() {}, add() {}, remove() {} },
+    querySelector(selector) { return nodes({ children: this.children }).find(node => matches(node, selector)) ?? null; },
+    scrollIntoView(options) { this.scrolled = options ?? {}; }, focus() { focused.element = this; },
+    showModal() {}, close() {}, classList: { toggle() {}, add() {}, remove() {} },
   };
 }
 
@@ -130,8 +153,19 @@ async function page({ hits = [OLD, NEW], hash = "#neu", satz = "stelle-sie" } = 
   const $ = id => { if (!elements.has(id)) elements.set(id, element()); return elements.get(id); };
   const selected = new Map();
   for (const id of ["lauf-box", "bewerten-box"]) $(id).hidden = true;
+  focused.element = null;
+  const listeners = { window: {}, document: {} };
+  const listen = target => (type, handler) => { (listeners[target][type] ||= []).push(handler); };
+  const fire = (target, type) => { for (const handler of listeners[target][type] || []) handler({ type }); };
+  // suchbegriffe-start.js comes before treffer.js on the page: its hashchange handler runs first and, without evidence
+  // in the address, has the list rendered once more, still in the tab before the change
+  listen("window")("hashchange", () => fire("document", "suchbegriffe-beleg"));
+  const frames = [];
+  const tabs = ["neu", "uebernommen", "archiviert", "verworfen"].map(state => Object.assign(element("a"), { dataset: { zustand: state } }));
   const document = {
-    title: "", getElementById: $, querySelectorAll: () => [], addEventListener() {}, dispatchEvent() {},
+    get activeElement() { return focused.element; },
+    title: "", getElementById: $, addEventListener: listen("document"), dispatchEvent() {},
+    querySelectorAll: selector => (selector === "#reiter [data-zustand]" ? tabs : []),
     querySelector: selector => { if (!selected.has(selector)) selected.set(selector, element()); return selected.get(selector); },
     documentElement: { dataset: { bewerbungsbegleiterErweiterung: "1" } },
   };
@@ -158,19 +192,27 @@ async function page({ hits = [OLD, NEW], hash = "#neu", satz = "stelle-sie" } = 
     FirmenLogik: { nachTreffer: () => new Map() }, TrefferFirma: { zeile: () => null, marke: () => null },
     WiederLogik: W, EntschiedenLogik: require("../seiten/entschieden-logik.js"),
     HakenAusschluss: { liste: () => null }, SuchbegriffeStart: { zeige() {}, ids: () => null }, Sidebar: { currency: Promise.resolve("CHF") },
-    addEventListener() {}, postMessage() {}, matchMedia: () => ({ matches: false }),
+    addEventListener: listen("window"), postMessage() {}, matchMedia: () => ({ matches: false }),
   };
   const location = { origin: "http://127.0.0.1:1", hash, pathname: "/treffer", search: "", href: "" };
   const context = vm.createContext({
     window, document, URLSearchParams, console, CustomEvent: class { constructor(type) { this.type = type; } },
     location, history: { replaceState() {} }, setTimeout: () => 0, clearTimeout() {}, setInterval: () => 0, clearInterval() {},
+    requestAnimationFrame: callback => frames.push(callback),
   });
   run("treffer-wieder.js", context);
   run("treffer.js", context);
   await settle();
   const detail = () => $("detail").children.filter(Boolean);
   return {
-    $, location, detail,
+    $, location, detail, document,
+    currentTab: () => tabs.filter(tab => tab.attributes["aria-current"] === "page").map(tab => tab.dataset.zustand),
+    // what the browser does when the address changes: every hashchange handler in the order the scripts registered
+    // them, then the next frame
+    hashChanged: () => {
+      fire("window", "hashchange");
+      for (const callback of frames.splice(0)) callback(0);
+    },
     title: () => textOf(nodes({ children: detail() }).find(n => n.attrs?.id === "detail-titel")),
     row: () => textOf({ children: $("liste").children }),
     strong: () => nodes({ children: $("liste").children }).filter(n => n.tag === "strong").map(textOf),
@@ -179,11 +221,24 @@ async function page({ hits = [OLD, NEW], hash = "#neu", satz = "stelle-sie" } = 
   };
 }
 
+// Click or Enter on a link, as the browser runs it: the page's handler, then, unless it prevented that, the link's own
+// address; a changed address fires hashchange, and the page renders again.
+async function activate(shown, link) {
+  const before = shown.location.hash;
+  const event = { type: "click", defaultPrevented: false, preventDefault() { this.defaultPrevented = true; } };
+  link.attrs.onclick(event);
+  if (!event.defaultPrevented) shown.location.hash = link.attrs.href;
+  await settle();
+  if (shown.location.hash !== before) shown.hashChanged();
+  await settle();
+  return event;
+}
+
 test("the new hit's row carries chip C in its meta line, styled like «schon in Ihren Bewerbungen»", async () => {
   const shown = await inAll(async () => (await page()).strong());
-  assert.ok(shown.de.includes("zurückgestellt am 19.10."), shown.de);
-  assert.ok(shown.fr.includes("reportée le 19.10."), shown.fr);
-  assert.ok(shown.en.includes("set aside on 19.10."), shown.en);
+  assert.ok(shown.de.includes("schon am 19.10. zurückgestellt"), shown.de);
+  assert.ok(shown.fr.includes("déjà reportée le 19.10."), shown.fr);
+  assert.ok(shown.en.includes("previously set aside on 19.10."), shown.en);
   assert.ok(shown.de.includes("Eigene: ★★★"), "the person's own stars came along");
 });
 
@@ -197,12 +252,38 @@ test("the detail of the new hit has notice D/E above the decision, and F opens t
     "Schon einmal zurückgestellt" + "Am 19. Oktober mit «Nicht jetzt» zurückgestellt. Note der KI damals: 4.5." + "Frühere Stelle ansehen");
   const link = shown.find(n => n.tag === "a" && textOf(n) === "Frühere Stelle ansehen");
   assert.equal(link.attrs.href, "#nicht-jetzt");
-  link.attrs.onclick();
-  await settle();
+  await activate(shown, link);
   assert.equal(shown.location.hash, "#nicht-jetzt", "the address names the tab");
   assert.match(shown.row(), /Datenanalyst/);
   assert.ok(shown.find(n => n.attrs?.class === "decision" && textOf(n) === "ZurückholenPasst nicht"), "the old hit is in the detail");
   assert.deepEqual([shown.count("neu"), shown.count("archiviert")], ["1", "1"], "the old hit stays under «Nicht jetzt»");
+});
+
+// Set aside later than the old hit, so it is the first row under «Nicht jetzt»: F must not fall back to it.
+const OTHER = { id: "muster-anders", stelle: "Projektleiter Daten", firma: "Beispiel Werke AG", ort: "Basel", portal: "jobs.ch",
+  link: "https://www.jobs.ch/de/stellenangebote/detail/kw-9/", zustand: "archiviert", gefunden_am: "2026-10-20",
+  entschieden_am: "2026-10-25", bewertung: { note: 4.5, zusammenfassung: "Passt.", passt: [], haken: [] } };
+
+test("after F the old hit is selected and its row has focus, after the hashchange render, scrolled into view", async () => {
+  const shown = await page({ hits: [OLD, NEW, OTHER] });
+  const link = shown.find(n => n.tag === "a" && textOf(n) === "Frühere Stelle ansehen");
+  const event = await activate(shown, link);
+  assert.ok(event.defaultPrevented, "the page moves the address itself, the link does not follow on its own");
+  assert.deepEqual(shown.currentTab(), ["archiviert"], "the «Nicht jetzt» tab is current");
+  const rows = nodes({ children: shown.$("liste").children }).filter(n => matches(n, "button.hit"));
+  assert.equal(rows.length, 2, "both hits under «Nicht jetzt» are listed");
+  assert.match(textOf(rows[0]), /Projektleiter Daten/, "the other hit, set aside later, comes first");
+  const current = rows.filter(n => n.attrs["aria-current"] === "true");
+  assert.equal(current.length, 1, "one row is selected under «Nicht jetzt»");
+  assert.match(textOf(current[0]), /Datenanalyst/, "the selected row is the old hit, not the first one");
+  assert.equal(shown.title(), "Datenanalyst 80 %", "the detail shows the old hit");
+  assert.equal(shown.document.activeElement, current[0], "focus is on the button of the row rendered last");
+  // spread into this realm: the options object comes from the page's vm context, with its own Object prototype
+  assert.deepEqual({ ...current[0].scrolled }, { block: "nearest" }, "the row is scrolled into view");
+  shown.hashChanged();
+  await settle();
+  assert.notEqual(shown.document.activeElement, nodes({ children: shown.$("liste").children }).find(n => matches(n, 'button.hit[aria-current="true"]')),
+    "focus moves only once after F, not on every later render");
 });
 
 test("the old hit under «Nicht jetzt» shows H with the new ad", async () => {

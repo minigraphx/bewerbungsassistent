@@ -81,24 +81,28 @@
   const SET_ASIDE = "archiviert";
   const setAside = hit => (hit && hit[SET_ASIDE] && typeof hit[SET_ASIDE].id === "string" ? hit[SET_ASIDE] : null);
 
-  /** Chip C in the row of such a hit: „zurückgestellt am 19.10.“, or "" without a day. */
+  /**
+   * Chip C in the row of such a hit: „schon am 19.10. zurückgestellt“, without a day „schon einmal zurückgestellt“, so a
+   * hit stored before decisions had a day still says it came back; "" for any other hit.
+   */
   function setAsideChip(hit) {
     const old = setAside(hit);
-    if (!old || !parts(old.datum)) return "";
+    if (!old) return "";
     const Texte = texts();
-    return Texte.t("zurückgestellt am {datum}", { datum: short(old.datum) });
+    if (!parts(old.datum)) return Texte.t("schon einmal zurückgestellt");
+    return Texte.t("schon am {datum} zurückgestellt", { datum: short(old.datum) });
   }
 
   /**
    * Notice D/E and link F in its detail: { title, text, linkText, id } or null. The day is long and the grade goes
-   * through Texte.notenText; without a grade the text is the first sentence, without a day it is empty.
+   * through Texte.notenText; each sentence stands on its own, so the text may hold either, both or neither.
    */
   function setAsideNotice(hit, satz) {
     const old = setAside(hit);
     if (!old) return null;
     const Texte = texts();
     const when = parts(old.datum) ? Texte.t("Am {datum} mit «Nicht jetzt» zurückgestellt.", { datum: long(old.datum) }) : "";
-    const grade = when && typeof old.note === "number" ? Texte.t("Note der KI damals: {note}.", { note: Texte.notenText(old.note) }) : "";
+    const grade = typeof old.note === "number" ? Texte.t("Note der KI damals: {note}.", { note: Texte.notenText(old.note) }) : "";
     return { title: Texte.t("Schon einmal zurückgestellt"), text: [when, grade].filter(Boolean).join(" "),
              linkText: Texte.text("suche.frueher-ansehen", satz), id: old.id };
   }

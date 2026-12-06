@@ -225,8 +225,8 @@
     return tage === 1 ? Texte.t("1 Tag online") : Texte.t("{anzahl} Tage online", { anzahl: tage });
   }
 
-  // #484: link F shows the old hit under «Nicht jetzt»; it replaces the link itself, so the address is set here
-  const zeigeFrueher = id => { gewaehlt = id; zustand = "archiviert"; zeigeListe(); location.hash = "#nicht-jetzt"; };
+  // #484: link F shows the old hit under «Nicht jetzt»; the tab is set first, so no render before hashchange drops it
+  const zeigeFrueher = id => { gewaehlt = id; zustand = "archiviert"; if (location.hash === "#nicht-jetzt") zeigeListe(); else location.hash = "#nicht-jetzt"; };
 
   function zeigeDetail(treffer) {
     if (!treffer) return $("detail").replaceChildren();
@@ -400,6 +400,7 @@
     const detail = sichtbar.find(x => x.id === gewaehlt);
     zeigeDetail(detail);
     $("detail").hidden = !detail;
+    wieder.fokus($("liste"), zustand);  // #484: after link F, on the row of the old hit
     // with every hit of the tab finished, the footer still offers them (#373)
     $("ergebnisse").hidden = sichtbar.length === 0 && fertig.length === 0;
     zeigeFuss(fertig);

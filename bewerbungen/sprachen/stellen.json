@@ -254,7 +254,8 @@
     "fr": {"sie": "Voir l'offre d'avant", "du": "Voir l'offre d'avant", "lehrstelle": "Voir la place d'apprentissage d'avant"},
     "en": {"sie": "See the earlier job", "lehrstelle": "See the earlier apprenticeship"}
   },
-  "zurückgestellt am {datum}": {"fr": "reportée le {datum}", "en": "set aside on {datum}"},
+  "schon am {datum} zurückgestellt": {"fr": "déjà reportée le {datum}", "en": "previously set aside on {datum}"},
+  "schon einmal zurückgestellt": {"fr": "déjà reportée", "en": "previously set aside"},
   "Schon einmal zurückgestellt": {"fr": "Déjà reportée", "en": "Set aside before"},
   "Am {datum} mit «Nicht jetzt» zurückgestellt.": {"fr": "Reportée le {datum} avec «\u00a0Pas maintenant\u00a0».", "en": "Set aside on {datum} with “Not now”."},
   "Note der KI damals: {note}.": {"fr": "Note de l'IA à l'époque\u00a0: {note}.", "en": "The AI's grade then: {note}."},
