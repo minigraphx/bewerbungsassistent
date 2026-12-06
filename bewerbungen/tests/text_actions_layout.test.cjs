@@ -6,21 +6,14 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
-const os = require("node:os");
 const path = require("node:path");
-const { spawnSync } = require("node:child_process");
-const { pathToFileURL } = require("node:url");
+const { SKIP, HOVER_CLASS, measure } = require("./page_layout.cjs");
 
 const SEITEN = path.join(__dirname, "..", "seiten");
 const SPRACHEN = path.join(__dirname, "..", "sprachen");
-const FONTS = path.join(__dirname, "..", "..", "lebenslauf", "fonts");
-const CHROMES = [process.env.CHROME_PATH, "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
-  "/usr/bin/google-chrome", "/usr/bin/google-chrome-stable", "/usr/bin/chromium", "/usr/bin/chromium-browser"];
-const CHROME = CHROMES.find((candidate) => candidate && fs.existsSync(candidate));
-const SKIP = CHROME ? false : "no Chrome or Chromium on this computer";
-// Headless Chrome keeps its window at least 500 px wide: a narrower page is laid out in a frame of that width.
-const MIN_WINDOW_PX = 500;
 const WIDTHS = [1100, 380];
+// UI/UX ruling 7.12.2026 on #522: a hovered text action turns the accent colour with a thicker underline
+const HOVER_THICKNESS = "2px";
 const SUB_PIXEL = 0.5;
 const LANGUAGES = ["de", "fr", "en"];
 const NAMED = ["Diese Firma nicht mehr zeigen", "Diesen Lehrbetrieb nicht mehr zeigen", "Passung bewerten",
@@ -128,15 +121,8 @@ const DATA = {
   pass: each("bewerbungen.json", "Gemerkte in einem Durchgang bewerten"),
 };
 
-// Runs in the page: what each marked action measures, against its row and its card.
+// Runs in the page: what each marked action measures, against its row and its card, and how it looks hovered.
 const MEASURE = (setup) => `
-(async () => {
-  const el = (tag, attributes, ...children) => {
-    const node = document.createElement(tag);
-    for (const [name, value] of Object.entries(attributes || {})) node.setAttribute(name, value);
-    for (const child of children.flat()) if (child !== null && child !== undefined) node.append(child);
-    return node;
-  };
   ${setup}
   for (const action of document.querySelectorAll("[data-measure]")) {
     for (let node = action; node; node = node.parentElement) node.hidden = false;
@@ -170,10 +156,22 @@ const MEASURE = (setup) => `
   };
   // A row set to the end (the actions of a table at full width) lines its actions up at the end instead.
   const atEnd = (row) => /end$|right$/.test(getComputedStyle(row).justifyContent);
-  const measured = JSON.stringify({
+  const accentProbe = document.body.appendChild(el("span", { style: "color: var(--accent)" }));
+  const accent = getComputedStyle(accentProbe).color;
+  accentProbe.remove();
+  const hovered = (node) => {
+    node.classList.add("${HOVER_CLASS}");
+    const style = getComputedStyle(node);
+    const seen = { thickness: style.textDecorationThickness, color: style.color };
+    node.classList.remove("${HOVER_CLASS}");
+    return seen;
+  };
+  report({
     pageWidth: document.documentElement.scrollWidth,
     fonts: document.fonts.check("16px 'DM Sans'"),
+    accent,
     actions: [...document.querySelectorAll("[data-measure]")].map((node) => {
+      const hover = hovered(node);
       const style = getComputedStyle(node);
       const card = node.closest(".card, .table-wrap, .company-line, .exclusion-point, .search__detail, main") || node.parentElement;
       const rects = textRects(node);
@@ -183,51 +181,9 @@ const MEASURE = (setup) => `
         atEnd: atEnd(node.parentElement), startsRow: aloneAt(node, "previousSibling"), endsRow: aloneAt(node, "nextSibling"),
         textLeft: rects[0].left, rowLeft: contentLeft(node.parentElement), rowRight: contentRight(node.parentElement),
         textRight: Math.max(...rects.map((rect) => rect.right)), right: box(node).right,
-        cardRight: box(card).right, lines: rects.length };
+        cardRight: box(card).right, lines: rects.length, hover };
     }),
-  });
-  if (parent !== window) return parent.postMessage(measured, "*");
-  const out = document.createElement("pre");
-  out.id = "measured";
-  out.textContent = measured;
-  document.body.append(out);
-})();`;
-
-const NARROW_FRAME = (page, width) => `<!doctype html><body style="margin:0">
-  <iframe src="${page}" style="border:0;width:${width}px;height:2400px"></iframe>
-  <script>addEventListener("message", (e) => { const out = document.createElement("pre"); out.id = "measured";
-    out.textContent = e.data; document.body.append(out); });</script></body>`;
-
-/** The page as one file: its own styles inline with the fonts on disk, no page scripts, the setup and measuring last. */
-function pageHtml(page) {
-  const html = read(page);
-  const styles = [...html.matchAll(/<link rel="stylesheet" href="\/([^"]+\.css)">/g)].map((found) => read(found[1]))
-    .join("\n").replace(/url\("\/fonts\//g, `url("${pathToFileURL(FONTS).href}/`);
-  return html
-    .replace(/<link rel="stylesheet"[^>]*>\s*/g, "")
-    .replace("</head>", () => `<style>${styles}</style></head>`)
-    .replace(/<script\b[\s\S]*?<\/script>/g, "")
-    .replace("</body>", () => `<script>${MEASURE(SETUP[page](DATA))}</script></body>`);
-}
-
-function measure(page, width) {
-  const folder = fs.mkdtempSync(path.join(os.tmpdir(), "text-actions-layout-"));
-  try {
-    fs.writeFileSync(path.join(folder, page), pageHtml(page));
-    const narrow = width < MIN_WINDOW_PX;
-    const file = path.join(folder, narrow ? "frame.html" : page);
-    if (narrow) fs.writeFileSync(file, NARROW_FRAME(page, width));
-    const run = spawnSync(CHROME, ["--headless=new", "--no-sandbox", "--disable-gpu", "--hide-scrollbars", "--no-first-run",
-      `--user-data-dir=${path.join(folder, "profile")}`, "--allow-file-access-from-files",
-      `--window-size=${Math.max(width, MIN_WINDOW_PX)},2400`, "--virtual-time-budget=5000", "--dump-dom", pathToFileURL(file).href],
-    { encoding: "utf8", timeout: 60000 });
-    const found = /<pre id="measured">([\s\S]*?)<\/pre>/.exec(run.stdout || "");
-    assert.ok(found, `${page} measured nothing: ${run.stderr}`);
-    return JSON.parse(found[1].replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&"));
-  } finally {
-    fs.rmSync(folder, { recursive: true, force: true });
-  }
-}
+  });`;
 
 test("no style of the app keeps a dotted underline for a text action", () => {
   const sheets = fs.readdirSync(SEITEN).filter((name) => name.endsWith(".css"));
@@ -248,10 +204,10 @@ const PAGES = ["bewerbung.html", "treffer.html", "firmen.html", "bewerbungen.htm
 
 for (const width of WIDTHS) {
   const all = () => PAGES.flatMap((page) => {
-    const { actions, pageWidth, fonts } = measure(page, width);
+    const { actions, pageWidth, fonts, accent } = measure(page, width, MEASURE(SETUP[page](DATA)));
     assert.ok(fonts, "DM Sans is loaded, as in the app");
     assert.ok(pageWidth <= width, `${page}: no horizontal scroll at ${width} px (${pageWidth} px)`);
-    return actions.map((action) => ({ ...action, page }));
+    return actions.map((action) => ({ ...action, page, accent }));
   });
 
   test(`at ${width} px every text action has the one look, starts flush left and stays in its card`, { skip: SKIP }, () => {
@@ -272,6 +228,8 @@ for (const width of WIDTHS) {
           : `${where}: starts ${action.textLeft - action.rowLeft} px right of its row`,
         !action.atEnd || !action.endsRow || Math.abs(action.rowRight - action.textRight) <= SUB_PIXEL ? ""
           : `${where}: ends ${action.rowRight - action.textRight} px left of its row's end`,
+        action.hover.thickness === HOVER_THICKNESS ? "" : `${where}: hovered underline ${action.hover.thickness} thick`,
+        action.hover.color === action.accent ? "" : `${where}: hovered in ${action.hover.color}, not the accent`,
       ].filter(Boolean);
     });
     assert.deepEqual(misses, []);

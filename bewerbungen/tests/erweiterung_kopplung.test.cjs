@@ -7,6 +7,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const sidebar = require("../seiten/sidebar-logic.js");
+const { SKIP, measure } = require("./page_layout.cjs");
 
 const PAGES = path.join(__dirname, "..", "seiten");
 const KENNUNG = "erfundeneKennung_0123456";
@@ -122,10 +123,54 @@ test("the settings card says its state only with the pairings, without the old l
   }
 });
 
-test("„Trennen“ never breaks inside, and the quiet buttons of the card start at its text", () => {
+// UI/UX ruling 7.12.2026 on #522: «Trennen» stays on one line, «App in … öffnen» wraps like every quiet button and
+// stays inside its card on a narrow window. Built as erweiterung-kopplungen.js builds them, words from the catalog.
+const NARROW_SETTINGS_PX = 320;
+const PAIRING_WORDS = (() => {
+  const catalog = readCatalog("einstellungen.json");
+  const of = (german, language) => (language === "de" ? german : catalog[german][language]);
+  return ["de", "fr", "en"].map((language) => ({
+    language,
+    part: of("Trennen", language),
+    open: of("App in {browser} öffnen", language).replace("{browser}", "Microsoft Edge"),
+  }));
+})();
+
+const PAIRINGS_LAYOUT = `
+  const card = document.getElementById("kopplungen-karte");
+  for (let node = card; node; node = node.parentElement) node.hidden = false;
+  for (const id of ["kopplungen", "kopplungen-oeffnen-gruppe"]) document.getElementById(id).hidden = false;
+  const quiet = (text, language) => el("button", { type: "button", class: "btn btn--quiet btn--sm", lang: language }, text);
+  for (const words of ${JSON.stringify(PAIRING_WORDS)}) {
+    document.getElementById("kopplungen").append(el("li", { class: "pairings__row" },
+      el("span", { class: "pairings__text" }, "Chrome · verbunden seit 23.11.2026"), quiet(words.part, words.language)));
+    document.getElementById("kopplungen-oeffnen").append(quiet(words.open, words.language));
+  }
+  await document.fonts.ready;
+  const lines = (node) => {
+    const range = document.createRange();
+    range.selectNodeContents(node);
+    return new Set([...range.getClientRects()].filter((rect) => rect.width > 0).map((rect) => Math.round(rect.top))).size;
+  };
+  const cardRight = card.closest(".card").getBoundingClientRect().right;
+  const seen = (node) => ({ label: node.textContent, lines: lines(node), right: node.getBoundingClientRect().right, cardRight,
+    wraps: !/nowrap|pre$/.test(getComputedStyle(node).whiteSpace) });
+  report({
+    part: [...document.querySelectorAll("#kopplungen .btn--quiet")].map(seen),
+    open: [...document.querySelectorAll("#kopplungen-oeffnen .btn--quiet")].map(seen),
+  });`;
+
+test("„Trennen“ stays on one line, and „App in … öffnen“ wraps inside its card at 320 px", { skip: SKIP }, () => {
   const css = fs.readFileSync(path.join(PAGES, "einstellungen.css"), "utf8");
   assert.match(css, /\.pairings__row \{[^}]*flex-wrap: wrap;[^}]*gap: 0 var\(--space-2\);/);
-  assert.match(css, /\.pairings \.btn--quiet, \.pairings__open \.btn--quiet \{ white-space: nowrap; padding-inline-start: 0; \}/);
+  const { part, open } = measure("einstellungen.html", NARROW_SETTINGS_PX, PAIRINGS_LAYOUT);
+  assert.equal(part.length, 3);
+  for (const button of part) assert.equal(button.lines, 1, `«${button.label}» on one line`);
+  assert.ok(open.some((button) => button.label === "Ouvrir l'app dans Microsoft Edge"));
+  for (const button of open) {
+    assert.ok(button.wraps, `«${button.label}» can wrap like every quiet button`);
+    assert.ok(button.right <= button.cardRight + 0.5, `«${button.label}» inside its card (${button.right} > ${button.cardRight})`);
+  }
 });
 
 test("the setup step's line says „verbunden“ once paired and keeps its time before, never „geladen“", () => {
