@@ -11,6 +11,7 @@ Only job profiles: an apprenticeship profile names professions, one per line.
 import dataclasses
 import itertools
 
+import line_labels
 import required_words
 import search_plan
 import search_stages
@@ -95,21 +96,21 @@ def _kind(key: str, label: str, core: bool, niche: bool) -> str | None:
 
 def lines_of(text: str) -> tuple[Line, ...]:
     """The searched lines under Keywords, as `search_plan` picks them: the first core list and the first niche line,
-    of the other labels the first line, but every «Nur» line."""
+    of the other labels the first line, but every «Nur» line; never a note (#494)."""
     rows = text.split("\n")
     start, end = search_plan.section_bounds(rows, search_terms.KEYWORDS_KEY)
     found: tuple[Line, ...] = ()
-    for index in range(start + 1, end) if start is not None else ():
-        match = search_plan.PAIR.match(rows[index].strip())
-        if not match:
+    entries = search_plan.keyword_lines(rows[start + 1:end]) if start is not None else ()
+    for entry in entries:
+        if entry.kind == line_labels.NOTE:
             continue
-        label = match[1].strip()
+        index, label, value = start + 1 + entry.position, entry.label, entry.value
         key = label.lower()
         kind = _kind(key, label, any(line.kind == CORE for line in found), any(line.kind == NICHE for line in found))
         before = sum(line.label.lower() == key for line in found)
         if kind is None or (kind == GROUP and before and not search_plan.LIMIT_LABEL.match(key)):
             continue
-        found = (*found, Line(f"{key}#{before}", label, kind, index, _terms(match[2]), search_plan.limit_portals(label) or ()))
+        found = (*found, Line(f"{key}#{before}", label, kind, index, _terms(value), search_plan.limit_portals(label) or ()))
     return found
 
 

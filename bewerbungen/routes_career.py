@@ -7,6 +7,7 @@ The order of the terms (G87) comes as the whole list and is refused unless it ho
 import hashlib
 import re
 
+import line_labels
 import preferences
 import profile_limits
 import required_words
@@ -32,6 +33,8 @@ TOO_LONG = "„{value}…“ ist zu lang: höchstens {limit} Zeichen."
 NO_UNDO = "Rückgängig geht hier nicht mehr. Bitte den Begriff neu aufnehmen."
 NO_ORDER = "Diese Reihenfolge geht nicht. Bitte die Seite neu laden."
 ORDER_SAVED = "Reihenfolge der Suche geändert"
+NOTE_GONE = T("Diese Zeile steht nicht mehr als Notiz unter Keywords. Bitte die Seite neu laden.")
+MAX_NOTE_LINE = 2000
 MAX_ORDERED = 200  # far above what a profile lists; bounds only what a request can make the server compare
 SHA256 = re.compile(r"[0-9a-f]{64}")
 # The longest entry the page can show, and so remove: a direction as long as Meine Angaben takes it (#316).
@@ -52,9 +55,14 @@ def _searched(path) -> list[str]:
 def searched_now(k) -> dict:
     """What the profile names, also if the plan cannot search yet: the page lists it and compares its suggestions with it."""
     path = k.daten / search_plan.PROFILE
-    names = _searched(path) if path.is_file() else []
+    text = path.read_text(encoding="utf-8") if path.is_file() else ""
+    names = list(search_terms.current(text)) if text else []
+    groups = search_terms.group_captions(text)
     return {"gesuchte_berufe": names, "gesuchte_schluessel": [search_terms.key(name) for name in names],
-            "begriff_laenge": profile_limits.of_term(preferences.strictest_kind(k.daten)).chars}
+            "begriff_laenge": profile_limits.of_term(preferences.strictest_kind(k.daten)).chars,
+            # #494: where a term of a free group comes from, and the lines under Keywords the search takes for notes
+            "begriff_gruppe": [{"begriff": term, "gruppe": label} for term, label in groups.items()],
+            "nicht_gesucht": unsearched_notes(text)}
 
 
 def suggest(k, parameter, body):
@@ -225,6 +233,82 @@ def reorder(k, parameter, body):
     return _change(k, path, ORDER_SAVED, lambda text: search_terms.reordered(text, names))
 
 
+def _note_line(body) -> str:
+    line = body.get("zeile") if isinstance(body, dict) else None
+    if not isinstance(line, str) or not line.strip() or len(line) > MAX_NOTE_LINE:
+        raise ValueError(NOTE_GONE)
+    return line.strip()
+
+
+def _note(text: str, line: str):
+    """The note under Keywords written exactly as `line`, or None."""
+    lines = search_plan.section_lines(text, search_terms.KEYWORDS_SECTION)
+    return next((entry for entry in search_plan.keyword_lines(lines)
+                 if entry.kind == line_labels.NOTE and entry.text == line), None)
+
+
+def _note_terms(note) -> list[str]:
+    """The terms of a note under Keywords as a group line would give them, each with its required words (G110)."""
+    value = note.value if note.label else note.text[1:].strip()  # a line whose colon separates nothing is all terms
+    return [required_words.with_words(term, required_words.words_in(part)) if required_words.words_in(part) else term
+            for part in search_plan.ENTRY_COMMA.split(value)
+            for term in map(str.strip, search_plan.split_terms(part)) if term]
+
+
+def _adoptable(text: str, note) -> tuple[list[str], list[str], list[str]]:
+    """The terms of a note, those not searched yet and those of them adopting would add. A line with sentences adds
+    nothing (UI/UX ruling 6.12.2026), so the page, get_search_plan and the route agree."""
+    if note.reason == line_labels.SENTENCES:
+        return [], [], []
+    terms = _note_terms(note)
+    fresh = [term for term in terms if not search_terms.is_searched(text, term)]
+    return terms, fresh, [clean for clean in map(_valid_job_term, fresh) if clean]
+
+
+def unsearched_notes(text: str) -> list[dict]:
+    """`nicht_gesucht` for Suche einstellen and get_search_plan: each note with its reason, whether «In die Kernliste
+    übernehmen» would add a term (`uebernehmbar`) and whether all its terms are searched already (`alle_gesucht`)."""
+    shown = []
+    for entry in search_plan.unsearched_lines(text):
+        note = _note(text, entry["zeile"])
+        terms, fresh, valid = _adoptable(text, note) if note else ([], [], [])
+        shown.append({**entry, "uebernehmbar": bool(valid), "alle_gesucht": bool(terms) and not fresh})
+    return shown
+
+
+def adopt_note(k, parameter, body):
+    """«In die Kernliste übernehmen» (#494): the terms of a note join the search like own terms, the note stays as
+    written; the whole line or nothing, so a full list writes no part of it."""
+    path = _profile(k)
+    line = _note_line(body)
+    sought = preferences.load(k.daten).sought
+    added = {"count": 0}
+
+    def change(text: str) -> str:
+        note = _note(text, line)
+        if note is None:
+            raise ValueError(NOTE_GONE)
+        terms, fresh, valid = _adoptable(text, note)
+        if not valid:
+            raise ValueError(T(ALREADY, name=", ".join(terms)) if terms and not fresh else NOT_VALID[search_plan.KIND_JOB])
+        changed = text
+        for term in valid:
+            before = changed
+            changed = search_terms.added(changed, term, sought)
+            added["count"] += changed != before
+        return changed
+
+    _write(k, path, f"Aus einer Notiz in die Kernliste übernommen: {line[:MAX_SHOWN]}", change)
+    return _answer(k, anzahl=added["count"])
+
+
+def _valid_job_term(term: str) -> str | None:
+    try:
+        return _own_term(term, search_plan.KIND_JOB)
+    except ValueError:
+        return None
+
+
 GET: dict = {}
 POST = {"/api/beruf/vorschlag": suggest, "/api/beruf/aufnehmen": add, "/api/beruf/entfernen": remove,
-        "/api/beruf/rueckgaengig": undo, "/api/beruf/reihenfolge": reorder}
+        "/api/beruf/rueckgaengig": undo, "/api/beruf/reihenfolge": reorder, "/api/beruf/notiz-uebernehmen": adopt_note}

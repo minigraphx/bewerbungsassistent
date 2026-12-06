@@ -11,6 +11,7 @@ import excluded_companies
 import missing_ads
 import niche_region
 import own_sites
+import portal_limit_notes
 import precheck
 import preferences
 import query_log
@@ -75,7 +76,13 @@ def plan(k, parameter, body):
     # The form of address of the setup (MIN-369): the popup of the extension speaks like the app.
     return json_antwort({"plan": {**data, **search_stages.for_extension(data), "max_alter_tage_portale": days,
                                   "anrede": preferences.load(k.daten).address, "zuschauen": store.settings()["zuschauen"],
-                                  "eigener_schluessel": connection.has_own_key(), "weitere_seiten": own_sites.active(store)}})
+                                  "eigener_schluessel": connection.has_own_key(), "weitere_seiten": own_sites.active(store),
+                                  "nicht_gesucht": _unsearched(k)}})
+
+
+def _unsearched(k) -> list[dict]:
+    """The lines under Keywords the search takes for notes (#494), so Claude does not search them either."""
+    return routes_career.unsearched_notes((k.daten / search_plan.PROFILE).read_text(encoding="utf-8"))
 
 
 def _agencies(k) -> tuple[str, ...]:
@@ -192,7 +199,7 @@ def overview(k, parameter, body):
         targets, homes, postal_codes = dict(current.hint_targets), current.places, current.postal_codes
         region = _region(current)
         size = search_stages.size(current.as_dict())
-        limits = search_plan.portal_limit_notes(profile, off)
+        limits = portal_limit_notes.notes(profile, off)
     except search_plan.ProfileGap as gap:
         # args[0] keeps the message a T, so it reaches the page in the app language (#422)
         hints, targets = [gap.args[0]], {gap.args[0]: gap.field}

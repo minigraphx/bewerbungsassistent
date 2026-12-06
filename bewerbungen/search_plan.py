@@ -18,8 +18,11 @@ import yaml
 
 import form_limits
 import jobscout24_regions
+import line_labels
 import postcode_cantons
 import title_filter
+from gender_forms import slashed
+from line_labels import CORE_LABEL, LIMIT_LABEL, NICHE_LABEL  # noqa: F401  (read through this module)
 from ui_message import T  # not ui_texts: language_settings reads this module through precheck
 
 PORTALS =("job-room", "jobs.ch", "jobscout24", "ictjobs")
@@ -96,15 +99,6 @@ AGENCIES_SECTION = "## Vermittler"
 # Messages for the person are T (#422): German as before, said in the app language by the server.
 NO_PROFESSION = T("In deiner Suche steht noch kein Beruf. Unter „Welcher Beruf passt zu dir?“ schlägt dir die KI Berufe vor.")
 NO_TERMS = T("In der Suche steht noch nichts. Auf der Seite der Suche schlägt die KI Begriffe vor.")
-CORE_LABEL = "kernliste"
-NICHE_LABEL = "nischen"
-# G105: «- Nur jobs.ch, job-room: Kursleiter» under Keywords; older apps read it as one more searched group.
-LIMIT_LABEL = re.compile(r"^nur\b\s*(.*)$", re.IGNORECASE)
-UNKNOWN_LIMIT = ("Die Zeile „{label}: …“ nennt ein Portal, das die App nicht kennt. Die Begriffe darin sucht sie darum "
-                 "auf allen Portalen.")
-LIMIT_OFF = "„{term}“ sucht nur auf {portals}, und {portals} ist ausgeschaltet. Der Begriff läuft darum in keiner Suche."
-LIMITS_OFF = ("„{term}“ sucht nur auf {portals}, und diese Portale sind ausgeschaltet. Der Begriff läuft darum in "
-              "keiner Suche.")
 UNKNOWN_JOBSCOUT24_REGION = ("Regionen (jobscout24): „{region}“ kennt jobscout24 nicht. Die App sucht dort ohne diese "
                              "Region.")
 # #462: starts with the portal, so the hint goes when jobscout24 is off (`chosen`)
@@ -136,7 +130,7 @@ OFFER_CHOICES = {
 }
 PROFILE = "suchprofil.md"
 DIRECTION = re.compile(r"^\d+\.\s+(.+)$")
-PAIR = re.compile(r"^-\s+([^:]+):\s*(.*)$")
+PAIR = line_labels.PAIR  # #494: a colon inside a word, as in „Informatiker:in“, separates nothing
 MODE_OFF = "aus"
 FIELD_CANTONS = "searchJob.cantons"
 FIELD_HOME = "searchJob.home"
@@ -202,14 +196,15 @@ class SearchPlan:
 
     def as_dict(self) -> dict:
         pages = MAX_APPRENTICESHIP_PAGES if self.kind == KIND_APPRENTICESHIP else MAX_PAGES
-        return {"art": self.kind, "portale": list(self.portals), "stichworte": list(self.keywords),
-                "nischen": list(self.niche_keywords), "kantone": list(self.cantons), "orte": list(self.places),
+        # the portals know gender forms with a slash only; the profile keeps the person's spelling (#494)
+        return {"art": self.kind, "portale": list(self.portals), "stichworte": list(map(slashed, self.keywords)),
+                "nischen": list(map(slashed, self.niche_keywords)), "kantone": list(self.cantons), "orte": list(self.places),
                 "plz": list(self.postal_codes), "regionen": list(self.regions),
                 "titel_ausschluss": list(self.title_exclude), "umkreis_km": self.radius_km,
                 "lehrbeginn_jahre": list(self.start_years), "angebote": list(self.offers), "max_seiten": pages, "max_abfragen": MAX_QUERIES,
                 "max_alter_tage": self.max_age_days, "max_texte": MAX_TEXTS, "hinweise": list(self.hints), "schweizweit": self.nationwide,
                 "hinweis_ziele": dict(self.hint_targets),
-                "nur_portale": {term: list(portals) for term, portals in self.portal_limits},
+                "nur_portale": {slashed(term): list(portals) for term, portals in self.portal_limits},
                 "regionen_jobscout24": [{"id": id_, "name": jobscout24_regions.NAMES[id_]} for id_ in self.jobscout24_regions],
                 "kantone_jobscout24": list(self.jobscout24_cantons), "max_seiten_regionen": MAX_REGION_PAGES,
                 "probleme_jobscout24": list(self.jobscout24_problems)}
@@ -417,8 +412,8 @@ def profession_words(name: str) -> frozenset[str]:
 
     A name in two forms counts by its first, as portals/common.js does; a remark with required words is no part of it.
     """
-    forms = profession_forms(REQUIRED_REMARK.sub("", name))
-    plain = re.sub(r"/-?(?:in|frau|mann|euse|r)\b", "", forms[0].lower() if forms else "")
+    forms = profession_forms(REQUIRED_REMARK.sub("", slashed(name)))  # „Informatiker:in“ as „Informatiker/in“ (#494)
+    plain = re.sub(r"/-?(?:innen|in|frau|mann|euse|r)\b", "", forms[0].lower() if forms else "")
     words = ("-".join(map(_neutral_word, word.split("-"))) for word in re.split(r"[\s,;()/]+", plain) if word and word not in FILLER_WORDS)
     return frozenset(word for word in words if word.replace("-", ""))
 
@@ -527,16 +522,14 @@ def _listed_terms(sections: dict[str, list[str]]) -> tuple[str, ...]:
 
 def _group_pairs(lines: list[str]) -> list[tuple[str, str]]:
     """The searched named lines under Keywords but the core list and the niches, in order, as (label, value): of a
-    label its first line (#174), but every «Nur» line, since several may name the same portals (G105)."""
+    label its first line (#174), but every «Nur» line, since several may name the same portals (G105). Notes count
+    for nothing (#494)."""
     found, seen = [], frozenset()
-    for match in filter(None, map(PAIR.match, lines)):
-        label = match.group(1).strip()
-        key = label.lower()
-        if key.startswith((CORE_LABEL, NICHE_LABEL)):
-            continue
-        if LIMIT_LABEL.match(key) or key not in seen:
-            found = [*found, (label, match.group(2).strip())]
-        seen = seen | {key}
+    for entry in keyword_lines(lines):
+        key = entry.label.lower()
+        if entry.kind == line_labels.LIMIT or (entry.kind == line_labels.GROUP and key not in seen):
+            found = [*found, (entry.label, entry.value)]
+        seen = seen | ({key} if entry.kind == line_labels.GROUP else set())
     return found
 
 
@@ -581,29 +574,31 @@ def _portal_limits(lines: list[str], keywords: tuple[str, ...]) -> tuple[tuple[t
     return tuple((term, limited[term.lower()]) for term in keywords if term.lower() in limited), unknown
 
 
-def _named(portals: tuple[str, ...]) -> str:
-    return portals[0] if len(portals) == 1 else T("{namen} und {letzter}", namen=", ".join(portals[:-1]), letzter=portals[-1])
+def keyword_lines(lines: list[str]) -> tuple[line_labels.KeywordLine, ...]:
+    """The one rule for the bullets with a colon under Keywords (#494): the core list, the niches and «Nur» lines by
+    their label; any other named line is a search group only with a short label that names no note and short terms
+    without sentences, else a note the search, the counts and Doppelt gesucht leave alone, like a line whose colon
+    separates nothing. `position` is the place in `lines`, blank ones counted."""
+    found: list[line_labels.KeywordLine] = []
+    for position, line in enumerate(row.strip() for row in lines):
+        match = line_labels.KEYWORD_PAIR.match(line)
+        if match is None:
+            if line_labels.is_bullet_with_colon(line):
+                found.append(line_labels.KeywordLine(position, line, "", "", line_labels.NOTE, line_labels.NO_SEPARATOR))
+            continue
+        label, value = match[1].strip(), match[2].strip()
+        kind = line_labels.kind_of(label)
+        reason = line_labels.note_reason(label, value, split_terms(value)) if kind == line_labels.GROUP else None
+        found.append(line_labels.KeywordLine(position, line, label, value, line_labels.NOTE if reason else kind, reason))
+    return tuple(found)
 
 
-def portal_limit_notes(plan: SearchPlan, switched_off: list[str] | None) -> dict:
-    """What Suche einstellen shows of the limits (G105): per limited term its portals, which of them are switched off
-    and whether all are, and a notice for each line naming an unknown portal and each term that runs in no search."""
-    on = chosen(plan, switched_off).portals
-    terms = [_limit_entry(term, portals, on) for term, portals in plan.portal_limits]
-    off = [_all_off(entry["begriff"], tuple(entry["portale"])) for entry in terms if entry["aus"]]
-    return {"begriffe": terms, "hinweise": [*(T(UNKNOWN_LIMIT, label=label) for label in plan.unknown_limits), *off]}
-
-
-def _all_off(term: str, portals: tuple[str, ...]) -> T:
-    """One portal or several: two catalog keys, so every language gets its singular."""
-    if len(portals) == 1:
-        return T(LIMIT_OFF, term=term, portals=_named(portals))
-    return T(LIMITS_OFF, term=term, portals=_named(portals))
-
-
-def _limit_entry(term: str, portals: tuple[str, ...], on: tuple[str, ...]) -> dict:
-    off = [portal for portal in portals if portal not in on]
-    return {"begriff": term, "portale": list(portals), "aus": len(off) == len(portals), "ausgeschaltet": off}
+def unsearched_lines(text: str) -> list[dict]:
+    """The notes under Keywords with why the search skips them, for Suche einstellen and get_search_plan (#494)."""
+    if APPRENTICESHIP_MARK in text:
+        return []
+    notes = keyword_lines(_sections(text).get("keywords", []))
+    return [{"zeile": note.text, "grund": note.reason} for note in notes if note.kind == line_labels.NOTE]
 
 
 def job_terms(text: str) -> tuple[str, ...]:

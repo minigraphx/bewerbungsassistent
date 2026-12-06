@@ -90,8 +90,9 @@ async function opened(answer) {
     SucheRahmen: { zeige: () => {} },
     TitelfilterBeispiele: { begriffe: () => {}, beispiele: () => {} },
     Suchbegriffe: { zeige: () => {} },
-    Suchliste: { portale: () => {}, pflicht: () => {} },
+    Suchliste: { portale: () => {}, pflicht: () => {}, gruppe: () => {} },
     PortalWahl: { zeige: () => {} },
+    NichtGesucht: { zeige: () => {} },
   };
   const context = { window, document: doc, console, setTimeout, CustomEvent: class {} };
   vm.createContext(context);
