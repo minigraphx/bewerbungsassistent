@@ -8,6 +8,7 @@ import { test } from 'node:test';
 import { describeRun } from '../lib/progress.js';
 import * as status from '../lib/portal-status.js';
 import { searchPortal } from '../lib/search.js';
+import { popupWith } from './popup-harness.mjs';
 
 const PLAN = {
   art: 'stelle', portale: ['jobs.ch'], stichworte: ['Begriff1'], nischen: [], kantone: ['BE'], orte: ['Nordstadt'],
@@ -26,20 +27,22 @@ const GERMAN = ['Seite', 'Suche', 'Treffer', 'verändert', 'geklappt', 'geantwor
 const SENTENCES = {
   de: {
     timeout: 'Die Seite von jobs.ch hat zu lange nicht geantwortet.',
-    'seite-geaendert': 'Die Seite von jobs.ch hat sich verändert; die App konnte keine Treffer lesen.',
+    'seite-geaendert': 'Die Seite von jobs.ch hat sich verändert; die App konnte dort nicht fertig suchen.',
     [UNKNOWN]: 'Die Suche auf jobs.ch hat nicht geklappt.',
   },
   fr: {
     timeout: 'Le site de jobs.ch a mis trop de temps à répondre.',
-    'seite-geaendert': `Le site de jobs.ch a changé${NBSP}; l'app n'a pu lire aucun résultat.`,
+    'seite-geaendert': `Le site de jobs.ch a changé${NBSP}; l'app n'a pas pu y terminer la recherche.`,
     [UNKNOWN]: "La recherche sur jobs.ch n'a pas abouti.",
   },
   en: {
     timeout: 'jobs.ch took too long to respond.',
-    'seite-geaendert': 'The jobs.ch site has changed; the app could not read any results.',
-    [UNKNOWN]: 'The search on jobs.ch did not work.',
+    'seite-geaendert': 'The jobs.ch site has changed; the app could not finish searching there.',
+    [UNKNOWN]: "The search on jobs.ch didn't work.",
   },
 };
+// UI/UX ruling on #520 (M1): with hits counted, the changed-page sentence must not say none were read
+const CONTRADICTING = ['keine Treffer', 'aucun résultat', 'any results'];
 
 function fakeApp() {
   return {
@@ -179,4 +182,60 @@ test('a raw text in grund gets the general sentence and never shows itself', () 
     const [line] = describeRun(run, language).portals;
     assert.ok(line.text.endsWith(SENTENCES[language][UNKNOWN]), line.text);
   }
+});
+
+// UI/UX ruling on #520 (M1): a changed page after 12 hits must not claim the app read none
+const CHANGED_RUN = { zustand: 'fertig', ergebnis: { portale: { 'job-room': { treffer: 12, neu: 3, problem: '', grund: 'seite-geaendert' } } } };
+const CHANGED_LINES = {
+  de: 'Job-Room: 12 gefunden, 3 neu. Die Seite von Job-Room hat sich verändert; die App konnte dort nicht fertig suchen.',
+  fr: `Job-Room${NBSP}: 12 trouvées, 3 nouvelles. Le site de Job-Room a changé${NBSP}; l'app n'a pas pu y terminer la recherche.`,
+  en: 'Job-Room: 12 found, 3 new. The Job-Room site has changed; the app could not finish searching there.',
+};
+
+for (const language of LANGUAGES) {
+  test(`${language}: a changed page after 12 hits, 3 new, reads as the ruling says`, () => {
+    assert.equal(describeRun(CHANGED_RUN, language).portals[0].text, CHANGED_LINES[language]);
+  });
+}
+
+test('no sentence or popup line says no hits were read, in any language or for any code', () => {
+  for (const language of LANGUAGES) {
+    for (const code of ['timeout', 'seite-geaendert', UNKNOWN]) {
+      const run = { zustand: 'fertig', ergebnis: { portale: { 'jobs.ch': { treffer: 4, neu: 1, problem: '', grund: code, rueckfall: true } } } };
+      const outputs = [status.reasonSentence('jobs.ch', code, language), describeRun(run, language).portals[0].text];
+      for (const text of outputs) for (const phrase of CONTRADICTING) assert.ok(!text.includes(phrase), `${language}/${code}: ${text}`);
+    }
+  }
+});
+
+// M2 (WCAG 3.1.2): popup.html stays lang="de" until #547, so a portal line in French or English names its language
+const POPUP_PLAN = { art: 'stelle', portale: ['job-room', 'jobs.ch', 'ictjobs'] };
+function finishedPopup(sprache) {
+  const portale = {
+    'job-room': { treffer: 12, neu: 3, problem: '', grund: 'seite-geaendert' },
+    'jobs.ch': { treffer: 4, neu: 1, problem: '', grund: 'timeout', rueckfall: true },
+    ictjobs: { treffer: 7, neu: 2, problem: '' },
+  };
+  return popupWith({
+    verbunden: true, version: '1', app: 'http://127.0.0.1:1', sprache, gekoppelt: true, zustand: 'gekoppelt', plan: POPUP_PLAN,
+    lauf: { zustand: 'fertig', beginn: '2026-12-06T07:58:00', ende: '2026-12-06T08:12:00', ergebnis: { portale, hinweise: ['Ein Hinweis der App.'] } },
+  });
+}
+
+for (const language of ['fr', 'en']) {
+  test(`${language}: every portal line in #hinweise carries lang="${language}", the app's own notes none`, async () => {
+    const popup = await finishedPopup(language);
+    const items = popup.$('hinweise').children;
+    const portals = items.filter((item) => item.className === 'fehler');
+    assert.equal(portals.length, 2, items.map((item) => item.textContent).join(' | '));
+    for (const item of portals) assert.equal(item.getAttribute('lang'), language, item.textContent);
+    for (const item of items.filter((item) => item.className !== 'fehler')) assert.equal(item.getAttribute('lang'), null, item.textContent);
+  });
+}
+
+test('de: no line in #hinweise has a lang attribute', async () => {
+  const popup = await finishedPopup('de');
+  const items = popup.$('hinweise').children;
+  assert.equal(items.length, 3);
+  for (const item of items) assert.equal(item.getAttribute('lang'), null, item.textContent);
 });

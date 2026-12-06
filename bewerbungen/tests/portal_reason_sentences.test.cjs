@@ -20,18 +20,18 @@ const UNKNOWN = "ganz-neuer-grund";
 const SENTENCES = {
   de: {
     timeout: "Die Seite von jobs.ch hat zu lange nicht geantwortet.",
-    "seite-geaendert": "Die Seite von jobs.ch hat sich verändert; die App konnte keine Treffer lesen.",
+    "seite-geaendert": "Die Seite von jobs.ch hat sich verändert; die App konnte dort nicht fertig suchen.",
     unknown: "Die Suche auf jobs.ch hat nicht geklappt.",
   },
   fr: {
     timeout: "Le site de jobs.ch a mis trop de temps à répondre.",
-    "seite-geaendert": `Le site de jobs.ch a changé${NBSP}; l'app n'a pu lire aucun résultat.`,
+    "seite-geaendert": `Le site de jobs.ch a changé${NBSP}; l'app n'a pas pu y terminer la recherche.`,
     unknown: "La recherche sur jobs.ch n'a pas abouti.",
   },
   en: {
     timeout: "jobs.ch took too long to respond.",
-    "seite-geaendert": "The jobs.ch site has changed; the app could not read any results.",
-    unknown: "The search on jobs.ch did not work.",
+    "seite-geaendert": "The jobs.ch site has changed; the app could not finish searching there.",
+    unknown: "The search on jobs.ch didn't work.",
   },
 };
 const CODES = { timeout: "timeout", "seite-geaendert": "seite-geaendert", unknown: UNKNOWN };
