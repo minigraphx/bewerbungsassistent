@@ -74,7 +74,7 @@ function page({ liste = {}, uebernehmen = {}, erweiterung = true, hash = "" } = 
     Meldungen: { zeige: (el, inhalt, stufe) => messages.push({ el, inhalt, stufe }), leere() {} },
     FirmenLogik: { nachTreffer: () => new Map() },
     TrefferFirma: { zeile: () => null, marke: () => null },
-    WiederLogik: require("../seiten/wieder-logik.js"),
+    WiederLogik: require("../seiten/wieder-logik.js"), EntschiedenLogik: require("../seiten/entschieden-logik.js"),
     TrefferWieder: { zeile: () => null, vermittler: () => null, marke: () => "", gleicheInserate: () => null },
     PortalWahl: { zeige() {} },
     Suchbegriffe: { zeige() {} },

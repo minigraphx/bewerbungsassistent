@@ -43,6 +43,7 @@ function page() {
       senden: async () => ({}), el: (tag, attrs, ...children) => element(attrs || {}, children.flat()), status() {}, datum: String, beobachten() {}, textsatz: async () => "stelle-sie",
     },
     TrefferLogik: logik,
+    EntschiedenLogik: require("../seiten/entschieden-logik.js"),
     SuchlaufLogik: require("../seiten/suchlauf-logik.js"),
     SucheAnzeige: require("../seiten/suche-anzeige.js"),
     // Messages have their own tests (meldungen.test.cjs); here the element keeps the text the eye would see.

@@ -34,6 +34,9 @@
 /* what the tab «In Bewerbungen» holds (#374), between the tabs and the list */
 .search__caption { margin: 0; font-size: 14px; line-height: 20px; color: var(--text-muted); }
 
+/* «Diese Woche», «Letzte Woche», «Früher» in the list of Nicht jetzt and Passt nicht (#492) */
+.search__list .search__group { margin: 0; padding: var(--space-2) var(--space-4); border: 0; border-bottom: 1px solid var(--line); background: var(--surface-subtle); font: 600 14px/20px var(--font-sans); color: var(--text-strong); }
+
 /* The decision per hit (G58) */
 .decision { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-4); border-radius: var(--radius-lg); background: var(--accent-subtle); }
 .decision__question { margin: 0; color: var(--text-strong); }
