@@ -149,7 +149,8 @@ button.gefahr { border-color: var(--danger); color: var(--danger); }
 button.gefahr:hover { background: var(--danger-bg); color: var(--danger); }
 button.klein { min-height: 32px; padding: 0 var(--space-3); font-size: 14px; margin: 0; }
 button:disabled { opacity: .5; cursor: not-allowed; }
-button.link { display: inline; min-height: 0; border: 0; background: none; padding: 0; color: inherit; font: inherit; font-weight: 500; text-align: left; cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; }
+/* #522: one look for every text action, the same as .btn--quiet: a solid underline 3 px under the text */
+button.link { display: inline; min-height: 0; border: 0; background: none; padding: 0; color: inherit; font: inherit; font-weight: 500; text-align: left; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
 button.link:hover { background: none; color: var(--accent); }
 .knoepfe { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; margin: var(--space-3) 0; }
 .knoepfe-inline { display: inline-flex; flex-wrap: wrap; gap: var(--space-2); }
@@ -313,8 +314,6 @@ ol.suchliste { list-style: none; padding: 0; margin: var(--space-1) 0 var(--spac
 .doppelt__knoepfe { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 /* a button naming a long line, like „Nur jobs.ch, job-room“, wraps inside the notice at 390 px instead of widening it */
 .doppelt__knoepfe .btn { max-width: 100%; white-space: normal; text-align: start; padding-block: var(--space-1); }
-/* «Beide behalten» wrapped onto its own row lines up with the buttons above it */
-.doppelt__knoepfe .btn--quiet { padding-inline-start: 0; }
 /* G104: Erweitert › Titelfilter, each term with the titles of the last run under it. */
 .titelfilter-gruppe { margin: var(--space-3) 0 0; }
 .titelfilter-gruppe > .field__label { margin: 0; }
@@ -369,11 +368,18 @@ ol.suchliste { list-style: none; padding: 0; margin: var(--space-1) 0 var(--spac
 .btn:hover { background: var(--surface-subtle); color: var(--text-strong); }
 .btn--primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 .btn--primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); color: var(--on-accent); }
-.btn--quiet { border-color: transparent; background: transparent; padding: 0 var(--space-2); text-decoration: underline; text-underline-offset: 3px; }
-.btn--quiet:hover { background: var(--surface-subtle); }
+/* #522: a text action looks like button.link. Without inline padding its text lines up with the text above it when it
+   starts a row, and a long label wraps inside its card; the gap of the row keeps it apart from its neighbours. */
+.btn--quiet {
+  border-color: transparent; border-inline-width: 0; background: transparent; padding-inline: 0; max-width: 100%;
+  justify-content: flex-start; text-align: start; white-space: normal;
+  text-decoration: underline; text-underline-offset: 3px;
+}
+.btn--quiet:hover { background: transparent; color: var(--accent); }
 .btn--danger { border-color: var(--danger); color: var(--danger); }
 .btn--danger:hover { background: var(--danger-bg); color: var(--danger); }
 .btn--sm { min-height: 32px; padding: 0 var(--space-3); font-size: 14px; }
+.btn--quiet.btn--sm { padding-inline: 0; }
 .btn:disabled, .btn[aria-disabled="true"] { opacity: .5; cursor: not-allowed; }
 .btn[aria-busy="true"] { cursor: progress; }
 .btn-row { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
@@ -642,8 +648,6 @@ th[aria-sort="descending"] .table__sort::after { content: "↓"; }
 .connect-code .btn[data-copied] { color: var(--success); text-decoration: none; }
 .connect-code-host > p { margin: 0 0 var(--space-2); max-width: 62ch; }
 .connect-code-host > p.connect-code__ok { color: var(--success); }
-/* Quiet buttons start at the text of the card, as on the pairing rows (#408) */
-.connect-code-host > .btn-row .btn--quiet { padding-inline-start: 0; }
 /* Inside «Klappt es nicht?» the code is another way, set off like the steps above it */
 .connect-code-or { margin: var(--space-3) 0 var(--space-2); }
 .connect-code-or + .connect-code-host { margin-top: 0; }
