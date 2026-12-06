@@ -101,8 +101,14 @@
     gespraech: c => [c.gespraech ? c.t("bewerbung.gespraech") : c.t("heute.gespraech.termin"), c.gespraech
       ? Texte.t("Termin am {datum}. Inserat und Anschreiben stehen auf dieser Seite.", { datum: c.gespraech })
       : Texte.t("Den Termin bei den Angaben eintragen, dann steht er hier und in der Übersicht.")],
-    absage: c => [Texte.t("Absage erhalten"), c.t("bewerbung.absage")],
-    zusage: () => [Texte.t("Zusage erhalten"), Texte.t("Die Unterlagen dieser Bewerbung bleiben gespeichert.")],
+    // A past interview without an answer (#490): the question of Heute, the company only in the apprenticeship title
+    debrief: c => [c.t("heute.debrief.titel", { firma: c.firma }), c.t("heute.debrief.text", { datum: c.gespraech })],
+    // c.abgeschlossen: the closed line (StandMenuLogik.closedLine, #486); a rejection and an offer keep their sentence
+    abgeschlossen: c => [c.abgeschlossen, CLOSED_TEXTS[c.status] ? CLOSED_TEXTS[c.status](c) : ""],
+  };
+  const CLOSED_TEXTS = {
+    Absage: c => c.t("bewerbung.absage"),
+    Zusage: () => Texte.t("Die Unterlagen dieser Bewerbung bleiben gespeichert."),
   };
 
   function cvFact(b, daten) {

@@ -156,6 +156,8 @@
    */
   function naechster(daten, { befunde = null, rav = false, ki = false, heute = "" } = {}) {
     const b = daten.bewerbung;
+    // A closed application has no next step, only its closed card with «Wieder aufnehmen» (#486)
+    if (overview().ABGESCHLOSSEN.includes(b.status)) return { art: "abgeschlossen", ziel: "s-festhalten" };
     const liste = schritte(daten, { befunde, rav });
     switch (aktueller(liste)) {
       case "stelle": return { art: "inserat", ziel: "s-stelle" };
@@ -174,13 +176,12 @@
   }
 
   // Once sent, the step comes from the rules of the list and Heute (#491), so the two never differ. The Job-Room
-  // entry is open as rav.blocker says; a dispatch not recorded is no step, only offered (offersDispatch). The page
-  // does not ask how an interview went yet (#486), so a past one without an answer stays «Gespräch vorbereiten».
-  const PAGE_ARTS = { rav: "jobroom", gespraech: "gespraech", debrief: "gespraech", warten: "warten" };
-  const END_ARTS = { Absage: "absage", Zusage: "zusage" };
+  // entry is open as rav.blocker says; a dispatch not recorded is no step, only offered (offersDispatch). A past
+  // interview without an answer asks how it went, as Heute does (#490, #486).
+  const PAGE_ARTS = { rav: "jobroom", gespraech: "gespraech", debrief: "debrief", warten: "warten" };
   function afterSending(b, rav, heute) {
     const step = overview().afterSending(b, { ravOpen: rav && Boolean(b.beworben_am) && !b.rav_eingetragen_am, today: heute });
-    const art = step.art === "warten" && step.interview ? "antwort" : PAGE_ARTS[step.art] || END_ARTS[b.status] || "warten";
+    const art = step.art === "warten" && step.interview ? "antwort" : PAGE_ARTS[step.art] || "warten";
     return { art, ziel: "s-festhalten" };
   }
 

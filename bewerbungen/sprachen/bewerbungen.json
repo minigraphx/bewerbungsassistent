@@ -248,5 +248,14 @@
   "zertifikate muss eine Liste von Dateien sein": {"fr": "zertifikate doit être une liste de fichiers", "en": "zertifikate must be a list of files"},
   "rav_zuweisung muss true oder false sein": {"fr": "rav_zuweisung doit être true ou false", "en": "rav_zuweisung must be true or false"},
   "versand muss eine Zuordnung sein": {"fr": "versand doit être une table de valeurs", "en": "versand must be a mapping"},
-  "Bewerbung {id} gibt es schon": {"fr": "La candidature {id} existe déjà", "en": "Application {id} already exists"}
+  "Bewerbung {id} gibt es schon": {"fr": "La candidature {id} existe déjà", "en": "Application {id} already exists"},
+  "Erwartet: id, vorher und nachher": {"fr": "Attendu\u00a0: id, vorher et nachher", "en": "Expected: id, vorher and nachher"},
+  "vorher und nachher brauchen genau diese Felder: {felder}": {
+    "fr": "vorher et nachher doivent contenir exactement ces champs\u00a0: {felder}",
+    "en": "vorher and nachher need exactly these fields: {felder}"
+  },
+  "Die Bewerbung hat sich inzwischen geändert; es wurde nichts zurückgenommen.": {
+    "fr": "La candidature a changé entre-temps\u00a0; rien n'a été annulé.",
+    "en": "The application has changed meanwhile; nothing was undone."
+  }
 }

@@ -45,8 +45,22 @@
     "en": "Enter the date in the details; it then shows here and on the Today page."
   },
   "Inserat lesen": {"fr": "Lire l'annonce", "en": "Read the ad"},
-  "Absage erhalten": {"fr": "Refus reçu", "en": "Rejection received"},
-  "Zusage erhalten": {"fr": "Réponse positive reçue", "en": "Offer received"},
+  "Stand ändern": {"fr": "Modifier le statut", "en": "Change status"},
+  "Abgeschlossen: Absage am {datum}.": {"fr": "Terminée\u00a0: refus le {datum}.", "en": "Closed: rejection on {datum}."},
+  "Abgeschlossen: Absage.": {"fr": "Terminée\u00a0: refus.", "en": "Closed: rejection."},
+  "Abgeschlossen: Zusage am {datum}.": {"fr": "Terminée\u00a0: réponse positive le {datum}.", "en": "Closed: offer on {datum}."},
+  "Abgeschlossen: Zusage.": {"fr": "Terminée\u00a0: réponse positive.", "en": "Closed: offer."},
+  "Abgeschlossen: verworfen am {datum}.": {"fr": "Terminée\u00a0: écartée le {datum}.", "en": "Closed: discarded on {datum}."},
+  "Abgeschlossen: verworfen.": {"fr": "Terminée\u00a0: écartée.", "en": "Closed: discarded."},
+  "Abgeschlossen: zurückgezogen am {datum}.": {"fr": "Terminée\u00a0: retirée le {datum}.", "en": "Closed: withdrawn on {datum}."},
+  "Abgeschlossen: zurückgezogen.": {"fr": "Terminée\u00a0: retirée.", "en": "Closed: withdrawn."},
+  "Wieder aufnehmen": {"fr": "Reprendre", "en": "Reopen"},
+  "Job-Room: noch nicht eingetragen": {"fr": "Job-Room\u00a0: pas encore saisie", "en": "Job-Room: not entered yet"},
+  "Job-Room: eingetragen am {datum}": {"fr": "Job-Room\u00a0: saisie le {datum}", "en": "Job-Room: entered on {datum}"},
+  "texte:bewerbung.jobroom-eintragen": {
+    "fr": {"sie": "Saisir", "du": "Saisir"},
+    "en": {"sie": "Enter"}
+  },
   "Die Unterlagen dieser Bewerbung bleiben gespeichert.": {
     "fr": "Les documents de cette candidature restent enregistrés.", "en": "The documents of this application stay saved."
   },
