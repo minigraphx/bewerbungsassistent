@@ -16,6 +16,7 @@
   const KU = window.Kuerzen;
   const E = window.LetterEditor;
   const BT = window.BewerbungTexte;
+  const SM = window.StandMenuLogik;
   const Texte = window.Texte;
   const { text: textAus } = Texte;
   const $ = id => document.getElementById(id);
@@ -50,6 +51,9 @@
   const zeile = (element, text, stufe = "", optionen = {}) => window.Meldungen.zeige(element, text, stufe, optionen);
   // A stored stage by its name; for an apprenticeship too „Gespräch“ here, as the head alone says „Einladung“.
   const standName = stand => Texte.statusName(stand, satz === "lehrstelle-du" ? "stelle-du" : satz);
+  // The pill as a menu, the Job-Room line beside it and the buttons of the card that change the stage (#486)
+  const stand = window.BewerbungStand.connect({ el, document, senden, datum, bestaetigen, entry: () => bewerbung, refresh: nachStandwechsel,
+    line: $("status-oben"), mount: $("kopf-stand"), jobroom: $("kopf-jobroom"), satz: () => satz, rav: () => rav, today: () => L.heute() });
 
   function optionen(select, werte, gewaehlt) {
     select.replaceChildren(...werte.map(([wert, text]) => el("option", { value: wert, selected: wert === gewaehlt }, text)));
@@ -74,9 +78,7 @@
     $("pfad-stelle").textContent = b.stelle || Texte.t("Bewerbung");
     $("untertitel").replaceChildren(...dotLine([[b.firma, b.ort].filter(Boolean).join(", "),
       b.frist ? Texte.t("Abgabe bis {datum}", { datum: datum(b.frist) }) : ""]));
-    $("kopf-status").hidden = false;
-    $("kopf-status").dataset.status = b.status;
-    $("kopf-status").textContent = Texte.statusName(b.status, satz);
+    stand.zeigeKopf(b, daten.status);
     $("schnupper-knopf").hidden = satz !== "lehrstelle-du";
     $("kopf-note").replaceChildren(note(b.passung));
     window.BewerbungWieder.zeige(b);  // G109: the job came again with a new ad
@@ -111,12 +113,13 @@
     zuAbschnitt("s-pruefen")();
     S.focusFirstFinding();
   };
-  const zuDenBewerbungen = () => el("a", { class: "btn btn--primary", href: "/bewerbungen" }, Texte.t("Zu den Bewerbungen"));
+  // Quiet beside the answers of a waiting card (UI/UX on #490)
+  const zuDenBewerbungen = () => el("a", { class: "btn btn--quiet", href: "/bewerbungen" }, Texte.t("Zu den Bewerbungen"));
 
   // Title and text of most cards come from bewerbung-texte.js, with the dates as this page writes them.
   function karten(b, fehlerZahl) {
-    const c = { t, firma: b.firma, offen: offeneAussagen().length, gespraech: datum(b.gespraech_am),
-      ...L.waitingCard(b, t, L.heute()) };
+    const c = { t, firma: b.firma, offen: offeneAussagen().length, gespraech: datum(b.gespraech_am), status: b.status,
+      abgeschlossen: SM.closedLine(Texte.statusName(b.status, satz), datum(SM.closedDate(b))), ...L.waitingCard(b, t, L.heute()) };
     const karte = (art, ...knoepfe) => [...BT.card(art, c), knoepfe];
     const versandErfassen = () => knopf(Texte.t("Versand erfassen"), zuAbschnitt("versand-titel"));
     const zurPruefung = () => knopf(Texte.t("Zur Prüfung"), zuAbschnitt("s-pruefen"));
@@ -136,13 +139,14 @@
       formular: () => karte("formular", knopf(Texte.t("Formular öffnen"), e => oeffneFormular(e.currentTarget, false)),
         knopf(Texte.t("Per E-Mail beworben? Versand erfassen"), zuAbschnitt("versand-titel"), false)),
       versand: () => karte("versand", versandErfassen()),
-      jobroom: () => karte("jobroom", knopf(Texte.t("Job-Room öffnen"), e => oeffneJobroom(e.currentTarget))),
-      warten: () => karte("warten", zuDenBewerbungen()),
-      antwort: () => karte("antwort", zuDenBewerbungen()),
+      jobroom: () => karte("jobroom", knopf(Texte.t("Job-Room öffnen"), e => oeffneJobroom(e.currentTarget)),
+        ...stand.answerButtons(b, "jobroom")),
+      warten: () => karte("warten", ...stand.answerButtons(b, "warten"), zuDenBewerbungen()),
+      antwort: () => karte("antwort", ...stand.answerButtons(b, "antwort"), zuDenBewerbungen()),
       gespraech: () => karte("gespraech", b.gespraech_am ? knopf(Texte.t("Inserat lesen"), zuAbschnitt("s-stelle"))
-        : knopf(Texte.t("Termin eintragen"), () => oeffneAngaben("f-gespraech_am"))),
-      absage: () => karte("absage", zuDenBewerbungen()),
-      zusage: () => karte("zusage", zuDenBewerbungen()),
+        : knopf(Texte.t("Termin eintragen"), e => stand.openDate(e.currentTarget))),
+      debrief: () => karte("debrief", ...stand.debriefButtons(b)),
+      abgeschlossen: () => karte("abgeschlossen", stand.reopenButton(b)),
     };
   }
 
@@ -151,6 +155,8 @@
     const fehlerZahl = (befunde || []).filter(x => x.stufe === "fehler").length;
     const [titel, text, knoepfe] = karten(bewerbung, fehlerZahl)[n.art]();
     $("naechster-zeile").replaceChildren(...dotLine([Texte.t("Nächster Schritt"), n.art === "jobroom" ? Texte.t("fürs RAV") : ""]));
+    $("naechster-zeile").hidden = n.art === "abgeschlossen";  // a closed application has no next step
+    $("naechster").classList.toggle("next-step--closed", n.art === "abgeschlossen");
     $("naechster-titel").textContent = titel;
     $("naechster-text").textContent = text;
     $("naechster-knoepfe").replaceChildren(...knoepfe);
@@ -273,7 +279,7 @@
     $("pruefen").hidden = !L.erneutPruefen(befunde);
     for (const knopf of document.querySelectorAll('input[name="unterlagen"]')) knopf.checked = knopf.value === W.gewaehlt(b);
     S.showForm(b, R.built(daten.pdfs, W.gewaehlt(b)));
-    $("antwort-teil").hidden = !gesendet;
+    $("antwort-teil").hidden = !gesendet || SM.isClosed(b);
     $("jobroom-teil").hidden = !rav || !gesendet;
     $("s-festhalten").hidden = !gesendet;
     zeigeBeenden(b);
@@ -584,12 +590,16 @@
     $(fokus)?.focus();
   }
 
-  async function antwort(stand) {
-    const heute = new Date().toISOString().slice(0, 10);
-    const werte = { ...formularWerte(), status: stand };
-    if (stand === "Absage" && !werte.absage_am) werte.absage_am = heute;
-    const gespeichert = await speichere(werte, Texte.t("Stand: {stand}", { stand: standName(stand) }));
-    if (gespeichert && stand === "Gespräch" && !bewerbung.gespraech_am) oeffneAngaben("f-gespraech_am");
+  /** After a change of stage (#486): the application and its Job-Room details from the server, without a reload. */
+  async function nachStandwechsel() {
+    const d = await holen("/api/bewerbung", { id: ID });
+    bewerbung = d.bewerbung;
+    daten = { ...daten, bewerbung, jobroom: d.jobroom };
+    // only the fields a change of stage sets: the rest of the dialog and the note keep what the person is typing
+    for (const f of ["status", "gespraech_am", "absage_am"]) $("f-" + f).value = bewerbung[f] ?? "";
+    zeigeJobroom(d.jobroom);
+    zeigeRav();
+    zeigeAlles();
   }
 
   // Opening the form or the Job-Room through the extension (MIN-346, MIN-347)
@@ -650,9 +660,9 @@
   });
   $("notiz-speichern").addEventListener("click", () => speichere(formularWerte(), Texte.t("Notiz gespeichert")));
   $("f-variante").addEventListener("change", () => waehleVariante($("f-variante").value));
-  for (const k of document.querySelectorAll("[data-antwort]")) k.addEventListener("click", () => antwort(k.dataset.antwort));
-  bestaetigen($("verwerfen"), Texte.t("Wirklich verwerfen? Nochmals klicken"), () => antwort("Verworfen"));
-  bestaetigen($("zurueckziehen"), Texte.t("Wirklich zurückziehen? Nochmals klicken"), () => antwort("Zurückgezogen"));
+  for (const k of document.querySelectorAll("[data-antwort]")) k.addEventListener("click", () => stand.pick(k.dataset.antwort, k));
+  bestaetigen($("verwerfen"), SM.confirmQuestion("Verworfen"), () => stand.pick("Verworfen"));
+  bestaetigen($("zurueckziehen"), SM.confirmQuestion("Zurückgezogen"), () => stand.pick("Zurückgezogen"));
   $("formular-oeffnen").addEventListener("click", e => oeffneFormular(e.currentTarget, false));
   $("jobroom-oeffnen").addEventListener("click", e => oeffneJobroom(e.currentTarget));
   $("doppelt-abbrechen").addEventListener("click", () => $("doppelt-dialog").close());
@@ -761,8 +771,8 @@
       if (daten) zeigeNaechster();
     });
     await laden();
-    // Heute links here with #termin when an interview has no date yet (#268)
-    if (location.hash === "#termin" && bewerbung) oeffneAngaben("f-gespraech_am");
+    // Heute links here with #termin when an interview has no date yet (#268) or another one comes (#490)
+    if (location.hash === "#termin" && bewerbung) stand.openDate();
     beobachten(nachsehen);
   })();
 })();

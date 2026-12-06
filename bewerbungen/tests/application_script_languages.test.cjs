@@ -123,7 +123,8 @@ const certificates = async pfad => {
   throw new Error(`unexpected ${pfad}`);
 };
 // The page loads its words before its main script, as bewerbung.html does.
-const APPLICATION_SCRIPTS = ["bewerbung-texte.js", "portal-status.js", "jobroom-panel.js", "bewerbung.js"];
+const APPLICATION_SCRIPTS = ["bewerbung-texte.js", "portal-status.js", "jobroom-panel.js", "stand-menu-logik.js", "stand-menu.js",
+  "bewerbung-stand.js", "bewerbung.js"];
 
 async function applicationPage(data, options = {}) {
   return run(APPLICATION_SCRIPTS, {

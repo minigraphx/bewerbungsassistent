@@ -460,6 +460,8 @@
       sie: "Die Erweiterung füllt den Eintrag im Job-Room aus. Speichern und anmelden machen Sie selbst. Oder kopieren Sie die Angaben einzeln.",
       du: "Die Erweiterung füllt den Eintrag im Job-Room aus. Speichern und anmelden machst du selbst. Oder kopiere die Angaben einzeln.",
     },
+    // The button beside «Job-Room: noch nicht eingetragen» (#486); a set, as the plain «Eintragen» adds a word elsewhere
+    "bewerbung.jobroom-eintragen": { sie: "Eintragen", du: "Eintragen" },
     // Before its date; from it on following up is due (#510, uebersicht-logik.followUpText)
     "bewerbung.warten": {
       sie: "Kommt bis {datum} keine Antwort, fragen Sie nach.",
