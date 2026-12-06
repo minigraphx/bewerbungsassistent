@@ -131,6 +131,33 @@ test('de: the popup line reads «{portal}: {n} gefunden, {m} neu. {Satz}», the 
   assert.equal(line({ ...portal, treffer: 4, neu: 2, rueckfall: true }), `jobs.ch: 4 gefunden, 2 neu. ${SENTENCES.de.timeout} ${CATCH_UP}`);
 });
 
+// Coordinator, #2427: French agrees in number (0 and 1 take the singular), English stays invariant
+test('fr and en: the counts in the popup language, the catch-up sentence after the reason', () => {
+  const portal = { treffer: 0, neu: 0, problem: '', grund: 'timeout' };
+  const line = (p, language) => describeRun({ zustand: 'fertig', ergebnis: { portale: { 'jobs.ch': p } } }, language).portals[0].text;
+  const fr = SENTENCES.fr.timeout;
+  assert.equal(line(portal, 'fr'), `jobs.ch${NBSP}: 0 trouvée, 0 nouvelle. ${fr}`);
+  assert.equal(line({ ...portal, treffer: 1, neu: 1 }, 'fr'), `jobs.ch${NBSP}: 1 trouvée, 1 nouvelle. ${fr}`);
+  assert.equal(line({ ...portal, treffer: 4, neu: 1 }, 'fr'), `jobs.ch${NBSP}: 4 trouvées, 1 nouvelle. ${fr}`);
+  assert.equal(line({ ...portal, treffer: 4, neu: 2, rueckfall: true }, 'fr'),
+    `jobs.ch${NBSP}: 4 trouvées, 2 nouvelles. ${fr} La prochaine recherche rattrape les autres annonces.`);
+  const en = SENTENCES.en.timeout;
+  assert.equal(line(portal, 'en'), `jobs.ch: 0 found, 0 new. ${en}`);
+  assert.equal(line({ ...portal, treffer: 4, neu: 2, rueckfall: true }, 'en'),
+    `jobs.ch: 4 found, 2 new. ${en} The next search catches up on the other ads.`);
+});
+
+test('without a language the popup line stays German', () => {
+  const run = { zustand: 'fertig', ergebnis: { portale: { 'jobs.ch': { treffer: 2, neu: 1, problem: '', grund: 'timeout' } } } };
+  assert.equal(describeRun(run).portals[0].text, `jobs.ch: 2 gefunden, 1 neu. ${SENTENCES.de.timeout}`);
+});
+
+test('the popup gives describeRun its language', () => {
+  const popup = readFileSync(new URL('../popup.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(popup, /describeRun\(run\)/);
+  assert.match(popup, /describeRun\(run, [a-zA-Z.()]+\)/);
+});
+
 test('Job-Room is named Job-Room in the sentence', () => {
   const run = { zustand: 'fertig', ergebnis: { portale: { 'job-room': { treffer: 1, neu: 0, problem: '', grund: 'timeout' } } } };
   assert.equal(describeRun(run, 'de').portals[0].text, 'Job-Room: 1 gefunden, 0 neu. Die Seite von Job-Room hat zu lange nicht geantwortet.');

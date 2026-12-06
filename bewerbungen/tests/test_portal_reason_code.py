@@ -1,7 +1,8 @@
 """A portal's reason as a code in the run (#520, 0.4.0 design review M3); invented data only.
 
-The extension reports `grund` beside `problem`. The app keeps a code as it is, keeps anything else only as the
-unknown code, so no raw reason text is stored, and a portal with a code alone still counts as a problem (G32).
+The extension reports `grund` beside `problem`. The app keeps the codes timeout and seite-geaendert as they are and
+anything else only as the unknown code (coordinator, #2428), so no raw reason text is stored, and a portal with a code
+alone still counts as a problem (G32).
 """
 import pytest
 
@@ -19,12 +20,12 @@ def finished(s, portal: dict) -> dict:
     return listing(s)["letzte_suche"]["portale"]["jobs.ch"]
 
 
-@pytest.mark.parametrize("code", ["timeout", "seite-geaendert", "ganz-neuer-grund"])
+@pytest.mark.parametrize("code", ["timeout", "seite-geaendert", UNKNOWN])
 def test_the_run_keeps_the_reason_code(search, code):  # noqa: F811
     assert finished(search, {"problem": "", "grund": code})["grund"] == code
 
 
-@pytest.mark.parametrize("raw", ["Die Seite lädt nicht.", "Timeout beim Laden", "x" * 41, 42, ["timeout"]])
+@pytest.mark.parametrize("raw", ["ganz-neuer-grund", "Die Seite lädt nicht.", "Timeout beim Laden", "TIMEOUT", 42, ["timeout"], ""])
 def test_a_reason_that_is_no_code_is_kept_only_as_the_unknown_code(search, raw):  # noqa: F811
     portal = finished(search, {"problem": "", "grund": raw})
 
