@@ -368,17 +368,17 @@ test("a rejection keeps its sentence under the closed line, an offer its own", a
 
 // ---------- Job-Room beside the pill ----------
 
-test("Job-Room beside the pill: «Eintragen» sets today, «Rückgängig» undoes it within 8 s", async () => {
+test("Job-Room beside the pill: «Als eingetragen markieren» sets today, «Rückgängig» undoes it within 8 s", async () => {
   const p = await page(job({ rav_eingetragen_am: "" }));
   const line = p.$("kopf-jobroom");
   assert.equal(line.hidden, false);
   assert.equal(line.querySelector(".stage-jobroom__text").textContent, "Job-Room: noch nicht eingetragen");
   assert.equal(card(p).title, "Im Job-Room eintragen");
-  called(line, "Eintragen").click();
+  called(line, "Als eingetragen markieren").click();
   await settle();
   assert.deepEqual(p.app.sent, [["/api/rav/eingetragen", { id: "a1" }]]);
   assert.equal(line.querySelector(".stage-jobroom__text").textContent, "Job-Room: eingetragen am 06.12.2026");
-  assert.equal(called(line, "Eintragen"), undefined);
+  assert.equal(called(line, "Als eingetragen markieren"), undefined);
   assert.equal(p.doc.activeElement, called(line, "Rückgängig"), "the focus goes to «Rückgängig»");
   assert.equal(announced(p), "Job-Room: eingetragen am 06.12.2026", "announced in the hidden line");
   assert.equal(visibleLine(p), "");
@@ -387,13 +387,39 @@ test("Job-Room beside the pill: «Eintragen» sets today, «Rückgängig» undoe
   await settle();
   assert.deepEqual(p.app.sent.at(-1), ["/api/rav/zuruecksetzen", { id: "a1" }]);
   assert.equal(line.querySelector(".stage-jobroom__text").textContent, "Job-Room: noch nicht eingetragen");
-  assert.equal(p.doc.activeElement, called(line, "Eintragen"));
+  assert.equal(p.doc.activeElement, called(line, "Als eingetragen markieren"));
   assert.equal(card(p).title, "Im Job-Room eintragen");
 });
 
+// 0.4.0 design review M1 (#518): the header button says what it records, in each language, from the catalog's keys
+const MARK_AS_ENTERED = { de: "Als eingetragen markieren", fr: "Marquer comme saisie", en: "Mark as entered" };
+const UNDO = { de: "Rückgängig", fr: "Annuler", en: "Undo" };
+const LONE_LABELS = ["Eintragen", "Saisir", "Enter"];
+
+for (const [language, label] of Object.entries(MARK_AS_ENTERED)) {
+  for (const satz of ["stelle-sie", "stelle-du"]) {
+    test(`the header button reads «${label}» (${language}, ${satz}), sets rav_eingetragen_am, and «${UNDO[language]}» undoes it`, async () => {
+      const p = await page(job({ rav_eingetragen_am: "" }), { language, satz });
+      const line = p.$("kopf-jobroom");
+      const lone = () => p.doc.querySelectorAll("button, a").filter(node => LONE_LABELS.includes(node.textContent.trim()));
+      assert.deepEqual(lone().map(node => node.textContent), [], "no button says «Eintragen», «Saisir» or «Enter» alone");
+      called(line, label).click();
+      await settle();
+      assert.deepEqual(p.app.sent, [["/api/rav/eingetragen", { id: "a1" }]]);
+      assert.equal(p.app.store.entry.rav_eingetragen_am, TODAY, "rav_eingetragen_am is set to today");
+      called(line, UNDO[language]).click();
+      await settle();
+      assert.deepEqual(p.app.sent.at(-1), ["/api/rav/zuruecksetzen", { id: "a1" }]);
+      assert.ok(!p.app.store.entry.rav_eingetragen_am, "and undone");
+      assert.ok(p.doc.activeElement === called(line, label), "the focus is back on the button");
+      assert.deepEqual(lone().map(node => node.textContent), []);
+    });
+  }
+}
+
 test("«Rückgängig» beside the Job-Room line goes after 8 s, and the focus with it to the pill", async () => {
   const p = await page(job({ rav_eingetragen_am: "" }));
-  called(p.$("kopf-jobroom"), "Eintragen").click();
+  called(p.$("kopf-jobroom"), "Als eingetragen markieren").click();
   await settle();
   p.timers.advance(7999);
   assert.ok(called(p.$("kopf-jobroom"), "Rückgängig"));
@@ -579,10 +605,10 @@ test("the closed card, the Job-Room line and the answers in French and English",
   assert.equal(card(fr).title, `Terminée${NBSP}: retirée le 04.12.2026.`);
   assert.deepEqual(card(fr).buttons, ["Reprendre"]);
   assert.equal(fr.$("kopf-jobroom").querySelector(".stage-jobroom__text").textContent, `Job-Room${NBSP}: pas encore saisie`);
-  assert.equal(called(fr.$("kopf-jobroom"), "Saisir") !== undefined, true);
+  assert.equal(called(fr.$("kopf-jobroom"), "Marquer comme saisie") !== undefined, true);
   const en = await page(job({ rav_eingetragen_am: "" }), { language: "en" });
   assert.equal(en.$("kopf-jobroom").querySelector(".stage-jobroom__text").textContent, "Job-Room: not entered yet");
-  called(en.$("kopf-jobroom"), "Enter").click();
+  called(en.$("kopf-jobroom"), "Mark as entered").click();
   await settle();
   assert.equal(en.$("kopf-jobroom").querySelector(".stage-jobroom__text").textContent, "Job-Room: entered on 06.12.2026");
   assert.ok(called(en.$("kopf-jobroom"), "Undo"));
