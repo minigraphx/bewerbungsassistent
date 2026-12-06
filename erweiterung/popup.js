@@ -86,7 +86,11 @@ function showRun(run) {
   showLine(run);
   const finished = run && run.zustand === 'fertig' ? describeRun(run, spoken) : { portals: [], hints: [] };
   const lines = [...finished.portals.filter((p) => p.problem), ...finished.hints.map((text) => ({ text }))];
-  $('hinweise').replaceChildren(...lines.map((line) => el('li', line.problem ? 'fehler' : '', line.text)));
+  $('hinweise').replaceChildren(...lines.map((line) => {
+    const item = el('li', line.problem ? 'fehler' : '', line.text);
+    if (line.lang) item.setAttribute('lang', line.lang);
+    return item;
+  }));
 }
 
 /** Title and text of the notice for an app that runs but does not know this extension (steps 8, 14, 19 and 20). */

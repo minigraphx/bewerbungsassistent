@@ -34,7 +34,7 @@
   function reasonSentence(portal, code) {
     const values = { portal };
     if (code === "timeout") return Texte.t("Die Seite von {portal} hat zu lange nicht geantwortet.", values);
-    if (code === "seite-geaendert") return Texte.t("Die Seite von {portal} hat sich verändert; die App konnte keine Treffer lesen.", values);
+    if (code === "seite-geaendert") return Texte.t("Die Seite von {portal} hat sich verändert; die App konnte dort nicht fertig suchen.", values);
     return Texte.t("Die Suche auf {portal} hat nicht geklappt.", values);
   }
 

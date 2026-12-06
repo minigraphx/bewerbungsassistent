@@ -42,7 +42,7 @@ const NBSP = String.fromCharCode(0xa0);
 /** Why a portal's run ended early (#520): the app's German sentence per reason code, `unknown` for any other code. */
 export const REASON_SENTENCES = Object.freeze({
   timeout: 'Die Seite von {portal} hat zu lange nicht geantwortet.',
-  'seite-geaendert': 'Die Seite von {portal} hat sich verändert; die App konnte keine Treffer lesen.',
+  'seite-geaendert': 'Die Seite von {portal} hat sich verändert; die App konnte dort nicht fertig suchen.',
   unknown: 'Die Suche auf {portal} hat nicht geklappt.',
 });
 
@@ -50,13 +50,13 @@ const REASON_TRANSLATIONS = Object.freeze({
   de: REASON_SENTENCES,
   fr: Object.freeze({
     timeout: 'Le site de {portal} a mis trop de temps à répondre.',
-    'seite-geaendert': `Le site de {portal} a changé${NBSP}; l'app n'a pu lire aucun résultat.`,
+    'seite-geaendert': `Le site de {portal} a changé${NBSP}; l'app n'a pas pu y terminer la recherche.`,
     unknown: "La recherche sur {portal} n'a pas abouti.",
   }),
   en: Object.freeze({
     timeout: '{portal} took too long to respond.',
-    'seite-geaendert': 'The {portal} site has changed; the app could not read any results.',
-    unknown: 'The search on {portal} did not work.',
+    'seite-geaendert': 'The {portal} site has changed; the app could not finish searching there.',
+    unknown: "The search on {portal} didn't work.",
   }),
 });
 

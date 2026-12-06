@@ -58,6 +58,10 @@ const SET_ASIDE = 'ausgesetzt – liefert für jede Suche dieselben Stellen. Die
 
 const hasProblem = (portal) => Boolean(portal.problem || portal.grund);
 
+// #520, WCAG 3.1.2: popup.html stays German until #547, so a line in another language names it.
+// A set-aside line is German.
+const lineLanguage = (portal, language) => (language === 'de' || portal.ausgesetzt ? '' : language);
+
 /**
  * Stopped before any search of it ended and without a hit: «0 gefunden» would claim a search that found nothing.
  * The run lists each search that ran to its end in `abfragen`, none too (G103); a run without that list keeps counts.
@@ -79,7 +83,8 @@ function portalLine(key, portal, language) {
 /**
  * @param {{zustand: string, schritt?: object, ergebnis?: object, fehler?: string}} run
  * @param {string} [language] the popup's language (start-words.js); German without one
- * @returns {{step: string, portals: Array<{text: string, problem: boolean}>, hints: string[]}}
+ * @returns {{step: string, portals: Array<{text: string, problem: boolean, lang?: string}>, hints: string[]}} `lang`
+ *   only on a line that is not in the popup page's German
  */
 export function describeRun(run, language = 'de') {
   if (run.zustand === 'fehler') return { step: run.fehler || 'Die Suche ist abgebrochen.', portals: [], hints: [] };
@@ -93,7 +98,10 @@ export function describeRun(run, language = 'de') {
   const fresh = entries.reduce((sum, [, p]) => sum + (p.neu || 0), 0);
   return {
     step: result.abgebrochen ? `Abgebrochen: ${fresh} neue Treffer bis dahin.` : `Fertig: ${fresh} neue Treffer.`,
-    portals: entries.map(([name, p]) => ({ text: portalLine(name, p, language), problem: hasProblem(p) })),
+    portals: entries.map(([name, p]) => {
+      const lang = lineLanguage(p, language);
+      return { text: portalLine(name, p, language), problem: hasProblem(p), ...(lang ? { lang } : {}) };
+    }),
     hints: result.hinweise || [],
   };
 }
