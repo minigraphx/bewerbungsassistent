@@ -1,0 +1,20 @@
+{
+  "_": "#516, G148: which applications count as sent and so cannot be deleted. Read by tests/test_entry_removal.py and tests/bewerbungen_loeschen.test.cjs, so Python and the pages keep one rule. Invented data.",
+  "sent": [
+    {"status": "Beworben"},
+    {"status": "Gespräch"},
+    {"status": "Absage"},
+    {"status": "Zusage"},
+    {"status": "Gemerkt", "beworben_am": "2026-10-20"},
+    {"status": "Verworfen", "beworben_am": "2026-10-20"},
+    {"status": "Zurückgezogen", "rav_eingetragen_am": "2026-10-21"},
+    {"status": "Bewerben", "versand": {"datum": "2026-10-20", "art": "elektronisch", "dateien": {}}}
+  ],
+  "unsent": [
+    {"status": "Gemerkt"},
+    {"status": "Bewerben"},
+    {"status": "Verworfen"},
+    {"status": "Zurückgezogen"},
+    {"status": "Bewerben", "frist": "2026-11-15", "eingetragen_am": "2026-10-01"}
+  ]
+}

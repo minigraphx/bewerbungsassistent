@@ -1,0 +1,388 @@
+// Deleting an application that was not sent, in the list of Bewerbungen (#516, G148, option C): bewerbungen.js itself
+// in node:vm, on a stand-in DOM and a stand-in app server. Unsent rows end in a quiet «×»; the first click asks in the
+// row, «Löschen» replaces the row with a status line and «Rückgängig» for 8 s, which pauses while the pointer or the
+// focus is in it. Sent rows have no «×». Invented data only.
+"use strict";
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const vm = require("node:vm");
+const { createDocument, elOf, fakeTimers, press, settle, FakeEvent } = require("./fake_dom.cjs");
+
+const SEITEN = path.join(__dirname, "..", "seiten");
+const CATALOG = path.join(__dirname, "..", "sprachen");
+const SET_PREFIX = "texte:";
+const NBSP = String.fromCharCode(0xa0);
+const lies = name => fs.readFileSync(path.join(SEITEN, name), "utf8");
+const STAGES = ["Gemerkt", "Bewerben", "Beworben", "Gespräch", "Absage", "Zusage", "Verworfen", "Zurückgezogen"];
+const DELETE_ROUTE = "/api/bewerbung/loeschen";
+const UNDO_ROUTE = "/api/bewerbung/loeschen/rueckgaengig";
+const TOO_LATE = "Rückgängig geht nicht mehr. Die Bewerbung liegt unter Entwürfe.";
+const PENDING = "bewerbungen.geloescht";
+const HITS_CHANGED = "treffer-geaendert";
+const NOW = new Date(2026, 11, 6, 10, 0, 0).getTime();
+const VIEWS = ["gemerkt", "beworben", "abgeschlossen", "alle"];
+const COLUMNS = ["stelle", "stand", "note", "schritt", "frist", "erfasst", "geaendert"];
+// The app's own order of the Gemerkt tab: the one with a deadline first
+const ORDER = ["g2", "g1", "g3", "s1"];
+// The scripts bewerbungen.html loads that these tests need, in its order; one a branch lacks is left out.
+const SCRIPTS = ["texte.js", "dot-line.js", "uebersicht-logik.js", "heute-logic.js", "bewerbungen-logic.js", "wieder-logik.js",
+  "stand-menu-logik.js", "stand-menu.js", "bewerbungen-stand.js", "loeschen-logik.js", "bewerbungen-loeschen.js", "bewerbungen.js"];
+const CASES = JSON.parse(fs.readFileSync(path.join(__dirname, "sent_cases.json"), "utf8"));
+
+function catalogFor(language) {
+  const files = fs.readdirSync(CATALOG).filter(name => name.endsWith(".json"));
+  const entries = Object.assign({}, ...files.map(name => JSON.parse(fs.readFileSync(path.join(CATALOG, name), "utf8"))));
+  const texts = {};
+  const sets = {};
+  for (const [key, entry] of Object.entries(entries)) {
+    if (key.startsWith(SET_PREFIX)) sets[key.slice(SET_PREFIX.length)] = entry[language];
+    else texts[key] = entry[language];
+  }
+  return { sprache: language, texte: texts, saetze: sets };
+}
+
+function messages(el) {
+  const leere = element => element.replaceChildren();
+  const zeige = (element, inhalt, stufe = "") => {
+    leere(element);
+    const parts = (Array.isArray(inhalt) ? inhalt : [inhalt]).filter(part => part !== null && part !== undefined && part !== "");
+    if (!parts.length) return;
+    element.dataset.level = stufe;
+    element.append(el("span", { class: "status__text" }, ...parts));
+  };
+  return new Proxy({ zeige, leere }, { get: (known, key) => known[key] || (() => undefined) });
+}
+
+const clone = value => JSON.parse(JSON.stringify(value));
+const job = (id, status, fields = {}) => ({ id, firma: `Muster ${id} AG`, stelle: `Stelle ${id}`, ort: "Bern", status,
+  eingetragen_am: "2026-11-20", ...fields });
+const REGISTER = [
+  job("g1", "Gemerkt"),
+  job("g2", "Bewerben", { frist: "2026-12-20" }),
+  job("g3", "Gemerkt"),
+  job("s1", "Gemerkt", { beworben_am: "2026-11-25" }),
+  job("a1", "Beworben", { beworben_am: "2026-11-25", stand_geaendert_am: "2026-11-25" }),
+  job("z1", "Absage", { beworben_am: "2026-11-02", absage_am: "2026-11-20" }),
+];
+
+/** The stand-in app server: it keeps the register, deletes like the route and undoes only while nothing changed. */
+function server(entries) {
+  const store = { entries: clone(entries), version: 0 };
+  const sent = [];
+  const deleted = new Map();
+  let tokens = 0;
+  const holen = async route => {
+    if (route === "/api/bewerbungen") return clone({ bewerbungen: store.entries, status: STAGES });
+    if (route === "/api/bewerben/auswahl") return { bewerbungen: [] };
+    if (route === "/api/rav/auswahl") return { sichtbar: false, bewerbungen: [] };
+    return {};
+  };
+  const senden = async (route, body = {}) => {
+    sent.push(clone([route, body]));
+    if (route === DELETE_ROUTE) {
+      const index = store.entries.findIndex(b => b.id === body.id);
+      const token = `t${++tokens}`;
+      deleted.set(token, { entry: store.entries[index], index, version: ++store.version });
+      store.entries = store.entries.filter(b => b.id !== body.id);
+      return clone({ token, bewerbung: deleted.get(token).entry });
+    }
+    if (route === UNDO_ROUTE) {
+      const record = deleted.get(body.token);
+      if (!record || record.version !== store.version) throw Object.assign(new Error(TOO_LATE), { status: 409 });
+      deleted.delete(body.token);
+      store.entries = [...store.entries.slice(0, record.index), record.entry, ...store.entries.slice(record.index)];
+      store.version += 1;
+      return clone({ bewerbung: record.entry });
+    }
+    return {};
+  };
+  return { store, sent, holen, senden };
+}
+
+function realConfirm(context) {
+  const source = lies("app.js");
+  const start = source.indexOf("  function bestaetigen(");
+  const end = source.indexOf("\n  }\n", start) + 4;
+  return vm.runInContext(`(${source.slice(start, end).trim()})`, context);
+}
+
+function frame(doc, el) {
+  const tabs = VIEWS.map(view => el("button", { type: "button", class: "tabs__tab", "data-ansicht": view, "aria-pressed": "false" },
+    el("span", {}, view), " ", el("span", { class: "num", "data-zahl": view })));
+  doc.getElementById("ansichten").append(...tabs);
+  const heads = COLUMNS.map(column => el("th", { "data-spalte": column }, el("button", { type: "button", class: "table__sort" }, column)));
+  doc.getElementById("kopf").append(...heads);
+  doc.getElementById("alle-kopf");
+  doc.getElementById("tabelle").append(doc.getElementById("liste"));
+  doc.getElementById("stand-wahl").append(el("option", { value: "" }, "Anderer Stand …"));
+}
+
+/** bewerbungen.js on its page, after it has loaded the register. */
+async function page({ entries = REGISTER, language = "de", hash = "#gemerkt", pending = null } = {}) {
+  const doc = createDocument();
+  const el = elOf(doc);
+  const timers = fakeTimers();
+  const app = server(entries);
+  const location = { search: "", hash, href: "http://127.0.0.1:8123/bewerbungen", origin: "http://127.0.0.1:8123" };
+  const storage = new Map();
+  const session = new Map(pending ? [[PENDING, JSON.stringify(pending)]] : []);
+  const events = [];
+  class FixedDate extends Date {
+    constructor(...args) { if (args.length) super(...args); else super(NOW); }
+    static now() { return NOW; }
+  }
+  const sandbox = {
+    document: doc, location, URLSearchParams, Date: FixedDate, console,
+    setTimeout: timers.setTimeout, clearTimeout: timers.clearTimeout, addEventListener() {}, scrollTo() {}, scrollY: 0,
+    requestAnimationFrame: callback => callback(),
+    history: { scrollRestoration: "auto", replaceState: (_state, _title, url) => { location.hash = url; } },
+    localStorage: { getItem: key => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, String(value)) },
+    sessionStorage: { getItem: key => session.get(key) ?? null, setItem: (key, value) => session.set(key, String(value)),
+                      removeItem: key => session.delete(key) },
+    CustomEvent: class { constructor(type, init = {}) { this.type = type; this.detail = init.detail; } },
+    SidebarLogic: { HITS_CHANGED },
+  };
+  sandbox.window = sandbox;
+  const context = vm.createContext(sandbox);
+  doc.documentElement.lang = language;
+  doc.addEventListener(HITS_CHANGED, event => events.push(event.type));
+  if (language !== "de") sandbox.Uebersetzung = catalogFor(language);
+  frame(doc, el);
+  sandbox.Meldungen = messages(el);
+  sandbox.Pass = { start() {} };
+  sandbox.App = {
+    holen: app.holen, senden: app.senden, el, beobachten() {}, textsatz: async () => "stelle-sie", bestaetigen: realConfirm(context),
+    datum: iso => (iso ? iso.split("-").reverse().join(".") : ""),
+  };
+  for (const name of SCRIPTS) {
+    if (fs.existsSync(path.join(SEITEN, name))) vm.runInContext(lies(name), context, { filename: name });
+  }
+  await settle();
+  return { doc, el, timers, app, location, sandbox, session, events, $: id => doc.getElementById(id) };
+}
+
+const rows = p => p.$("liste").children.filter(child => typeof child === "object");
+const rowOf = (p, id) => p.$("liste").querySelector(`input[data-id="${id}"]`)?.closest("tr") ?? null;
+const shown = p => p.$("liste").querySelectorAll("input[data-id]").map(box => box.dataset.id);
+const crossOf = (p, id) => rowOf(p, id)?.querySelector("[data-loeschen]") ?? null;
+const called = (node, text) => node.querySelectorAll("button, a").find(b => b.textContent === text);
+const groupOf = (p, id) => rowOf(p, id).querySelector('[role="group"]');
+const statusLine = p => p.$("liste").querySelector('[role="status"]');
+const counts = p => Object.fromEntries(VIEWS.map(view => [view, p.doc.querySelector(`[data-zahl=${view}]`).textContent]));
+const nameOf = (p, node) => node.getAttribute("aria-labelledby")
+  .split(" ").map(id => p.$(id).textContent).join(" ");
+
+async function confirmDelete(p, id) {
+  crossOf(p, id).click();
+  await settle();
+  called(groupOf(p, id), "Löschen").click();
+  await settle();
+}
+
+// ---------- the «×» column ----------
+
+test("an unsent row ends in a «×» button named with job and firm; a sent row leaves the cell empty (fails on main)", async () => {
+  const p = await page();
+  assert.deepEqual(shown(p), ORDER);
+  const cross = crossOf(p, "g1");
+  assert.ok(cross, "a «×» in the unsent row");
+  assert.equal(cross.tagName, "BUTTON");
+  assert.equal(cross.type, "button");
+  assert.equal(cross.getAttribute("aria-label"), "Bewerbung löschen: Stelle g1, Muster g1 AG");
+  assert.equal(cross.dataset.tip, "Bewerbung löschen", "the tooltip, drawn on hover and focus");
+  assert.equal(cross.getAttribute("title"), null, "no second, native tooltip");
+  const icon = cross.querySelector("svg");
+  assert.ok(icon, "an inline SVG");
+  assert.equal(icon.getAttribute("aria-hidden"), "true");
+  assert.equal(cross.textContent, "", "no visible text beside the icon");
+  assert.equal(crossOf(p, "s1"), null, "a row with beworben_am is sent");
+  const cells = rowOf(p, "s1").children.filter(child => typeof child === "object");
+  assert.equal(cells.length, rowOf(p, "g1").children.filter(child => typeof child === "object").length, "the sent row keeps the empty cell");
+  assert.equal(cells.at(-1).children.length, 0);
+});
+
+test("the rule for sent is the shared one of the server", async () => {
+  const p = await page();
+  const logic = p.sandbox.LoeschenLogik;
+  assert.ok(logic, "loeschen-logik.js is loaded");
+  for (const fields of CASES.sent) assert.equal(logic.isSent(job("x", fields.status, fields)), true, JSON.stringify(fields));
+  for (const fields of CASES.unsent) assert.equal(logic.isSent(job("x", fields.status, fields)), false, JSON.stringify(fields));
+});
+
+test("the page has the column with a visually hidden heading and no delete in the bulk bar", () => {
+  const html = lies("bewerbungen.html");
+  assert.match(html, /<th class="table__delete"><span class="visually-hidden">Löschen<\/span><\/th><\/tr><\/thead>/);
+  const bulk = html.slice(html.indexOf('id="auswahl-leiste"'), html.indexOf("</div>", html.indexOf('id="auswahl-leiste"')));
+  assert.doesNotMatch(bulk, /Löschen/);
+  const scripts = [...html.matchAll(/<script src="\/([^"]+)"><\/script>/g)].map(([, name]) => name);
+  assert.ok(scripts.indexOf("loeschen-logik.js") < scripts.indexOf("bewerbungen-loeschen.js"));
+  assert.ok(scripts.indexOf("bewerbungen-loeschen.js") < scripts.indexOf("bewerbungen.js"));
+});
+
+// ---------- asking in the row ----------
+
+test("«×» asks in the row with the focus on «Behalten»; «Behalten» keeps it and returns the focus to the «×» (fails on main)", async () => {
+  const p = await page();
+  crossOf(p, "g2").click();
+  await settle();
+  const group = groupOf(p, "g2");
+  assert.ok(group, "a group in the row");
+  assert.equal(nameOf(p, group), "Wirklich löschen?");
+  assert.match(group.textContent, /Sie verschwindet aus der Liste und den Zahlen und bleibt unter Entwürfe\./);
+  assert.ok(rowOf(p, "g2").querySelector("a.table__main"), "job and firm stay at the left");
+  assert.equal(p.doc.activeElement, called(group, "Behalten"));
+  called(group, "Behalten").click();
+  await settle();
+  assert.deepEqual(p.app.sent, []);
+  assert.equal(groupOf(p, "g2"), null);
+  assert.equal(p.doc.activeElement, crossOf(p, "g2"));
+});
+
+test("Esc in the question keeps the application and returns the focus to the «×» (fails on main)", async () => {
+  const p = await page();
+  crossOf(p, "g1").click();
+  await settle();
+  const event = press(called(groupOf(p, "g1"), "Löschen"), "Escape");
+  await settle();
+  assert.equal(event.defaultPrevented, true);
+  assert.equal(groupOf(p, "g1"), null);
+  assert.deepEqual(p.app.sent, []);
+  assert.equal(p.doc.activeElement, crossOf(p, "g1"));
+});
+
+test("a click outside the question keeps the application", async () => {
+  const p = await page();
+  crossOf(p, "g1").click();
+  await settle();
+  p.$("suche").dispatchEvent(new FakeEvent("click"));
+  await settle();
+  assert.equal(groupOf(p, "g1"), null);
+  assert.deepEqual(p.app.sent, []);
+  assert.equal(p.doc.activeElement, crossOf(p, "g1"));
+});
+
+// ---------- deleting and «Rückgängig» ----------
+
+test("«Löschen» deletes it, leaves a status line with «Rückgängig» in its place, and the counts follow at once (fails on main)", async () => {
+  const p = await page();
+  assert.deepEqual(counts(p), { gemerkt: "4", beworben: "1", abgeschlossen: "1", alle: "6" });
+  await confirmDelete(p, "g1");
+  assert.deepEqual(p.app.sent, [[DELETE_ROUTE, { id: "g1" }]]);
+  assert.deepEqual(shown(p), ["g2", "g3", "s1"]);
+  const line = statusLine(p);
+  assert.ok(line, "a role=status line");
+  assert.equal(rows(p)[1].contains(line), true, "in the place of the deleted row");
+  assert.match(line.textContent, /^Gelöscht: Stelle g1, Muster g1 AG\./);
+  assert.equal(p.doc.activeElement, called(line, "Rückgängig"));
+  assert.deepEqual(counts(p), { gemerkt: "3", beworben: "1", abgeschlossen: "1", alle: "5" });
+  assert.deepEqual(p.events, [HITS_CHANGED], "Heute and the badge count again");
+});
+
+test("«Rückgängig» puts the application back exactly, in its place, with the focus on its «×» (fails on main)", async () => {
+  const p = await page();
+  await confirmDelete(p, "g2");
+  called(statusLine(p), "Rückgängig").click();
+  await settle();
+  assert.deepEqual(p.app.sent.at(-1), [UNDO_ROUTE, { token: "t1" }]);
+  assert.deepEqual(p.app.store.entries, REGISTER, "the register as before");
+  assert.deepEqual(shown(p), ORDER);
+  assert.equal(statusLine(p), null);
+  assert.equal(p.$("stand-ansage").textContent, "Wiederhergestellt: Stelle g2, Muster g2 AG.");
+  assert.equal(p.doc.activeElement, crossOf(p, "g2"));
+  assert.deepEqual(counts(p), { gemerkt: "4", beworben: "1", abgeschlossen: "1", alle: "6" });
+  assert.deepEqual(p.events, [HITS_CHANGED, HITS_CHANGED]);
+});
+
+test("the line stays 8 s, waits while the pointer is in it, then goes and the focus moves to the next row", async () => {
+  const p = await page();
+  await confirmDelete(p, "g1");
+  const line = statusLine(p);
+  const row = line.closest("tr");
+  row.dispatchEvent(new FakeEvent("mouseenter"));
+  p.doc.activeElement = null;
+  p.timers.advance(8000);
+  assert.ok(statusLine(p), "the pointer holds it");
+  row.dispatchEvent(new FakeEvent("mouseleave"));
+  await settle();
+  assert.equal(statusLine(p), null, "it goes once the pointer leaves");
+  assert.equal(p.doc.activeElement, rowOf(p, "g3").querySelector("a.table__main"), "the next row");
+});
+
+test("the line waits while the focus is in it", async () => {
+  const p = await page();
+  await confirmDelete(p, "g3");
+  p.timers.advance(9000);
+  assert.ok(statusLine(p), "the focus is on «Rückgängig»");
+  p.doc.activeElement = null;
+  statusLine(p).closest("tr").dispatchEvent(new FakeEvent("focusout"));
+  p.timers.advance(1);
+  await settle();
+  assert.equal(statusLine(p), null);
+  assert.equal(p.doc.activeElement, rowOf(p, "s1").querySelector("a.table__main"));
+});
+
+test("after the last row the focus goes to the table", async () => {
+  const p = await page({ entries: [job("g1", "Gemerkt"), job("g3", "Gemerkt")] });
+  await confirmDelete(p, "g3");
+  p.doc.activeElement = null;
+  p.timers.advance(8000);
+  await settle();
+  assert.equal(statusLine(p), null);
+  assert.equal(p.doc.activeElement, p.$("tabelle"));
+});
+
+test("with no row left the line keeps the table until it closes, then the focus goes to the empty list", async () => {
+  const p = await page({ entries: [job("g1", "Gemerkt")] });
+  await confirmDelete(p, "g1");
+  assert.equal(p.$("tabelle").hidden, false, "the line stays visible");
+  assert.equal(p.$("liste-leer").hidden, true);
+  p.doc.activeElement = null;
+  p.timers.advance(8000);
+  await settle();
+  assert.equal(p.$("tabelle").hidden, true);
+  assert.equal(p.doc.activeElement, p.$("liste-leer"));
+});
+
+test("«Rückgängig» after the register changed says it is too late", async () => {
+  const p = await page();
+  await confirmDelete(p, "g1");
+  p.app.store.version += 1;
+  called(statusLine(p), "Rückgängig").click();
+  await settle();
+  assert.equal(statusLine(p).textContent, TOO_LATE);
+  assert.equal(called(statusLine(p), "Rückgängig"), undefined);
+  assert.deepEqual(shown(p), ["g2", "g3", "s1"]);
+});
+
+test("a deletion from the application's page shows the same line on the list", async () => {
+  const deletedEntry = job("g2", "Bewerben", { frist: "2026-12-20" });
+  const p = await page({ entries: REGISTER.filter(b => b.id !== "g2"), pending: { token: "t9", bewerbung: deletedEntry } });
+  const line = statusLine(p);
+  assert.ok(line);
+  assert.match(line.textContent, /^Gelöscht: Stelle g2, Muster g2 AG\./);
+  assert.equal(p.doc.activeElement, called(line, "Rückgängig"));
+  assert.equal(p.session.has(PENDING), false, "used once");
+});
+
+test("the «×», the question and the line in French and English", async () => {
+  const fr = await page({ language: "fr" });
+  assert.equal(crossOf(fr, "g1").getAttribute("aria-label"), `Supprimer la candidature${NBSP}: Stelle g1, Muster g1 AG`);
+  assert.equal(crossOf(fr, "g1").dataset.tip, "Supprimer la candidature");
+  crossOf(fr, "g1").click();
+  await settle();
+  assert.equal(nameOf(fr, groupOf(fr, "g1")), `Vraiment supprimer${NBSP}?`);
+  assert.ok(called(groupOf(fr, "g1"), "Conserver"));
+  called(groupOf(fr, "g1"), "Supprimer").click();
+  await settle();
+  assert.match(statusLine(fr).textContent, new RegExp(`^Supprimée${NBSP}: Stelle g1, Muster g1 AG\\. Annuler$`));
+  const en = await page({ language: "en" });
+  assert.equal(crossOf(en, "g1").getAttribute("aria-label"), "Delete application: Stelle g1, Muster g1 AG");
+  crossOf(en, "g1").click();
+  await settle();
+  assert.match(groupOf(en, "g1").textContent, /It leaves the list and the counts and stays under Drafts\./);
+  called(groupOf(en, "g1"), "Delete").click();
+  await settle();
+  assert.equal(statusLine(en).textContent, "Deleted: Stelle g1, Muster g1 AG. Undo");
+});
