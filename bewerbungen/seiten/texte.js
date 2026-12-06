@@ -129,6 +129,8 @@
       du: "Wieder ausgeschrieben am {datum} Die Stelle bleibt unter «Passt nicht».",
       lehrstelle: "Wieder ausgeschrieben am {datum} Die Lehrstelle bleibt unter «Passt nicht».",
     },
+    // #484: link F in the notice of a hit that came back after «Nicht jetzt»; it shows the old hit
+    "suche.frueher-ansehen": { sie: "Frühere Stelle ansehen", du: "Frühere Stelle ansehen", lehrstelle: "Frühere Lehrstelle ansehen" },
     "suche.eigene-hinweis": { sie: "Ihr Urteil, getrennt von der Note der KI. Geht nicht an die KI.", du: "Dein Urteil, getrennt von der Note der KI. Geht nicht an die KI." },
     // Firmen with kununu (G35, #188, docs/design/firmen.md); „Firma“ stays neutral, apprenticeships say „Lehrbetrieb“
     "nav.firmen": { sie: "Firmen", du: "Firmen", lehrstelle: "Lehrbetriebe" },
