@@ -22,7 +22,8 @@ function fakeApp({ found = () => [job('1')], holen = (part) => part.map((h) => `
       calls.push([method, path, data]);
       if (path === '/api/suche/plan') return { plan: PLAN };
       if (path === '/api/suche/seite-lesen') {
-        if (readError) throw new Error(readError);
+        // as the app's clients mark the app's own message (local-app.js, app.js; #520)
+        if (readError) throw Object.assign(new Error(readError), { appMessage: true });
         return { treffer: found(data) };
       }
       if (path === '/api/suche/sichten') return { holen: holen(data.treffer), bekannt: 0, gefiltert: [] };
@@ -137,10 +138,14 @@ test('cancelling stops the site', async () => {
   assert.match(summary.problem, /abgebrochen/);
 });
 
+// #520: the raw reason stays out of the summary; the code says why, the popup and Stellen word it
 test('a broken tab is a problem of this site only', async () => {
   const browser = { ...fakeBrowser(), openTab: async () => { throw new Error('Die Seite lädt nicht.'); } };
-  const summary = await searchSite(SITE, PLAN, deps({ browser }));
-  assert.match(summary.problem, /lädt nicht/);
+  const warn = console.warn;
+  console.warn = () => {};
+  const summary = await searchSite(SITE, PLAN, deps({ browser })).finally(() => { console.warn = warn; });
+  assert.equal(summary.grund, 'unbekannt');
+  assert.doesNotMatch(summary.problem, /lädt nicht/);
 });
 
 test('with „Zuschauen“ the tab says so on every page', async () => {

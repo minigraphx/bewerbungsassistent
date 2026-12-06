@@ -136,7 +136,8 @@ function waitForLoad(tabId) {
   return new Promise((resolve, reject) => {
     const timer = setTimeout(() => {
       chrome.tabs.onUpdated.removeListener(listener);
-      reject(new Error('Die Seite lädt nicht.'));
+      // `timeout` lets a search run report the reason as a code (#520); the message stays for the ad texts
+      reject(Object.assign(new Error('Die Seite lädt nicht.'), { timeout: true }));
     }, LOAD_TIMEOUT_MS);
     function listener(id, change) {
       if (id === tabId && change.status === 'complete') {

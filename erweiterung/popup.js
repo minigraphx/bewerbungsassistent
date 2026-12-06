@@ -25,9 +25,12 @@ function browserLanguage() {
   return chrome.i18n && chrome.i18n.getUILanguage ? chrome.i18n.getUILanguage() : '';
 }
 
+// The language the popup speaks, also for a portal's line after a run (#520)
+let spoken = 'de';
+
 function wordsFor(answer) {
-  const language = popupLanguage(answer && answer.sprache, browserLanguage());
-  return startWords(language, (answer && answer.browser) || link.browser);
+  spoken = popupLanguage(answer && answer.sprache, browserLanguage());
+  return startWords(spoken, (answer && answer.browser) || link.browser);
 }
 
 async function system() {
@@ -77,13 +80,17 @@ function showRun(run) {
       item.append(el('span', '', row.name), el('span', 'portal__state', row.text));
       return item;
     }));
-    $('lauf-hinweis').textContent = rows.length ? words(set).keepBrowsing : describeRun(run).step;
+    $('lauf-hinweis').textContent = rows.length ? words(set).keepBrowsing : describeRun(run, spoken).step;
     return;
   }
   showLine(run);
-  const finished = run && run.zustand === 'fertig' ? describeRun(run) : { portals: [], hints: [] };
+  const finished = run && run.zustand === 'fertig' ? describeRun(run, spoken) : { portals: [], hints: [] };
   const lines = [...finished.portals.filter((p) => p.problem), ...finished.hints.map((text) => ({ text }))];
-  $('hinweise').replaceChildren(...lines.map((line) => el('li', line.problem ? 'fehler' : '', line.text)));
+  $('hinweise').replaceChildren(...lines.map((line) => {
+    const item = el('li', line.problem ? 'fehler' : '', line.text);
+    if (line.lang) item.setAttribute('lang', line.lang);
+    return item;
+  }));
 }
 
 /** Title and text of the notice for an app that runs but does not know this extension (steps 8, 14, 19 and 20). */

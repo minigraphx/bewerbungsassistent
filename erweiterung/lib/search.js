@@ -4,7 +4,7 @@
 // The sentences a run composes name the portal as the popup does (#513); a prefix «<portal>: » stays the key.
 import { ADAPTERS, buildQueries, chunks, hitKey, pagesOf, placeOf, portalName } from './queries.js';
 import { followKey, searchSites } from './sites.js';
-import { CANCELLED, screen, stopIfCancelled } from './steps.js';
+import { CANCELLED, REASONS, reasonOf, screen, stopIfCancelled } from './steps.js';
 
 export const DELAY_MS = 600; // between requests to a portal, to stay gentle
 // G43: per portal at most this many searches in a row, then a longer pause; the plan of the app may set both.
@@ -19,12 +19,6 @@ const COMMON = 'portals/common.js';
 async function loadPortal(portal, plan, tab, deps) {
   await deps.browser.inject(tab, [COMMON, ADAPTERS[portal].file]);
   if (plan.zuschauen) await deps.browser.showWatching(tab, portal);
-}
-
-function changedText(portal, message) {
-  // #498: the reasons of the adapters end with a full stop, which must not stand before the bracket
-  const reason = String(message).replace(/[.!?]$/, '');
-  return `Die Seite von ${portalName(portal)} hat sich verändert (${reason}). Die Suche dort braucht ein Update der Erweiterung.`;
 }
 
 /** A changed page ends the portal's run (#498): its remaining searches would only meet the same page. */
@@ -208,7 +202,7 @@ export async function searchPortal(portal, plan, deps) {
   const log = [];
   const summary = { treffer: 0, neu: 0, problem: '', abfragen: log };
   const adapter = ADAPTERS[portal];
-  if (!adapter) return { ...summary, problem: `${portal}: unbekanntes Portal` };
+  if (!adapter) return { ...summary, grund: REASONS.unknown };
   let tab = null;
   try {
     tab = await deps.browser.openTab(adapter.start, Boolean(plan.zuschauen));
@@ -232,7 +226,7 @@ export async function searchPortal(portal, plan, deps) {
     if (error.cancelled || deps.cancelled?.()) return { ...summary, problem: `${portal}: ${CANCELLED}` };
     // `ausgesetzt` lets the popup word it as a portal set aside; the app keeps only counts and problem (#498)
     if (error.repeated) return { ...summary, ausgesetzt: true, problem: repeatedText(portal) };
-    return { ...summary, problem: error.changed ? changedText(portal, error.message) : `${portal}: ${error.message}` };
+    return { ...summary, grund: reasonOf(portal, error) };
   } finally {
     if (tab !== null) await deps.browser.closeTab(tab).catch(() => {});
   }
