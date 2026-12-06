@@ -429,6 +429,57 @@ test("«Rückgängig» on the second of two lines leaves the first in its place,
   assert.deepEqual(drawn(p), [a, b, c, d, e]);
 });
 
+// ---------- any order of deletes and undos (reject of 862b9f0) ----------
+
+// «-pN» deletes that row, «undo» clicks «Rückgängig» on the newest open line (the server undoes in reverse order).
+// After every step each open line stands exactly where its application stood, among the rows that remain.
+const ORDERS = [
+  ["-p4", "-p1"],
+  ["-p3", "-p2"],
+  ["-p5", "-p3", "-p1"],
+  ["-p2", "-p4", "-p3", "undo", "-p1"],
+  ["-p4", "-p2", "undo", "undo"],
+  ["-p3", "-p5", "-p1", "undo", "undo", "-p4"],
+  ["-p2", "-p1", "-p3", "undo", "-p5", "-p4"],
+  ["-p5", "-p4", "-p3", "-p2", "-p1"],
+];
+const STEP_MS = 500;
+
+/** The list FIVE should show with these applications deleted: each one's line in its place. */
+const expectedWith = gone => FIVE.map(({ id }) => (gone.includes(id) ? `line:${id}` : id));
+
+for (const order of ORDERS) {
+  test(`deletes and undos ${order.join(" ")}: every open line stays where its application stood`, async () => {
+    const p = await page({ entries: FIVE });
+    const gone = [];
+    for (const step of order) {
+      p.timers.advance(STEP_MS);
+      if (step === "undo") {
+        called(lineOf(p, gone.pop()), "Rückgängig").click();
+        await settle();
+      } else {
+        await confirmDelete(p, step.slice(1));
+        gone.push(step.slice(1));
+      }
+      assert.deepEqual(drawn(p), expectedWith(gone), `after ${step}`);
+    }
+  });
+}
+
+test("deleting the lower row first, then one above it: the first line keeps its place and closes into the right row", async () => {
+  const p = await page({ entries: FIVE });
+  await confirmDelete(p, "p4");
+  p.timers.advance(3000);
+  await confirmDelete(p, "p1");
+  assert.deepEqual(drawn(p), ["line:p1", "p2", "p3", "line:p4", "p5"]);
+  p.doc.activeElement = null;
+  p.timers.advance(5000);
+  await settle();
+  assert.equal(lineOf(p, "p4"), null, "the first line closed");
+  assert.deepEqual(drawn(p), ["line:p1", "p2", "p3", "p5"]);
+  focusIsOn(p, titleOf(p, "p5"), "the focus goes to the row now in the place of p4");
+});
+
 test("«Rückgängig» after the register changed says it is too late", async () => {
   const p = await page();
   await confirmDelete(p, "g1");

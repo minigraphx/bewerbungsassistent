@@ -29,14 +29,13 @@
    */
   function connect({ el, document, senden, reload, redraw, list, focusTable, place, announce, changed, failed }) {
     const W = () => LL().words;
-    // id → { entry, token, index, seq, text, undoable, pointer, due, shown } while its line stands. `index` counts the
-    // applications above it, never other lines, so a line keeps its place when another one closes; `seq` orders lines
-    // with the same index by when they came.
+    // id → { entry, token, index, rank, text, undoable, pointer, due, shown } while its line stands. `index` counts the
+    // applications above it, never other lines, so a line keeps its place when another one closes; `rank` is the
+    // line's place among all lines, which orders lines with the same index.
     const lines = new Map();
     let asking = null;         // the id whose row asks «Wirklich löschen?»
     let questions = 0;
     let shownCount = 0;
-    let created = 0;
 
     const crossOf = id => document.querySelector(`[data-loeschen="${id}"]`);
     const lineOf = id => document.querySelector(`[data-geloescht="${id}"]`);
@@ -109,15 +108,28 @@
       else focusTable();
     }
 
-    function show(entry, token, index) {
-      lines.set(entry.id, { entry, token, index, seq: ++created, text: W().deleted(entry), undoable: true, pointer: false });
+    const inOrder = () => [...lines.entries()].sort(([, a], [, b]) => a.index - b.index || a.rank - b.rank);
+
+    /**
+     * A new line at `index`: after the lines above or beside that application, before the lines below it. With
+     * `removed`, the application at `index` has just left the list, so the lines below it move up by one.
+     */
+    function show(entry, token, index, { removed = false } = {}) {
+      const ordered = inOrder();
+      const below = ordered.findIndex(([, line]) => line.index > index);
+      const fresh = { entry, token, index, text: W().deleted(entry), undoable: true, pointer: false };
+      ordered.splice(below < 0 ? ordered.length : below, 0, [entry.id, fresh]);
+      ordered.forEach(([id, line], rank) => {
+        const moved = removed && line.index > index ? line.index - 1 : line.index;
+        lines.set(id, { ...line, index: moved, rank });
+      });
       schedule(entry.id);
     }
 
     /** The row put back stands where its line stood: the lines after it move down by one. */
     function makeRoomFor(back) {
       for (const [id, line] of [...lines]) {
-        if (line.index > back.index || (line.index === back.index && line.seq > back.seq)) lines.set(id, { ...line, index: line.index + 1 });
+        if (line.index > back.index || (line.index === back.index && line.rank > back.rank)) lines.set(id, { ...line, index: line.index + 1 });
       }
     }
 
@@ -130,7 +142,7 @@
       try {
         const answer = await senden(LL().ROUTE, { id: b.id });
         asking = null;
-        show(answer.bewerbung, answer.token, index);
+        show(answer.bewerbung, answer.token, index, { removed: true });
         await reload();
         changed();
         focusUndo(b.id);
@@ -207,8 +219,7 @@
       /** The rows with each deleted one's line in its place: before the application that now stands at its index. */
       withLines(rows) {
         const all = [...rows];
-        const ordered = [...lines.entries()].sort(([, a], [, b]) => a.index - b.index || a.seq - b.seq);
-        ordered.forEach(([id, line], before) => all.splice(Math.min(line.index + before, all.length), 0, lineRow(id, line)));
+        inOrder().forEach(([id, line], before) => all.splice(Math.min(line.index + before, all.length), 0, lineRow(id, line)));
         return all;
       },
       count: () => lines.size,
