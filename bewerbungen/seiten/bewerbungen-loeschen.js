@@ -29,22 +29,38 @@
    */
   function connect({ el, document, senden, reload, redraw, list, focusTable, place, announce, changed, failed }) {
     const W = () => LL().words;
-    const lines = new Map();  // id → { entry, token, index, text, undoable, pointer, due, shown } while its line stands
+    // id → { entry, token, index, seq, text, undoable, pointer, due, shown } while its line stands. `index` counts the
+    // applications above it, never other lines, so a line keeps its place when another one closes; `seq` orders lines
+    // with the same index by when they came.
+    const lines = new Map();
     let asking = null;         // the id whose row asks «Wirklich löschen?»
     let questions = 0;
     let shownCount = 0;
+    let created = 0;
 
     const crossOf = id => document.querySelector(`[data-loeschen="${id}"]`);
     const lineOf = id => document.querySelector(`[data-geloescht="${id}"]`);
+    const isApplication = row => typeof row === "object" && !row.dataset.geloescht;
+    const applicationRows = () => Array.from(list().children).filter(isApplication);
     const say = text => {
       announce.textContent = "";
       announce.textContent = text;
     };
 
+    /** Draws the list anew; a focus inside a «Gelöscht» line goes back to the same control in its new row. */
+    function redrawHolding() {
+      const active = document.activeElement;
+      const held = active ? [...lines.keys()].find(id => lineOf(id)?.contains(active)) : undefined;
+      const onUndo = held !== undefined && active.dataset?.geloeschtRueckgaengig === held;
+      redraw();
+      if (held === undefined) return;
+      (onUndo ? document.querySelector(`[data-geloescht-rueckgaengig="${held}"]`) : lineOf(held)?.querySelector('[role="status"]'))?.focus();
+    }
+
     function keep(id, { focus = true } = {}) {
       if (asking !== id) return;
       asking = null;
-      redraw();
+      redrawHolding();
       if (focus) crossOf(id)?.focus();
     }
 
@@ -81,27 +97,36 @@
       const active = document.activeElement;
       const lost = !active || active === document.body || !active.isConnected;
       lines.delete(id);
-      redraw();
+      // Only its own row goes: the other lines keep their rows, and with them the focus and the pointer in them
+      if (applicationRows().length) lineOf(id)?.remove();
+      else redrawHolding();
       if (lost) focusAt(line.index);
     }
 
     function focusAt(index) {
-      const rows = Array.from(list().children).filter(row => typeof row === "object" && !row.dataset.geloescht);
-      const next = rows[index]?.querySelector("a.table__main");
+      const next = applicationRows()[index]?.querySelector("a.table__main");
       if (next) next.focus();
       else focusTable();
     }
 
     function show(entry, token, index) {
-      lines.set(entry.id, { entry, token, index, text: W().deleted(entry), undoable: true, pointer: false });
+      lines.set(entry.id, { entry, token, index, seq: ++created, text: W().deleted(entry), undoable: true, pointer: false });
       schedule(entry.id);
+    }
+
+    /** The row put back stands where its line stood: the lines after it move down by one. */
+    function makeRoomFor(back) {
+      for (const [id, line] of [...lines]) {
+        if (line.index > back.index || (line.index === back.index && line.seq > back.seq)) lines.set(id, { ...line, index: line.index + 1 });
+      }
     }
 
     const focusUndo = id => document.querySelector(`[data-geloescht-rueckgaengig="${id}"]`)?.focus();
 
     async function remove(b) {
       const row = crossOf(b.id)?.closest("tr") || document.querySelector(`[data-frage="${b.id}"]`)?.closest("tr");
-      const index = Math.max(0, Array.from(list().children).indexOf(row));
+      const drawn = Array.from(list().children);
+      const index = drawn.slice(0, Math.max(0, drawn.indexOf(row))).filter(isApplication).length;
       try {
         const answer = await senden(LL().ROUTE, { id: b.id });
         asking = null;
@@ -123,6 +148,7 @@
       try {
         await senden(LL().UNDO_ROUTE, { token: line.token });
         lines.delete(id);
+        makeRoomFor(line);
         await reload();
         changed();
         say(W().restored(line.entry));
@@ -134,7 +160,7 @@
         }
         lines.set(id, { ...line, text: W().tooLate(), undoable: false });
         schedule(id);
-        redraw();
+        redrawHolding();
         lineOf(id)?.querySelector('[role="status"]')?.focus();
       }
     }
@@ -178,11 +204,11 @@
       },
       /** The cells after Stelle und Firma, or the question in their place. */
       rest: (b, cells) => (asking === b.id ? [question(b, cells.length)] : cells),
-      /** The rows with each deleted one's line in its place. */
+      /** The rows with each deleted one's line in its place: before the application that now stands at its index. */
       withLines(rows) {
         const all = [...rows];
-        const sorted = [...lines.entries()].sort(([, a], [, b]) => a.index - b.index);
-        for (const [id, line] of sorted) all.splice(Math.min(line.index, all.length), 0, lineRow(id, line));
+        const ordered = [...lines.entries()].sort(([, a], [, b]) => a.index - b.index || a.seq - b.seq);
+        ordered.forEach(([id, line], before) => all.splice(Math.min(line.index + before, all.length), 0, lineRow(id, line)));
         return all;
       },
       count: () => lines.size,

@@ -93,7 +93,7 @@ function server(entries) {
       if (!record || record.version !== store.version) throw Object.assign(new Error(TOO_LATE), { status: 409 });
       deleted.delete(body.token);
       store.entries = [...store.entries.slice(0, record.index), record.entry, ...store.entries.slice(record.index)];
-      store.version += 1;
+      store.version = record.version - 1;  // the register is as before that deletion, so an earlier one may be undone too
       return clone({ bewerbung: record.entry });
     }
     return {};
@@ -345,6 +345,88 @@ test("with no row left the line keeps the table until it closes, then the focus 
   await settle();
   assert.equal(p.$("tabelle").hidden, true);
   assert.equal(p.doc.activeElement, p.$("liste-leer"));
+});
+
+// ---------- two lines at once (reject of 2a1ed5d) ----------
+
+const FIVE = ["p1", "p2", "p3", "p4", "p5"].map(id => job(id, "Gemerkt"));
+// The list as drawn: an application by its id, a «Gelöscht» line as «line:<id>»
+const drawn = p => rows(p).map(row => (row.dataset.geloescht ? `line:${row.dataset.geloescht}` : row.querySelector("input[data-id]")?.dataset.id));
+const lineOf = (p, id) => p.$("liste").querySelector(`[data-geloescht="${id}"]`);
+const undoOf = (p, id) => lineOf(p, id)?.querySelector(`[data-geloescht-rueckgaengig="${id}"]`) ?? null;
+const titleOf = (p, id) => rowOf(p, id).querySelector("a.table__main");
+// assert.ok, not equal: a failing equal prints both DOM nodes, which takes minutes in the stand-in DOM
+const focusIsOn = (p, node, message) => assert.ok(node && p.doc.activeElement === node && node.isConnected, message);
+
+/** Five rows; the second is deleted, 3 s later the fourth, whose «Rückgängig» has the focus. */
+async function twoLines() {
+  const p = await page({ entries: FIVE });
+  const [a, b, c, d, e] = shown(p);
+  await confirmDelete(p, b);
+  p.timers.advance(3000);
+  await confirmDelete(p, d);
+  assert.deepEqual(drawn(p), [a, `line:${b}`, c, `line:${d}`, e], "each line in the place of its row");
+  focusIsOn(p, undoOf(p, d), "the focus on the second line's «Rückgängig»");
+  return { p, a, b, c, d, e };
+}
+
+test("when the first of two lines closes, the second stays in the place of its row (fails on 2a1ed5d)", async () => {
+  const { p, a, b, c, d, e } = await twoLines();
+  p.timers.advance(5000);
+  await settle();
+  assert.equal(lineOf(p, b), null, "the first line closed");
+  assert.deepEqual(drawn(p), [a, c, `line:${d}`, e]);
+});
+
+test("when the first of two lines closes, the focus stays on the second's «Rückgängig» and holds it (fails on 2a1ed5d)", async () => {
+  const { p, d } = await twoLines();
+  p.timers.advance(5000);
+  await settle();
+  focusIsOn(p, undoOf(p, d), "the focus is where it was");
+  p.timers.advance(10000);
+  await settle();
+  assert.ok(lineOf(p, d), "the focus in it holds the second line past its 8 s");
+});
+
+test("the pointer in the second line holds it in its place after the first one closed (fails on 2a1ed5d)", async () => {
+  const { p, a, b, c, d, e } = await twoLines();
+  lineOf(p, d).dispatchEvent(new FakeEvent("mouseenter"));
+  p.doc.activeElement = null;
+  p.timers.advance(5000);
+  await settle();
+  assert.equal(lineOf(p, b), null);
+  p.timers.advance(10000);
+  await settle();
+  assert.deepEqual(drawn(p), [a, c, `line:${d}`, e], "the pointer holds it, in its place");
+  p.doc.activeElement = null;
+  lineOf(p, d).dispatchEvent(new FakeEvent("mouseleave"));
+  await settle();
+  assert.equal(lineOf(p, d), null, "it goes once the pointer leaves");
+  focusIsOn(p, titleOf(p, e), "the row now in its place");
+});
+
+test("after both lines close, the focus goes to the row now in the place of the second (fails on 2a1ed5d)", async () => {
+  const { p, b, d, e } = await twoLines();
+  p.timers.advance(5000);
+  await settle();
+  assert.equal(lineOf(p, b), null);
+  p.doc.activeElement = null;
+  lineOf(p, d).dispatchEvent(new FakeEvent("focusout"));
+  p.timers.advance(3001);
+  await settle();
+  assert.equal(lineOf(p, d), null);
+  focusIsOn(p, titleOf(p, e), "the row after the second deleted one, none skipped");
+});
+
+// The server undoes only while nothing changed since, so two deletions are undone in reverse order
+test("«Rückgängig» on the second of two lines leaves the first in its place, then the first puts its row back", async () => {
+  const { p, a, b, c, d, e } = await twoLines();
+  called(lineOf(p, d), "Rückgängig").click();
+  await settle();
+  assert.deepEqual(drawn(p), [a, `line:${b}`, c, d, e]);
+  called(lineOf(p, b), "Rückgängig").click();
+  await settle();
+  assert.deepEqual(drawn(p), [a, b, c, d, e]);
 });
 
 test("«Rückgängig» after the register changed says it is too late", async () => {
