@@ -46,6 +46,7 @@
   const t = (schluessel, werte) => textAus(schluessel, satz, werte);
   const meldung = (text, stufe = "") => zeile($("status"), text, stufe);
   const meldungOben = (text, stufe = "") => zeile($("status-oben"), text, stufe);
+  const loeschen = window.BewerbungLoeschen.connect({ el, document, senden, part: $("loeschen-teil"), box: $("beenden-teil"), failed: f => meldungOben(f.message, "danger") });
   const pruefbar = d => d.pdfs.lebenslauf || d.pdfs.anschreiben;
   const meldeGeladen = d => document.dispatchEvent(new CustomEvent("bewerbung-geladen", { detail: d }));
   const zeile = (element, text, stufe = "", optionen = {}) => window.Meldungen.zeige(element, text, stufe, optionen);
@@ -302,10 +303,9 @@
 
   function zeigeBeenden(b) {
     const ende = L.beenden(b);
-    $("beenden-teil").hidden = !ende;
-    $("verwerfen").hidden = ende?.stand !== "Verworfen";
-    $("zurueckziehen").hidden = ende?.stand !== "Zurückgezogen";
-    $("beenden-hinweis").textContent = BT.endingHint(ende);
+    for (const [knopf, stand] of [["verwerfen", "Verworfen"], ["zurueckziehen", "Zurückgezogen"]]) $(knopf).hidden = ende?.stand !== stand;
+    Object.assign($("beenden-hinweis"), { textContent: BT.endingHint(ende), hidden: !ende });
+    loeschen.show(b, { satz, withdrawOffered: ende?.stand === "Zurückgezogen", divided: Boolean(ende) });  // shows the box (#516)
   }
 
   function zeigeAlles() {

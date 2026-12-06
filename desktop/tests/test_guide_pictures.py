@@ -26,7 +26,9 @@ CONTENT_CONTRAST = 24  # grey levels from the page background, above JPEG noise
 # and anschreiben.pdf from `lebenslauf/dossier.py lebenslauf/data/dossier-beispiel.yaml`, invented data
 WEBSITE_ONLY = ("beispiel-unterlagen.jpg",)
 # Pictures of one part of a page, at most this many pixels high, so the guide stays readable beside them
-SHORT = {"bewerbung.jpg": 3600, "lebenslauf-aussehen.jpg": 2400}
+SHORT = {"bewerbung.jpg": 3600, "lebenslauf-aussehen.jpg": 2400,
+         # #516: from the title of Bewerbungen to the bar below the list, about 1300 px high
+         "bewerbungen-loeschen.jpg": 1500}
 
 
 def referenced() -> set[str]:
