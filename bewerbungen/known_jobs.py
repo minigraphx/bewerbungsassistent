@@ -32,8 +32,7 @@ MAX_WAITING_LINKS = 50
 
 
 def _companies(record: dict) -> set[str]:
-    return {key for key in (hits.company_key(record.get("firma_schluessel") or ""), hits.company_key(record.get("firma") or ""))
-            if key}
+    return hits.companies_of(record)
 
 
 def _is_trial(record: dict) -> bool:
