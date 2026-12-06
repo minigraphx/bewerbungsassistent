@@ -2,8 +2,10 @@
 
 A sure match has the same company key, a close title (`hits._close_title`), the place as `hits._find_twin` compares
 it and the pensum as `hits._same_pensum`; without a company name nothing matches, and a trial apprenticeship never
-matches the apprenticeship. A register entry or a discarded hit that is surely the same job takes the new ad as a
-repost (`reposts`): the hit is not new and needs neither its text nor the AI. A recruiter hides the company, so its
+matches the apprenticeship. A register entry, or a stored hit whose latest decision is «verworfen», that is surely the
+same job takes the new ad as a repost (`reposts`): the hit is not new and needs neither its text nor the AI. When the
+latest decision is «archiviert» («Nicht jetzt», #484), the repost comes back as a new hit (`came_back`) and the old
+one notes it. A recruiter hides the company, so its
 ad is surely the same only when the same recruiter sends the same title, place and pensum again; behind another
 company's name it is only a suggestion (`suspects`), and the person decides.
 
@@ -21,6 +23,10 @@ RUN_FILE = "wieder-offen.yaml"  # what the screening of the open run recognized,
 SAME_ADS_FILE = "gleiche-offen.yaml"  # links of the same ad seen again before the first one was stored
 IN_REGISTER, DISCARDED = "bewerbungen", "verworfen"
 DISCARDED_STATE = "verworfen"
+SET_ASIDE_STATE = "archiviert"  # «Nicht jetzt» (#483)
+DECIDED_STATES = (DISCARDED_STATE, SET_ASIDE_STATE)
+SET_ASIDE = "archiviert"  # on a hit that came back: the hit set aside before, {id, datum, note} (#484)
+OWN_STARS = "eigene_sterne"
 MAX_SUSPECTS = 2
 MAX_WAITING_LINKS = 50
 
@@ -71,8 +77,34 @@ def in_register(hit: dict, register: list[dict], agencies: tuple[str, ...]) -> d
     return next((entry for entry in same if entry.get("status") not in hits.CLOSED), same[0] if same else None)
 
 
-def discarded(hit: dict, stored: list[dict], agencies: tuple[str, ...]) -> dict | None:
-    return next((other for other in stored if other.get("zustand") == DISCARDED_STATE and is_same_job(hit, other, agencies)), None)
+def latest_decision(hit: dict, stored: list[dict], agencies: tuple[str, ...]) -> dict | None:
+    """The stored hit of this job decided last, «verworfen» or «archiviert» (#484), by `entschieden_am`; on the same
+    day, or without a day as in hits from before #492, the later one in the file counts."""
+    decided = [(other.get(hits.DECIDED) or "", index) for index, other in enumerate(stored)
+               if other.get("zustand") in DECIDED_STATES and is_same_job(hit, other, agencies)]
+    return stored[max(decided)[1]] if decided else None
+
+
+def set_aside(hit: dict, stored: list[dict], agencies: tuple[str, ...]) -> dict | None:
+    """The hit set aside with «Nicht jetzt», when that is the latest decision about this job: a repost comes back."""
+    old = latest_decision(hit, stored, agencies)
+    return old if old is not None and old.get("zustand") == SET_ASIDE_STATE else None
+
+
+def undecided(stored: list[dict]) -> list[dict]:
+    """The hits a repost of a job set aside may join; never one under «Nicht jetzt» or «Passt nicht»."""
+    return [other for other in stored if other.get("zustand") not in DECIDED_STATES]
+
+
+def came_back(entry: dict, old: dict, hit: dict, stored: list[dict], today: datetime.date) -> tuple[dict, list[dict]]:
+    """A repost of the job set aside as `old` (#484): the new hit names it with its day and grade and keeps the person's
+    own stars; `old` stays under «Nicht jetzt» and notes the repost. Returns the new hit and the stored hits."""
+    grade = (old.get("bewertung") or {}).get("note")
+    named = {"id": old["id"], **({"datum": old[hits.DECIDED]} if old.get(hits.DECIDED) else {}),
+             **({"note": grade} if isinstance(grade, (int, float)) and not isinstance(grade, bool) else {})}
+    stars = old.get(OWN_STARS)
+    new = {**entry, SET_ASIDE: named, **({OWN_STARS: stars} if stars else {})}
+    return new, [reposts.appended(other, [reposts.record(hit, today)]) if other is old else other for other in stored]
 
 
 def suspects(hit: dict, register: list[dict], agencies: tuple[str, ...]) -> list[dict]:
@@ -117,11 +149,11 @@ def recognized(hit: dict, seen: Screening, register: list[dict], agencies: tuple
     if entry is not None:
         noted = [*seen.reposts.get(entry["id"], []), reposts.record(hit, today)]
         return dataclasses.replace(seen, links=links, reposts={**seen.reposts, entry["id"]: noted}, counts=_plus(seen.counts, IN_REGISTER))
-    old = discarded(hit, seen.stored, agencies)
-    if old is not None:
+    old = latest_decision(hit, seen.stored, agencies)
+    if old is not None and old.get("zustand") == DISCARDED_STATE:
         stored = [reposts.appended(h, [reposts.record(hit, today)]) if h is old else h for h in seen.stored]
         return dataclasses.replace(seen, stored=stored, links=links, counts=_plus(seen.counts, DISCARDED), changed=True)
-    twin = hits._find_twin(hit, seen.stored)
+    twin = hits._find_twin(hit, seen.stored if old is None else undecided(seen.stored))
     if twin is not None:
         updated = hits._with_link(seen.stored, twin, hit, today)
         return seen if updated is None else dataclasses.replace(seen, stored=updated, links=links, merged=seen.merged + 1, changed=True)

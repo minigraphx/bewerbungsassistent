@@ -246,7 +246,7 @@ async function page({ hits = [HIT], art = "stelle", satz = "stelle-sie", hash = 
       listenZeile: (doc, inhalt) => element("li", {}, [inhalt]) },
     FirmenLogik: { nachTreffer: () => new Map() }, TrefferFirma: { zeile: () => null, marke: () => null },
     WiederLogik: require("../seiten/wieder-logik.js"), EntschiedenLogik: require("../seiten/entschieden-logik.js"),
-    TrefferWieder: { zeile: (treffer, textSet) => { seen.wieder.push(textSet); return null; }, vermittler: () => null, marke: () => "", gleicheInserate: () => null },
+    TrefferWieder: { zeile: (treffer, textSet) => { seen.wieder.push(textSet); return null; }, zurueckgestellt: () => null, fokus() {}, vermittler: () => null, marke: () => "", gleicheInserate: () => null },
     HakenAusschluss: { liste: (treffer, titel) => { seen.haken.push(titel); return null; } },
     SuchbegriffeStart: { zeige() {}, ids: () => null }, Sidebar: { currency: Promise.resolve("CHF") },
     addEventListener() {}, postMessage() {}, matchMedia: () => ({ matches: false }),

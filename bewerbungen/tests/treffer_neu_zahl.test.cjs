@@ -101,7 +101,7 @@ function page({ hits = [NEW_HIT], art = "stelle", hash = "", failing = [], zeitr
     FirmenLogik: { nachTreffer: () => new Map() },
     TrefferFirma: { zeile: () => null, marke: () => null },
     WiederLogik: require("../seiten/wieder-logik.js"), EntschiedenLogik: require("../seiten/entschieden-logik.js"),
-    TrefferWieder: { zeile: () => null, vermittler: () => null, marke: () => "", gleicheInserate: () => null },
+    TrefferWieder: { zeile: () => null, zurueckgestellt: () => null, fokus() {}, vermittler: () => null, marke: () => "", gleicheInserate: () => null },
     PortalWahl: { zeige() {} },
     Suchbegriffe: { zeige() {} },
     SuchbegriffeStart: { zeige() {}, ids: () => null },

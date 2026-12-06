@@ -2,6 +2,8 @@
 // Known jobs (G109, #385): the words for an ad the app knew already. A saved job advertised again carries its reposts
 // (`wieder_ausgeschrieben`: datum, portal, link), so does a discarded hit; one portal's same ad is one hit with several
 // links (`weitere` of its own portal, each with its day); a recruiter's ad may point to saved jobs (`vielleicht_dieselbe`).
+// A job set aside with «Nicht jetzt» comes back as a new hit naming the old one (`archiviert`, #484), and the old one
+// says it was advertised again.
 // No DOM, so it can be tested (tests/wieder_logik.test.cjs); the pages set every text with textContent. Texts in the app
 // language through Texte.t (#420, tests/applications_languages.test.cjs).
 (function (global) {
@@ -75,6 +77,45 @@
              link: last.link, linkText: Texte.t("Neues Inserat öffnen") };
   }
 
+  // #484: a repost of a job set aside with «Nicht jetzt» came back as a new hit; `archiviert` names the old one
+  const SET_ASIDE = "archiviert";
+  const setAside = hit => (hit && hit[SET_ASIDE] && typeof hit[SET_ASIDE].id === "string" ? hit[SET_ASIDE] : null);
+
+  /**
+   * Chip C in the row of such a hit: „schon am 19.10. zurückgestellt“, without a day „schon einmal zurückgestellt“, so a
+   * hit stored before decisions had a day still says it came back; "" for any other hit.
+   */
+  function setAsideChip(hit) {
+    const old = setAside(hit);
+    if (!old) return "";
+    const Texte = texts();
+    if (!parts(old.datum)) return Texte.t("schon einmal zurückgestellt");
+    return Texte.t("schon am {datum} zurückgestellt", { datum: short(old.datum) });
+  }
+
+  /**
+   * Notice D/E and link F in its detail: { title, text, linkText, id } or null. The day is long and the grade goes
+   * through Texte.notenText; each sentence stands on its own, so the text may hold either, both or neither.
+   */
+  function setAsideNotice(hit, satz) {
+    const old = setAside(hit);
+    if (!old) return null;
+    const Texte = texts();
+    const when = parts(old.datum) ? Texte.t("Am {datum} mit «Nicht jetzt» zurückgestellt.", { datum: long(old.datum) }) : "";
+    const grade = typeof old.note === "number" ? Texte.t("Note der KI damals: {note}.", { note: Texte.notenText(old.note) }) : "";
+    return { title: Texte.t("Schon einmal zurückgestellt"), text: [when, grade].filter(Boolean).join(" "),
+             linkText: Texte.text("suche.frueher-ansehen", satz), id: old.id };
+  }
+
+  /** Line H below the head of a hit under «Nicht jetzt» that was advertised again: { text, link, linkText } or null. */
+  function archivedLine(hit) {
+    const last = hit && hit.zustand === SET_ASIDE ? latest(hit) : null;
+    if (!last) return null;
+    const Texte = texts();
+    return { text: Texte.t("Wieder ausgeschrieben am {datum}", { datum: short(last.datum) }), link: last.link,
+             linkText: Texte.t("Neues Inserat öffnen") };
+  }
+
   const links = hit => (hit && Array.isArray(hit.weitere) ? hit.weitere.filter(w => w && safeLink(w.link)) : []);
 
   /** Links of other portals, „Auch auf jobscout24“ as before. */
@@ -145,6 +186,7 @@
       return Texte.t("vielleicht dieselbe Stelle");
     },
     short, long, safeLink, applicationNotice, listPart, discardedLine, otherPortals, otherPortalCount, sameAds, suspected, runHint,
+    setAsideChip, setAsideNotice, archivedLine,
   };
   if (typeof module !== "undefined") module.exports = logic;
   else global.WiederLogik = logic;
