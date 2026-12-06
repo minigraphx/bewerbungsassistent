@@ -334,7 +334,8 @@
     }
   }
 
-  function trefferZeile(treffer) {
+  // In a tab grouped by the decision day, the row names its date as the day found (#492).
+  function trefferZeile(treffer, grouped) {
     const sterne = treffer.beruf ? einstellungen.beruf_sterne[treffer.beruf] : 0;
     const marke = window.TrefferFirma.marke(firmen.get(treffer.id));
     // the kununu badge belongs to the company name, so the two break only together
@@ -354,7 +355,7 @@
         el("span", { class: "hit__where" }, dotLine([firma || marke, treffer.ort, treffer.pensum || treffer.lehrbeginn])),
         standBadge(treffer, "marke-status hit__stand"),
         el("span", { class: "hit__meta" }, dotLine([treffer.portal + (W.otherPortalCount(treffer) ? ` +${W.otherPortalCount(treffer)}` : ""),
-          datum(treffer.gefunden_am), ...marken.map(m => el("strong", {}, m)),
+          grouped ? Texte.t("gefunden {datum}", { datum: datum(treffer.gefunden_am) }) : datum(treffer.gefunden_am), ...marken.map(m => el("strong", {}, m)),
           wieder.marke(treffer)]))));
     knopf.addEventListener("click", () => {
       gewaehlt = treffer.id;
@@ -389,7 +390,7 @@
     meldeNeueZahl();
     if (!sichtbar.some(x => x.id === gewaehlt)) gewaehlt = sichtbar[0]?.id ?? null;
     $("liste").classList.toggle("search__list--two", lehrstelle);  // two grades: the same width for every row
-    $("liste").replaceChildren(...(groups ? E.mitTiteln(groups, el, trefferZeile) : sichtbar.map(trefferZeile)));
+    $("liste").replaceChildren(...(groups ? E.mitTiteln(groups, el, t => trefferZeile(t, true)) : sichtbar.map(t => trefferZeile(t, false))));
     $("liste").hidden = sichtbar.length === 0;
     const detail = sichtbar.find(x => x.id === gewaehlt);
     zeigeDetail(detail);

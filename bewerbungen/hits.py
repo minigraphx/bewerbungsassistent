@@ -380,7 +380,10 @@ def _new_entry(folder: pathlib.Path, hit: dict, register: list[dict], today: dat
 
 
 def decision_dated(before: dict, after: dict, today: Callable[[], datetime.date]) -> dict:
-    """`after` with today as its decision day when its state differs from `before` (#492); the clock is read only then."""
+    """`after` with today as its decision day when its state differs from `before` (#492); the clock is read only then.
+
+    `entschieden_am` is the day the hit last changed state, Zurückholen to Neu included; a hit that never changed state has none.
+    """
     if after.get("zustand") == before.get("zustand"):
         return after
     return {**after, DECIDED: today().isoformat()}

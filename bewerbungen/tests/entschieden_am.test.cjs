@@ -207,6 +207,11 @@ async function page({ hits, hash, heute = "2026-12-06", sortierung = "note" }) {
     reads: () => list().map(node => (/^h[1-6]$/.test(node.tag) ? `## ${textOf(node)}`
       : textOf(node.children.find(c => c.attrs?.class === "hit__text")?.children[0]))),
     headings: () => list().filter(node => /^h[1-6]$/.test(node.tag)),
+    /** The parts of each row's «·» line under the place, as DotLine got them. */
+    metaParts: () => list().filter(node => node.tag === "button").map(row => {
+      const meta = row.children.find(c => c?.attrs?.class === "hit__text").children.find(c => c?.attrs?.class === "hit__meta");
+      return meta.children.flat().filter(part => part?.attrs?.class === "whole-part").map(part => textOf(part.children[0]));
+    }),
   };
 }
 
@@ -260,6 +265,20 @@ test("Neu and In Bewerbungen keep their order without headings, and show the cho
   assert.equal(shown.$("sortierung-titel").hidden, false);
   const saved = await page({ hits: [hit("u1", "uebernommen", "Gemerkt", "2026-12-04")], hash: "#in-bewerbungen" });
   assert.deepEqual(saved.reads(), ["Gemerkt"]);
+});
+
+test("in «Nicht jetzt» and «Passt nicht» the row says its date is the day the hit was found, in de, fr and en", async () => {
+  const found = { de: "gefunden 2026-11-01", fr: "trouvée le 2026-11-01", en: "found on 2026-11-01" };
+  const hits = [hit("a1", "archiviert", "Beiseite", "2026-12-04"), hit("v1", "verworfen", "Passt nicht", "2026-12-02")];
+  for (const hash of ["#nicht-jetzt", "#verworfen"]) {
+    const shown = await inAll(async () => (await page({ hits, hash })).metaParts());
+    for (const language of ["de", "fr", "en"]) assert.deepEqual(shown[language], [["jobs.ch", found[language]]], `${hash} ${language}`);
+  }
+});
+
+test("the Neu tab keeps the plain date in its rows", async () => {
+  const shown = await inAll(async () => (await page({ hits: [hit("n1", "neu", "Neu")], hash: "#neu" })).metaParts());
+  assert.deepEqual(shown, { de: [["jobs.ch", "2026-11-01"]], fr: [["jobs.ch", "2026-11-01"]], en: [["jobs.ch", "2026-11-01"]] });
 });
 
 test("the label of the order has the id the page hides it by", () => {
