@@ -208,6 +208,8 @@ test("an interview four days ahead reads «Gespräch am …» on Heute, in Germa
   assert.deepEqual(words("fr", "lehrstelle-du").slice(1), ["Invitation le 10.12.2026", "Invitation le 10.12.2026"]);
   assert.deepEqual(words("en", "stelle-sie").slice(1), ["Interview on 10.12.2026", "Interview on 10.12.2026"]);
   assert.deepEqual(words("en", "lehrstelle-du").slice(1), ["Invitation on 10.12.2026", "Invitation on 10.12.2026"]);
+  // Only the list's column holds the words together; the «Danach» line on Heute keeps its plain spaces
+  for (const language of ["de", "fr", "en"]) assert.ok(!words(language, "stelle-sie").join(" ").includes(NBSP), language);
 });
 
 test("a past interview and a plain deadline keep their wording on Heute and in Bis wann (#515)", () => {

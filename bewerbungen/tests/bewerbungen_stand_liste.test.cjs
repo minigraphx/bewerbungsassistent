@@ -421,24 +421,39 @@ test("in the view «Alle» a changed row never shows «Jetzt unter …», though
 
 const dueCell = (p, id) => rowOf(p, id).querySelectorAll("td")
   .find(cell => cell.getAttribute("data-label") === p.sandbox.Texte.t("Bis wann")).textContent;
-// Beside a3 (interview on 10.12., four days ahead): a past interview and a plain deadline keep their wording
+// The words before the date stay together in the column, which breaks only before the date (UI/UX ruling on #515)
+const NB = "\u00a0";
+// Beside a3 (interview on 10.12., four days ahead): a past interview, a plain deadline and follow-ups keep their wording
 const DUE_REGISTER = [...REGISTER, job("p1", "Gespräch", { beworben_am: "2026-11-10", gespraech_am: "2026-12-02" }),
-  job("g2", "Gemerkt", { frist: "2026-12-10" })];
+  job("g2", "Gemerkt", { frist: "2026-12-10" }), job("w1", "Beworben", { beworben_am: "2026-11-30" })];
 
 test("an interview four days ahead reads «Gespräch am …» in Bis wann, in German, French and English (fails on main)", async () => {
   const said = async (language, satz = "stelle-sie") => dueCell(await page({ entries: DUE_REGISTER, language, satz, hash: "#alle" }), "a3");
-  assert.equal(await said("de"), "Gespräch am 10.12.2026");
-  assert.equal(await said("de", "stelle-du"), "Gespräch am 10.12.2026");
-  assert.equal(await said("fr"), "Entretien le 10.12.2026");
-  assert.equal(await said("en"), "Interview on 10.12.2026");
-  assert.equal(await said("de", "lehrstelle-du"), "Einladung am 10.12.2026");
-  assert.equal(await said("fr", "lehrstelle-du"), "Invitation le 10.12.2026");
-  assert.equal(await said("en", "lehrstelle-du"), "Invitation on 10.12.2026");
+  assert.equal(await said("de"), `Gespräch${NB}am 10.12.2026`);
+  assert.equal(await said("de", "stelle-du"), `Gespräch${NB}am 10.12.2026`);
+  assert.equal(await said("fr"), `Entretien${NB}le 10.12.2026`);
+  assert.equal(await said("en"), `Interview${NB}on 10.12.2026`);
+  assert.equal(await said("de", "lehrstelle-du"), `Einladung${NB}am 10.12.2026`);
+  assert.equal(await said("fr", "lehrstelle-du"), `Invitation${NB}le 10.12.2026`);
+  assert.equal(await said("en", "lehrstelle-du"), `Invitation${NB}on 10.12.2026`);
 });
 
 test("a past interview, a plain deadline and a follow-up keep their wording in Bis wann", async () => {
   const p = await page({ entries: DUE_REGISTER, hash: "#alle" });
-  assert.deepEqual(["p1", "g2", "a1"].map(id => dueCell(p, id)), ["Gespräch am 02.12.2026", "10.12.2026", "nachfragen ab 09.12.2026"]);
+  assert.deepEqual(["p1", "g2", "a1", "w1"].map(id => dueCell(p, id)),
+    [`Gespräch${NB}am 02.12.2026`, "10.12.2026", `nachfragen${NB}ab 09.12.2026`, `nachfragen${NB}ab 14.12.2026`]);
+});
+
+test("every cell of Bis wann breaks only before the date, in German, French and English (#515)", async () => {
+  for (const language of ["de", "fr", "en"]) {
+    const p = await page({ entries: DUE_REGISTER, language, hash: "#alle" });
+    for (const id of ["a1", "a3", "p1", "w1"]) {
+      const cell = dueCell(p, id);
+      const [before, date] = cell.split(" ");
+      assert.match(date, /^\d\d\.\d\d\.\d{4}$/, `${language} ${id}: one plain space, right before the date: ${cell}`);
+      assert.ok(before.includes(NB) && !/\s/.test(before.replaceAll(NB, "")), `${language} ${id}: ${cell}`);
+    }
+  }
 });
 
 // ---------- the page ----------

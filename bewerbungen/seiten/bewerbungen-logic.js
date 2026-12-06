@@ -13,6 +13,8 @@
   const END_STAGE = { Gemerkt: "Verworfen", Bewerben: "Verworfen", Beworben: "Zurückgezogen", "Gespräch": "Zurückgezogen" };
   const VIEWS = ["gemerkt", "beworben", "abgeschlossen", "alle"];
   const NO_DATE = "–";
+  const DATE = /\d{2}\.\d{2}\.\d{4}/;
+  const NO_BREAK = String.fromCharCode(0xa0);
 
   function applications(count) {
     const Texte = texts();
@@ -86,6 +88,15 @@
     return NO_DATE;
   }
 
+  /** The cell of Bis wann as drawn: the narrow column may break only before the date, so the words before it are
+   *  joined by no-break spaces («Gespräch am» stays on one line, #515). Heute keeps the plain text of dueText. */
+  function dueCellText(text) {
+    const at = text.search(DATE);
+    if (at <= 0) return text;
+    const words = text.slice(0, at).trimEnd();
+    return words.replace(/ /g, NO_BREAK) + text.slice(words.length);
+  }
+
   /** The column heads as each cell repeats them on a narrow screen (data-label). */
   function columnLabels() {
     const Texte = texts();
@@ -127,7 +138,7 @@
     return VIEWS.includes(name) ? name : null;
   }
 
-  const logic = { discardPlan, discardCount, discardQuestion, discardNotes, discardDone, selectionHint, dueText, viewFromHash,
+  const logic = { discardPlan, discardCount, discardQuestion, discardNotes, discardDone, selectionHint, dueText, dueCellText, viewFromHash,
                   columnLabels, rowTexts, gradeWord, gradeLabel, noGrade };
   if (typeof module !== "undefined") module.exports = logic;
   else global.BewerbungenLogic = logic;
