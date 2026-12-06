@@ -1,4 +1,5 @@
 {
+  "Jetzt unter „{ansicht}“": {"fr": "Maintenant dans «\u00a0{ansicht}\u00a0»", "en": "Now under “{ansicht}”"},
   "texte:status.absage": {"fr": {"sie": "Refus", "du": "Refus"}, "en": {"sie": "Rejection"}},
   "texte:status.zusage": {"fr": {"sie": "Réponse positive", "du": "Réponse positive"}, "en": {"sie": "Offer"}},
   "texte:status.verworfen": {"fr": {"sie": "Écartée", "du": "Écartée"}, "en": {"sie": "Discarded"}},

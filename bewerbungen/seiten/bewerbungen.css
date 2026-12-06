@@ -11,6 +11,18 @@
 .applications__search-label { color: var(--text-muted); font-size: 14px; line-height: 20px; }
 .applications__search .input { width: 220px; }
 .applications .table td.table__pick { padding-right: 0; }
+
+/* The stage of a row as a menu (#497, A2a): the list and the date popover open over the rows below, so the frame
+   does not clip; the last row keeps the rounded corners its background would otherwise square off. */
+.applications .table-wrap { overflow: visible; }
+.applications .table tbody tr:last-child td:first-child { border-bottom-left-radius: var(--radius-lg); }
+.applications .table tbody tr:last-child td:last-child { border-bottom-right-radius: var(--radius-lg); }
+.applications .table td.table__stage { min-width: 9.5rem; }
+.applications .table__stage .stage-menu__list, .applications .table__stage .stage-popover { z-index: 30; }
+/* where a held row is now, and «Rückgängig» for 8 s, each on its own line under the pill; no wider than the
+   column already is, so the columns do not jump when a caption comes or goes */
+.stage-moved { display: block; max-width: 9.5rem; margin-top: var(--space-1); color: var(--text-muted); font-size: 13px; line-height: 18px; }
+.stage-moved__undo { display: flex; margin-top: var(--space-1); padding-inline-start: 0; }
 .applications__foot { display: flex; flex-wrap: wrap; gap: var(--space-3) var(--space-5); align-items: center; justify-content: space-between; }
 .applications__bulk { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-3); align-items: center; }
 .applications__hint { color: var(--text-muted); font-size: 14px; line-height: 20px; }

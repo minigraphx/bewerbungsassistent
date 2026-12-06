@@ -63,9 +63,16 @@
       stages.forEach((itemStage, at) => items[at].setAttribute("aria-checked", String(itemStage === newStage)));
     }
 
+    /** Above the pill near the bottom of the window, else below; measured once it shows, before the focus moves in. */
+    function place(panel) {
+      panel.dataset.place = logic().placement(button.getBoundingClientRect(), panel.getBoundingClientRect().height,
+        global.innerHeight);
+    }
+
     function open() {
       closeDate(false);
       list.hidden = false;
+      place(list);
       button.setAttribute("aria-expanded", "true");
       items[Math.max(0, stages.indexOf(stage))].focus();
     }
@@ -83,6 +90,7 @@
       opener = from;
       field.value = value || "";
       popover.hidden = false;
+      place(popover);
       field.focus();
     }
 

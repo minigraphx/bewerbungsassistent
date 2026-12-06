@@ -123,6 +123,47 @@ test("the arrow keys move through the menu and wrap; Home and End go to the ends
   assert.equal(SM.nextIndex(4, "a", 8), null);
 });
 
+test("the menu and the popover open above the pill when there is less room below than they need, else below (#497)", () => {
+  const SM = require("../seiten/stand-menu-logik.js");
+  const pill = { top: 700, bottom: 732 };
+  assert.equal(SM.placement(pill, 300, 768), "above", "36 px below, 696 above");
+  assert.equal(SM.placement({ top: 200, bottom: 232 }, 300, 768), "below", "room below");
+  assert.equal(SM.placement({ top: 400, bottom: 432 }, 332, 768), "below", "exactly enough below");
+  assert.equal(SM.placement({ top: 400, bottom: 432 }, 333, 768), "above", "one pixel short below");
+  assert.equal(SM.placement({ top: 100, bottom: 132 }, 700, 768), "below", "short on both sides: the larger room, below");
+  assert.equal(SM.placement(pill, 300, 0), "below", "no viewport known: below as before");
+});
+
+test("near the bottom of the window the menu and the date popover open above the pill, inside the window (#497)", async () => {
+  const { doc, menu, window } = menuFor();
+  window.innerHeight = 768;
+  menu.button.rect = { top: 700, bottom: 732, height: 32 };
+  menuList(doc).rect = { height: 300 };
+  popover(doc).rect = { height: 130 };
+  menu.button.click();
+  assert.equal(menuList(doc).dataset.place, "above");
+  assert.equal(doc.activeElement, item(doc, "Beworben"), "the focus goes to the current stage as before");
+  press(doc.activeElement, "ArrowDown");
+  assert.equal(doc.activeElement, item(doc, "Gespräch"), "the arrows move as before");
+  item(doc, "Gespräch").click();
+  await settle();
+  assert.equal(popover(doc).dataset.place, "above");
+  press(doc.activeElement, "Escape");
+  menu.button.rect = { top: 100, bottom: 132, height: 32 };
+  menu.button.click();
+  assert.equal(menuList(doc).dataset.place, "below", "with room below it opens below again");
+});
+
+test("above the pill the list and the popover keep the gap of below, with their bottom edge at the pill", () => {
+  const css = lies("stand-menu.css");
+  const below = css.match(/\.stage-menu__list, \.stage-popover \{[^}]*top: (calc\(100% \+ var\(--space-1\)\))/);
+  assert.ok(below, "below: under the pill with a gap");
+  const above = css.match(/\.stage-menu__list\[data-place="above"\], \.stage-popover\[data-place="above"\] \{([^}]*)\}/);
+  assert.ok(above, "a rule for opening above");
+  assert.match(above[1], /top: auto/);
+  assert.ok(above[1].includes(`bottom: ${below[1]}`));
+});
+
 test("the Job-Room line shows once the application is sent and the person reports to an RAV", () => {
   const SM = require("../seiten/stand-menu-logik.js");
   assert.equal(SM.jobroomShown({ beworben_am: "2026-11-25" }, true), true);
