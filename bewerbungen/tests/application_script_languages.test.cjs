@@ -57,6 +57,7 @@ function element(tag = "div", attrs = {}, children = []) {
     fire(type, event = {}) { return handlers[type]({ currentTarget: this, target: this, preventDefault() {}, ...event }); },
     setAttribute(key, value) { this.attrs[key] = value; },
     replaceChildren(...items) { this.children = items; },
+    append(...items) { this.children = [...this.children, ...items]; },
     scrollIntoView() {}, focus() {}, showModal() {}, close() {}, click() {},
     classList: { toggle() {}, add() {}, remove() {} },
   };
@@ -78,6 +79,7 @@ async function run(names, { holen = async () => ({}), senden = async () => ({}),
   const confirms = [];
   const document = {
     title: "", getElementById: $, querySelectorAll: () => [], querySelector: () => element(),
+    createElementNS: (_namespace, tag) => element(tag),  // the stage pill draws its chevron (#486)
     addEventListener(type, handler) { (listeners[type] ||= []).push(handler); },
     dispatchEvent(event) { for (const handler of listeners[event.type] || []) handler(event); },
     documentElement: { dataset: {} },
@@ -123,7 +125,8 @@ const certificates = async pfad => {
   throw new Error(`unexpected ${pfad}`);
 };
 // The page loads its words before its main script, as bewerbung.html does.
-const APPLICATION_SCRIPTS = ["bewerbung-texte.js", "portal-status.js", "jobroom-panel.js", "bewerbung.js"];
+const APPLICATION_SCRIPTS = ["bewerbung-texte.js", "portal-status.js", "jobroom-panel.js", "stand-menu-logik.js", "stand-menu.js",
+  "bewerbung-stand.js", "bewerbung.js"];
 
 async function applicationPage(data, options = {}) {
   return run(APPLICATION_SCRIPTS, {

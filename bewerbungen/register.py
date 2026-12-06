@@ -243,6 +243,19 @@ def stage_dated(before: dict | None, after: dict, today: datetime.date) -> dict:
     return {**after, STAGE_CHANGED: today.isoformat()}
 
 
+# What a change of stage on the application's page may touch, and so what its «Rückgängig» puts back (#486)
+STAGE_FIELDS = ("status", "gespraech_am", "absage_am", INTERVIEW_NO_ANSWER, STAGE_CHANGED)
+
+
+class StageMoved(Exception):
+    """The entry changed again since the change an undo was meant for; nothing was written."""
+
+
+def stage_snapshot(entry: dict) -> dict:
+    """The fields of STAGE_FIELDS, an empty one as ""; a missing stage counts as saved, as everywhere."""
+    return {key: str(entry.get(key) or ("Gemerkt" if key == "status" else "")) for key in STAGE_FIELDS}
+
+
 def with_stage(entry: dict, stage: str, today: datetime.date) -> dict:
     """A copy at the new stage; a rejection without a date gets today's, as on the application's page."""
     changed = stage_dated(entry, {**entry, "status": stage}, today)
@@ -285,6 +298,21 @@ class Register:
             liste = [neu if b["id"] == neu["id"] else b for b in alle] if neu["id"] in ids else alle + [neu]
             self._schreibe(liste)
         return neu
+
+    def restore_stage(self, entry_id: str, before: dict, after: dict) -> dict:
+        """«Rückgängig» beside the stage pill (#486): the fields of STAGE_FIELDS as `before` had them, the day of the
+        last change included, so the undone change leaves no trace; only while the entry is still as `after` says."""
+        with self._sperre:
+            entries = self.alle()
+            entry = next((b for b in entries if b["id"] == entry_id), None)
+            if entry is None:
+                return self.hole(entry_id)  # raises the KeyError for a missing entry
+            if stage_snapshot(entry) != stage_snapshot(after):
+                raise StageMoved(entry_id)
+            kept = {key: value for key, value in entry.items() if key not in STAGE_FIELDS}
+            restored = pruefe_bewerbung({**kept, **{key: value for key, value in before.items() if value}})
+            self._schreibe([restored if b["id"] == entry_id else b for b in entries])
+        return restored
 
     def check_stage_change(self, entry_ids: list[str], stage: str, entries: list[dict] | None = None) -> None:
         """Refuse an unknown stage or id before anything is written (#170)."""

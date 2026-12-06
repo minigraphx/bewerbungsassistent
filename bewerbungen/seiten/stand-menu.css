@@ -1,0 +1,41 @@
+/* The stage menu at the top of an application (#486, B1): the status badge of stil.css as a menu button, its list and
+   the date popover under it, the Job-Room line beside it and the closed card. Existing tokens only, so both themes
+   come from stil.css. */
+.stage-menu { position: relative; display: inline-flex; }
+.stage-menu__button { cursor: pointer; min-height: 32px; padding-inline-end: var(--space-2); }
+.stage-menu__button:hover { border-color: var(--line-strong); }
+.stage-menu__button[aria-expanded="true"] { border-color: var(--line-strong); }
+/* 14 px chevron-down, 4 px after the label: the badge's gap is 6px (UI/UX ruling 6.12.2026, D) */
+.stage-menu__caret { flex: none; width: 14px; height: 14px; margin-inline-start: -2px; }
+
+/* «Rückgängig» beside the pill for 8 s after a change of stage (C) */
+.stage-undo { display: inline-flex; align-items: center; }
+.stage-undo[hidden] { display: none; }
+
+.stage-menu__list, .stage-popover {
+  position: absolute; top: calc(100% + var(--space-1)); inset-inline-start: 0; z-index: 20;
+  min-width: 200px; margin: 0; padding: var(--space-1); list-style: none;
+  border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface); box-shadow: var(--shadow-menu);
+}
+.stage-menu__list[hidden], .stage-popover[hidden] { display: none; }
+.stage-menu__item {
+  display: flex; align-items: center; justify-content: flex-start; gap: var(--space-2); width: 100%; min-height: 36px; padding: 0 var(--space-3);
+  border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--text-strong);
+  font: 400 14px/20px var(--font-sans); text-align: start; cursor: pointer;
+}
+/* the mark of the current stage; the item's own text stays the stage, so the two-click question can replace it */
+.stage-menu__item::before { content: ""; flex: none; width: 16px; text-align: center; }
+.stage-menu__item[aria-checked="true"] { font-weight: 600; }
+.stage-menu__item[aria-checked="true"]::before { content: "✓"; }
+.stage-menu__item:hover, .stage-menu__item:focus-visible { background: var(--surface-subtle); }
+.stage-menu__item:focus-visible { outline-offset: -2px; }
+
+.stage-popover { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-2); padding: var(--space-3); min-width: 240px; }
+.stage-popover .field__label { flex: 1 0 100%; margin: 0; }
+.stage-popover .input { flex: 1 1 140px; min-width: 0; }
+
+.stage-jobroom { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); font-size: 14px; line-height: 20px; color: var(--text); }
+.stage-jobroom[hidden] { display: none; }
+
+.next-step--closed { background: var(--surface-subtle); }
+.next-step--closed .next-step__title { font-size: 18px; line-height: 24px; }
