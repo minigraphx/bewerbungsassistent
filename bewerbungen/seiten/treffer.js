@@ -225,6 +225,9 @@
     return tage === 1 ? Texte.t("1 Tag online") : Texte.t("{anzahl} Tage online", { anzahl: tage });
   }
 
+  // #484: link F shows the old hit under «Nicht jetzt»; it replaces the link itself, so the address is set here
+  const zeigeFrueher = id => { gewaehlt = id; zustand = "archiviert"; zeigeListe(); location.hash = "#nicht-jetzt"; };
+
   function zeigeDetail(treffer) {
     if (!treffer) return $("detail").replaceChildren();
     const b = treffer.bewertung;
@@ -240,6 +243,7 @@
           el("a", { href: treffer.link, target: "_blank", rel: "noopener" }, Texte.t("Inserat auf {portal} öffnen", { portal: treffer.portal })),
           Texte.t("gefunden {datum}", { datum: datum(treffer.gefunden_am) }), online])),
         wieder.zeile(treffer, satz)),
+      wieder.zurueckgestellt(treffer, satz, alle, zeigeFrueher),
       entscheidung(treffer),
       wieder.vermittler(treffer, Texte.text("suche.vielleicht-titel", satz)),
       schonHinweis ? el("div", { class: "notice" }, el("span", { class: "notice__title" }, Texte.text("suche.schon-titel", satz)),
@@ -344,6 +348,7 @@
     const marken = [
       logik.istSchnupperlehre(treffer) ? Texte.t("Schnupperlehre") : "",
       treffer.hinweis && !vermutet ? Texte.text("suche.schon-marke", satz) : "",
+      W.setAsideChip(treffer),  // #484: came back after «Nicht jetzt»
       treffer.vorpruefung ? Texte.t("passt nicht: {grund}", { grund: treffer.vorpruefung }) : "",
       sterne ? `${"★".repeat(sterne)}` : "",
       treffer.eigene_sterne ? Texte.t("Eigene: {sterne}", { sterne: "★".repeat(treffer.eigene_sterne) }) : "",

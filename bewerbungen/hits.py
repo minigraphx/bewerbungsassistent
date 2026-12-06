@@ -529,7 +529,8 @@ class Hits:
         only terms with required words found when neither its title nor its text names one (G110): its link is
         remembered for the next screening, and `on_unrelated` hears of it so that its queries count it. A niche hit
         outside the `region` whose title and text name no remote work (G111) goes the same way through `on_outside`;
-        a hit without a required word counts for that reason alone.
+        a hit without a required word counts for that reason alone. A repost of a job set aside with «Nicht jetzt»
+        never joins a hit under «Nicht jetzt» or «Passt nicht»: it comes back as a new hit (#484, `known_jobs.came_back`).
         """
         rejected, new, merged, unrelated, outside = [], 0, 0, [], []
         with _LOCK:
@@ -543,7 +544,8 @@ class Hits:
                     continue
                 if key(hit) in by_key or company_key(hit["firma"]) in excluded:
                     continue
-                twin = _find_twin(hit, stored)
+                old = known_jobs.set_aside(hit, stored, agencies)
+                twin = _find_twin(hit, stored if old is None else known_jobs.undecided(stored))
                 if twin is not None:
                     updated = _with_link(stored, twin, hit, today)
                     if updated is not None:
@@ -558,6 +560,8 @@ class Hits:
                     outside.append(hit)
                     continue
                 entry = _new_entry(self.folder, hit, register, today, agencies, saved_in)
+                if old is not None:
+                    entry, stored = known_jobs.came_back(entry, old, hit, stored, today)
                 reason = check(entry["stelle"], text) if text else ""
                 if reason:
                     entry["vorpruefung"] = reason
