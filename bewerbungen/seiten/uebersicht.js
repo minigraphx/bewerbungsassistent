@@ -278,7 +278,8 @@
     const offen = erinnerung ? erinnerung.ids.filter(id => ravGruende.get(id) === null) : [];
     const text = H.ravNotice({ rav, erinnerung, offen: offen.length, tasks: gezeigteAufgaben(), heute: heuteIso() }, satz);
     $("rav-hinweis").hidden = text === null;
-    if (text !== null) $("rav-hinweis-text").textContent = text;
+    // role=status: rewriting the same text makes some screen readers announce it again.
+    if (text !== null && $("rav-hinweis-text").textContent !== text) $("rav-hinweis-text").textContent = text;
   }
 
   function zeige() {

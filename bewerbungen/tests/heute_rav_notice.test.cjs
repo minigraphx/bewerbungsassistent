@@ -116,3 +116,9 @@ test("Heute hands the notice the tasks it draws: the top card and the «Danach»
   assert.match(source, /const gezeigteAufgaben = \(\) => \(alle\.length \? L\.stehtAn\(zeilen, MAX_AUCH \+ 1\) : \[\]\);/);
   assert.match(source, /const an = gezeigteAufgaben\(\);/, "the same tasks the card and «Danach» show");
 });
+
+test("a redraw with the same text leaves the role=status line untouched, so it is not read out again", () => {
+  const source = fs.readFileSync(path.join(PAGES, "uebersicht.js"), "utf8");
+  assert.match(source, /if \(text !== null && \$\("rav-hinweis-text"\)\.textContent !== text\) \$\("rav-hinweis-text"\)\.textContent = text;/);
+  assert.equal(source.split('$("rav-hinweis-text").textContent =').length - 1, 1, "written in that one place only");
+});
