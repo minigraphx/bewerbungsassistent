@@ -15,6 +15,11 @@ def slashed(text: str) -> str:
     return _OTHER_FORMS.sub("/", COLON_FORM.sub("/", text or ""))
 
 
+def without_form_colons(text: str) -> str:
+    """The text without the colon of each gender form, so a check that refuses every colon still refuses any other."""
+    return COLON_FORM.sub("", text or "")
+
+
 def is_form_colon(text: str, index: int) -> bool:
     """Whether the colon at `index` starts a gender form, so it belongs to its word and separates nothing."""
     return COLON_FORM.match(text, index) is not None

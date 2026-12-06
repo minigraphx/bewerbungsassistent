@@ -245,3 +245,42 @@ def test_the_button_says_when_the_list_is_full(with_note):
     status, answer = post(with_note, "/api/beruf/notiz-uebernehmen", {"zeile": NOTE})
     assert status == 400 and "mehr gehen hier nicht" in answer["fehler"]
     assert path.read_text(encoding="utf-8") == before
+
+
+# UI/UX confirmation 6.12.2026: a gender form with a colon passes the own-term check, any other colon does not
+
+
+GENDER_NOTE = "- Fachmann:frau Betriebsunterhalt"
+
+
+def core_line(server) -> str:  # noqa: F811
+    text = (server.kontext.daten / search_plan.PROFILE).read_text(encoding="utf-8")
+    return next(line for line in text.split("\n") if line.startswith("- Kernliste:"))
+
+
+def test_a_gender_form_note_gets_the_button_and_is_adopted_as_written(server):  # noqa: F811
+    with_lines(server, GENDER_NOTE)
+    before = [{"zeile": GENDER_NOTE, "grund": "ohne „: “ nach der Bezeichnung", "uebernehmbar": True, "alle_gesucht": False}]
+    assert unsearched_shown(server) == (before, before)
+    status, answer = post(server, "/api/beruf/notiz-uebernehmen", {"zeile": GENDER_NOTE})
+    assert status == 200 and answer["anzahl"] == 1
+    assert core_line(server).endswith(", Fachmann:frau Betriebsunterhalt")
+    after = [{**before[0], "uebernehmbar": False, "alle_gesucht": True}]
+    assert unsearched_shown(server) == (after, after)
+
+
+@pytest.mark.parametrize("term", ["Informatiker:in", "Pflegefachmann:frau", "Entwickler:innen Python", "Informatiker*in"])
+def test_aufnehmen_takes_a_gender_form_in_the_persons_spelling(server, term):  # noqa: F811
+    with_lines(server)
+    status, answer = post(server, "/api/beruf/aufnehmen", {"beruf": term})
+    assert status == 200, answer
+    assert core_line(server).endswith(f", {term}")
+
+
+@pytest.mark.parametrize("term", ["Data:Engineer", "Kernliste:Python", "Projektleiter: Digitalisierung", "Informatiker:intern"])
+def test_aufnehmen_still_refuses_any_other_colon(server, term):  # noqa: F811
+    with_lines(server)
+    before = (server.kontext.daten / search_plan.PROFILE).read_text(encoding="utf-8")
+    status, _ = post(server, "/api/beruf/aufnehmen", {"beruf": term})
+    assert status == 400
+    assert (server.kontext.daten / search_plan.PROFILE).read_text(encoding="utf-8") == before
