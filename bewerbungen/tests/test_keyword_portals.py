@@ -5,6 +5,7 @@ extension count the same searches (erweiterung/tests/fixtures/run-size.json). Al
 """
 import json
 
+import portal_limit_notes
 import search_plan
 import search_stages
 import search_terms
@@ -76,7 +77,7 @@ def test_a_line_naming_a_portal_the_app_does_not_know_is_no_limit_and_the_page_s
         assert size_of(profile(f"- Kernliste: Kursplaner\n{line}")) == size_of(profile("- Kernliste: Kursplaner, Lernbegleiter"))
 
     plan = search_plan.parse(profile("- Kernliste: Kursplaner\n- Nur Aarau: Lernbegleiter"))
-    assert search_plan.portal_limit_notes(plan, ALL_ON)["hinweise"] == [
+    assert portal_limit_notes.notes(plan, ALL_ON)["hinweise"] == [
         "Die Zeile „Nur Aarau: …“ nennt ein Portal, das die App nicht kennt. Die Begriffe darin sucht sie darum auf "
         "allen Portalen."]
 
@@ -96,14 +97,14 @@ def test_a_term_whose_portals_are_all_switched_off_runs_in_no_search():
     text = profile("- Kernliste: Kursplaner\n- Nur ictjobs: Lernbegleiter")
     plan = search_plan.parse(text)
 
-    notes = search_plan.portal_limit_notes(plan, ["ictjobs"])
+    notes = portal_limit_notes.notes(plan, ["ictjobs"])
 
     assert notes["begriffe"] == [{"begriff": "Lernbegleiter", "portale": ["ictjobs"], "aus": True,
                                   "ausgeschaltet": ["ictjobs"]}]
     assert notes["hinweise"] == ["„Lernbegleiter“ sucht nur auf ictjobs, und ictjobs ist ausgeschaltet. "
                                  "Der Begriff läuft darum in keiner Suche."]
     assert size_of(text, ["ictjobs"]) == size_of(profile("- Kernliste: Kursplaner"), ["ictjobs"])
-    on = search_plan.portal_limit_notes(plan, ALL_ON)
+    on = portal_limit_notes.notes(plan, ALL_ON)
     assert on == {"begriffe": [{"begriff": "Lernbegleiter", "portale": ["ictjobs"], "aus": False, "ausgeschaltet": []}],
                   "hinweise": []}
 
@@ -111,7 +112,7 @@ def test_a_term_whose_portals_are_all_switched_off_runs_in_no_search():
 def test_several_portals_all_switched_off_are_named_as_these_portals():
     plan = search_plan.parse(profile("- Kernliste: Kursplaner\n- Nur jobs.ch, ictjobs, jobscout24: Lernbegleiter"))
 
-    notes = search_plan.portal_limit_notes(plan, ["jobs.ch", "ictjobs", "jobscout24"])
+    notes = portal_limit_notes.notes(plan, ["jobs.ch", "ictjobs", "jobscout24"])
 
     assert notes["begriffe"][0]["aus"] is True
     assert notes["hinweise"] == ["„Lernbegleiter“ sucht nur auf jobs.ch, ictjobs und jobscout24, und diese Portale sind "
@@ -122,7 +123,7 @@ def test_a_term_with_only_some_of_its_portals_off_names_them_and_still_runs():
     text = profile("- Kernliste: Kursplaner\n- Nur jobs.ch, ictjobs, jobscout24: Lernbegleiter")
     plan = search_plan.parse(text)
 
-    notes = search_plan.portal_limit_notes(plan, ["jobscout24", "ictjobs"])
+    notes = portal_limit_notes.notes(plan, ["jobscout24", "ictjobs"])
 
     assert notes == {"begriffe": [{"begriff": "Lernbegleiter", "portale": ["jobs.ch", "ictjobs", "jobscout24"],
                                    "aus": False, "ausgeschaltet": ["ictjobs", "jobscout24"]}], "hinweise": []}

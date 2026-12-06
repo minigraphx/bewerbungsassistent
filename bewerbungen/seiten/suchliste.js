@@ -19,6 +19,7 @@ window.Suchliste = (() => {
   let laeufe = 0;  // how many runs that is; with some, a term without an entry says it was not searched yet
   let portale = new Map();  // per term the portals the profile limits it to (G105)
   let pflicht = new Map();  // per term the words its hits need (G110)
+  let gruppen = new Map();  // per term the free group under Keywords it comes from (#494)
   let optionen = {};
   let zeilen = [];  // per term its row and buttons, to find the focused one again after drawing anew
   let ziehen = null;
@@ -72,7 +73,7 @@ window.Suchliste = (() => {
 
   // G105, G110: under the name, so the row keeps its handle and buttons; it moves with its term.
   function portalZeile(name) {
-    const teile = L.zusatzTeile(portale.get(name), pflicht.get(name));
+    const teile = L.zusatzTeile(portale.get(name), pflicht.get(name), gruppen.get(name));
     return teile.length ? el("span", { class: "suchliste__portale caption" }, ...window.DotLine.render(teile, el)) : null;
   }
 
@@ -215,5 +216,11 @@ window.Suchliste = (() => {
     if (liste && !ziehen && offen === 0) zeichne();
   }
 
-  return { zeige, ertrag: zeigeErtrag, portale: zeigePortale, pflicht: zeigePflicht };
+  /** The free group of terms (#494), as /api/suche/liste gives them in `begriff_gruppe`. */
+  function zeigeGruppen(eintraege) {
+    gruppen = new Map((eintraege || []).map(eintrag => [eintrag.begriff, eintrag.gruppe]));
+    if (liste && !ziehen && offen === 0) zeichne();
+  }
+
+  return { zeige, ertrag: zeigeErtrag, portale: zeigePortale, pflicht: zeigePflicht, gruppe: zeigeGruppen };
 })();

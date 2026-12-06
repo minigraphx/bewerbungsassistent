@@ -41,13 +41,16 @@
    * The whole caption of a term: its portals (G105), then its required words (G110), «Pflichtbezug: Informatik, ICT».
    * @param {object|undefined} portalEintrag  the entry of `begriff_portale`
    * @param {string[]|undefined} woerter  the required words
+   * @param {string|undefined} gruppe  the label of the free group the term comes from (#494)
    * @returns {string[]}
    */
-  function zusatzTeile(portalEintrag, woerter) {
+  function zusatzTeile(portalEintrag, woerter, gruppe) {
     const liste = Array.isArray(woerter) ? woerter : [];
     const pflicht = liste.length === 1 ? [Texte.t("Pflichtbezug: {wort}", { wort: liste[0] })]
       : liste.length ? [Texte.t("Pflichtbezug: {woerter}", { woerter: liste.join(", ") })] : [];
-    return [...portalTeile(portalEintrag), ...pflicht];
+    // #494: a term from a free group under Keywords names it, «aus „Ergänzend“»; the core list and «Nur» lines do not
+    const herkunft = gruppe ? [Texte.t("aus „{gruppe}“", { gruppe })] : [];
+    return [...herkunft, ...portalTeile(portalEintrag), ...pflicht];
   }
 
   const logik = { verschoben, zielIndex, ansage, knopfNamen, portalTeile, zusatzTeile };

@@ -71,11 +71,13 @@ SETTINGS_DE = ("So sucht die App heute", "Was suchst du?", "Doppelt gesucht", ">
                "Im sichtbaren Tab suchen", "Text an die KI", ">Jetzt suchen<")
 PAGE_FILES = ("seiten/suche-einstellen.html", "seiten/suche-einstellen.js", "seiten/suchliste-logik.js", "seiten/suchliste.js",
               "seiten/portal-wahl.js", "seiten/zeitfenster.js", "seiten/suche-rahmen-logik.js", "seiten/suche-rahmen.js",
-              "seiten/orte-hinweise.js", "seiten/beruf-vorschlag.js")
+              "seiten/orte-hinweise.js", "seiten/beruf-vorschlag.js", "seiten/nicht-gesucht-logik.js",
+              "seiten/nicht-gesucht.js")
 # The modules behind /api/beruf/*, /api/suche/angebot, /einstellungen, /liste, /orte-hinweise*, /rahmen and
 # /zeitfenster; routes_search.py and routes_frame.py are finished already (#416, #422).
 ROUTE_FILES = ("routes_career.py", "ai/career.py", "search_terms.py", "routes_window.py", "routes_place_notices.py",
-               "place_notices.py", "search_frame.py", "portal_places.py", "search_plan.py", "routes_frame.py")
+               "place_notices.py", "search_frame.py", "portal_places.py", "search_plan.py", "routes_frame.py",
+               "line_labels.py")
 
 
 @pytest.fixture

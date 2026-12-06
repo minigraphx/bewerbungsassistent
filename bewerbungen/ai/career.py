@@ -5,6 +5,7 @@ What comes back is checked before anyone sees it. Nothing is written here; addin
 """
 import re
 
+import gender_forms
 import search_plan
 from ai import prompts, tasks
 from ai.errors import BAD_ANSWER, AiError
@@ -55,7 +56,9 @@ def is_own_term(name: object, kind: str, max_chars: int) -> bool:
     """A term the person adds: within the limits Meine Angaben sets for its field, which count no words (#316)."""
     if kind == search_plan.KIND_APPRENTICESHIP:
         return is_profession(name, max_chars)
-    return is_job_term(name, max_chars, max_words=None)
+    # The length counts the colon of „Informatiker:in“ as written; only the pattern reads the term without it.
+    return (isinstance(name, str) and _written_length(name) <= max_chars
+            and is_job_term(gender_forms.without_form_colons(name), max_chars, max_words=None))
 
 
 def clean_answers(body: object) -> dict[str, str]:

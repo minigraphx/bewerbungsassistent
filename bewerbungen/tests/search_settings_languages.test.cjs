@@ -407,8 +407,8 @@ async function settingsPage(ertrag) {
     SucheAnzeige: { regionText: () => "", nischenText: () => "", nischenSchalter: () => false, zusammenfassung: () => [] },
     TrefferLogik: { wahlAus: () => "lehrstelle" }, SuchbegriffeLogik: {},
     SucheRahmen: { zeige() {} }, TitelfilterBeispiele: { begriffe() {}, beispiele() {} }, Suchbegriffe: { zeige() {} },
-    Suchliste: { portale() {}, pflicht() {} }, PortalWahl: { zeige() {} }, SucheErtrag: { zeige() {} },
-    DoppeltGesucht: { lade() {} }, OrteHinweise: { lade() {} },
+    Suchliste: { portale() {}, pflicht() {}, gruppe() {} }, PortalWahl: { zeige() {} }, SucheErtrag: { zeige() {} },
+    DoppeltGesucht: { lade() {} }, OrteHinweise: { lade() {} }, NichtGesucht: { zeige() {} },
     App: { holen: async route => { if (routes[route] instanceof Error) throw routes[route]; return routes[route]; } },
   });
   await settle();

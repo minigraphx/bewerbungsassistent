@@ -9,6 +9,8 @@ every list that carries the term carries the rule too.
 import dataclasses
 import re
 
+from gender_forms import slashed
+
 WHOLE_WORD = "(ganzes Wort)"
 MAX_SHORT = 3  # letters and digits of a term that only matches as a whole word
 _MARKER = re.compile(r"\s*\(\s*ganzes\s+wort\s*\)", re.IGNORECASE)
@@ -34,13 +36,14 @@ def whole_word(term: str) -> bool:
 
 
 def _pattern(term: str) -> re.Pattern:
-    word = re.escape(bare(term))
+    word = re.escape(slashed(bare(term)))
     rule = rf"(?<!\w){word}(?!\w)" if whole_word(term) else rf"(?<!\w){word}|{word}(?!\w)"
     return re.compile(rule, re.IGNORECASE)
 
 
 def matches(title: str, term: str) -> bool:
-    return bool(bare(term)) and _pattern(term).search(title or "") is not None
+    """Gender forms compare in their slash form on both sides, „Informatiker:in“ as „Informatiker/in“ (#494)."""
+    return bool(bare(term)) and _pattern(term).search(slashed(title or "")) is not None
 
 
 def all_matches(title: str, terms: tuple[str, ...]) -> tuple[str, ...]:

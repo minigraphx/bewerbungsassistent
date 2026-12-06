@@ -122,6 +122,8 @@ Vorlagen im Repo:
 | `suchprofil.md` | `vorlagen/suchprofil.md` oder `vorlagen/suchprofil-lehrstelle.md` |
 | `anschreiben/stil.md`, `anschreiben/bausteine.md` | `vorlagen/anschreiben/` |
 
+Neue Suchbegriffe kommen in die Kernliste; eigene Gruppen nur, wenn die Person sie will, in der Form der Vorlage.
+
 Vorgehen:
 
 1. **Entwurf vorher sichern**, falls die Dateien schon bestehen: `.venv/bin/python bewerbungen/entwurf.py <datenordner> <dateien> -m "Einstieg: …"`. Danach schreiben und nochmals sichern.
