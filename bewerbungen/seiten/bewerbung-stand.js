@@ -1,6 +1,6 @@
 "use strict";
 // The stage of one application on its page (#486, B1): the pill as a menu (stand-menu.js), the Job-Room line beside it
-// with «Eintragen» and an 8 s «Rückgängig», and the buttons of the next-step card that change the stage: the answers
+// with «Als eingetragen markieren» (#518) and an 8 s «Rückgängig», and the buttons of the next-step card that change the stage: the answers
 // while waiting, the question after a past interview as on Heute (#490), «Wieder aufnehmen» on a closed application.
 // Every change goes through POST /api/bewerbung (only the stage and what it needs) or the routes Heute uses, then
 // `refresh` redraws the page from the server without a reload. A visually hidden role=status line says what changed,
@@ -129,7 +129,7 @@
       const shown = SM().jobroomShown(b, rav());
       jobroom.hidden = !shown;
       if (!shown) return jobroom.replaceChildren();
-      const action = !b.rav_eingetragen_am ? knopf(global.Texte.text("bewerbung.jobroom-eintragen", satz()), enter, "btn btn--sm")
+      const action = !b.rav_eingetragen_am ? knopf(Texte.t("Als eingetragen markieren"), enter, "btn btn--sm")
         : jobroomUndo ? knopf(Texte.t("Rückgängig"), undoEntry, "btn btn--quiet btn--sm stage-jobroom__undo") : "";
       return jobroom.replaceChildren(el("span", { class: "stage-jobroom__text" }, SM().jobroomLine(datum(b.rav_eingetragen_am))), action);
     }

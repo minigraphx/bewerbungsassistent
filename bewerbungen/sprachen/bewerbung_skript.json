@@ -57,10 +57,6 @@
   "Wieder aufnehmen": {"fr": "Reprendre", "en": "Reopen"},
   "Job-Room: noch nicht eingetragen": {"fr": "Job-Room\u00a0: pas encore saisie", "en": "Job-Room: not entered yet"},
   "Job-Room: eingetragen am {datum}": {"fr": "Job-Room\u00a0: saisie le {datum}", "en": "Job-Room: entered on {datum}"},
-  "texte:bewerbung.jobroom-eintragen": {
-    "fr": {"sie": "Saisir", "du": "Saisir"},
-    "en": {"sie": "Enter"}
-  },
   "Die Unterlagen dieser Bewerbung bleiben gespeichert.": {
     "fr": "Les documents de cette candidature restent enregistrés.", "en": "The documents of this application stay saved."
   },
