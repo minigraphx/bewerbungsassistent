@@ -814,6 +814,11 @@ label.check input { margin-top: 3px; }
 .crumbs { margin: 0; font-size: 14px; line-height: 20px; color: var(--text-muted); }  /* the path above an application (#261) */
 .crumbs a { color: var(--text); }
 .crumbs a:hover { color: var(--text-strong); }
+/* #505: the breadcrumb and, at the right of its row, the link to the next application in the same stage */
+.application__path { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: var(--space-1) var(--space-4); }
+.next-application { margin: 0; font-size: 14px; line-height: 20px; color: var(--text-muted); }
+.next-application a { color: var(--text); }
+.next-application a:hover { color: var(--text-strong); }
 .application > .status-line { margin: 0; }
 .application > .status-line:empty { display: none; }
 .application__head { display: flex; flex-wrap: wrap; gap: var(--space-3) var(--space-5); justify-content: space-between; align-items: flex-start; }
