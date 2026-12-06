@@ -13,6 +13,8 @@
   const END_STAGE = { Gemerkt: "Verworfen", Bewerben: "Verworfen", Beworben: "Zurückgezogen", "Gespräch": "Zurückgezogen" };
   const VIEWS = ["gemerkt", "beworben", "abgeschlossen", "alle"];
   const NO_DATE = "–";
+  const DATE = /\d{2}\.\d{2}\.\d{4}/;
+  const NO_BREAK = String.fromCharCode(0xa0);
 
   function applications(count) {
     const Texte = texts();
@@ -74,16 +76,25 @@
     return count === 1 ? Texte.t("1 angehakt") : Texte.t("{anzahl} angehakt", { anzahl: count });
   }
 
-  /** The column Bis wann: the deadline or the date of the interview, the day to follow up, or a dash. A past
-   *  interview says so, since its date is no longer one to meet (#490). `t` gives a text set in the person's form. */
+  /** The column Bis wann: the deadline, the interview as «Gespräch am …» whether past or to come (#490, #515), the day
+   *  to follow up, or a dash. `t` gives a text set in the person's form. */
   function dueText({ bewerbung: b, schritt }, t = (key, values) => texts().text(key, "stelle-sie", values)) {
     const Texte = texts();
-    if (schritt.art === "debrief") return L.whenText(schritt, t);
+    if (schritt.art === "debrief" || (schritt.art === "gespraech" && schritt.frist)) return L.whenText(schritt, t);
     if (schritt.frist) return L.datum(schritt.frist);
     if (schritt.art === "rav" && schritt.bis) return Texte.t("bis {datum}", { datum: L.datum(schritt.bis) });
     if (schritt.art === "warten" && schritt.zusatz) return Texte.t("nachfragen ab {datum}", { datum: L.datum(schritt.zusatz) });
     if (b.status === "Gespräch") return Texte.t("offen");
     return NO_DATE;
+  }
+
+  /** The cell of Bis wann as drawn: the narrow column may break only before the date, so the words before it are
+   *  joined by no-break spaces («Gespräch am» stays on one line, #515). Heute keeps the plain text of dueText. */
+  function dueCellText(text) {
+    const at = text.search(DATE);
+    if (at <= 0) return text;
+    const words = text.slice(0, at).trimEnd();
+    return words.replace(/ /g, NO_BREAK) + text.slice(words.length);
   }
 
   /** The column heads as each cell repeats them on a narrow screen (data-label). */
@@ -127,7 +138,7 @@
     return VIEWS.includes(name) ? name : null;
   }
 
-  const logic = { discardPlan, discardCount, discardQuestion, discardNotes, discardDone, selectionHint, dueText, viewFromHash,
+  const logic = { discardPlan, discardCount, discardQuestion, discardNotes, discardDone, selectionHint, dueText, dueCellText, viewFromHash,
                   columnLabels, rowTexts, gradeWord, gradeLabel, noGrade };
   if (typeof module !== "undefined") module.exports = logic;
   else global.BewerbungenLogic = logic;

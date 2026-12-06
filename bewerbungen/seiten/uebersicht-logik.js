@@ -322,7 +322,7 @@
       case "rav": return anzahl > 1
         ? { titel: Texte.t("{anzahl} Bewerbungen im Job-Room eintragen", { anzahl }), zusatz: Texte.t("fürs RAV") }
         : { titel: Texte.t("Im Job-Room eintragen"), zusatz: Texte.t("fürs RAV") };
-      case "gespraech": return schritt.frist ? { titel: t("bewerbung.gespraech"), zusatz: datum(schritt.frist) }
+      case "gespraech": return schritt.frist ? { titel: t("bewerbung.gespraech"), zusatz: interviewOn(schritt.frist, t) }
         : { titel: t("heute.gespraech.termin"), zusatz: "" };
       case "debrief": return { titel: t("heute.debrief.titel", { firma: schritt.firma || "" }), zusatz: interviewOn(schritt.interview, t) };
       case "entscheiden": return anzahl > 1
