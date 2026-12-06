@@ -102,7 +102,8 @@ async function settingsPage(region, senden) {
     Texte: { ...require("../seiten/texte.js"), anwenden: () => {} },
     SucheAnzeige: Anzeige, DotLine: { render: () => [] }, TrefferLogik: { wahlAus: () => "lehrstelle" },
     SuchbegriffeLogik: {}, SucheRahmen: { zeige() {} }, TitelfilterBeispiele: { begriffe() {}, beispiele() {} },
-    Suchbegriffe: { zeige() {} }, Suchliste: { portale() {}, pflicht() {} }, PortalWahl: { zeige() {} },
+    Suchbegriffe: { zeige() {} }, Suchliste: { portale() {}, pflicht() {}, gruppe() {} }, PortalWahl: { zeige() {} },
+    NichtGesucht: { zeige() {} },
     SucheErtrag: { zeige() {} }, DoppeltGesucht: { lade() {} }, OrteHinweise: { lade() {} },
   };
   const context = { window, document: doc, console, setTimeout, CustomEvent: class { constructor(type) { this.type = type; } } };

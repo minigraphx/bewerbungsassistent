@@ -38,6 +38,10 @@
       <details id="ertrag-leer" class="ertrag-details" hidden><summary id="ertrag-leer-titel"></summary><ul id="ertrag-leer-liste" class="ertrag-liste"></ul></details>
       <details id="ertrag-pflicht" class="ertrag-details" hidden><summary id="ertrag-pflicht-titel"></summary><ul id="ertrag-pflicht-liste" class="ertrag-liste"></ul></details>
       <ul id="suchliste-portale-hinweise" class="suchliste-hinweise" hidden></ul>
+      <details id="nicht-gesucht" class="ertrag-details nicht-gesucht" hidden><summary id="nicht-gesucht-titel"></summary>
+        <p class="caption nicht-gesucht__erklaerung">Die App hält diese Zeilen für Notizen und sucht ihre Wörter nicht. Als Suchgruppe gilt eine Zeile wie „- Ergänzend: Begriff, Begriff“: eine kurze Bezeichnung, danach Begriffe mit Komma, ohne Sätze.</p>
+        <ul id="nicht-gesucht-liste" class="nicht-gesucht__liste"></ul>
+      </details>
       <div id="doppelt" class="notice notice--warning doppelt" hidden><h3 id="doppelt-titel" class="notice__title doppelt__titel">Doppelt gesucht</h3><ul id="doppelt-liste" class="doppelt__liste"></ul></div>
       <label id="suchliste-neu-label" class="field__label" for="suchliste-neu"></label>
       <div class="suchliste__neu"><input class="input" id="suchliste-neu" type="text" autocomplete="off" aria-describedby="suchliste-neu-hinweis"><button type="button" class="btn btn--sm" id="suchliste-aufnehmen">Aufnehmen</button></div>
@@ -238,6 +242,8 @@
 <script src="/suchliste.js"></script>
 <script src="/suche-ertrag.js"></script>
 <script src="/doppelt-gesucht.js"></script>
+<script src="/nicht-gesucht-logik.js"></script>
+<script src="/nicht-gesucht.js"></script>
 <script src="/beruf-vorschlag.js"></script>
 <script src="/portal-wahl.js"></script>
 <script src="/zeitfenster.js"></script>

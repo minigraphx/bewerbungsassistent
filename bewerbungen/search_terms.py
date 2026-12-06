@@ -13,6 +13,7 @@ other, but a new term never goes there, and a profile from the form keeps the li
 import re
 from collections.abc import Callable
 
+import line_labels
 import numbered_order
 import required_words
 import search_frame
@@ -28,10 +29,9 @@ KEYWORDS_SECTION = "## Keywords"
 AFTER_DIRECTIONS = "## Region"
 REGION_SECTION = AFTER_DIRECTIONS
 CORE_LIST = re.compile(r"^(-\s+kernliste[^:]*:\s*)(.*)$", re.IGNORECASE)
-# Every named line under Keywords but the niches is searched (#174), so a term can be removed from any of them;
-# of the core lists only the first counts.
-GROUP_LINE = re.compile(r"^(-\s+[^:]+:\s*)(.*)$")
-OTHER_GROUP = re.compile(r"^-\s+(?!kernliste|nischen)[^:]+:\s*\S", re.IGNORECASE)
+# Every named line under Keywords but the niches and the notes is searched (#174, #494), so a term can be removed from
+# any of them; of the core lists only the first counts.
+GROUP_LINE = line_labels.GROUP_LINE
 TERMS_AND_REMARK = re.compile(r"^([^(]*?)(\s*\(.*)?$")
 TITLE_SECTION = "## Titelfilter"
 TITLE_LABELS = {"positiv": "Positiv", "ausschluss": "Ausschluss"}
@@ -77,8 +77,23 @@ def _group_lines(lines: list[str]) -> list[int]:
     if start is None:
         return []
     core = _core_list_line(lines)
-    others = [i for i in range(start + 1, end) if OTHER_GROUP.match(lines[i].strip())]
+    others = [start + 1 + entry.position for entry in search_plan.keyword_lines(lines[start + 1:end])
+              if entry.kind in (line_labels.GROUP, line_labels.LIMIT) and entry.value]
     return [*([core] if core is not None else []), *others]
+
+
+def group_captions(text: str) -> dict[str, str]:
+    """Per searched term from a free group under Keywords its label, so the list can say where it comes from (#494);
+    a term the core list or a «Nur» line names first gets none."""
+    if APPRENTICESHIP_MARK in text:
+        return {}
+    sources: dict[frozenset[str], line_labels.KeywordLine] = {}
+    for entry in search_plan.keyword_lines(search_plan.section_lines(text, KEYWORDS_SECTION)):
+        if entry.kind in (line_labels.CORE, line_labels.GROUP, line_labels.LIMIT):
+            for term in search_plan.split_terms(entry.value):
+                sources.setdefault(_words_as_shown(term), entry)
+    return {term: sources[words].label for term in search_plan.job_terms(text)
+            if (words := profession_words(term)) in sources and sources[words].kind == line_labels.GROUP}
 
 
 def _is_limit(line: str) -> bool:

@@ -57,6 +57,8 @@ Ein breiter Begriff kann Pflichtwörter tragen: «Kursleiter (nur mit Informatik
 
 Ohne Angabe sucht die App jeden Begriff auf allen Portalen. Eine eigene Zeile wie `- Nur jobs.ch, job-room: Lernbegleiter, Kursleiter` beschränkt ihre Begriffe auf die genannten Portale, geschrieben wie in der Tabelle oben und mit Komma getrennt; es darf mehrere geben. Nennt eine Zeile ein Portal, das die App nicht kennt, sucht sie deren Begriffe überall. Die Nischen lassen sich nicht beschränken.
 
+Eine eigene Gruppe schreibt man wie „- Ergänzend: Begriff, Begriff“: kurze Bezeichnung, Doppelpunkt mit Leerzeichen, Begriffe mit Komma. Notizen stehen ohne „: “ oder beginnen mit „Notiz:“; die App sucht sie nicht. „Informatiker:in“ bleibt ein Begriff.
+
 ## Titelfilter
 - Positiv: Python, Software, Entwickler/Developer/Engineer, Daten/Data, Web, Learning, Trainer
 - Ausschluss: Praktikum, Lehrstelle, Werkstudent, PhD, Sales (ganzes Wort), Head of
