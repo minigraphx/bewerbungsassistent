@@ -13,13 +13,17 @@ window.NichtGesucht = (() => {
     $("suchliste-status").focus();
   }
 
+  function reportNoteNotAdopted(fehler) {
+    melde(fehler.message, "fehler");
+  }
+
   async function uebernehme(zeile, knopf) {
     knopf.disabled = true;
     try {
       const { anzahl } = await senden("/api/beruf/notiz-uebernehmen", { zeile });
       melde(L.fertig(anzahl), "ok");
     } catch (fehler) {
-      melde(fehler.message, "fehler");
+      reportNoteNotAdopted(fehler);
     } finally {
       knopf.disabled = false;
       document.dispatchEvent(new CustomEvent("suchprofil-geaendert"));  // after a refusal too: the profile may have changed
