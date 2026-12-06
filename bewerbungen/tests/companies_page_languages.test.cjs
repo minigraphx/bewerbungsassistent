@@ -145,12 +145,14 @@ test("the buttons of a row and the labels of its cells come in the app language"
              several: p.buttons("probe-handel-ag"), failed: p.buttons("fehlerhaus-ag"), cells: p.cellLabels("muster-industrie-ag"),
              hidden: p.rowText("muster-industrie-ag") };
   });
-  assert.deepEqual(shown.de.found, ["Neu prüfen", "Bei kununu ansehen", "Von Hand eintragen", "Diese Firma nicht mehr zeigen"]);
-  assert.deepEqual(shown.fr.found, ["Revérifier", "Voir sur kununu", "Saisir à la main", "Ne plus afficher cette entreprise"]);
-  assert.deepEqual(shown.en.found, ["Re-check", "View on kununu", "Enter by hand", "Stop showing this company"]);
-  assert.deepEqual(shown.fr.open, ["Vérifier", "Saisir à la main", "Ne plus afficher cette entreprise"]);
-  assert.deepEqual(shown.en.missing, ["Search on kununu", "Assign by hand", "Enter by hand", "Show this company again"]);
-  assert.deepEqual(shown.fr.missing, ["Chercher sur kununu", "Associer à la main", "Saisir à la main", "Afficher à nouveau cette entreprise"]);
+  // #523, UI/UX ruling 7.12.2026: the value button says what it does, «… à la main» / «by hand» stays with assigning
+  assert.deepEqual(shown.de.found, ["Neu prüfen", "Bei kununu ansehen", "Wert selbst angeben", "Diese Firma nicht mehr zeigen"]);
+  assert.deepEqual(shown.fr.found, ["Revérifier", "Voir sur kununu", "Indiquer la valeur", "Ne plus afficher cette entreprise"]);
+  assert.deepEqual(shown.en.found, ["Re-check", "View on kununu", "Type in the value", "Stop showing this company"]);
+  assert.deepEqual(shown.fr.open, ["Vérifier", "Indiquer la valeur", "Ne plus afficher cette entreprise"]);
+  assert.deepEqual(shown.de.missing, ["Bei kununu suchen", "Selbst zuordnen", "Wert selbst angeben", "Diese Firma wieder zeigen"]);
+  assert.deepEqual(shown.en.missing, ["Search on kununu", "Assign by hand", "Type in the value", "Show this company again"]);
+  assert.deepEqual(shown.fr.missing, ["Chercher sur kununu", "Associer à la main", "Indiquer la valeur", "Afficher à nouveau cette entreprise"]);
   assert.deepEqual(shown.fr.several.slice(0, 1), ["Choisir la bonne"]);
   assert.deepEqual(shown.en.several.slice(0, 1), ["Choose the matching one"]);
   assert.deepEqual(shown.fr.failed.slice(0, 1), ["Vérifier à nouveau"]);
@@ -160,6 +162,21 @@ test("the buttons of a row and the labels of its cells come in the app language"
   assert.ok(shown.de.hidden.includes(": Muster Industrie AG, öffnet neuen Tab"));
   assert.ok(shown.fr.hidden.includes(": Muster Industrie AG, ouvre un nouvel onglet"));
   assert.ok(shown.en.hidden.includes(": Muster Industrie AG, opens a new tab"));
+});
+
+/** The buttons of one row whose names occur more than once; the hidden company name is the same for all, so the label counts. */
+const repeated = names => names.filter((name, at) => names.indexOf(name) !== at);
+
+test("no row of Firmen shows two buttons with the same name, in de, fr and en (#523)", async () => {
+  const shown = await inAll(async () => {
+    const p = await page();
+    return Object.fromEntries([...p.rows().keys()].map(key => [key, p.buttons(key)]));
+  });
+  for (const language of ["de", "fr", "en"]) {
+    const doubled = Object.entries(shown[language]).filter(([, names]) => repeated(names).length);
+    assert.deepEqual(doubled, [], language);
+  }
+  assert.deepEqual(repeated(["Associer à la main", "Associer à la main"]), ["Associer à la main"]);
 });
 
 test("the line under the title has a singular for one company and one found", async () => {
@@ -223,9 +240,9 @@ test("the dialogs to assign a page and to enter a value say the company in the a
   assert.equal(shown.de.assign, "Welche kununu-Seite gehört zu Testlogistik GmbH?");
   assert.equal(shown.fr.assign, `Quelle page kununu correspond à Testlogistik GmbH${NBSP}?`);
   assert.equal(shown.en.assign, "Which kununu page belongs to Testlogistik GmbH?");
-  assert.equal(shown.de.handTitle, "kununu-Wert für Beispiel Bau AG eintragen");
-  assert.equal(shown.fr.handTitle, "Saisir la valeur kununu pour Beispiel Bau AG");
-  assert.equal(shown.en.handTitle, "Enter the kununu value for Beispiel Bau AG");
+  assert.equal(shown.de.handTitle, "kununu-Wert für Beispiel Bau AG angeben");
+  assert.equal(shown.fr.handTitle, "Indiquer la valeur kununu pour Beispiel Bau AG");
+  assert.equal(shown.en.handTitle, "Type in the kununu value for Beispiel Bau AG");
   assert.deepEqual(shown.de.said, ["Testlogistik GmbH: Seite bei kununu zugeordnet. Der Wert kommt mit der nächsten Prüfung.",
     "Beispiel Bau AG: kununu-Wert eingetragen."]);
   assert.deepEqual(shown.fr.said, [
@@ -233,6 +250,15 @@ test("the dialogs to assign a page and to enter a value say the company in the a
     `Beispiel Bau AG${NBSP}: valeur kununu saisie.`]);
   assert.deepEqual(shown.en.said, ["Testlogistik GmbH: kununu page assigned. The value comes with the next check.",
     "Beispiel Bau AG: kununu value entered."]);
+});
+
+test("the value dialog saves with «Speichern», «Enregistrer» or «Save» (#523)", () => {
+  const html = fs.readFileSync(path.join(__dirname, "..", "seiten", "firmen.html"), "utf8");
+  const form = html.slice(html.indexOf('<form method="dialog" id="hand-form"'), html.indexOf("</form>", html.indexOf('id="hand-form"')));
+  const submit = form.match(/<button type="submit"[^>]*>([^<]+)<\/button>/);
+  assert.ok(submit, "the value dialog has a submit button");
+  assert.equal(submit[1], "Speichern");
+  assert.deepEqual([catalogFor("fr").texte.Speichern, catalogFor("en").texte.Speichern], ["Enregistrer", "Save"]);
 });
 
 test("the choice among several companies and its messages come in the app language", async () => {

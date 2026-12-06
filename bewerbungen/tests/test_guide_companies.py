@@ -32,12 +32,21 @@ def test_the_guide_says_a_check_runs_on_click_and_sends_only_the_company_name():
     assert "nur der Firmenname" in section
 
 
+# UI/UX ruling 7.12.2026 on #523: the paragraph on a value that cannot be read, word for word
+VALUE_BY_HAND = (
+    "Lässt sich kein Wert lesen, zum Beispiel weil kununu eine Prüfseite zeigt, bleibt der Tab offen. Klicken Sie dann "
+    "im Reiter **Firmen** auf **Wert selbst angeben**; den Knopf hat jede Firma ohne Wert und jede, deren Wert älter "
+    "als 90 Tage ist. Geben Sie den Wert und die Anzahl Bewertungen so ein, wie sie bei kununu stehen, und klicken Sie "
+    "auf **Speichern**.")
+
+
 def test_the_guide_says_how_to_assign_a_company_or_enter_a_value_by_hand():
     section = _section()
 
-    for step in ("**Selbst zuordnen**", "**Passende wählen**", "**Von Hand eintragen**", "**Zuordnen**"):
+    for step in ("**Selbst zuordnen**", "**Passende wählen**", "**Zuordnen**"):
         assert step in section
-    assert "den Knopf hat jede Firma ohne Wert und jede, deren Wert älter als 90 Tage ist" in section
+    assert VALUE_BY_HAND in section
+    assert "**Von Hand eintragen**" not in section
 
 
 def test_every_name_in_bold_is_shown_by_the_app():

@@ -82,12 +82,18 @@ test("the application page explains the Job-Room entry, then offers to copy the 
   }
 });
 
-test("the card on Heute uses the same explanation, without the offer to copy", () => {
+// UI/UX ruling 7.12.2026: the card keeps its first sentence, then the shared explanation and nothing else
+const NOT_ENTERED = {
+  de: "Beworben, aber noch nicht als Arbeitsbemühung eingetragen.",
+  fr: "Candidature envoyée, mais pas encore saisie comme recherche d'emploi.",
+  en: "Applied, but not yet entered as a job search effort.",
+};
+
+test("the card on Heute says what is open, then the same explanation, without the offer to copy", () => {
   for (const language of LANGUAGES) {
     for (const [form, set] of Object.entries(SETS)) {
       const shown = inLanguage(language, () => texte.text("uebersicht.karte.rav", set));
-      assert.ok(shown.includes(EXPLANATION[language][form]), `${language} ${form}: ${shown}`);
-      assert.ok(!shown.includes(COPY_ONE_BY_ONE[language][form]), `${language} ${form}: ${shown}`);
+      assert.equal(shown, `${NOT_ENTERED[language]} ${EXPLANATION[language][form]}`, `${language} ${form}`);
     }
   }
 });
