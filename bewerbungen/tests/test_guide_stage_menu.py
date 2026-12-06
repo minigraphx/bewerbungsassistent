@@ -26,10 +26,11 @@ def test_the_guide_says_how_the_stage_menu_works():
     part = _part()
 
     for words in ("Pfeiltasten", "Esc", "ohne dass die Seite neu lädt", "zwei Klicks", "**Wieder aufnehmen**",
-                  "**Wie war das Gespräch?**", "8 Sekunden", "**Job-Room: noch nicht eingetragen**", "**Eintragen**",
-                  "neben dem Stand **Rückgängig**"):
+                  "**Wie war das Gespräch?**", "8 Sekunden", "**Job-Room: noch nicht eingetragen**",
+                  "**Als eingetragen markieren**", "neben dem Stand **Rückgängig**"):
         assert words in part
     assert "▾" not in part, "the caret is a drawn chevron now, not a character"
+    assert "**Eintragen**" not in part, "the header button says what it does (#518)"
 
 
 def test_every_name_in_bold_is_shown_by_the_app():
