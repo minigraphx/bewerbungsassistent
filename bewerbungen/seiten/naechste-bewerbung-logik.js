@@ -77,12 +77,11 @@
 
   const zaehler = (nummer, anzahl) => Texte.t("{nummer} von {anzahl}", { nummer, anzahl });
   const weiter = stand => Texte.t("Nächste in „{stand}“", { stand });
-  const linkName = stand => Texte.t("Nächste Bewerbung im Stand „{stand}“", { stand });
   const keineWeitere = stand => Texte.t("Keine weitere in „{stand}“", { stand });
   const zurListe = () => Texte.t("Zur Liste");
 
   const logik = { OFFENE_STAENDE, SPEICHER, LISTE, PARAMETER, listenAnsicht, gespeicherteFolge, behalten, startStand, folge,
-    naechste, position, adresse, zaehler, weiter, linkName, keineWeitere, zurListe };
+    naechste, position, adresse, zaehler, weiter, keineWeitere, zurListe };
   if (typeof module !== "undefined") module.exports = logik;
   else global.NaechsteBewerbungLogik = logik;
 })(typeof window !== "undefined" ? window : globalThis);

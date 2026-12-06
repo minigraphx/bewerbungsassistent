@@ -38,7 +38,7 @@ const job = (id, status, passung, fields = {}) => ({ id, firma: `Muster ${id} AG
 // Three in «Bewerben»: by grade b2 (5.5), b3 (5), b1 (4); the others are in other stages
 const REGISTER = [
   job("b1", "Bewerben", 4), job("g1", "Gemerkt", 6), job("b2", "Bewerben", 5.5), job("w1", "Beworben", 5.8),
-  job("b3", "Bewerben", 5), job("z1", "Absage", 5.9),
+  job("b3", "Bewerben", 5), job("z1", "Absage", 5.9), job("s1", "Gespräch", 5),
 ];
 
 /** One tab: its sessionStorage lives across the pages it opens, as in the browser. */
@@ -83,6 +83,9 @@ async function open(browserTab, search, { language = "de", satz = "stelle-sie" }
 /** The page the link leads to, as the browser opens it from its href. */
 const follow = (browserTab, link, options) => open(browserTab, link.getAttribute("href").replace("/bewerbung", ""), options);
 const visible = node => node.textContent.replaceAll(",", "");  // the dot line adds a comma for screen readers only
+/** What a screen reader reads of a node: its text without the parts marked aria-hidden. */
+const spoken = node => node.children
+  .map(child => (typeof child === "string" ? child : child.getAttribute("aria-hidden") === "true" ? "" : spoken(child))).join("");
 const setStage = (browserTab, id, status) => {
   browserTab.store.entries = browserTab.store.entries.map(b => (b.id === id ? { ...b, status } : b));
 };
@@ -127,8 +130,18 @@ test("opened from the list, the stage of the application starts the sequence and
   const browserTab = tab();
   const page = await open(browserTab, "?id=w1");
   assert.deepEqual(page.replaced, ["/bewerbung?id=w1&folge=Beworben"]);
-  assert.equal(visible(page.box), `1 von 1${NBSP}· Keine weitere in „Beworben“${NBSP}· Zur Liste`);
   assert.deepEqual(JSON.parse(browserTab.sessionMap.get("bewerbung.folge")), { stand: "Beworben", ids: ["w1"] });
+  assert.equal(page.box.hidden, true, "alone in its stage, nothing shows");
+  const second = await open(browserTab, "?id=b2");
+  assert.deepEqual(second.replaced, ["/bewerbung?id=b2&folge=Bewerben"]);
+  assert.match(visible(second.box), /^1 von 3/);
+});
+
+test("a single application in «Gespräch» shows no #naechste-bewerbung (UI/UX ruling 6.12.2026)", async () => {
+  const page = await open(tab(), "?id=s1");
+  assert.equal(page.box.hidden, true);
+  assert.equal(page.box.textContent, "");
+  assert.equal(page.links.length, 0);
 });
 
 test("the list's stored search limits the sequence, and without a stored view the list's default order applies (fails on main)", async () => {
@@ -154,9 +167,10 @@ test("a closed stage shows no link (fails on main)", async () => {
 
 // ---------- the link itself ----------
 
-test("the link names the stage for screen readers, with no «Vorherige» and no keyboard shortcut (fails on main)", async () => {
+test("the link's visible text is its name, with no «Vorherige» and no keyboard shortcut (UI/UX ruling 6.12.2026)", async () => {
   const page = await open(tab(), "?id=b2");
-  assert.equal(page.links[0].getAttribute("aria-label"), "Nächste Bewerbung im Stand „Bewerben“");
+  assert.equal(page.links[0].hasAttribute("aria-label"), false);
+  assert.equal(spoken(page.links[0]), "Nächste in „Bewerben“");
   assert.equal(page.box.querySelectorAll("a, button").length, 1);
   assert.equal((page.doc.listeners.keydown || []).length, 0);
 });
@@ -177,12 +191,19 @@ test("the texts in German, French and English, with the stage's catalog name (fa
     const browserTab = tab();
     const first = await open(browserTab, "?id=b2", { language });
     const last = await open(browserTab, "?id=b1&folge=Bewerben", { language });
-    shown[language] = [visible(first.box), first.links[0].getAttribute("aria-label"), visible(last.box)];
+    shown[language] = [visible(first.box), spoken(first.links[0]), first.links[0].hasAttribute("aria-label"), visible(last.box)];
   }
-  assert.deepEqual(shown.de, [`1 von 3${NBSP}· Nächste in „Bewerben“${NBSP}›`, "Nächste Bewerbung im Stand „Bewerben“",
+  assert.deepEqual(shown.de, [`1 von 3${NBSP}· Nächste in „Bewerben“${NBSP}›`, "Nächste in „Bewerben“", false,
     `3 von 3${NBSP}· Keine weitere in „Bewerben“${NBSP}· Zur Liste`]);
-  assert.deepEqual(shown.fr, [fr("1 sur 3~· Suivante dans «~À postuler~»~›"), fr("Candidature suivante au statut «~À postuler~»"),
+  assert.deepEqual(shown.fr, [fr("1 sur 3~· Suivante dans «~À postuler~»~›"), fr("Suivante dans «~À postuler~»"), false,
     fr("3 sur 3~· Plus aucune dans «~À postuler~»~· Vers la liste")]);
-  assert.deepEqual(shown.en, [`1 of 3${NBSP}· Next in “To apply”${NBSP}›`, "Next application with status “To apply”",
+  assert.deepEqual(shown.en, [`1 of 3${NBSP}· Next in “To apply”${NBSP}›`, "Next in “To apply”", false,
     `3 of 3${NBSP}· No more in “To apply”${NBSP}· Back to the list`]);
+});
+
+test("the catalog no longer holds the link's former aria-label (UI/UX ruling 6.12.2026)", () => {
+  const catalog = JSON.parse(fs.readFileSync(path.join(CATALOG, "bewerbung.json"), "utf8"));
+  assert.equal(Object.hasOwn(catalog, "Nächste Bewerbung im Stand „{stand}“"), false);
+  const logic = lies("naechste-bewerbung-logik.js");
+  assert.doesNotMatch(logic, /Nächste Bewerbung im Stand/);
 });

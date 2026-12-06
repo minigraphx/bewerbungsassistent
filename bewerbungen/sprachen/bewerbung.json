@@ -478,7 +478,6 @@
   },
   "texte:lebenslauf.zeichen-titel": {"fr": {"sie": "Emblème", "du": "Emblème"}, "en": {"sie": "Mark"}},
   "Nächste in „{stand}“": {"fr": "Suivante dans «\u00a0{stand}\u00a0»", "en": "Next in “{stand}”"},
-  "Nächste Bewerbung im Stand „{stand}“": {"fr": "Candidature suivante au statut «\u00a0{stand}\u00a0»", "en": "Next application with status “{stand}”"},
   "Keine weitere in „{stand}“": {"fr": "Plus aucune dans «\u00a0{stand}\u00a0»", "en": "No more in “{stand}”"},
   "Zur Liste": {"fr": "Vers la liste", "en": "Back to the list"}
 }

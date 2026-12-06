@@ -66,7 +66,7 @@
     const { nummer, anzahl } = N.position(kette, ID);
     const naechste = N.naechste(kette, ID, new Map(alle.map(b => [b.id, b.status])));
     const teile = naechste
-      ? [N.zaehler(nummer, anzahl), el("a", { href: N.adresse(naechste, kette.stand), "aria-label": N.linkName(name) },
+      ? [N.zaehler(nummer, anzahl), el("a", { href: N.adresse(naechste, kette.stand) },
         N.weiter(name), el("span", { "aria-hidden": "true" }, ARROW))]
       : [N.zaehler(nummer, anzahl), N.keineWeitere(name), el("a", { href: "/bewerbungen" }, N.zurListe())];
     ziel.replaceChildren(...window.DotLine.render(teile, el));
@@ -78,7 +78,8 @@
     try {
       const [{ bewerbungen: alle }, satz] = await Promise.all([holen("/api/bewerbungen"), window.App.textsatz()]);
       const kette = await sequence(alle);
-      if (kette && kette.ids.includes(ID)) draw(kette, alle, satz);
+      // Alone in its stage there is nowhere to go, so the row stays empty (UI/UX ruling 6.12.2026)
+      if (kette && kette.ids.length > 1 && kette.ids.includes(ID)) draw(kette, alle, satz);
     } catch (fehler) {
       reportNextApplicationFailed(fehler);
     }
