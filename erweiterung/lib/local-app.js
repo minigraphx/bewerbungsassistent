@@ -3,7 +3,7 @@
 // holds the pairing key, and falls back to Native Messaging when none does, so older apps keep working.
 // Only the service worker talks to the app; content scripts never do.
 
-import { AppConnection, explain } from './app.js';
+import { AppConnection, appError, explain } from './app.js';
 import { LANGUAGES } from './start-words.js';
 
 // Must match desktop/ports.py (FIRST_PORT, PORT_COUNT); tests/local-app.test.mjs fails when they drift apart
@@ -281,7 +281,10 @@ export class LocalApp {
     // Neither a forged answer nor an unsealed refusal counts; neither ends the pairing (#475)
     if (!(await this.sealed(result, sitzung))) throw new Refused('an answer without the seal of its session');
     if (result.status === 403) throw new Refused('refused by the app');
-    if (!result.ok) throw new Error((result.answer && result.answer.fehler) || `Die App antwortet mit Fehler ${result.status}.`);
+    if (!result.ok) {
+      const said = result.answer && result.answer.fehler;
+      throw appError(said || `Die App antwortet mit Fehler ${result.status}.`, Boolean(said));
+    }
     return result.answer;
   }
 

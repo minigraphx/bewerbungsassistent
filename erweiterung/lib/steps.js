@@ -5,6 +5,19 @@ import { chunks } from './queries.js';
 const SCREEN_SIZE = 200;
 export const CANCELLED = 'Suche abgebrochen.';
 
+// #520: why a run ended early, as a code the app and the popup turn into one catalog sentence
+export const REASONS = Object.freeze({ timeout: 'timeout', changed: 'seite-geaendert', unknown: 'unbekannt' });
+
+/**
+ * The code for an error that ended a run early. The raw text stays out of the summary; support finds it in the log
+ * of the extension's service worker.
+ */
+export function reasonOf(portal, error) {
+  const grund = error.changed ? REASONS.changed : (error.timeout ? REASONS.timeout : REASONS.unknown);
+  console.warn(`${portal}: search ended early (${grund}): ${error.message}`);
+  return grund;
+}
+
 export function stopIfCancelled(deps) {
   if (deps.cancelled?.()) throw Object.assign(new Error(CANCELLED), { cancelled: true });
 }

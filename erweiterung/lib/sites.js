@@ -4,7 +4,7 @@
 // a page that asks for one ends the search on that site. The text of a page is data, nothing here acts on it.
 
 import { chunks, hitKey } from './queries.js';
-import { CANCELLED, screen, stopIfCancelled } from './steps.js';
+import { CANCELLED, reasonOf, screen, stopIfCancelled } from './steps.js';
 
 export const MAX_SITE_QUERIES = 10; // pages per run on one site, the start page included
 export const MAX_SITE_TEXTS = 30;
@@ -159,36 +159,40 @@ async function visit({ url, keyword, place }, site, found, pages, deps) {
     const answer = await deps.app.request('POST', '/api/suche/seite-lesen', { portal: site.portal, titel: page.title, text: page.text, links: page.links });
     for (const hit of answer.treffer) found.set(hitKey(hit), hit);
   } catch (error) {
-    return { problem: error.message };
+    // Only the app's own message, in the app language, is shown; any other text becomes a code (#520)
+    return error.appMessage ? { problem: error.message } : { grund: reasonOf(site.portal, error) };
   }
   await deps.sleep(SITE_DELAY_MS);
   return { page };
 }
 
+/** The notes of the queries; `grund` when one ended the site early. */
 async function runQueries({ queries, skipped }, site, found, pages, deps) {
   const notes = skipped ? [`${skipped} Suchen ausgelassen (höchstens ${queries.length}).`] : [];
   for (const query of queries) {
-    const { problem } = await visit(query, site, found, pages, deps);
-    if (problem) return [...notes, problem];
+    const { problem, grund } = await visit(query, site, found, pages, deps);
+    if (grund) return { notes, grund };
+    if (problem) return { notes: [...notes, problem] };
   }
-  return notes;
+  return { notes };
 }
 
 /** Only the address: the page itself, then its search form, if that stays on the site. */
 async function listFromAddress(site, plan, found, pages, deps) {
-  const { page, problem } = await visit({ url: site.adresse, keyword: '' }, site, found, pages, deps);
-  if (problem) return [problem];
+  const { page, problem, grund } = await visit({ url: site.adresse, keyword: '' }, site, found, pages, deps);
+  if (grund) return { notes: [], grund };
+  if (problem) return { notes: [problem] };
   const form = page.searchForm;
-  if (!form || !onSite({ host: new URL(form.action).hostname }, site)) return [];
+  if (!form || !onSite({ host: new URL(form.action).hostname }, site)) return { notes: [] };
   return runQueries(formQueries(form, plan), site, found, pages, deps);
 }
 
 async function listAll(site, plan, pages, deps) {
   const found = new Map();
-  if (!hasPlaceholders(site)) return { found, notes: await listFromAddress(site, plan, found, pages, deps) };
+  if (!hasPlaceholders(site)) return { found, ...(await listFromAddress(site, plan, found, pages, deps)) };
   const planned = siteQueries(site, plan);
   if (!planned.queries.length) return { found, notes: ['Im Suchprofil fehlen Suchbegriffe für diese Adresse.'] };
-  return { found, notes: await runQueries(planned, site, found, pages, deps) };
+  return { found, ...(await runQueries(planned, site, found, pages, deps)) };
 }
 
 /** A fixed list can hold anything: what fits the search goes first, so the limit of texts takes those. */
@@ -226,17 +230,19 @@ async function sendTexts(site, wanted, pages, deps) {
 export async function searchSite(site, plan, deps) {
   const pages = pageOpener(plan, site, deps);
   try {
-    const { found, notes } = await listAll(site, plan, pages, deps);
+    const { found, notes, grund } = await listAll(site, plan, pages, deps);
     const wanted = fittingFirst(await screen(found, deps.app), plan);
     const left = wanted.length - MAX_SITE_TEXTS;
     const { added, missing, note } = await sendTexts(site, wanted.slice(0, MAX_SITE_TEXTS), pages, deps);
     const later = left > 0 ? `${left} Inserate kommen bei der nächsten Suche.` : '';
     const empty = missing ? `${missing} Inserate ohne lesbaren Text.` : '';
-    const nothing = !found.size && !notes.length ? NOTHING_FOUND : '';
-    return { treffer: found.size, neu: added, problem: [...notes, nothing, note, empty, later].filter(Boolean).join(' ') };
+    const nothing = !found.size && !notes.length && !grund ? NOTHING_FOUND : '';
+    const problem = [...notes, nothing, note, empty, later].filter(Boolean).join(' ');
+    return { treffer: found.size, neu: added, problem, ...(grund ? { grund } : {}) };
   } catch (error) {
     if (error.cancelled || deps.cancelled?.()) return { treffer: 0, neu: 0, problem: `${site.portal}: ${CANCELLED}` };
-    return { treffer: 0, neu: 0, problem: `${site.portal}: ${error.message}` };
+    if (error.appMessage) return { treffer: 0, neu: 0, problem: `${site.portal}: ${error.message}` };
+    return { treffer: 0, neu: 0, problem: '', grund: reasonOf(site.portal, error) };
   } finally {
     if (pages.tab() !== null) await deps.browser.closeTab(pages.tab()).catch(() => {});
   }

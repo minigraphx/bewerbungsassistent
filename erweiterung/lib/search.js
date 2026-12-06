@@ -4,7 +4,7 @@
 // The sentences a run composes name the portal as the popup does (#513); a prefix «<portal>: » stays the key.
 import { ADAPTERS, buildQueries, chunks, hitKey, pagesOf, placeOf, portalName } from './queries.js';
 import { followKey, searchSites } from './sites.js';
-import { CANCELLED, screen, stopIfCancelled } from './steps.js';
+import { CANCELLED, REASONS, reasonOf, screen, stopIfCancelled } from './steps.js';
 
 export const DELAY_MS = 600; // between requests to a portal, to stay gentle
 // G43: per portal at most this many searches in a row, then a longer pause; the plan of the app may set both.
@@ -19,14 +19,6 @@ const COMMON = 'portals/common.js';
 async function loadPortal(portal, plan, tab, deps) {
   await deps.browser.inject(tab, [COMMON, ADAPTERS[portal].file]);
   if (plan.zuschauen) await deps.browser.showWatching(tab, portal);
-}
-
-// #520: why a portal's run ended early, as a code the app and the popup turn into one catalog sentence
-export const REASONS = Object.freeze({ timeout: 'timeout', changed: 'seite-geaendert', unknown: 'unbekannt' });
-
-function reasonOf(error) {
-  if (error.changed) return REASONS.changed;
-  return error.timeout ? REASONS.timeout : REASONS.unknown;
 }
 
 /** A changed page ends the portal's run (#498): its remaining searches would only meet the same page. */
@@ -234,10 +226,7 @@ export async function searchPortal(portal, plan, deps) {
     if (error.cancelled || deps.cancelled?.()) return { ...summary, problem: `${portal}: ${CANCELLED}` };
     // `ausgesetzt` lets the popup word it as a portal set aside; the app keeps only counts and problem (#498)
     if (error.repeated) return { ...summary, ausgesetzt: true, problem: repeatedText(portal) };
-    // The raw reason stays out of the summary (#520); support finds it in the log of the extension's service worker
-    const grund = reasonOf(error);
-    console.warn(`${portal}: search ended early (${grund}): ${error.message}`);
-    return { ...summary, grund };
+    return { ...summary, grund: reasonOf(portal, error) };
   } finally {
     if (tab !== null) await deps.browser.closeTab(tab).catch(() => {});
   }
