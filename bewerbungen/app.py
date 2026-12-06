@@ -171,6 +171,8 @@ SEITEN = {
     "/suche-ertrag-logik.js": "suche-ertrag-logik.js",
     "/suche-ertrag.js": "suche-ertrag.js",
     "/doppelt-gesucht.js": "doppelt-gesucht.js",
+    "/nicht-gesucht-logik.js": "nicht-gesucht-logik.js",
+    "/nicht-gesucht.js": "nicht-gesucht.js",
     "/orte-hinweise.js": "orte-hinweise.js",
     "/portal-wahl.js": "portal-wahl.js",
     "/suchbegriffe": "suchbegriffe.html",

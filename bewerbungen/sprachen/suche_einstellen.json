@@ -309,6 +309,34 @@
   "Welcher Eintrag soll weg?": {"fr": "Quelle entrée faut-il retirer\u00a0?", "en": "Which entry should go?"},
   "Bitte einen Beruf mit EFZ oder EBA eintragen.": {"fr": "Merci de saisir un métier avec CFC ou AFP.", "en": "Please enter an occupation with EFZ or EBA."},
   "Bitte einen Suchbegriff eintragen.": {"fr": "Merci de saisir un mot-clé.", "en": "Please enter a search term."},
+  "1 Zeile unter Keywords sucht die App nicht": {"fr": "La recherche ignore 1 ligne sous «\u00a0Keywords\u00a0»", "en": "1 line under Keywords is not searched"},
+  "{anzahl} Zeilen unter Keywords sucht die App nicht": {
+    "fr": "La recherche ignore {anzahl} lignes sous «\u00a0Keywords\u00a0»", "en": "{anzahl} lines under Keywords are not searched"
+  },
+  "Die App hält diese Zeilen für Notizen und sucht ihre Wörter nicht. Als Suchgruppe gilt eine Zeile wie „- Ergänzend: Begriff, Begriff“: eine kurze Bezeichnung, danach Begriffe mit Komma, ohne Sätze.": {
+    "fr": "L'app considère ces lignes comme des notes et n'en recherche pas les mots. Un groupe de recherche s'écrit comme «\u00a0- Complément\u00a0: terme, terme\u00a0»\u00a0: un nom court, puis des termes séparés par des virgules, sans phrases.",
+    "en": "The app takes these lines for notes and doesn't search their words. A search group looks like “- Additional: term, term”: a short name, then terms separated by commas, no sentences."
+  },
+  "„{label}“ steht für eine Notiz": {"fr": "«\u00a0{label}\u00a0» désigne une note", "en": "“{label}” marks a note"},
+  "enthält Sätze": {"fr": "contient des phrases", "en": "contains sentences"},
+  "Bezeichnung länger als 4 Wörter": {"fr": "nom de plus de 4 mots", "en": "name longer than 4 words"},
+  "ein Eintrag mit mehr als 6 Wörtern": {"fr": "une entrée de plus de 6 mots", "en": "an entry with more than 6 words"},
+  "ohne „: “ nach der Bezeichnung": {"fr": "sans «\u00a0:\u00a0» après le nom", "en": "no “: ” after the name"},
+  "In die Kernliste übernehmen": {"fr": "Ajouter à la liste principale", "en": "Add to the core list"},
+  "In die Kernliste übernehmen: {zeile}": {"fr": "Ajouter à la liste principale\u00a0: {zeile}", "en": "Add to the core list: {zeile}"},
+  "schon alle gesucht": {"fr": "déjà tous recherchés", "en": "all already searched"},
+  "1 Begriff in die Kernliste übernommen. Die Zeile bleibt als Notiz stehen.": {
+    "fr": "1 terme ajouté à la liste principale. La ligne reste comme note.", "en": "1 term added to the core list. The line stays as a note."
+  },
+  "{anzahl} Begriffe in die Kernliste übernommen. Die Zeile bleibt als Notiz stehen.": {
+    "fr": "{anzahl} termes ajoutés à la liste principale. La ligne reste comme note.",
+    "en": "{anzahl} terms added to the core list. The line stays as a note."
+  },
+  "aus „{gruppe}“": {"fr": "de «\u00a0{gruppe}\u00a0»", "en": "from “{gruppe}”"},
+  "Diese Zeile steht nicht mehr als Notiz unter Keywords. Bitte die Seite neu laden.": {
+    "fr": "Cette ligne ne figure plus comme note sous «\u00a0Keywords\u00a0». Merci de recharger la page.",
+    "en": "This line is no longer a note under Keywords. Please reload the page."
+  },
   "„{name}“ wird schon gesucht.": {"fr": "«\u00a0{name}\u00a0» est déjà recherché.", "en": "“{name}” is already being searched."},
   "„{value}…“ ist zu lang: höchstens {limit} Zeichen.": {
     "fr": "«\u00a0{value}…\u00a0» est trop long\u00a0: {limit} caractères au plus.",

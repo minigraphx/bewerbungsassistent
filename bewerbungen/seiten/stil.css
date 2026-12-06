@@ -293,6 +293,14 @@ ol.suchliste { list-style: none; padding: 0; margin: var(--space-1) 0 var(--spac
 .ertrag-details { margin: 0 0 var(--space-3); }
 .ertrag-details > summary { cursor: pointer; font-size: 14px; line-height: 20px; color: var(--text-strong); }
 .ertrag-hinweis { margin: 0 0 var(--space-2); max-width: var(--width-reading); }
+/* #494: the lines under Keywords the search takes for notes; each as written, its reason below, then the button. */
+.nicht-gesucht { max-width: var(--width-reading); }
+.nicht-gesucht__erklaerung { margin: var(--space-2) 0 0; }
+.nicht-gesucht__liste { list-style: none; margin: var(--space-2) 0 0; padding: 0; display: grid; gap: var(--space-3); }
+.nicht-gesucht__eintrag { display: grid; gap: var(--space-1); min-width: 0; }
+.nicht-gesucht__eintrag + .nicht-gesucht__eintrag { border-top: 1px solid var(--line); padding-top: var(--space-3); }
+.nicht-gesucht__zeile { font-family: var(--font-mono); font-size: 14px; line-height: 20px; overflow-wrap: anywhere; }
+.nicht-gesucht__knopf .btn { max-width: 100%; white-space: normal; text-align: start; }
 /* G111: under the niche row of «Was die Orte bringen», where its hits outside the region lay. */
 .ertrag-ausserhalb { margin: 2px 0 0; }
 /* G106: «Doppelt gesucht», one block per pair, the buttons of a block under its text. */
