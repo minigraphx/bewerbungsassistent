@@ -240,6 +240,8 @@ Solange Sie auf eine Antwort warten, stehen in der Karte **Gespräch**, **Absage
 
 ![Oberer Teil der Seite einer Bewerbung für Business Analyst bei Muster Bank AG, links die Seitenleiste: oben rechts der Stand Beworben mit einem Pfeil nach unten, geöffnet die Liste Gemerkt, Bewerben, Beworben mit Häkchen, Gespräch, Absage, Zusage, Verworfen und Zurückgezogen, daneben Job-Room: eingetragen am 27.11.2026; darunter die Karte Nächster Schritt: Antwort abwarten, «Kommt bis 10.12.2026 keine Antwort, fragen Sie nach.», mit den Knöpfen Gespräch, Absage und Zusage und dem Link Zu den Bewerbungen](bilder/bewerbung-stand.jpg)
 
+**Den Stand in der Liste ändern:** Auf der Seite **Bewerbungen** ist der Stand jeder Zeile derselbe Knopf mit Pfeil, mit denselben Ständen, dem Tag bei **Gespräch** und zwei Klicks für **Zurückgezogen** und **Verworfen**. Die Zeile bleibt danach stehen, wo sie war, auch wenn der neue Stand zu einem anderen Reiter gehört; dann steht unter dem Stand etwa **Jetzt unter „Abgeschlossen“**, und die Zahlen bei den Reitern stimmen sofort. An ihren neuen Platz kommt sie erst, wenn Sie den Reiter, die Suche oder die Sortierung wechseln. Während 8 Sekunden steht in der Zeile **Rückgängig**; ein Klick stellt den Stand davor wieder her, mit seinen Daten. Das Häkchen der Zeile und **Angehakte verwerfen** bleiben, wie sie sind.
+
 ### Lebenslauf für eine Stelle erstellen
 
 Auf der Seite einer Bewerbung stellen Sie unter **Lebenslauf** mit **Lebenslauf erstellen** einen Lebenslauf eigens für diese Stelle zusammen. Die App baut ihn aus Ihren Angaben unter **Meine Angaben**; was drinsteht und wie er aussieht, wählen Sie getrennt. Das ist freiwillig: Ohne gilt der Lebenslauf, der unter **Lebenslauf-Variante** gewählt ist.

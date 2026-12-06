@@ -18,10 +18,11 @@ class FakeEvent {
 const camel = name => name.replace(/-([a-z])/g, (_, letter) => letter.toUpperCase());
 
 // One compound selector such as button[role="menuitemradio"].x#y:checked; a list is split at commas.
-const PART = /([a-zA-Z][\w-]*)|#([\w-]+)|\.([\w-]+)|\[([\w-]+)(?:="([^"]*)")?\]|:(checked)/g;
+// An attribute value may stand without quotes, as in [data-zahl=gemerkt].
+const PART = /([a-zA-Z][\w-]*)|#([\w-]+)|\.([\w-]+)|\[([\w-]+)(?:="([^"]*)"|=([\w-]+))?\]|:(checked)/g;
 function parse(selector) {
-  return selector.split(",").map(one => [...one.trim().matchAll(PART)].map(([, tag, id, cls, attr, value, pseudo]) =>
-    ({ tag, id, cls, attr, value, pseudo })));
+  return selector.split(",").map(one => [...one.trim().matchAll(PART)].map(([, tag, id, cls, attr, quoted, bare, pseudo]) =>
+    ({ tag, id, cls, attr, value: quoted ?? bare, pseudo })));
 }
 
 function createDocument() {
@@ -85,6 +86,13 @@ function createDocument() {
     }
 
     hasAttribute(name) { return this.getAttribute(name) !== null; }
+
+    toggleAttribute(name, force) {
+      const wanted = force === undefined ? !this.hasAttribute(name) : Boolean(force);
+      if (wanted) this.setAttribute(name, "");
+      else this.removeAttribute(name);
+      return wanted;
+    }
 
     removeAttribute(name) {
       if (name === "hidden") this.hidden = false;
