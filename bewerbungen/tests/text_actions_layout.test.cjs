@@ -17,7 +17,7 @@ const HOVER_THICKNESS = "2px";
 const SUB_PIXEL = 0.5;
 const LANGUAGES = ["de", "fr", "en"];
 const NAMED = ["Diese Firma nicht mehr zeigen", "Diesen Lehrbetrieb nicht mehr zeigen", "Passung bewerten",
-  "Künftig nicht zeigen", "Anzeigen", "Gemerkte in einem Durchgang bewerten"];
+  "Künftig nicht zeigen", "Anzeigen", "Gemerkte in einem Durchgang bewerten", "Neu bewerten"];
 const LONG_FR = "Ne plus afficher cette entreprise formatrice";
 
 const read = (name) => fs.readFileSync(path.join(SEITEN, name), "utf8");
@@ -78,6 +78,11 @@ const SETUP = {
           el("div", { class: "exclusion-point__action" },
             el("button", { type: "button", class: "btn btn--sm btn--quiet", "data-measure": line.language }, line.text)))));
     }
+    for (const line of ${JSON.stringify(data.rateAgain)}) {
+      detail.append(el("div", { class: "ai-result", lang: line.language },
+        el("p", { class: "ai-result__foot" }, line.sentence, " ",
+          el("button", { type: "button", class: "btn btn--quiet btn--sm", "data-measure": line.language }, line.text))));
+    }
     const foot = document.getElementById("liste-fuss");
     foot.hidden = false;
     foot.querySelector("#liste-fuss-text").textContent = "Abgeschlossen: 2 Absagen.";
@@ -118,6 +123,8 @@ const DATA = {
   company: companyWords(),
   rate: each("bewerbung.json", "Passung bewerten"),
   point: each("stellen.json", "Künftig nicht zeigen"),
+  rateAgain: LANGUAGES.map((language) => ({ language, text: word("stellen.json", "Neu bewerten", language),
+    sentence: word("stellen.json", "Eine Einschätzung, kein Urteil. Die KI kann sich irren.", language) })),
   pass: each("bewerbungen.json", "Gemerkte in einem Durchgang bewerten"),
 };
 
@@ -144,10 +151,20 @@ const MEASURE = (setup) => `
     const style = getComputedStyle(node);
     return box(node).right - parseFloat(style.borderRightWidth) - parseFloat(style.paddingRight);
   };
-  // Alone at that end of its line: nothing beside it there, neither an element nor text.
+  // Alone at that end of its line: nothing beside it there, neither an element nor text. Text before an action that
+  // wrapped to a line of its own (the foot of the AI's rating at 380 px) leaves it alone at the start.
+  const linesOf = (text) => {
+    const range = document.createRange();
+    range.selectNodeContents(text);
+    return [...range.getClientRects()].filter((rect) => rect.width > 0);
+  };
   const aloneAt = (node, step) => {
     for (let other = node[step]; other; other = other[step]) {
-      if (other.nodeType === Node.TEXT_NODE && other.textContent.trim()) return false;
+      if (other.nodeType === Node.TEXT_NODE && other.textContent.trim()) {
+        const lines = linesOf(other);
+        return step === "previousSibling" ? lines[lines.length - 1].bottom <= box(node).top + ${SUB_PIXEL}
+          : lines[0].top >= box(node).bottom - ${SUB_PIXEL};
+      }
       if (other.nodeType !== Node.ELEMENT_NODE || !box(other).height) continue;
       return step === "previousSibling" ? box(other).bottom <= box(node).top + ${SUB_PIXEL}
         : box(other).top >= box(node).bottom - ${SUB_PIXEL};
@@ -198,6 +215,20 @@ test("the actions measured here are built like the page scripts build them", () 
   assert.match(read("haken-ausschluss.js"), /aktion: el\("div", \{ class: "exclusion-point__action" \}, knopf\)/);
   assert.match(read("bewerbungen.js"), /el\("button", \{ type: "button", class: "link", onclick: \(\) => waehleAnsicht\("abgeschlossen"\) \}, Texte\.t\("Anzeigen"\)\)/);
   assert.match(read("firmen.js"), /el\("button", \{ type: "button", class: "btn btn--sm btn--quiet", onclick: \(\) => schliesseAus\(firma\) \}/);
+  assert.match(read("treffer.js"), /el\("button", \{ type: "button", class: "btn btn--quiet btn--sm", disabled: bewertungslauf !== null \},\s*treffer\.bewertung \? Texte\.t\("Neu bewerten"\)/);
+  assert.match(read("treffer.js"), /el\("p", \{ class: "ai-result__foot" \}, Texte\.t\("Eine Einschätzung, kein Urteil\. Die KI kann sich irren\."\), " ", bewertenKnopf\(treffer\)\)/);
+});
+
+test("no style puts space before a text action at the start of its row", () => {
+  // UI/UX on #522: the space between an action and what comes before it is the word space or the row's gap, never a
+  // start margin or padding that also insets the action when it wraps to a row of its own
+  const ACTION = /(\.btn--quiet|button\.link|\.link\b|\.btn\b)[^,{]*$/;
+  const START = /(margin|padding)-(left|inline-start)\s*:\s*(?!0[;\s}])/;
+  const found = fs.readdirSync(SEITEN).filter((name) => name.endsWith(".css")).flatMap((name) =>
+    [...read(name).matchAll(/([^{}]+)\{([^}]*)\}/g)]
+      .filter(([, selectors, body]) => selectors.split(",").some((selector) => ACTION.test(selector.trim())) && START.test(body))
+      .map(([, selectors]) => `${name}: ${selectors.trim()}`));
+  assert.deepEqual(found, []);
 });
 
 const PAGES = ["bewerbung.html", "treffer.html", "firmen.html", "bewerbungen.html"];
