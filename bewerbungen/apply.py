@@ -18,7 +18,7 @@ import letter_approval
 import form_copy
 import merged_pdf
 from ai.personal import strip_titles
-from hits import company_key
+from hits import companies_of
 from dateien import schreibe_atomar
 from pruefung import SURNAME_PARTICLES
 from ui_texts import T
@@ -87,10 +87,10 @@ def duplicates(everyone: list[dict], chosen: list[dict]) -> list[dict]:
     """Where the person already applied at this company, or is about to do so twice in one run."""
     found = []
     for entry in chosen:
-        key = company_key(entry.get("firma"))
-        if not key:
+        keys = companies_of(entry)  # by name and by stored key, which an older rule may have made otherwise (#517)
+        if not keys:
             continue
-        others = [b for b in everyone if b["id"] != entry["id"] and company_key(b.get("firma")) == key
+        others = [b for b in everyone if b["id"] != entry["id"] and keys & companies_of(b)
                   and (b.get("status") in RUNNING_STATUS or b in chosen)]
         found += [{"id": entry["id"], "firma": entry.get("firma"), "stelle": other.get("stelle"),
                    "status": other.get("status")} for other in others]

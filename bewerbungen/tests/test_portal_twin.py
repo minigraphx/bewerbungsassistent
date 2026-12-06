@@ -97,25 +97,31 @@ def job_room_hit_with_jobs_ch_twin(s) -> str:
     return found["id"]
 
 
+def application_ids(s) -> list[str]:
+    return [b["id"] for b in s.kontext.register().alle()]
+
+
 def test_merken_never_adds_a_second_application_for_the_same_ad(search):  # noqa: F811
     entry = saved_from_jobscout24(search)
+    before = application_ids(search)
     hit_id = job_room_hit_with_jobs_ch_twin(search)
 
     status, taken = post(search, "/api/suche/uebernehmen", {}, id=hit_id)
 
     assert status == 200 and taken["bewerbung_id"] == entry["id"]
-    assert [b["id"] for b in search.kontext.register().alle()] == [entry["id"]]
+    assert application_ids(search) == before
 
 
 def test_saving_from_a_grade_on_never_adds_a_second_application_for_the_same_ad(search):  # noqa: F811
     entry = saved_from_jobscout24(search)
+    before = application_ids(search)
     hit_id = job_room_hit_with_jobs_ch_twin(search)
     hits.Hits(search.kontext.daten).update(hit_id, bewertung={"note": 5, "zusammenfassung": "Passt"})
 
     status, answer = post(search, "/api/suche/ab-note", {"note": 4, "ids": [hit_id]})
 
-    assert status == 200 and answer["gemerkt"] == 1
-    assert [b["id"] for b in search.kontext.register().alle()] == [entry["id"]]
+    assert status == 200 and answer["gemerkt"] == [hit_id]
+    assert application_ids(search) == before
     assert hits.Hits(search.kontext.daten).get(hit_id)["bewerbung_id"] == entry["id"]
 
 

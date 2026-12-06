@@ -52,6 +52,11 @@ DOMAINS = {"job-room": "job-room.ch", "jobs.ch": "jobs.ch", "jobscout24": "jobsc
 TRACKING = {"refid", "trk", "trackingid", "ref", "src", "source", "gclid", "fbclid", "mc_cid", "mc_eid", "midtoken", "midsig",
             "lipi", "eid", "token", "otptoken", "sid", "sessionid", "session"}
 ROUTE_FRAGMENT = ("/", "!/")
+# #517: jobs.ch and jobscout24 publish one ad under the same id, /<lang>/<section>/detail/<id> and /<lang>/job/<id>
+_AD_ID = r"([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})"
+SHARED_AD_PATHS = {"jobs.ch": re.compile(rf"/[a-z]{{2}}/[^/]+/detail/{_AD_ID}/?$"),
+                   "jobscout24.ch": re.compile(rf"/[a-z]{{2}}/job/{_AD_ID}/?$")}
+SHARED_AD_LINK = "jobs.ch/de/stellenangebote/detail/{id}"  # how a comparable link names such an ad
 # «archiviert» is «Nicht jetzt» (#483, G142): a hit that fits, set aside; it never teaches the exclusions, «verworfen» does
 STATES = ("neu", "uebernommen", "verworfen", "archiviert")
 # #492: the day of the last change of state, also on Zurückholen; Nicht jetzt and Passt nicht list by it
@@ -110,14 +115,26 @@ def without_tracking(query: str) -> list[tuple[str, str]]:
     return [(k, v) for k, v in pairs if k.lower() not in TRACKING and not k.lower().startswith("utm_")]
 
 
+def shared_ad_id(host: str, path: str) -> str | None:
+    """The ad id jobs.ch and jobscout24 share for one ad (#517), from a link's host without www and its path; else None."""
+    found = SHARED_AD_PATHS.get(host)
+    match = found.match(path.lower()) if found else None
+    return match.group(1) if match else None
+
+
 def comparable_link(link: str, any_fragment: bool = False) -> str:
     """The same ad under another scheme, with or without www, a slash or tracking values gives the same text.
 
-    `any_fragment` is for links the search builds: there „#schnupperlehre“ tells a trial from the apprenticeship."""
+    An ad of jobs.ch and jobscout24 gives the text of its jobs.ch link, in German and without a query: both portals
+    publish one ad under one id (#517). `any_fragment` is for links the search builds: there „#schnupperlehre“ tells a
+    trial from the apprenticeship."""
     parts = urllib.parse.urlsplit(link or "")
-    query = urllib.parse.urlencode(sorted(without_tracking(parts.query)))
     fragment = parts.fragment if any_fragment or parts.fragment.startswith(ROUTE_FRAGMENT) else ""
     host = (parts.hostname or "").lower().removeprefix("www.")
+    shared = shared_ad_id(host, parts.path)
+    if shared:
+        return f"{SHARED_AD_LINK.format(id=shared)}?#{fragment}"
+    query = urllib.parse.urlencode(sorted(without_tracking(parts.query)))
     return f"{host}{parts.path.rstrip('/')}?{query}#{fragment}"
 
 
@@ -221,6 +238,12 @@ def company_key(name: str) -> str:
     return "-".join(words)
 
 
+def companies_of(record: dict) -> set[str]:
+    """The keys a register entry or hit goes by: its company name's and the stored key, which an older rule may have
+    made differently (#517); empty ones left out."""
+    return {key for key in (company_key(record.get("firma_schluessel") or ""), company_key(record.get("firma") or "")) if key}
+
+
 def _title_key(title: str) -> str:
     """The title without what says nothing about the job. Only that: merging two jobs would lose one, a double hit costs a click."""
     cleaned = _TITLE_PENSUM.sub(" ", _TITLE_ENDING.sub("", _TITLE_GENDER.sub(" ", title)))
@@ -250,12 +273,23 @@ def _has_other_ad_of_portal(stored: dict, hit: dict) -> bool:
     return any(o["portal"] == hit["portal"] for o in merged) and all(o["link"] != hit["link"] for o in merged)
 
 
+def _same_ad_elsewhere(hit: dict, stored: list[dict]) -> dict | None:
+    """A stored hit of another portal whose link, or one in `weitere`, is this ad (#517)."""
+    link = comparable_link(hit["link"], any_fragment=True)
+    return next((other for other in stored if other["portal"] != hit["portal"]
+                 and link in {comparable_link(known, any_fragment=True)
+                              for known in (other["link"], *(o["link"] for o in other.get("weitere", [])))}), None)
+
+
 def _find_twin(hit: dict, stored: list[dict]) -> dict | None:
     """The same job already stored from another portal: same company, title and place.
 
     Two ads on one portal are one job only when company, title, place and pensum are all the same (G109), and
-    without a company name nothing is merged.
+    without a company name nothing is merged. The same ad on another portal is the twin whatever both call it (#517).
     """
+    same_ad = _same_ad_elsewhere(hit, stored)
+    if same_ad is not None:
+        return same_ad
     company = company_key(hit["firma"])
     if not company or company == "unbekannt":
         return None
@@ -308,8 +342,7 @@ def company_hint(hit: dict, register: list[dict]) -> str:
     company = company_key(hit["firma"])
     if not company or company == "unbekannt":
         return ""
-    same = [b for b in register if b.get("status") not in CLOSED
-            and company in (company_key(b.get("firma_schluessel") or ""), company_key(b.get("firma") or ""))]
+    same = [b for b in register if b.get("status") not in CLOSED and company in companies_of(b)]
     return "; ".join(f"Bei {b['firma']} gibt es schon: {b['stelle']} ({b['status']})" for b in same[:2])
 
 
