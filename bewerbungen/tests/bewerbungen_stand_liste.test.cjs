@@ -26,7 +26,7 @@ const ORDER = ["a3", "a1", "a2"];
 const COLUMNS = ["stelle", "stand", "note", "schritt", "frist", "erfasst", "geaendert"];
 // The scripts bewerbungen.html loads that these tests need, in its order; one a branch lacks is left out.
 const SCRIPTS = ["texte.js", "dot-line.js", "uebersicht-logik.js", "heute-logic.js", "bewerbungen-logic.js", "wieder-logik.js",
-  "stand-menu-logik.js", "stand-menu.js", "bewerbungen-stand.js", "bewerbungen.js"];
+  "stand-menu-logik.js", "stand-menu.js", "bewerbungen-stand.js", "loeschen-logik.js", "bewerbungen-loeschen.js", "bewerbungen.js"];
 
 function catalogFor(language) {
   const files = fs.readdirSync(CATALOG).filter(name => name.endsWith(".json"));

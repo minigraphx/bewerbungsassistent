@@ -39,6 +39,12 @@
     announce: $("stand-ansage"), satz: () => satz, today: () => L.todayIso(),
     failed: fehler => meldung(Texte.t("Speichern fehlgeschlagen: {fehler}", { fehler: fehler.message }), "danger"),
   });
+  // Deleting an unsent application from its row (#516, G148): the «×», the question in the row, the line with «Rückgängig»
+  const loeschen = window.BewerbungenLoeschen.connect({
+    el, document, senden, reload: () => laden(), redraw: () => zeigeListe(), list: () => $("liste"), focusTable: fokusAufListe,
+    place: b => platzVon(b), announce: $("stand-ansage"), failed: fehler => meldung(fehler.message, "danger"),
+    changed: () => { if (window.SidebarLogic) document.dispatchEvent(new CustomEvent(window.SidebarLogic.HITS_CHANGED)); },
+  });
   const t = (schluessel, werte) => text(schluessel, satz, werte);
   const adresse = b => "/bewerbung?id=" + encodeURIComponent(b.id);
   // G109, #385: an open application whose job came again says so as a part of the line
@@ -85,15 +91,31 @@
         el("input", { type: "checkbox", "data-id": b.id, "aria-label": Texte.t("Anhaken: {name}", { name: name(b) }),
                       checked: auswahl.has(b.id), onchange: () => waehleZeile(b.id) })),
       el("td", { "data-label": "" }, el("a", { class: "table__main", href: adresse(b) }, titel(b)), el("span", { class: "table__sub" }, ...wo(b))),
-      el("td", { "data-label": kopf.stand, class: "table__stage" }, stand.cell(b)),
-      el("td", { "data-label": kopf.note }, note(b)),
-      el("td", { "data-label": kopf.schritt, class: "table__next" }, texte.schritt),
-      el("td", { "data-label": kopf.bis }, A.dueCellText(texte.bis)),
-      el("td", { "data-label": kopf.erfasst, class: "num" }, texte.erfasst),
-      el("td", { "data-label": kopf.geaendert, class: "num" }, texte.geaendert));
+      ...loeschen.rest(b, [
+        el("td", { "data-label": kopf.stand, class: "table__stage" }, stand.cell(b)),
+        el("td", { "data-label": kopf.note }, note(b)),
+        el("td", { "data-label": kopf.schritt, class: "table__next" }, texte.schritt),
+        el("td", { "data-label": kopf.bis }, A.dueCellText(texte.bis)),
+        el("td", { "data-label": kopf.erfasst, class: "num" }, texte.erfasst),
+        el("td", { "data-label": kopf.geaendert, class: "num" }, texte.geaendert),
+        el("td", { "data-label": "", class: "table__delete" }, loeschen.cell(b))]));
   }
 
   const gezeigteZeilen = () => stand.order(L.sortiert(L.gefiltert(zeilen, ansicht, $("suche").value), sortierung), zeilen);
+
+  /** Where an application deleted on its page stood in the list as drawn now; at the top if this view lacks it. */
+  function platzVon(b) {
+    const mit = L.mitSchritten([...alle.filter(x => x.id !== b.id), b], gruende, ravGruende, grundSchritte, L.todayIso());
+    return Math.max(0, L.sortiert(L.gefiltert(mit, ansicht, $("suche").value), sortierung).findIndex(z => z.bewerbung.id === b.id));
+  }
+
+  /** After the last row's line closes: the table, or the line that says why it is empty. */
+  function fokusAufListe() {
+    const ziel = [$("tabelle"), $("nichts-gefunden"), $("liste-leer")].find(element => !element.hidden);
+    if (!ziel) return;
+    ziel.setAttribute("tabindex", "-1");
+    ziel.focus();
+  }
 
   function zeigeFuss() {
     const fertig = L.abgeschlossenZaehlen(zeilen);
@@ -112,10 +134,11 @@
     }
     for (const knopf of document.querySelectorAll("[data-ansicht]")) knopf.setAttribute("aria-pressed", String(knopf.dataset.ansicht === ansicht));
     for (const [ansichtName, zahl] of Object.entries(L.ansichtenZaehlen(zeilen))) document.querySelector(`[data-zahl=${ansichtName}]`).textContent = String(zahl);
-    $("liste").replaceChildren(...gezeigte.map(zeile));
-    $("tabelle").hidden = gezeigte.length === 0;
-    $("liste-leer").hidden = alle.length > 0;
-    $("nichts-gefunden").hidden = alle.length === 0 || gezeigte.length > 0;
+    $("liste").replaceChildren(...loeschen.withLines(gezeigte.map(zeile)));
+    const geloescht = loeschen.count() > 0;  // a deleted one's line keeps the table until it closes
+    $("tabelle").hidden = gezeigte.length === 0 && !geloescht;
+    $("liste-leer").hidden = alle.length > 0 || geloescht;
+    $("nichts-gefunden").hidden = alle.length === 0 || gezeigte.length > 0 || geloescht;
     $("nichts-gefunden").textContent = $("suche").value.trim() ? Texte.t("Keine Bewerbung passt zu dieser Suche.")
       : Texte.t("In dieser Ansicht ist keine Bewerbung.");
     zeigeAuswahl(gezeigte);
@@ -319,6 +342,7 @@
     sortierung = vorher.sortierung;
     satz = await textsatz();
     await laden();
+    loeschen.adopt(() => window.sessionStorage);  // a deletion on an application's page shows its line here
     requestAnimationFrame(() => { window.scrollTo(0, ausAdresse ? 0 : vorher.scroll); wiederhergestellt = true; });
   })();
 })();

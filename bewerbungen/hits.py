@@ -653,6 +653,19 @@ class Hits:
             self._write(updated)
         return [hit for hit in updated if hit["id"] in fields_by_id]
 
+    def swap(self, changes: list[tuple[dict, dict]]) -> bool:
+        """Each hit `before` becomes `after`, in one write and only while all are still stored as `before`; False and
+        nothing written otherwise. Deleting an application and its «Rückgängig» move its hit so (#516)."""
+        with _LOCK:
+            stored = self.all()
+            by_id = {hit["id"]: hit for hit in stored}
+            if any(by_id.get(before["id"]) != before for before, _ in changes):
+                return False
+            replaced = {before["id"]: after for before, after in changes}
+            if replaced:
+                self._write([replaced.get(hit["id"], hit) for hit in stored])
+        return True
+
     def settings(self) -> dict:
         raw = lies_yaml(self.folder / SETTINGS_FILE, {})
         raw = raw if isinstance(raw, dict) else {}

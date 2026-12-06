@@ -17,7 +17,7 @@ import unicodedata
 from typing import Callable
 
 import reposts
-from dateien import lies_yaml, schreibe_yaml
+from dateien import lies_yaml, schreibe_atomar, schreibe_yaml
 
 DATEI = "bewerbungen.yaml"
 STATUS = ("Gemerkt", "Bewerben", "Beworben", "Gespräch", "Absage", "Zusage", "Verworfen", "Zurückgezogen")
@@ -251,6 +251,10 @@ class StageMoved(Exception):
     """The entry changed again since the change an undo was meant for; nothing was written."""
 
 
+class RegisterChanged(Exception):
+    """The register is no longer as a deletion left it, so its «Rückgängig» would undo more (#516); nothing was written."""
+
+
 def stage_snapshot(entry: dict) -> dict:
     """The fields of STAGE_FIELDS, an empty one as ""; a missing stage counts as saved, as everywhere."""
     return {key: str(entry.get(key) or ("Gemerkt" if key == "status" else "")) for key in STAGE_FIELDS}
@@ -342,6 +346,26 @@ class Register:
             updated = [pruefe_bewerbung(reposts.appended(b, by_id[b["id"]])) if b["id"] in by_id else b for b in entries]
             self._schreibe(updated)
         return [b for b in updated if b["id"] in by_id]
+
+    def remove(self, entry_id: str, may_remove: Callable[[dict], None]) -> tuple[dict, bytes, bytes]:
+        """Take one entry out (#516); `may_remove` raises under the lock for an entry that must stay. Returns the entry
+        and the file before and after, so «Rückgängig» can put it back byte for byte."""
+        with self._sperre:
+            entries = self.alle()
+            entry = next((b for b in entries if b["id"] == entry_id), None)
+            if entry is None:
+                self.hole(entry_id)  # raises the KeyError for a missing entry
+            may_remove(entry)
+            before = self.pfad.read_bytes()
+            self._schreibe([b for b in entries if b["id"] != entry_id])
+            return entry, before, self.pfad.read_bytes()
+
+    def put_back(self, expected: bytes, wanted: bytes) -> None:
+        """The file as `wanted` holds it, only while it is still `expected`; else RegisterChanged (#516)."""
+        with self._sperre:
+            if self.pfad.read_bytes() != expected:
+                raise RegisterChanged()
+            schreibe_atomar(self.pfad, wanted)
 
     def neu(self, firma: str, stelle: str, **felder) -> dict:
         from ui_texts import T  # imported late, see hole

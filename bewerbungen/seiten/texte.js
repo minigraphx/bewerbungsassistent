@@ -481,6 +481,13 @@
       sie: "Kommt bis {datum} keine Antwort, fragen Sie nach.",
       du: "Kommt bis {datum} keine Antwort, frag nach.",
     },
+    // Why a sent application has no delete button (#516, G148); an apprenticeship is no job search effort
+    "loeschen.grund": {
+      sie: "Verschickte Bewerbungen lassen sich nicht löschen, sie zählen als Arbeitsbemühung.",
+      du: "Verschickte Bewerbungen lassen sich nicht löschen, sie zählen als Arbeitsbemühung.",
+      lehrstelle: "Verschickte Bewerbungen lassen sich nicht löschen.",
+    },
+    "loeschen.zurueckziehen": { sie: "Mit „Zurückziehen“ beenden Sie sie.", du: "Mit „Zurückziehen“ beendest du sie." },
     "bewerbung.absage": {
       sie: "Das gehört dazu. Ihre Unterlagen für diese Stelle bleiben gespeichert.",
       du: "Das gehört dazu. Deine Unterlagen für diese Stelle bleiben gespeichert.",

@@ -1,0 +1,55 @@
+/* Deleting an application that was not sent (#516, G148, option C): the quiet «×» at the end of a list row, the
+   question in the row or in «Bewerbung beenden», and the line with «Rückgängig». Only tokens from stil.css. */
+
+/* The «×»: grey at rest and never hidden until hover; danger on hover and focus, with the focus ring of stil.css.
+   32 × 32 px in a table row, 44 × 44 px at the top right of a narrow card. */
+.table th.table__delete, .table td.table__delete { width: 40px; padding-left: 0; padding-right: var(--space-2); text-align: right; }
+/* The column costs 40 px; a little less space between the others keeps the table inside its frame at 1280 px */
+@container (min-width: 761px) {
+  .applications .table th, .applications .table td { padding-left: var(--space-2); padding-right: var(--space-2); }
+  .applications .table th.table__delete, .applications .table td.table__delete { padding-left: 0; padding-right: var(--space-2); }
+}
+.row-delete {
+  position: relative; display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; min-height: 0;
+  padding: 0; border: 1px solid transparent; border-radius: var(--radius-md); background: none; color: var(--text-muted); cursor: pointer;
+}
+.row-delete:hover, .row-delete:focus-visible { border-color: var(--danger); background: var(--danger-bg); color: var(--danger); }
+/* The tooltip as a dark bubble on hover and focus; the button's own name says the same to a screen reader. */
+.row-delete[data-tip]:hover::after, .row-delete[data-tip]:focus-visible::after {
+  content: attr(data-tip); position: absolute; right: 0; bottom: calc(100% + 6px); z-index: 20; padding: 4px 8px;
+  border-radius: var(--radius-sm); background: var(--text-strong); color: var(--surface); font: 500 13px/18px var(--font-sans);
+  white-space: nowrap; pointer-events: none;
+}
+
+/* The question: in the row in place of the cells after Stelle und Firma, or in the box on an application's page */
+/* the tint on the row, so a narrow card is one area without stripes between its cells (UI/UX ruling M4) */
+.applications .table tbody tr:has(> td.row-ask), .applications .table tbody tr:has(> td.row-ask):hover { background: var(--danger-bg); }
+.row-ask__group { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); align-items: center; justify-content: space-between; }
+.row-ask__text { flex: 1 1 16rem; margin: 0; color: var(--text-strong); font-size: 14px; line-height: 20px; }
+.row-ask__text strong { display: block; }
+.row-ask__buttons { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.btn.row-ask__delete { min-height: 32px; border-color: var(--danger); background: var(--danger); color: var(--surface); }
+.btn.row-ask__delete:hover { border-color: var(--danger); background: var(--danger); color: var(--surface); text-decoration: underline; }
+
+/* The line after deleting, in the place of the row */
+.applications .table tr.row-gone > td { background: var(--surface-subtle); }
+.row-gone__text { margin: 0; color: var(--text-strong); font-size: 14px; line-height: 20px; }
+.row-gone__text button.link { text-decoration: underline; }
+
+/* «Bewerbung beenden»: after the end buttons a divider, the text button in the danger colour and its hint, or the reason */
+.ending-delete { margin-top: var(--space-3); }
+.ending-delete[hidden] { display: none; }
+.ending-delete--divided { padding-top: var(--space-3); border-top: 1px solid var(--line); }
+button.link.ending-delete__button { display: inline-flex; align-items: center; min-height: 40px; color: var(--danger); text-decoration: underline; }
+button.link.ending-delete__button:hover { color: var(--danger); }
+.ending-delete__hint { margin: 0; color: var(--text-muted); font-size: 13px; line-height: 18px; }
+.ending-delete__reason { margin: 0; color: var(--text-muted); font-size: 14px; line-height: 20px; }
+.ending-delete__ask { padding: var(--space-3); border-radius: var(--radius-md); background: var(--danger-bg); }
+
+/* Narrow: each row is a card (stil.css); the «×» at its top right, the question replaces the lower part */
+@container (max-width: 760px) {
+  .applications .table tbody tr { position: relative; }
+  .applications .table tbody tr:has(> td.table__delete > .row-delete) { padding-right: 56px; }
+  .applications .table td.table__delete { position: absolute; top: 6px; right: 6px; width: auto; padding: 0; }
+  .applications .table td.table__delete .row-delete { width: 44px; height: 44px; }
+}
