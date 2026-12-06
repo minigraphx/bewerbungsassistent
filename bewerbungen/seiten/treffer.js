@@ -126,17 +126,7 @@
     { anbieten: !lehrstelle, satz });
 
   const notenText = Texte.notenText;
-  const notenWort = n => (n >= 5.5 ? Texte.t("passt sehr gut") : n >= 4.5 ? Texte.t("passt gut")
-    : n >= 4 ? Texte.t("passt knapp") : Texte.t("passt wenig"));
-
-  /** What a screen reader hears for a grade; one text per case, so each language words it whole. */
-  function notenLabel(wert, name, unsicher) {
-    const werte = { wert, wort: notenWort(wert), name };
-    if (name) {
-      return unsicher ? Texte.t("{name}: Note {wert} von 6, {wort}, unsicher", werte) : Texte.t("{name}: Note {wert} von 6, {wort}", werte);
-    }
-    return unsicher ? Texte.t("Note {wert} von 6, {wort}, unsicher", werte) : Texte.t("Note {wert} von 6, {wort}", werte);
-  }
+  const { notenWort, notenLabel } = logik;  // words of a grade, without DOM in treffer-logik.js
 
   /** Grade as in the design: value, six bars, a word; a name when there are two (apprenticeships). */
   function note(wert, { name = "", unsicher = false, klein = true, wort = !klein } = {}) {

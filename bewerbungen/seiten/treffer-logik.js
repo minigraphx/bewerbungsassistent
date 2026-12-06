@@ -386,7 +386,20 @@
     return fehlt ? { titel: Texte.t("Inseratstext fehlt"), text: [grund, fehlt.weg].filter(Boolean).join(" ") } : null;
   }
 
-  const logik = { reiterAus, reiterName, istAbgeschlossen, reiterZahl, standMarke, abgeschlossenText, offenText, STILLE_MS, laufNachStatus, sucheText, gesuchtText, wahlAus, beideArten, nachArt, istSchnupperlehre, zuBewerten, alleBewertet, sortiert, gueltigeSortierung, pakete, bewerteAlle, pruefSchritt, inseratSchritt, estimateLine, costLine, estimateFailedText, confirmation, schlussText, nachpruefungText, fehlenderText, money, minutes, seconds };
+  /** The word beside a grade on Stellen. */
+  const notenWort = n => (n >= 5.5 ? Texte.t("passt sehr gut") : n >= 4.5 ? Texte.t("passt gut")
+    : n >= 4 ? Texte.t("passt knapp") : Texte.t("passt wenig"));
+
+  /** What a screen reader hears for a grade; one text per case, so each language words it whole. */
+  function notenLabel(wert, name, unsicher) {
+    const werte = { wert, wort: notenWort(wert), name };
+    if (name) {
+      return unsicher ? Texte.t("{name}: Note {wert} von 6, {wort}, unsicher", werte) : Texte.t("{name}: Note {wert} von 6, {wort}", werte);
+    }
+    return unsicher ? Texte.t("Note {wert} von 6, {wort}, unsicher", werte) : Texte.t("Note {wert} von 6, {wort}", werte);
+  }
+
+  const logik = { reiterAus, reiterName, istAbgeschlossen, reiterZahl, standMarke, abgeschlossenText, offenText, STILLE_MS, laufNachStatus, sucheText, gesuchtText, wahlAus, beideArten, nachArt, istSchnupperlehre, zuBewerten, alleBewertet, sortiert, gueltigeSortierung, pakete, bewerteAlle, pruefSchritt, inseratSchritt, estimateLine, costLine, estimateFailedText, confirmation, schlussText, nachpruefungText, fehlenderText, money, minutes, seconds, notenWort, notenLabel };
   if (typeof module !== "undefined") module.exports = logik;
   else global.TrefferLogik = logik;
 })(typeof window !== "undefined" ? window : globalThis);
