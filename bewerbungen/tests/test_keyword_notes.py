@@ -2,7 +2,6 @@
 belongs to its word, and Suche einstellen names the lines it does not search. Invented profiles only."""
 import json
 import pathlib
-import shutil
 
 import pytest
 
@@ -140,23 +139,37 @@ def test_a_term_of_a_free_group_names_its_group():
 
 
 NOTE = "- später: Data Engineer, Projektleiter Digitalisierung"
+LATER = "- später: Projektleiter Digitalisierung, Data Steward"
+SENTENCES = "- Gedanke: lieber enger suchen. Erst nach dem Sommer"
+NOTE_SHOWN = {"zeile": NOTE, "grund": "„später“ steht für eine Notiz", "uebernehmbar": True, "alle_gesucht": False}
+
+
+def with_lines(server, *lines: str):  # noqa: F811
+    """The profile of the template with `lines` right after its core list."""
+    template = (VORLAGEN / "suchprofil.md").read_text(encoding="utf-8")
+    core = next(line for line in template.split("\n") if line.startswith("- Kernliste:"))
+    path = server.kontext.daten / search_plan.PROFILE
+    path.write_text(template.replace(core, "\n".join([core, *lines])), encoding="utf-8")
+    return server
 
 
 @pytest.fixture
 def with_note(server):  # noqa: F811
-    template = (VORLAGEN / "suchprofil.md").read_text(encoding="utf-8")
-    core = next(line for line in template.split("\n") if line.startswith("- Kernliste:"))
-    shutil.copy(VORLAGEN / "suchprofil.md", server.kontext.daten / search_plan.PROFILE)
-    path = server.kontext.daten / search_plan.PROFILE
-    path.write_text(template.replace(core, f"{core}\n{NOTE}\n- Ergänzend: Lernbegleiter"), encoding="utf-8")
-    return server
+    return with_lines(server, NOTE, "- Ergänzend: Lernbegleiter")
+
+
+def unsearched_shown(server) -> tuple[list[dict], list[dict]]:  # noqa: F811
+    """`nicht_gesucht` as Suche einstellen and get_search_plan get it."""
+    listed = json.loads(get(server, "/api/suche/liste")[2])["nicht_gesucht"]
+    planned = json.loads(get(server, "/api/suche/plan")[2])["plan"]["nicht_gesucht"]
+    return listed, planned
 
 
 def test_the_list_names_the_unsearched_lines_and_the_free_groups(with_note):
     status, _, body = get(with_note, "/api/suche/liste")
     answer = json.loads(body)
     assert status == 200
-    assert answer["nicht_gesucht"] == [{"zeile": NOTE, "grund": "„später“ steht für eine Notiz"}]
+    assert answer["nicht_gesucht"] == [NOTE_SHOWN]
     assert answer["begriff_gruppe"] == [{"begriff": "Lernbegleiter", "gruppe": "Ergänzend"}]
     assert "Projektleiter Digitalisierung" not in answer["gesuchte_berufe"]
 
@@ -164,7 +177,37 @@ def test_the_list_names_the_unsearched_lines_and_the_free_groups(with_note):
 def test_the_search_plan_for_claude_names_the_unsearched_lines(with_note):
     status, _, body = get(with_note, "/api/suche/plan")
     assert status == 200
-    assert json.loads(body)["plan"]["nicht_gesucht"] == [{"zeile": NOTE, "grund": "„später“ steht für eine Notiz"}]
+    assert json.loads(body)["plan"]["nicht_gesucht"] == [NOTE_SHOWN]
+
+
+# UI/UX ruling 6.12.2026: the button only where adopting adds a term, decided by the server for the page and Claude
+
+
+def test_a_line_with_sentences_gets_no_button_and_cannot_be_adopted(server):  # noqa: F811
+    with_lines(server, SENTENCES)
+    path = server.kontext.daten / search_plan.PROFILE
+    before = path.read_text(encoding="utf-8")
+    expected = [{"zeile": SENTENCES, "grund": "enthält Sätze", "uebernehmbar": False, "alle_gesucht": False}]
+    assert unsearched_shown(server) == (expected, expected)
+    status, _ = post(server, "/api/beruf/notiz-uebernehmen", {"zeile": SENTENCES})
+    assert status == 400
+    assert path.read_text(encoding="utf-8") == before
+
+
+def test_after_adopting_a_line_it_is_all_searched_and_has_no_button(server):  # noqa: F811
+    with_lines(server, LATER)
+    before = [{"zeile": LATER, "grund": "„später“ steht für eine Notiz", "uebernehmbar": True, "alle_gesucht": False}]
+    assert unsearched_shown(server) == (before, before)
+    status, answer = post(server, "/api/beruf/notiz-uebernehmen", {"zeile": LATER})
+    assert status == 200 and answer["anzahl"] == 2
+    after = [{**before[0], "uebernehmbar": False, "alle_gesucht": True}]
+    assert unsearched_shown(server) == (after, after)
+
+
+def test_a_line_whose_terms_all_fail_the_term_check_has_no_button(server):  # noqa: F811
+    with_lines(server, "- alt: x, y")
+    expected = [{"zeile": "- alt: x, y", "grund": "„alt“ steht für eine Notiz", "uebernehmbar": False, "alle_gesucht": False}]
+    assert unsearched_shown(server) == (expected, expected)
 
 
 def test_the_button_adds_the_terms_to_the_core_list_and_leaves_the_note_byte_for_byte(with_note):

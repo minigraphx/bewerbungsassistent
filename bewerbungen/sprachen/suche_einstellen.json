@@ -323,6 +323,8 @@
   "ein Eintrag mit mehr als 6 Wörtern": {"fr": "une entrée de plus de 6 mots", "en": "an entry with more than 6 words"},
   "ohne „: “ nach der Bezeichnung": {"fr": "sans «\u00a0:\u00a0» après le nom", "en": "no “: ” after the name"},
   "In die Kernliste übernehmen": {"fr": "Ajouter à la liste principale", "en": "Add to the core list"},
+  "In die Kernliste übernehmen: {zeile}": {"fr": "Ajouter à la liste principale\u00a0: {zeile}", "en": "Add to the core list: {zeile}"},
+  "schon alle gesucht": {"fr": "déjà tous recherchés", "en": "all already searched"},
   "1 Begriff in die Kernliste übernommen. Die Zeile bleibt als Notiz stehen.": {
     "fr": "1 terme ajouté à la liste principale. La ligne reste comme note.", "en": "1 term added to the core list. The line stays as a note."
   },

@@ -82,7 +82,7 @@ def plan(k, parameter, body):
 
 def _unsearched(k) -> list[dict]:
     """The lines under Keywords the search takes for notes (#494), so Claude does not search them either."""
-    return search_plan.unsearched_lines((k.daten / search_plan.PROFILE).read_text(encoding="utf-8"))
+    return routes_career.unsearched_notes((k.daten / search_plan.PROFILE).read_text(encoding="utf-8"))
 
 
 def _agencies(k) -> tuple[str, ...]:

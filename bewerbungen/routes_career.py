@@ -62,7 +62,7 @@ def searched_now(k) -> dict:
             "begriff_laenge": profile_limits.of_term(preferences.strictest_kind(k.daten)).chars,
             # #494: where a term of a free group comes from, and the lines under Keywords the search takes for notes
             "begriff_gruppe": [{"begriff": term, "gruppe": label} for term, label in groups.items()],
-            "nicht_gesucht": search_plan.unsearched_lines(text)}
+            "nicht_gesucht": unsearched_notes(text)}
 
 
 def suggest(k, parameter, body):
@@ -240,17 +240,40 @@ def _note_line(body) -> str:
     return line.strip()
 
 
-def _note_terms(text: str, line: str) -> list[str]:
-    """The terms of a note under Keywords as a group line would give them, each with its required words (G110)."""
+def _note(text: str, line: str):
+    """The note under Keywords written exactly as `line`, or None."""
     lines = search_plan.section_lines(text, search_terms.KEYWORDS_SECTION)
-    note = next((entry for entry in search_plan.keyword_lines(lines)
+    return next((entry for entry in search_plan.keyword_lines(lines)
                  if entry.kind == line_labels.NOTE and entry.text == line), None)
-    if note is None:
-        raise ValueError(NOTE_GONE)
+
+
+def _note_terms(note) -> list[str]:
+    """The terms of a note under Keywords as a group line would give them, each with its required words (G110)."""
     value = note.value if note.label else note.text[1:].strip()  # a line whose colon separates nothing is all terms
     return [required_words.with_words(term, required_words.words_in(part)) if required_words.words_in(part) else term
             for part in search_plan.ENTRY_COMMA.split(value)
             for term in map(str.strip, search_plan.split_terms(part)) if term]
+
+
+def _adoptable(text: str, note) -> tuple[list[str], list[str], list[str]]:
+    """The terms of a note, those not searched yet and those of them adopting would add. A line with sentences adds
+    nothing (UI/UX ruling 6.12.2026), so the page, get_search_plan and the route agree."""
+    if note.reason == line_labels.SENTENCES:
+        return [], [], []
+    terms = _note_terms(note)
+    fresh = [term for term in terms if not search_terms.is_searched(text, term)]
+    return terms, fresh, [clean for clean in map(_valid_job_term, fresh) if clean]
+
+
+def unsearched_notes(text: str) -> list[dict]:
+    """`nicht_gesucht` for Suche einstellen and get_search_plan: each note with its reason, whether «In die Kernliste
+    übernehmen» would add a term (`uebernehmbar`) and whether all its terms are searched already (`alle_gesucht`)."""
+    shown = []
+    for entry in search_plan.unsearched_lines(text):
+        note = _note(text, entry["zeile"])
+        terms, fresh, valid = _adoptable(text, note) if note else ([], [], [])
+        shown.append({**entry, "uebernehmbar": bool(valid), "alle_gesucht": bool(terms) and not fresh})
+    return shown
 
 
 def adopt_note(k, parameter, body):
@@ -262,11 +285,12 @@ def adopt_note(k, parameter, body):
     added = {"count": 0}
 
     def change(text: str) -> str:
-        terms = _note_terms(text, line)
-        fresh = [term for term in terms if not search_terms.is_searched(text, term)]
-        valid = [clean for clean in map(_valid_job_term, fresh) if clean]
+        note = _note(text, line)
+        if note is None:
+            raise ValueError(NOTE_GONE)
+        terms, fresh, valid = _adoptable(text, note)
         if not valid:
-            raise ValueError(T(ALREADY, name=", ".join(terms)) if not fresh else NOT_VALID[search_plan.KIND_JOB])
+            raise ValueError(T(ALREADY, name=", ".join(terms)) if terms and not fresh else NOT_VALID[search_plan.KIND_JOB])
         changed = text
         for term in valid:
             before = changed

@@ -30,19 +30,29 @@ window.NichtGesucht = (() => {
     }
   }
 
-  function eintrag(notiz, index) {
-    const id = `nicht-gesucht-zeile-${index}`;
-    const knopf = el("button", { type: "button", class: "btn btn--sm", "aria-describedby": id }, L.knopf());
+  // A button only where the server says adopting adds a term (UI/UX ruling 6.12.2026), named after its line
+  function knopfFuer(notiz, grundId) {
+    if (!notiz.uebernehmbar) return null;
+    const knopf = el("button", { type: "button", class: "btn btn--sm", "aria-label": L.knopfName(notiz.zeile),
+      "aria-describedby": grundId }, L.knopf());
     knopf.addEventListener("click", () => uebernehme(notiz.zeile, knopf));
+    return el("span", { class: "nicht-gesucht__knopf" }, knopf);
+  }
+
+  function eintrag(notiz, index) {
+    const grundId = `nicht-gesucht-grund-${index}`;
+    const grund = window.DotLine.render([notiz.grund, notiz.alle_gesucht ? L.alleGesucht() : ""], el);
     return el("li", { class: "nicht-gesucht__eintrag" },
-      el("span", { class: "nicht-gesucht__zeile", id, title: notiz.zeile }, L.kurz(notiz.zeile)),
-      el("span", { class: "nicht-gesucht__grund caption" }, notiz.grund),
-      el("span", { class: "nicht-gesucht__knopf" }, knopf));
+      el("span", { class: "nicht-gesucht__zeile", title: notiz.zeile }, L.kurz(notiz.zeile)),
+      el("span", { class: "nicht-gesucht__grund caption", id: grundId }, ...grund),
+      knopfFuer(notiz, grundId));
   }
 
   /**
    * Draws the lines as /api/suche/liste gives them in `nicht_gesucht`; the block keeps whether the person opened it.
-   * @param {{zeile: string, grund: string}[]} notizen
+   * After an adoption the page loads the list anew and this draws the line by the same rule; the focus stays on the
+   * status line, as nothing here takes it.
+   * @param {{zeile: string, grund: string, uebernehmbar: boolean, alle_gesucht: boolean}[]} notizen
    */
   function zeige(notizen) {
     const liste = Array.isArray(notizen) ? notizen : [];
