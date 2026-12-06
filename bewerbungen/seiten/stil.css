@@ -151,7 +151,7 @@ button.klein { min-height: 32px; padding: 0 var(--space-3); font-size: 14px; mar
 button:disabled { opacity: .5; cursor: not-allowed; }
 /* #522: one look for every text action, the same as .btn--quiet: a solid underline 3 px under the text */
 button.link { display: inline; min-height: 0; border: 0; background: none; padding: 0; color: inherit; font: inherit; font-weight: 500; text-align: left; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
-button.link:hover { background: none; color: var(--accent); }
+button.link:hover { background: none; color: var(--accent); text-decoration-thickness: 2px; }
 .knoepfe { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; margin: var(--space-3) 0; }
 .knoepfe-inline { display: inline-flex; flex-wrap: wrap; gap: var(--space-2); }
 
@@ -375,7 +375,7 @@ ol.suchliste { list-style: none; padding: 0; margin: var(--space-1) 0 var(--spac
   justify-content: flex-start; text-align: start; white-space: normal;
   text-decoration: underline; text-underline-offset: 3px;
 }
-.btn--quiet:hover { background: transparent; color: var(--accent); }
+.btn--quiet:hover { background: transparent; color: var(--accent); text-decoration-thickness: 2px; }
 .btn--danger { border-color: var(--danger); color: var(--danger); }
 .btn--danger:hover { background: var(--danger-bg); color: var(--danger); }
 .btn--sm { min-height: 32px; padding: 0 var(--space-3); font-size: 14px; }
