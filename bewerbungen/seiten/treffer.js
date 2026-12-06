@@ -7,6 +7,7 @@
   const { holen, senden, el, status, datum, beobachten, textsatz } = window.App;
   const logik = window.TrefferLogik;
   const W = window.WiederLogik;
+  const E = window.EntschiedenLogik;  // #492: Nicht jetzt and Passt nicht by the week of the decision
   const wieder = window.TrefferWieder;  // G109: reposts, the same ad of one portal, recruiter suggestions
   const anzeige = window.SucheAnzeige;
   // Texts in the app language (#422): fixed words through Texte.t, the sets of texte.js through Texte.text with
@@ -43,6 +44,7 @@
   let abgeschlossenZeigen = false;  // the finished hits of the tab are shown at the end, after „Anzeigen“ (#373)
   let firmen = new Map();    // hit id → its company with what kununu says (#190)
   let heute = "";
+  let appDay = "";           // the app's day, from which those weeks count
   let satz = "stelle-sie";
   const zeile = (element, inhalt, stufe = "", optionen = {}) => window.Meldungen.zeige(element, inhalt, stufe, optionen);
   /** A «·» line of whole parts (#342, dot-line.js): never starts with «·», screen readers hear commas. */
@@ -384,7 +386,10 @@
     const sortierung = logik.gueltigeSortierung(einstellungen.sortierung);
     $("sortierung").value = sortierung;
     const geordnet = liste => logik.sortiert(liste, einstellungen.beruf_sterne, sortierung);
-    const sichtbar = [...geordnet(passend.filter(x => !fertig.includes(x))), ...(abgeschlossenZeigen ? geordnet(fertig) : [])];
+    const groups = !beleg && E.gruppiert(zustand) ? E.gruppen(passend, appDay) : null;
+    for (const id of ["sortierung", "sortierung-titel"]) $(id).hidden = groups !== null;  // #492: by the decision there
+    const sichtbar = groups ? groups.flatMap(group => group.treffer)
+      : [...geordnet(passend.filter(x => !fertig.includes(x))), ...(abgeschlossenZeigen ? geordnet(fertig) : [])];
     for (const reiter of document.querySelectorAll("#reiter [data-zustand]")) {
       if (reiter.dataset.zustand === zustand) reiter.setAttribute("aria-current", "page");
       else reiter.removeAttribute("aria-current");
@@ -394,7 +399,7 @@
     meldeNeueZahl();
     if (!sichtbar.some(x => x.id === gewaehlt)) gewaehlt = sichtbar[0]?.id ?? null;
     $("liste").classList.toggle("search__list--two", lehrstelle);  // two grades: the same width for every row
-    $("liste").replaceChildren(...sichtbar.map(trefferZeile));
+    $("liste").replaceChildren(...(groups ? E.mitTiteln(groups, el, trefferZeile) : sichtbar.map(trefferZeile)));
     $("liste").hidden = sichtbar.length === 0;
     const detail = sichtbar.find(x => x.id === gewaehlt);
     zeigeDetail(detail);
@@ -643,6 +648,7 @@
       if (nummer !== ladeNummer) return; // a newer load is on its way, and this answer may be older
       firmen = firmenDaten ? window.FirmenLogik.nachTreffer(firmenDaten.firmen) : new Map();
       heute = firmenDaten?.heute || "";
+      appDay = daten.heute || E.lokalerTag(new Date());
       gezeigt = JSON.stringify(daten.treffer);
       alle = daten.treffer;
       einstellungen = daten.einstellungen;

@@ -13,6 +13,7 @@ import pathlib
 import re
 import threading
 import urllib.parse
+from typing import Callable
 
 import known_jobs  # compares with this module's keys; it reads them only when called, so the import may go both ways
 import niche_region  # the same: it reads is_near and QUERIES only when called
@@ -53,6 +54,8 @@ TRACKING = {"refid", "trk", "trackingid", "ref", "src", "source", "gclid", "fbcl
 ROUTE_FRAGMENT = ("/", "!/")
 # «archiviert» is «Nicht jetzt» (#483, G142): a hit that fits, set aside; it never teaches the exclusions, «verworfen» does
 STATES = ("neu", "uebernommen", "verworfen", "archiviert")
+# #492: the day of the last change of state, also on Zurückholen; Nicht jetzt and Passt nicht list by it
+DECIDED = "entschieden_am"
 MAX_FIELD = 200
 MAX_ID = 200
 MAX_TEXT = 30_000
@@ -376,6 +379,13 @@ def _new_entry(folder: pathlib.Path, hit: dict, register: list[dict], today: dat
             **({SUSPECTED: {"satz": agency, "bewerbungen": suspected}} if suspected and agency else {})}
 
 
+def decision_dated(before: dict, after: dict, today: Callable[[], datetime.date]) -> dict:
+    """`after` with today as its decision day when its state differs from `before` (#492); the clock is read only then."""
+    if after.get("zustand") == before.get("zustand"):
+        return after
+    return {**after, DECIDED: today().isoformat()}
+
+
 def _hidden_words(raw) -> dict[str, int]:
     """The file is data the person may have edited: only words with a count stay."""
     if not isinstance(raw, dict):
@@ -386,6 +396,7 @@ def _hidden_words(raw) -> dict[str, int]:
 @dataclasses.dataclass(frozen=True)
 class Hits:
     data_dir: pathlib.Path
+    today: Callable[[], datetime.date] = datetime.date.today  # the day a decision is recorded with; the app passes its own
 
     @property
     def folder(self) -> pathlib.Path:
@@ -570,7 +581,7 @@ class Hits:
             stored = self.all()
             for index, hit in enumerate(stored):
                 if hit["id"] == wanted:
-                    stored[index] = {**hit, **fields}
+                    stored[index] = decision_dated(hit, {**hit, **fields}, self.today)
                     self._write(stored)
                     return stored[index]
         raise KeyError(T(NOT_FOUND, wanted=repr(wanted)))

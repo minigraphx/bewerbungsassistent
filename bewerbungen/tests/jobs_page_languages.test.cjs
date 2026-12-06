@@ -245,7 +245,7 @@ async function page({ hits = [HIT], art = "stelle", satz = "stelle-sie", hash = 
     Meldungen: { zeige: (element, inhalt) => { said.push(textOf({ children: [inhalt].flat() })); }, leere() {},
       listenZeile: (doc, inhalt) => element("li", {}, [inhalt]) },
     FirmenLogik: { nachTreffer: () => new Map() }, TrefferFirma: { zeile: () => null, marke: () => null },
-    WiederLogik: require("../seiten/wieder-logik.js"),
+    WiederLogik: require("../seiten/wieder-logik.js"), EntschiedenLogik: require("../seiten/entschieden-logik.js"),
     TrefferWieder: { zeile: (treffer, textSet) => { seen.wieder.push(textSet); return null; }, vermittler: () => null, marke: () => "", gleicheInserate: () => null },
     HakenAusschluss: { liste: (treffer, titel) => { seen.haken.push(titel); return null; } },
     SuchbegriffeStart: { zeige() {}, ids: () => null }, Sidebar: { currency: Promise.resolve("CHF") },
