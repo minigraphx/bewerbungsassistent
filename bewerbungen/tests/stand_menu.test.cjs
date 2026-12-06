@@ -15,6 +15,7 @@ const SEITEN = path.join(__dirname, "..", "seiten");
 const CATALOG = path.join(__dirname, "..", "sprachen");
 const SET_PREFIX = "texte:";
 const NBSP = String.fromCharCode(0xa0);
+const NO_BREAK_HYPHEN = String.fromCharCode(0x2011);
 const fr = text => text.replaceAll("~", NBSP);  // "~" stands for the no-break space French puts before «:»
 const lies = name => fs.readFileSync(path.join(SEITEN, name), "utf8");
 const STAGES = ["Gemerkt", "Bewerben", "Beworben", "Gespräch", "Absage", "Zusage", "Verworfen", "Zurückgezogen"];
@@ -160,7 +161,7 @@ test("the Job-Room line and its buttons word for word in de, fr and en", async (
 test("French builds its no-break spaces in code: the catalog holds no raw one and no U+2011", () => {
   const catalog = fs.readFileSync(path.join(CATALOG, "bewerbung_skript.json"), "utf8");
   assert.equal(catalog.includes(NBSP), false);
-  assert.equal(catalog.includes("‑"), false);
+  assert.equal(catalog.includes(NO_BREAK_HYPHEN), false);
   assert.match(catalog, /"Job-Room: noch nicht eingetragen": \{"fr": "Job-Room\\u00a0: pas encore saisie"/);
 });
 
