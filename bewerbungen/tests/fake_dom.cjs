@@ -157,6 +157,8 @@ function createDocument() {
     focus() { doc.activeElement = this; }
     blur() { if (doc.activeElement === this) doc.activeElement = null; }
     scrollIntoView() {}
+    // No layout here: a test sets `rect` to say where an element is and how tall it is.
+    getBoundingClientRect() { return { top: 0, bottom: 0, left: 0, right: 0, width: 0, height: 0, ...this.rect }; }
     showModal() { this.open = true; }
     close() { this.open = false; }
 

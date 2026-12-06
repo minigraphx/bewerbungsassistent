@@ -210,15 +210,37 @@ test("Beworben → Absage keeps the row in Beworben with «Jetzt unter „Abgesc
   assert.equal(p.doc.activeElement, pillOf(p, "a1"), "the focus is back on the row's pill");
 });
 
-test("Beworben → Gespräch keeps the row with the new badge; Gespräch is a stage of Beworben, so no caption", async () => {
+test("Beworben → Gespräch shows the new badge and «Rückgängig», no caption", async () => {
   const p = await page();
   await chooseInRow(p, "a2", "Gespräch");
   assert.deepEqual(p.app.sent, [["/api/bewerbung", { id: "a2", status: "Gespräch", gespraech_am: "2026-12-11" }]]);
   assert.deepEqual(shown(p), ORDER, "an interview would go up in the app's order; held, it stays");
   assert.equal(pillOf(p, "a2").dataset.status, "Gespräch");
-  assert.equal(captionOf(p, "a2"), "");
+  assert.equal(captionOf(p, "a2"), "", "Gespräch is a stage of the Beworben tab");
+  assert.equal(rowOf(p, "a2").querySelector(".stage-moved"), null, "no empty caption line either");
   assert.deepEqual(counts(p), { gemerkt: "1", beworben: "3", abgeschlossen: "1", alle: "5" });
-  assert.ok(called(rowOf(p, "a2"), "Rückgängig"), "«Rückgängig» all the same");
+  const undo = called(rowOf(p, "a2"), "Rückgängig");
+  assert.ok(undo, "«Rückgängig» for every change, also without a change of tab");
+  undo.click();
+  await settle();
+  assert.deepEqual(p.app.sent.at(-1)[0], UNDO_ROUTE);
+});
+
+test("with the last row near the bottom edge of the window, the opened menu lies fully inside the viewport", async () => {
+  const p = await page();
+  const VIEWPORT = 768;
+  const GAP = 4;
+  p.sandbox.innerHeight = VIEWPORT;
+  const last = ORDER.at(-1);
+  const pill = pillOf(p, last);
+  pill.rect = { top: 712, bottom: 744, height: 32 };
+  const list = rowOf(p, last).querySelector('[role="menu"]');
+  list.rect = { height: 8 * 36 + 8 };
+  pill.click();
+  assert.equal(list.hidden, false);
+  const top = list.dataset.place === "above" ? pill.rect.top - GAP - list.rect.height : pill.rect.bottom + GAP;
+  assert.ok(top >= 0 && top + list.rect.height <= VIEWPORT, `the menu from ${top} to ${top + list.rect.height}`);
+  assert.equal(p.doc.activeElement, itemOf(p, last, "Beworben"), "the focus on the current stage as before");
 });
 
 test("the held row stays through a reload of the register, and leaves when the view changes", async () => {

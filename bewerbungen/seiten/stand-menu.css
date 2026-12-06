@@ -17,6 +17,8 @@
   min-width: 200px; margin: 0; padding: var(--space-1); list-style: none;
   border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface); box-shadow: var(--shadow-menu);
 }
+/* near the bottom of the window they open above the pill (StandMenuLogik.placement), with the same gap */
+.stage-menu__list[data-place="above"], .stage-popover[data-place="above"] { top: auto; bottom: calc(100% + var(--space-1)); }
 .stage-menu__list[hidden], .stage-popover[hidden] { display: none; }
 .stage-menu__item {
   display: flex; align-items: center; justify-content: flex-start; gap: var(--space-2); width: 100%; min-height: 36px; padding: 0 var(--space-3);
