@@ -200,7 +200,7 @@
   "{portal} hat die Seite nicht gefunden (Fehler {code}).": {"fr": "{portal} n'a pas trouvé la page (erreur {code}).", "en": "{portal} couldn't find the page (error {code})."},
   "{portal} hat mit Fehler {code} geantwortet.": {"fr": "{portal} a répondu avec l'erreur {code}.", "en": "{portal} answered with error {code}."},
   "Die Seite von {portal} hat zu lange nicht geantwortet.": {"fr": "Le site de {portal} a mis trop de temps à répondre.", "en": "{portal} took too long to respond."},
-  "Die Seite von {portal} hat sich verändert; die App konnte keine Treffer lesen.": {"fr": "Le site de {portal} a changé ; l'app n'a pu lire aucun résultat.", "en": "The {portal} site has changed; the app could not read any results."},
+  "Die Seite von {portal} hat sich verändert; die App konnte keine Treffer lesen.": {"fr": "Le site de {portal} a changé\u00a0; l'app n'a pu lire aucun résultat.", "en": "The {portal} site has changed; the app could not read any results."},
   "Die Suche auf {portal} hat nicht geklappt.": {"fr": "La recherche sur {portal} n'a pas abouti.", "en": "The search on {portal} did not work."},
   "Beim nächsten Start der App lädt die Erweiterung das Inserat nochmals.": {"fr": "Au prochain démarrage de l'app, l'extension recharge l'annonce.", "en": "The next time the app starts, the extension loads the ad again."},
   "zuletzt {wann}": {"fr": "dernière fois {wann}", "en": "last {wann}"},
