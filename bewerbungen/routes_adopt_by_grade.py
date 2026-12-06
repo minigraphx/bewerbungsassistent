@@ -73,7 +73,7 @@ def adopt(k, parameter, body):
     """Saves the confirmed hits that still qualify; the others are named as skipped."""
     grade = checked_grade(body.get("note") if isinstance(body, dict) else None)
     ids = _confirmed_ids(body)
-    store, excluded = Hits(k.daten), _excluded(k)
+    store, excluded = Hits(k.daten, today=k.heute), _excluded(k)
     known = {hit["id"] for hit in store.all()}
     saved, skipped = [], []
     still_fits = lambda hit: qualifies(hit, grade, excluded)  # noqa: E731

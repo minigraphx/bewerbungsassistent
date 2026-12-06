@@ -48,7 +48,7 @@ MOVES = ("neu", "archiviert", "verworfen")
 
 
 def _hits(k) -> Hits:
-    return Hits(k.daten)
+    return Hits(k.daten, today=k.heute)
 
 
 def _already_saved(k) -> str:
@@ -215,7 +215,8 @@ def overview(k, parameter, body):
                          "einstellungen": store.settings(), "paket": tasks.PACKAGE_SIZE, "grenze": MAX_RATED_PER_RUN,
                          "region": region, "sperrgrund": blocked, "zeitraum": routes_window.display_for(k), "umfang": size,
                          "begriff_portale": limits["begriffe"], "portal_hinweise": limits["hinweise"],
-                         "begriff_pflicht": _required_of_terms(k), "portal_namen": search_plan.PORTAL_NAMES})
+                         "begriff_pflicht": _required_of_terms(k), "portal_namen": search_plan.PORTAL_NAMES,
+                         "heute": k.heute().isoformat()})  # #492: the weeks of Nicht jetzt and Passt nicht count from the app's day
 
 
 def _required_of_terms(k) -> list[dict]:

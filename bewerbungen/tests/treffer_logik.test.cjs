@@ -226,3 +226,12 @@ test("a hit without its ad text says why and how to get it (G37)", () => {
   assert.equal(logik.fehlenderText({ ohne_text: false, text_fehlt: null }), null);
   assert.equal(logik.fehlenderText({ ohne_text: true }), null, "an older answer without a reason shows nothing new");
 });
+
+test("a grade has its word and a label a screen reader hears whole, with the name and the doubt", () => {
+  assert.deepEqual([6, 5.5, 5, 4.5, 4, 3.5].map(logik.notenWort),
+    ["passt sehr gut", "passt sehr gut", "passt gut", "passt gut", "passt knapp", "passt wenig"]);
+  assert.equal(logik.notenLabel(5, "", false), "Note 5 von 6, passt gut");
+  assert.equal(logik.notenLabel(4, "", true), "Note 4 von 6, passt knapp, unsicher");
+  assert.equal(logik.notenLabel(5.5, "Beruf", false), "Beruf: Note 5.5 von 6, passt sehr gut");
+  assert.equal(logik.notenLabel(3, "Lehrstelle", true), "Lehrstelle: Note 3 von 6, passt wenig, unsicher");
+});
