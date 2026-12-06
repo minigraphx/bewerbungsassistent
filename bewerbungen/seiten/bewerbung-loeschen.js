@@ -7,8 +7,13 @@
 (function (global) {
   const LL = () => global.LoeschenLogik;
 
-  /** `part` is the element after the end buttons, `go(url)` leaves the page, `failed(error)` shows a failure. */
-  function connect({ el, document, senden, part, go, failed }) {
+  const leave = url => { global.location.href = url; };
+
+  /**
+   * `part` is the element after the end buttons in the box `box`, `go(url)` leaves the page, `failed(error)` shows a
+   * failure. The part always has something to say, so drawing it shows the box too.
+   */
+  function connect({ el, document, senden, part, box, go = leave, failed }) {
     const W = () => LL().words;
     let entry = null;
     let options = { satz: "stelle-sie", withdrawOffered: false, divided: false };
@@ -21,6 +26,7 @@
       part.hidden = !entry;
       part.classList.toggle("ending-delete--divided", options.divided);
       if (!entry) return;
+      if (box) box.hidden = false;
       if (LL().isSent(entry)) {
         part.replaceChildren(el("p", { class: "ending-delete__reason" }, LL().reason(options.satz, options.withdrawOffered)));
       } else if (asking) {
