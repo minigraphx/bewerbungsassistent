@@ -58,7 +58,8 @@ function page({ hits = [NEW_HIT], art = "stelle", hash = "", failing = [], zeitr
   };
   const routes = {
     "/api/suche/uebernehmen": (_, { id }) => change(id, { zustand: "uebernommen", bewerbung_id: "b7" }),
-    "/api/suche/verwerfen": ({ zurueck }, { id }) => change(id, { zustand: zurueck ? "neu" : "verworfen" }),
+    // #483: the page names where the hit goes, as routes_search.discard takes it
+    "/api/suche/verwerfen": ({ nach }, { id }) => change(id, { zustand: nach }),
     "/api/suche/bewerten": (_, { id }) => change(id, { bewertung: GRADE }),
     "/api/bewerbungen/stand": () => ({}),
   };

@@ -1,10 +1,11 @@
 "use strict";
-// The tabs of Stellen on the page Firmen (G56, #262): the same counts of new, saved and discarded hits as on /treffer,
-// the saved ones without the finished (#373, TrefferLogik.reiterZahl). Without them the tabs still lead to the list.
+// The tabs of Stellen on the page Firmen (G56, #262): the same counts of new, saved, set aside (#483) and discarded hits
+// as on /treffer, the saved ones without the finished (#373, TrefferLogik.reiterZahl). Without them the tabs still lead
+// to the list.
 (() => {
   const tabs = document.getElementById("reiter");
   if (!tabs || !tabs.dataset.zaehlen || !window.App) return;
-  const STATES = ["neu", "uebernommen", "verworfen"];
+  const STATES = ["neu", "uebernommen", "archiviert", "verworfen"];
 
   function count() {
     window.App.holen("/api/suche/liste").then(({ treffer }) => {

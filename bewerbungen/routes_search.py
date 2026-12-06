@@ -26,7 +26,7 @@ from reposts import KEY as REPOSTS
 import routes_career
 import routes_missing_ads
 import routes_window
-from hits import CLOSED, PORTALS_OFF, QUERIES, SUSPECTED, TRIAL, Hits, bounded_text, company_key, comparable_link, is_near
+from hits import CLOSED, PORTALS_OFF, QUERIES, STATE_CHOICES, SUSPECTED, TRIAL, Hits, bounded_text, company_key, comparable_link, is_near
 from hits import key as hit_key
 from query_log import QueryLog
 from server import json_antwort, pflicht
@@ -43,6 +43,8 @@ BLOCKED_WITHOUT_PROFILE = T("Zuerst Meine Angaben abschliessen.")
 NO_TEXT = T("Für diesen Treffer fehlt der Text des Inserats. Bitte das Inserat öffnen und die Stelle von Hand erfassen.")
 REPOSTS_NOTED = "Wieder ausgeschriebene Stellen vermerkt"
 LIST_EXPECTED = "{field} erwartet (Liste)"
+# Where /api/suche/verwerfen moves a hit (#483): back to Neu, «Nicht jetzt» or «Passt nicht»
+MOVES = ("neu", "archiviert", "verworfen")
 
 
 def _hits(k) -> Hits:
@@ -468,12 +470,22 @@ def choose_offers(k, parameter, body):
     return json_antwort({"angebote": list(search_plan.for_folder(k.daten).offers)})
 
 
+def _move_target(body) -> str:
+    """`nach` names the state; without it, `zurueck` brings a hit back and anything else says «Passt nicht», as before #483."""
+    body = body if isinstance(body, dict) else {}
+    if "nach" not in body:
+        return "neu" if body.get("zurueck") is True else "verworfen"
+    if body["nach"] not in MOVES:
+        raise ValueError(T(STATE_CHOICES, states=", ".join(MOVES)))
+    return body["nach"]
+
+
 def discard(k, parameter, body):
-    restore = isinstance(body, dict) and body.get("zurueck") is True
+    target = _move_target(body)
     store, wanted = _hits(k), pflicht(parameter, "id")
     if store.get(wanted).get("zustand") == "uebernommen":  # it could be taken over a second time
         raise ValueError(_already_saved(k))
-    return json_antwort(store.update(wanted, zustand="neu" if restore else "verworfen"))
+    return json_antwort(store.update(wanted, zustand=target))
 
 
 GET = {"/api/suche/plan": plan, "/api/suche/liste": overview, "/api/suche/text": text}

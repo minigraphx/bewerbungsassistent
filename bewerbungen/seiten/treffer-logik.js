@@ -315,7 +315,8 @@
 
   // The tabs of Stellen (G56) by the address: /treffer#in-bewerbungen shows the hits taken over, the page Firmen links
   // there. The tab was „Gemerkt“ before #374; #gemerkt stays as an alias, so older links and bookmarks still lead there.
-  const REITER = { neu: "neu", "in-bewerbungen": "uebernommen", verworfen: "verworfen" };
+  // «Nicht jetzt» (#483) is stored as «archiviert», «Passt nicht» (#489) as «verworfen».
+  const REITER = { neu: "neu", "in-bewerbungen": "uebernommen", "nicht-jetzt": "archiviert", verworfen: "verworfen" };
   const ALIAS = { gemerkt: "in-bewerbungen" };
 
   /** Which hits a hash like „#in-bewerbungen“ shows; anything else shows the new ones. */

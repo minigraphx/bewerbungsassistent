@@ -96,9 +96,9 @@
   "{anzahl} Treffer ab Note {note} merken?": {"fr": "Mettre de côté {anzahl} résultats dès la note {note}\u00a0?", "en": "Save {anzahl} results from grade {note}?"},
   "Dieser Treffer kommt unter Bewerbungen:": {"fr": "Ce résultat va dans Candidatures\u00a0:", "en": "This result goes to Applications:"},
   "Diese Treffer kommen unter Bewerbungen:": {"fr": "Ces résultats vont dans Candidatures\u00a0:", "en": "These results go to Applications:"},
-  "Treffer ohne Note und solche, die schon gemerkt sind oder unter «Passt nicht» stehen, bleiben, wie sie sind.": {
-    "fr": "Les résultats sans note et ceux déjà mis de côté ou dans «\u00a0Ne convient pas\u00a0» restent tels quels.",
-    "en": "Unrated results and those already saved or under “Does not fit” stay as they are."
+  "Treffer ohne Note und solche, die schon gemerkt sind oder unter «Nicht jetzt» oder «Passt nicht» stehen, bleiben, wie sie sind.": {
+    "fr": "Les résultats sans note et ceux déjà mis de côté ou dans «\u00a0Pas maintenant\u00a0» ou «\u00a0Ne convient pas\u00a0» restent tels quels.",
+    "en": "Unrated results and those already saved or under “Not now” or “Does not fit” stay as they are."
   },
   "1 Treffer merken": {"fr": "Mettre de côté 1 résultat", "en": "Save 1 result"},
   "{anzahl} Treffer merken": {"fr": "Mettre de côté {anzahl} résultats", "en": "Save {anzahl} results"},
@@ -223,6 +223,28 @@
     "en": {
       "sie": "Jobs that do not fit. From them, the app suggests what the search leaves out in future.",
       "lehrstelle": "Apprenticeships that do not fit. “Restore” puts one back under New."
+    }
+  },
+  "texte:suche.nicht-jetzt": {
+    "fr": {
+      "sie": "Des offres qui conviennent, mais pas au bon moment. Si l'une est republiée, elle revient dans Nouvelles.",
+      "du": "Des offres qui conviennent, mais pas au bon moment. Si l'une est republiée, elle revient dans Nouvelles.",
+      "lehrstelle": "Des places d'apprentissage qui conviennent, mais pas au bon moment. Si l'une est republiée, elle revient dans Nouvelles."
+    },
+    "en": {
+      "sie": "Jobs that fit, but not at the right time. If one is advertised again, it comes back under New.",
+      "lehrstelle": "Apprenticeships that fit, but not at the right time. If one is advertised again, it comes back under New."
+    }
+  },
+  "texte:suche.nicht-jetzt-hinweis": {
+    "fr": {
+      "sie": "Pas maintenant\u00a0: l'offre convient, mais ce n'est pas le moment. Si elle est republiée, l'app la montre à nouveau.",
+      "du": "Pas maintenant\u00a0: l'offre convient, mais ce n'est pas le moment. Si elle est republiée, l'app la montre à nouveau.",
+      "lehrstelle": "Pas maintenant\u00a0: la place d'apprentissage convient, mais ce n'est pas le moment. Si elle est republiée, l'app la montre à nouveau."
+    },
+    "en": {
+      "sie": "Not now: the job fits, but the timing does not. If it is advertised again, the app brings it back.",
+      "lehrstelle": "Not now: the apprenticeship fits, but the timing does not. If it is advertised again, the app brings it back."
     }
   },
   "texte:suche.eigene-hinweis": {

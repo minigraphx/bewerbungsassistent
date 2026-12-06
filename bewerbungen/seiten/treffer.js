@@ -1,7 +1,7 @@
 "use strict";
-// Stellen (MIN-339, #262): the hits of the job search in the tabs Neu, In Bewerbungen and Passt nicht, rated with the AI in
-// packages (MIN-372); per hit Bewerbung vorbereiten, Merken or Passt nicht (G58, #489: stored as «verworfen»). Firmen is
-// the fourth tab, its own page.
+// Stellen (MIN-339, #262): the hits of the job search in the tabs Neu, In Bewerbungen, Nicht jetzt and Passt nicht, rated
+// with the AI in packages (MIN-372); per hit Bewerbung vorbereiten, Merken, Nicht jetzt (#483: stored as «archiviert») or
+// Passt nicht (G58, #489: stored as «verworfen»). Firmen is the last tab, its own page.
 // The search itself runs in the browser extension; this page starts it through app-bridge.js.
 (() => {
   const { holen, senden, el, status, datum, beobachten, textsatz } = window.App;
@@ -106,9 +106,10 @@
     }
   }
 
-  async function verwirf(t, zurueck) {
+  /** Moves a hit at once to „neu“, „archiviert“ (Nicht jetzt) or „verworfen“ (Passt nicht), without a message (#483). */
+  async function verschiebe(t, nach) {
     try {
-      anzeigen(await senden("/api/suche/verwerfen", { zurueck }, { id: t.id }));
+      anzeigen(await senden("/api/suche/verwerfen", { nach }, { id: t.id }));
     } catch (fehler) {
       meldung(fehler.message, "fehler");
     }
@@ -164,7 +165,17 @@
     return marke ? el("span", { class: klasse, "data-status": marke.status }, marke.text) : null;
   }
 
-  /** What to do with the hit (G58): a new one gets the question and three buttons, the others one way on. */
+  const zurueckKnopf = treffer => el("button", { type: "button", class: "btn", onclick: () => verschiebe(treffer, "neu") },
+    Texte.t("Zurückholen"));
+  // «Nicht jetzt» and «Passt nicht» share the secondary style (#483)
+  const nichtJetztKnopf = treffer => el("button", { type: "button", class: "btn", onclick: () => verschiebe(treffer, "archiviert") },
+    Texte.t("Nicht jetzt"));
+  const passtNichtKnopf = treffer => el("button", { type: "button", class: "btn", onclick: () => verschiebe(treffer, "verworfen") },
+    Texte.t("Passt nicht"));
+  // hint A (#483) under the row of a new hit and of one under «Passt nicht»
+  const nichtJetztHinweis = () => el("p", { class: "search__hint" }, Texte.text("suche.nicht-jetzt-hinweis", satz));
+
+  /** What to do with the hit (G58): a new one gets the question and four buttons, the others their ways on. */
   function entscheidung(treffer) {
     if (treffer.zustand === "uebernommen") {
       const stand = standBadge(treffer);
@@ -174,17 +185,19 @@
           Texte.t("Zur Bewerbung")));
       return el("div", { class: "decision" }, stand ? el("p", { class: "decision__stand" }, stand) : null, weiter);
     }
+    if (treffer.zustand === "archiviert") {
+      return el("div", { class: "decision" }, el("div", { class: "btn-row" }, zurueckKnopf(treffer), passtNichtKnopf(treffer)));
+    }
     if (treffer.zustand === "verworfen") {
-      return el("div", { class: "decision" }, el("div", { class: "btn-row" },
-        el("button", { type: "button", class: "btn", onclick: () => verwirf(treffer, true) }, Texte.t("Zurückholen"))));
+      return el("div", { class: "decision" }, el("div", { class: "btn-row" }, zurueckKnopf(treffer), nichtJetztKnopf(treffer)),
+        nichtJetztHinweis());
     }
     const vorbereiten = el("button", { type: "button", class: "btn btn--primary" }, Texte.t("Bewerbung vorbereiten"));
     vorbereiten.addEventListener("click", () => bereiteVor(treffer, vorbereiten));
     const merken = el("button", { type: "button", class: "btn" }, Texte.t("Merken"));
     merken.addEventListener("click", () => uebernimm(treffer, merken));
-    const verwerfen = el("button", { type: "button", class: "btn", onclick: () => verwirf(treffer, false) }, Texte.t("Passt nicht"));
     return el("div", { class: "decision" }, el("p", { class: "decision__question" }, Texte.text("suche.entscheiden", satz)),
-      el("div", { class: "btn-row" }, vorbereiten, merken, verwerfen));
+      el("div", { class: "btn-row" }, vorbereiten, merken, nichtJetztKnopf(treffer), passtNichtKnopf(treffer)), nichtJetztHinweis());
   }
 
   /** Bewerten or Neu bewerten, only for new hits and never during a rating run. */
@@ -376,7 +389,7 @@
       if (reiter.dataset.zustand === zustand) reiter.setAttribute("aria-current", "page");
       else reiter.removeAttribute("aria-current");
     }
-    for (const name of ["neu", "uebernommen", "verworfen"]) document.querySelector(`[data-zahl=${name}]`).textContent = String(logik.reiterZahl(alle, name));
+    for (const name of ["neu", "uebernommen", "archiviert", "verworfen"]) document.querySelector(`[data-zahl=${name}]`).textContent = String(logik.reiterZahl(alle, name));
     zeigeZahlen();
     meldeNeueZahl();
     if (!sichtbar.some(x => x.id === gewaehlt)) gewaehlt = sichtbar[0]?.id ?? null;
@@ -395,6 +408,7 @@
     $("leer-text").textContent = leer.text;
     $("leer-einstellen").hidden = zustand !== "neu";
     $("reiter-erklaerung").hidden = Boolean(beleg) || zustand !== "uebernommen";
+    $("reiter-erklaerung-nicht-jetzt").hidden = Boolean(beleg) || zustand !== "archiviert";
     $("reiter-erklaerung-passt-nicht").hidden = Boolean(beleg) || zustand !== "verworfen";
     zeigeBewerten();
   }

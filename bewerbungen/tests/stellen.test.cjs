@@ -20,11 +20,11 @@ test("the page is called Stellen in the tab and the title (G55)", () => {
   assert.match(read("treffer.js"), /document\.title = Texte\.text\("nav\.stellen", satz\)/);
 });
 
-test("Neu, In Bewerbungen, Verworfen and Firmen are the tabs of Stellen, on both pages (G56, #374)", () => {
+test("Neu, In Bewerbungen, Nicht jetzt, Verworfen and Firmen are the tabs of Stellen, on both pages (G56, #374, #483)", () => {
   for (const [page, current] of [["treffer.html", "neu"], ["firmen.html", "firmen"]]) {
     const tabs = tabsOf(read(page));
     const names = [...tabs.matchAll(/data-reiter="([\w-]+)"/g)].map(m => m[1]);
-    assert.deepEqual(names, ["neu", "in-bewerbungen", "verworfen", "firmen"], page);
+    assert.deepEqual(names, ["neu", "in-bewerbungen", "nicht-jetzt", "verworfen", "firmen"], page);
     assert.match(tabs, new RegExp(`data-reiter="${current}"[^>]*aria-current="page"`), page);
     assert.match(tabs, /href="\/firmen"/, page);
     // one label for Sie, du and Lehrstelle: the tab carries no data-text of its own
