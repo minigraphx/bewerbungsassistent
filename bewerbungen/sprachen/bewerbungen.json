@@ -258,5 +258,39 @@
   "Die Bewerbung hat sich inzwischen geändert; es wurde nichts zurückgenommen.": {
     "fr": "La candidature a changé entre-temps\u00a0; rien n'a été annulé.",
     "en": "The application has changed meanwhile; nothing was undone."
+  },
+  "Bewerbung löschen": {"fr": "Supprimer la candidature", "en": "Delete application"},
+  "Bewerbung löschen: {stelle}, {firma}": {"fr": "Supprimer la candidature\u00a0: {stelle}, {firma}", "en": "Delete application: {stelle}, {firma}"},
+  "Nur solange sie nicht verschickt ist, etwa bei einem doppelten Eintrag.": {
+    "fr": "Seulement tant qu'elle n'est pas envoyée, par exemple pour une entrée en double.",
+    "en": "Only while it hasn't been sent, for example for a duplicate entry."
+  },
+  "Sie verschwindet aus der Liste und den Zahlen und bleibt unter Entwürfe.": {
+    "fr": "Elle disparaît de la liste et des chiffres et reste sous Brouillons.",
+    "en": "It leaves the list and the counts and stays under Drafts."
+  },
+  "Gelöscht: {stelle}, {firma}.": {"fr": "Supprimée\u00a0: {stelle}, {firma}.", "en": "Deleted: {stelle}, {firma}."},
+  "Wiederhergestellt: {stelle}, {firma}.": {"fr": "Restaurée\u00a0: {stelle}, {firma}.", "en": "Restored: {stelle}, {firma}."},
+  "Rückgängig geht nicht mehr. Die Bewerbung liegt unter Entwürfe.": {
+    "fr": "Impossible d'annuler. La candidature se trouve sous Brouillons.",
+    "en": "Can no longer undo. The application is under Drafts."
+  },
+  "Verschickte Bewerbungen lassen sich nicht löschen.": {"fr": "Une candidature envoyée ne peut pas être supprimée.", "en": "A sent application can't be deleted."},
+  "Erwartet: {feld}": {"fr": "Attendu\u00a0: {feld}", "en": "Expected: {feld}"},
+  "Die Treffer haben sich gerade geändert. Bitte nochmals versuchen.": {
+    "fr": "Les résultats viennent de changer. Merci de réessayer.",
+    "en": "The results just changed. Please try again."
+  },
+  "texte:loeschen.grund": {
+    "fr": {
+      "sie": "Une candidature envoyée ne peut pas être supprimée\u00a0: elle compte comme recherche d'emploi.",
+      "du": "Une candidature envoyée ne peut pas être supprimée\u00a0: elle compte comme recherche d'emploi.",
+      "lehrstelle": "Une candidature envoyée ne peut pas être supprimée."
+    },
+    "en": {"sie": "A sent application can't be deleted: it counts as a job search effort.", "lehrstelle": "A sent application can't be deleted."}
+  },
+  "texte:loeschen.zurueckziehen": {
+    "fr": {"sie": "Pour y mettre fin, utilisez «\u00a0Retirer\u00a0».", "du": "Pour y mettre fin, utilise «\u00a0Retirer\u00a0»."},
+    "en": {"sie": "“Withdraw” ends it."}
   }
 }

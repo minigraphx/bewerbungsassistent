@@ -24,7 +24,7 @@ const UNDO_ROUTE = "/api/bewerbung/stand/rueckgaengig";
 const NOW = new Date(2026, 11, 6, 10, 0, 0).getTime();
 // The scripts bewerbung.html loads that these tests need, in its order; one a branch lacks is left out.
 const SCRIPTS = ["texte.js", "dot-line.js", "uebersicht-logik.js", "formular-logik.js", "bewerbung-logik.js", "bewerbung-texte.js",
-  "stand-menu-logik.js", "stand-menu.js", "bewerbung-stand.js", "bewerbung.js"];
+  "stand-menu-logik.js", "stand-menu.js", "bewerbung-stand.js", "loeschen-logik.js", "bewerbung-loeschen.js", "bewerbung.js"];
 
 function catalogFor(language) {
   const files = fs.readdirSync(CATALOG).filter(name => name.endsWith(".json"));
@@ -216,7 +216,9 @@ test("withdrawing via the pill shows «Zurückgezogen» and the closed card with
   assert.equal(pill(p.doc).dataset.status, "Zurückgezogen");
   assert.deepEqual(card(p), { title: "Abgeschlossen: zurückgezogen am 06.12.2026.", text: "", buttons: ["Wieder aufnehmen"] });
   assert.equal(p.$("naechster-zeile").hidden, true, "no «Nächster Schritt» over a closed application");
-  assert.equal(p.$("beenden-teil").hidden, true, "«Bewerbung beenden» is gone");
+  assert.equal(p.$("zurueckziehen").hidden, true, "«Bewerbung beenden» offers no end any more");
+  assert.equal(p.$("loeschen-teil").textContent, "Verschickte Bewerbungen lassen sich nicht löschen, sie zählen als Arbeitsbemühung.",
+    "only the reason why a sent application stays (#516)");
   assert.equal(p.$("antwort-teil").hidden, true, "Festhalten no longer asks for an answer");
   assert.equal(p.location.reloads, 0);
   assert.equal(announced(p), "Stand: Zurückgezogen", "the hidden role=status line announces the change");
@@ -280,8 +282,8 @@ for (const stage of STAGES.filter(s => s !== "Beworben")) {
     assert.deepEqual(p.doc.querySelectorAll('[role="menuitemradio"]').filter(n => n.getAttribute("aria-checked") === "true")
       .map(n => n.textContent), [stage], "the menu marks the new stage");
     assert.equal(card(p).title, AFTER[stage].title);
-    assert.equal(p.$("beenden-teil").hidden, AFTER[stage].ende === null);
-    if (AFTER[stage].ende) assert.equal(p.$(AFTER[stage].ende).hidden, false);
+    assert.equal(p.$("beenden-teil").hidden, false, "a sent application keeps the box for the reason it stays (#516)");
+    for (const button of ["verwerfen", "zurueckziehen"]) assert.equal(p.$(button).hidden, AFTER[stage].ende !== button);
     assert.equal(p.location.reloads, 0);
     assert.equal(p.doc.activeElement, pill(p.doc));
     assert.equal(announced(p), `Stand: ${stage}`);
