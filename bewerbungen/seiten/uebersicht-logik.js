@@ -506,7 +506,7 @@
   const logik = { ANSICHTEN, STANDARD_ANSICHT, NACHFRAGEN_NACH_TAGEN, ABGESCHLOSSEN, ABGESCHLOSSEN_WORT, datum, plusTage, naechsterSchritt, afterSending,
                   mitSchritten, grundSchritte, gefiltert, ansichtenZaehlen, gueltigeAnsicht, sortiert, naechsteSortierung, gueltigeSortierung,
                   abgeschlossenZaehlen, abgeschlossenTeil, stehtAn,
-                  toggleOne, toggleAll, selectionState, selectedIds, keepKnown, showBulkBar, selectionLabel, stageQuestion, viewOfStage,
+                  toggleOne, toggleAll, selectionState, selectedIds, keepKnown, showBulkBar, selectionLabel, stageQuestion, viewOfStage, viewLabel,
                   stageDone, schrittText, whenText, interviewAnswers, todayIso, debriefText, waitingText, answerPlan, answerNotice,
                   interviewFollowUp, followUpText, interviewFollowUpText, jobroomMeta, UNDO_MS };
   if (typeof module !== "undefined") module.exports = logik;

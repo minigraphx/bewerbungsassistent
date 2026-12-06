@@ -1,8 +1,8 @@
 "use strict";
 // Bewerbungen (#261, A5): every application with its stage, grade, next step and date, in views by stage with counts
 // (G27), sortable by any column (G28). Ticked ones are discarded or set to another stage in one step (G29); saved jobs
-// are rated in one pass (G38, pass.js); a job is entered by hand. The next step comes from uebersicht-logik.js. Texts in
-// the app language through Texte.t (#420).
+// are rated in one pass (G38, pass.js); a job is entered by hand. The stage of a row changes from its badge (#497,
+// bewerbungen-stand.js). The next step comes from uebersicht-logik.js. Texts in the app language through Texte.t (#420).
 (() => {
   const { holen, senden, el, beobachten, textsatz } = window.App;
   const { text } = window.Texte;
@@ -32,6 +32,13 @@
   let frage = null;         // what the open dialog will do: { art: "verwerfen", plan } or { art: "stand", ids, stand }
 
   const meldung = (inhalt, stufe = "") => window.Meldungen.zeige($("lauf-status"), inhalt, stufe);
+  // The stage of each row as a menu (#497, A2a): a changed row stays put until the view, search or sort changes
+  const stand = window.BewerbungenStand.connect({
+    el, document, senden, bestaetigen: window.App.bestaetigen, entry: id => alle.find(b => b.id === id), stages: () => staende,
+    reload: () => laden(), redraw: () => zeigeListe(), shownIds: () => gezeigteZeilen().map(z => z.bewerbung.id), view: () => ansicht,
+    announce: $("stand-ansage"), satz: () => satz, today: () => L.todayIso(),
+    failed: fehler => meldung(Texte.t("Speichern fehlgeschlagen: {fehler}", { fehler: fehler.message }), "danger"),
+  });
   const t = (schluessel, werte) => text(schluessel, satz, werte);
   const adresse = b => "/bewerbung?id=" + encodeURIComponent(b.id);
   // G109, #385: an open application whose job came again says so as a part of the line
@@ -78,7 +85,7 @@
         el("input", { type: "checkbox", "data-id": b.id, "aria-label": Texte.t("Anhaken: {name}", { name: name(b) }),
                       checked: auswahl.has(b.id), onchange: () => waehleZeile(b.id) })),
       el("td", { "data-label": "" }, el("a", { class: "table__main", href: adresse(b) }, titel(b)), el("span", { class: "table__sub" }, ...wo(b))),
-      el("td", { "data-label": kopf.stand }, el("span", { class: "marke-status", "data-status": b.status }, texte.stand)),
+      el("td", { "data-label": kopf.stand, class: "table__stage" }, stand.cell(b)),
       el("td", { "data-label": kopf.note }, note(b)),
       el("td", { "data-label": kopf.schritt, class: "table__next" }, texte.schritt),
       el("td", { "data-label": kopf.bis }, texte.bis),
@@ -86,7 +93,7 @@
       el("td", { "data-label": kopf.geaendert, class: "num" }, texte.geaendert));
   }
 
-  const gezeigteZeilen = () => L.sortiert(L.gefiltert(zeilen, ansicht, $("suche").value), sortierung);
+  const gezeigteZeilen = () => stand.order(L.sortiert(L.gefiltert(zeilen, ansicht, $("suche").value), sortierung), zeilen);
 
   function zeigeFuss() {
     const fertig = L.abgeschlossenZaehlen(zeilen);
@@ -118,11 +125,13 @@
 
   function sortiereNach(spalte) {
     sortierung = L.naechsteSortierung(sortierung, spalte);
+    stand.release();
     zeigeListe();
   }
 
   function waehleAnsicht(neu) {
     ansicht = neu;
+    stand.release();
     history.replaceState(null, "", `#${neu}`);
     zeigeListe();
   }
@@ -206,6 +215,7 @@
       }
       $("stand-dialog").close();
       auswahl = new Set();
+      stand.release();  // as before #497, the changed rows leave the view
       $("stand-wahl").value = "";
       meldung(jetzt.art === "verwerfen" ? A.discardDone(jetzt.plan)
         : L.stageDone(jetzt.ids.length, jetzt.stand, window.Texte.statusName(jetzt.stand, satz), ansicht), "success");
@@ -285,7 +295,7 @@
     const aus = A.viewFromHash(location.hash);
     if (aus && aus !== ansicht) waehleAnsicht(aus);
   });
-  $("suche").addEventListener("input", zeigeListe);
+  $("suche").addEventListener("input", () => { stand.release(); zeigeListe(); });
   for (const knopf of document.querySelectorAll("[data-ansicht]")) knopf.addEventListener("click", () => waehleAnsicht(knopf.dataset.ansicht));
   for (const kopf of document.querySelectorAll("th[data-spalte]")) kopf.querySelector("button").addEventListener("click", () => sortiereNach(kopf.dataset.spalte));
   $("von-hand").addEventListener("click", () => { window.Meldungen.leere($("neu-status")); $("neu-dialog").showModal(); $("neu-firma").focus(); });
