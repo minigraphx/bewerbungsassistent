@@ -101,18 +101,28 @@ test('a failed request to the app is a code too, not the transport text', async 
   assert.ok(!summary.problem.includes('nicht erreichbar'), summary.problem);
 });
 
-test("over Native Messaging too, the app's own refusal is marked as the app's message", async () => {
+async function nativeRefusal(reply) {
   const listeners = {};
   const port = {
     onMessage: { addListener: (f) => { listeners.message = f; } },
     onDisconnect: { addListener: (f) => { listeners.disconnect = f; } },
-    postMessage: (message) => queueMicrotask(() => listeners.message({ id: message.id, ok: false, fehler: 'Le crédit ne suffit pas.' })),
+    postMessage: (message) => queueMicrotask(() => listeners.message({ id: message.id, ok: false, ...reply })),
     disconnect() {},
   };
   const connection = new AppConnection({ connectNative: () => port, lastError: null });
-  const refused = await connection.request('POST', '/api/suche/seite-lesen', {}).catch((error) => error);
+  return connection.request('POST', '/api/suche/seite-lesen', {}).catch((error) => error);
+}
+
+test("over Native Messaging too, the app's own refusal is marked as the app's message", async () => {
+  const refused = await nativeRefusal({ fehler: 'Le crédit ne suffit pas.', von_app: true });
   assert.equal(refused.message, 'Le crédit ne suffit pas.');
   assert.equal(refused.appMessage, true);
+});
+
+test("over Native Messaging, a text of the host itself is not the app's message", async () => {
+  const refused = await nativeRefusal({ fehler: 'Die App antwortet nicht.' });
+  assert.equal(refused.message, 'Die App antwortet nicht.');
+  assert.notEqual(refused.appMessage, true);
 });
 
 test("the app's own message, sent in the app language, stays the site's problem", async () => {
