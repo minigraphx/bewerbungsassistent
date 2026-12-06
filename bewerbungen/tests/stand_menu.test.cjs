@@ -207,10 +207,9 @@ test("the Job-Room line and its buttons word for word in de, fr and en", async (
     tr("Job-Room: noch nicht eingetragen", "Job-Room~: pas encore saisie", "Job-Room: not entered yet"));
   assert.deepEqual(await inAll(() => SM.jobroomLine("06.12.2026")),
     tr("Job-Room: eingetragen am 06.12.2026", "Job-Room~: saisie le 06.12.2026", "Job-Room: entered on 06.12.2026"));
-  // A set of its own: the catalog's plain «Eintragen» adds a word elsewhere («Ajouter», «Add»).
-  for (const satz of ["stelle-sie", "stelle-du"]) {
-    assert.deepEqual(await inAll(() => texte.text("bewerbung.jobroom-eintragen", satz)), tr("Eintragen", "Saisir", "Enter"));
-  }
+  // The header button says what it records (0.4.0 design review M1, #518), as the Job-Room step does
+  assert.deepEqual(await inAll(() => texte.t("Als eingetragen markieren")),
+    tr("Als eingetragen markieren", "Marquer comme saisie", "Mark as entered"));
   assert.deepEqual(await inAll(() => texte.t("Rückgängig")), tr("Rückgängig", "Annuler", "Undo"));
 });
 

@@ -216,8 +216,8 @@
     "en": {"sie": "Enter the interview date", "lehrstelle": "Enter the date of the invitation"}
   },
   "texte:heute.debrief.titel": {
-    "fr": {"sie": "Comment s'est passé l'entretien ?", "du": "Comment s'est passé l'entretien ?",
-           "lehrstelle": "Comment ça s'est passé chez {firma} ?"},
+    "fr": {"sie": "Comment s'est passé l'entretien\u00a0?", "du": "Comment s'est passé l'entretien\u00a0?",
+           "lehrstelle": "Comment ça s'est passé chez {firma}\u00a0?"},
     "en": {"sie": "How did the interview go?", "lehrstelle": "How did it go at {firma}?"}
   },
   "texte:heute.debrief.text": {
@@ -260,8 +260,8 @@
     "en": "Following up has been due since {datum}, if no reply has come yet."
   },
   "texte:heute.antwort.notiert": {
-    "fr": {"sie": "Noté : vous attendez la réponse. Relance dès le {datum}.",
-           "du": "Noté : tu attends la réponse. Relance dès le {datum}."},
+    "fr": {"sie": "Noté\u00a0: vous attendez la réponse. Relance dès le {datum}.",
+           "du": "Noté\u00a0: tu attends la réponse. Relance dès le {datum}."},
     "en": {"sie": "Noted: you're waiting for the reply. Follow up from {datum}."}
   },
   "texte:bewerbung.gespraech": {
@@ -306,18 +306,21 @@
   "vom {monat}": {"fr": "de {monat}", "en": "from {monat}"},
   "texte:heute.rav-eins": {
     "fr": {
-      "sie": "1 candidature {monat} n'est pas encore saisie dans Job-Room. L'ORP reçoit les saisies jusqu'au {frist}.",
-      "du": "1 candidature {monat} n'est pas encore saisie dans Job-Room. L'ORP reçoit les saisies jusqu'au {frist}."
+      "sie": "1 candidature {monat} n'est pas encore saisie dans Job-Room.",
+      "du": "1 candidature {monat} n'est pas encore saisie dans Job-Room."
     },
-    "en": {"sie": "Not yet entered in Job-Room: 1 application {monat}. The RAV accepts entries until {frist}."}
+    "en": {"sie": "1 application {monat} is not yet entered in Job-Room."}
   },
   "texte:heute.rav": {
     "fr": {
-      "sie": "{anzahl} candidatures {monat} ne sont pas encore saisies dans Job-Room. L'ORP reçoit les saisies jusqu'au {frist}.",
-      "du": "{anzahl} candidatures {monat} ne sont pas encore saisies dans Job-Room. L'ORP reçoit les saisies jusqu'au {frist}."
+      "sie": "{anzahl} candidatures {monat} ne sont pas encore saisies dans Job-Room.",
+      "du": "{anzahl} candidatures {monat} ne sont pas encore saisies dans Job-Room."
     },
-    "en": {"sie": "Not yet entered in Job-Room: {anzahl} applications {monat}. The RAV accepts entries until {frist}."}
+    "en": {"sie": "{anzahl} applications {monat} are not yet entered in Job-Room."}
   },
+  "Frist: {frist}.": {"fr": "Délai\u00a0: {frist}.", "en": "Deadline: {frist}."},
+  "Frist: heute.": {"fr": "Délai\u00a0: aujourd'hui.", "en": "Deadline: today."},
+  "Die Frist war am {frist}.": {"fr": "Le délai était le {frist}.", "en": "The deadline was {frist}."},
   "Zum Ausfüllen im Browser braucht es die Erweiterung (siehe Einrichtung).": {
     "fr": "Pour remplir dans le navigateur, l'extension est nécessaire (voir la configuration).",
     "en": "Filling in the browser needs the extension (see Setup)."
