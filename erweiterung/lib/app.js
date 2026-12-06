@@ -10,6 +10,17 @@ export function explain(message) {
   return CONNECTION_LOST;
 }
 
+/**
+ * An error the app's message stands in. `appMessage` marks a text the running app wrote itself, in its language;
+ * a further site shows only that one and turns every other text into a reason code (#520).
+ */
+export function appError(message, fromApp) {
+  return Object.assign(new Error(message), fromApp ? { appMessage: true } : {});
+}
+
+// The host sets `von_app` only for the app's own message; an older host never does, so its texts stay codes.
+const refusal = (reply) => appError(reply.fehler || 'Fehler in der App', Boolean(reply.fehler && reply.von_app));
+
 export class AppConnection {
   constructor(runtime = chrome.runtime) {
     this.runtime = runtime;
@@ -26,7 +37,7 @@ export class AppConnection {
       if (!waiting) return;
       this.pending.delete(reply.id);
       if (reply.ok) waiting.resolve(reply.daten);
-      else waiting.reject(new Error(reply.fehler || 'Fehler in der App'));
+      else waiting.reject(refusal(reply));
     });
     this.port.onDisconnect.addListener(() => {
       const error = new Error(explain(this.runtime.lastError && this.runtime.lastError.message));

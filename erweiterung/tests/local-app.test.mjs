@@ -198,6 +198,20 @@ test('app found: the paired app proves itself and gets the requests with X-Erwei
   assert.ok(net.calls.every((call) => call.credentials === 'omit'), 'no cookie of 127.0.0.1 rides along (#404)');
 });
 
+// #520: a further site keeps the app's own message, which the app words in its language, and nothing else (sites.js)
+test("the app's own refusal is marked as the app's message; a broken way to the app is not", async () => {
+  const { net, local } = setup();
+  const app = fakeApp(net, TEST_PORTS[1]);
+  await pairWith(local, app, TEST_PORTS[1]);
+  const refused = await link(local, nativeRuntime()).request('GET', '/api/unbekannt').catch((error) => error);
+  assert.equal(refused.message, 'Nicht gefunden');
+  assert.equal(refused.appMessage, true);
+  net.handlers.delete(TEST_PORTS[1]);
+  const broken = await local.request({ port: TEST_PORTS[1] }, 'POST', '/api/inserate/holen', {}).catch((error) => error);
+  assert.ok(broken instanceof Error);
+  assert.notEqual(broken.appMessage, true);
+});
+
 test('the last port that proved itself is asked first', async () => {
   const { net, local } = setup();
   const app = fakeApp(net, TEST_PORTS[2]);

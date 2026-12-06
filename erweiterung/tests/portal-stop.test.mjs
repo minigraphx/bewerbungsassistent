@@ -77,16 +77,10 @@ test('a changed page on the first search runs no further search on that portal a
   const { reports, deps } = recorded(browser);
   const summary = await searchPortal('jobs.ch', PLAN, deps);
   assert.equal(listsOn(browser.log, 'jobs.ch'), 1);
-  assert.equal(summary.problem.split('hat sich verändert').length - 1, 1);
-  assert.match(summary.problem, /unbekannte Form/);
+  // #520: said once, as a code the app and the popup word; the adapter's own reason stays out
+  assert.equal(summary.grund, 'seite-geaendert');
+  assert.doesNotMatch(summary.problem, /unbekannte Form/);
   assert.deepEqual(pausesOn(reports, 'jobs.ch'), []);
-});
-
-test('the reason of a changed page loses its full stop before the bracket', async () => {
-  const browser = fakeBrowser(() => ({ ok: false, fehler: CHANGED, changed: true }));
-  const { deps } = recorded(browser);
-  const summary = await searchPortal('jobs.ch', PLAN, deps);
-  assert.match(summary.problem, /\(Die Treffer haben eine unbekannte Form\)\. Die Suche dort/);
 });
 
 test('the same hits from two different searches set the portal aside after the second, said in its own words', async () => {
@@ -101,8 +95,9 @@ test('the same hits from two different searches set the portal aside after the s
 
 test('a job-room run names Job-Room inside the sentences it composes (#513)', async () => {
   const changed = await searchPortal('job-room', PLAN, recorded(fakeBrowser(() => ({ ok: false, fehler: CHANGED, changed: true }))).deps);
-  assert.equal(changed.problem,
-    'Die Seite von Job-Room hat sich verändert (Die Treffer haben eine unbekannte Form). Die Suche dort braucht ein Update der Erweiterung.');
+  // #520: a changed page is a code; the popup names Job-Room in its sentence (tests/portal-reason-code.test.mjs)
+  assert.equal(changed.grund, 'seite-geaendert');
+  assert.equal(changed.problem, '');
   const aside = await searchPortal('job-room', { ...PLAN, kantone: [] }, recorded(fakeBrowser((portal) => sameEverywhere(portal))).deps);
   assert.equal(aside.problem, 'Job-Room liefert gerade für jede Suche dieselben Stellen. Die App sucht dort darum vorerst nicht; '
     + 'die anderen Portale suchen normal weiter.');

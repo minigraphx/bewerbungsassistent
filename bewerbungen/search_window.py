@@ -79,7 +79,8 @@ def catching_up(late: dict[str, datetime.date]) -> str:
 
 def _problems(last_run: dict) -> set[str]:
     portals = last_run.get("portale") if isinstance(last_run.get("portale"), dict) else {}
-    return {name for name, portal in portals.items() if isinstance(portal, dict) and portal.get("problem")}
+    # a reason code alone (#520) is a problem too
+    return {name for name, portal in portals.items() if isinstance(portal, dict) and (portal.get("problem") or portal.get("grund"))}
 
 
 def _starts(window: int, portals: tuple[str, ...], success: dict, today: datetime.date) -> dict[str, datetime.date]:

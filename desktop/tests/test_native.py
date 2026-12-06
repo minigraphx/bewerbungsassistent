@@ -204,6 +204,44 @@ def test_error_of_the_app_reaches_the_extension(paths):
     assert replies(out)[0] == {"id": 6, "ok": False, "fehler": "Es gibt noch kein Suchprofil."}
 
 
+# #520: the extension shows the app's own message, worded in the app language, and turns any other text into a code
+def test_a_message_the_app_itself_sent_is_marked_as_the_apps(paths):
+    def refuse(*args):
+        raise native_host.AppRefused("Le crédit ne suffit pas.")
+    host = native_host.Host(paths, find=lambda p: RUNNING, send=refuse)
+    out = io.BytesIO()
+    host.serve(framed({"id": 3, "art": "anfrage", "methode": "POST", "pfad": "/api/suche/seite-lesen"}), out)
+    assert replies(out)[0] == {"id": 3, "ok": False, "fehler": "Le crédit ne suffit pas.", "von_app": True}
+
+
+def test_only_the_apps_own_message_counts_as_the_apps(tmp_path):
+    import http.server
+    import threading
+
+    class Handler(http.server.BaseHTTPRequestHandler):
+        def do_POST(self):
+            self.rfile.read(int(self.headers["Content-Length"]))
+            said = self.path == "/mit-text"
+            self.send_response(400 if said else 500)
+            self.end_headers()
+            self.wfile.write(json.dumps({"fehler": "Le crédit ne suffit pas."} if said else {}).encode())
+
+        def log_message(self, *args):
+            pass
+
+    server = http.server.HTTPServer(("127.0.0.1", 0), Handler)
+    threading.Thread(target=server.serve_forever, kwargs={"poll_interval": 0.01}, daemon=True).start()
+    running = instance.Running(server.server_address[1], "geheim")
+    try:
+        with pytest.raises(native_host.AppRefused, match="crédit"):
+            native_host.call(running, "POST", "/mit-text", {})
+        with pytest.raises(ValueError) as without:
+            native_host.call(running, "POST", "/ohne-text", {})
+        assert not isinstance(without.value, native_host.AppRefused)
+    finally:
+        server.shutdown()
+
+
 def test_launch_detaches_without_inheriting_the_pipes(monkeypatch):
     calls = []
     monkeypatch.setattr(subprocess, "Popen", lambda command, **options: calls.append((command, options)))

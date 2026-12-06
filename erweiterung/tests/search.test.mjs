@@ -154,7 +154,8 @@ test('pages are followed while there are more, up to the limit', async () => {
 test('a changed portal is reported and the tab is closed', async () => {
   const browser = fakeBrowser(() => ({ ok: false, fehler: 'Die Trefferliste wurde nicht gefunden.', changed: true }));
   const summary = await searchPortal('jobs.ch', PLAN, deps(fakeApp(), browser));
-  assert.match(summary.problem, /hat sich verändert.*Trefferliste/);
+  assert.equal(summary.grund, 'seite-geaendert'); // #520: a code, without the adapter's own reason
+  assert.doesNotMatch(summary.problem, /Trefferliste/);
   assert.deepEqual(browser.log.at(-1), ['close', 7]);
 });
 
@@ -314,10 +315,11 @@ test('LENA: an unknown profession is a note, and the next profession is still se
   assert.equal(browser.log.filter(([name]) => name === 'list').length, 1);
 });
 
-test('LENA: a changed search form says that the extension needs an update', async () => {
+test('LENA: a changed search form reports the changed page as its code (#520)', async () => {
   const browser = pagesBrowser({ searchUrl: () => ({ ok: false, fehler: 'Formular fehlt', changed: true }) });
   const summary = await searchPortal('LENA', APPRENTICESHIP_PLAN, deps(fakeApp(), browser));
-  assert.match(summary.problem, /Update der Erweiterung/);
+  assert.equal(summary.grund, 'seite-geaendert');
+  assert.doesNotMatch(summary.problem, /Formular fehlt/);
 });
 
 test('yousty needs no new page per search', async () => {

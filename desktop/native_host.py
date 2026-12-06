@@ -7,7 +7,8 @@ the app first if it does not run. It answers only a fixed list of routes; everyt
 
 Messages:  {"id": 1, "art": "hallo"}
            {"id": 2, "art": "anfrage", "methode": "POST", "pfad": "/api/suche/treffer", "daten": {...}}
-Answers:   {"id": …, "ok": true, "daten": {...}}  or  {"id": …, "ok": false, "fehler": "…"}
+Answers:   {"id": …, "ok": true, "daten": {...}}  or  {"id": …, "ok": false, "fehler": "…"}, with
+           "von_app": true when the running app wrote the message itself (#520)
 """
 import json
 import logging
@@ -36,6 +37,10 @@ NOT_RUNNING = "Die App startet nicht. Bitte den Bewerbungsbegleiter von Hand öf
 START_LOCK = "start-erweiterung.lock"
 UNEXPECTED = "Unerwarteter Fehler in der App, Details im Protokoll."
 log = logging.getLogger("bewerbungsbegleiter")
+
+
+class AppRefused(ValueError):
+    """The running app answered with its own message, already in the app language (#520)."""
 
 
 def invoked(argv: list[str]) -> bool:
@@ -100,7 +105,9 @@ def call(running: instance.Running, method: str, path: str, data) -> dict:
             message = json.loads(error.read()).get("fehler")
         except (ValueError, AttributeError):
             message = None
-        raise ValueError(message or f"Die App antwortet mit Fehler {error.code}.") from error
+        if message:
+            raise AppRefused(message) from error
+        raise ValueError(f"Die App antwortet mit Fehler {error.code}.") from error
     except (urllib.error.URLError, OSError) as error:
         raise ValueError("Die App antwortet nicht.") from error
 
@@ -195,6 +202,9 @@ class Host:
             reply_id = message.get("id")
             try:
                 reply = {"id": reply_id, "ok": True, "daten": self.answer(message)}
+            except AppRefused as error:
+                # the extension shows only this text; any other becomes a reason code there (#520)
+                reply = {"id": reply_id, "ok": False, "fehler": str(error), "von_app": True}
             except ValueError as error:
                 reply = {"id": reply_id, "ok": False, "fehler": str(error)}
             except Exception:  # noqa: BLE001 (the extension must get an answer, the details go to the log)

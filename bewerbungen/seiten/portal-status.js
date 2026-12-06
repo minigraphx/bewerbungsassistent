@@ -27,6 +27,17 @@
     return Texte.t("{portal} hat mit Fehler {code} geantwortet.", values);
   }
 
+  /**
+   * Why a portal's run ended early, from the extension's code (#520): one catalog sentence per code, the general one
+   * for any other value, so no raw reason text of the extension reaches the page.
+   */
+  function reasonSentence(portal, code) {
+    const values = { portal };
+    if (code === "timeout") return Texte.t("Die Seite von {portal} hat zu lange nicht geantwortet.", values);
+    if (code === "seite-geaendert") return Texte.t("Die Seite von {portal} hat sich verändert; die App konnte dort nicht fertig suchen.", values);
+    return Texte.t("Die Suche auf {portal} hat nicht geklappt.", values);
+  }
+
   /** The text as a sentence: a full stop unless it ends in one, or in «!» or «?». */
   const asSentence = text => (!text || SENTENCE_END.test(text) ? text : `${text}.`);
 
@@ -62,7 +73,7 @@
     return `${sentence(missing.portal, Number(found[1]))} ${Texte.t("Beim nächsten Start der App lädt die Erweiterung das Inserat nochmals.")}`;
   }
 
-  const status = { sentence, problem, missingReason, asSentence };
+  const status = { sentence, reasonSentence, problem, missingReason, asSentence };
   if (typeof module !== "undefined") module.exports = status;
   else global.PortalStatus = status;
 })(typeof window !== "undefined" ? window : globalThis);
