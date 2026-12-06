@@ -1,0 +1,45 @@
+"""A portal's reason as a code in the run (#520, 0.4.0 design review M3); invented data only.
+
+The extension reports `grund` beside `problem`. The app keeps a code as it is, keeps anything else only as the
+unknown code, so no raw reason text is stored, and a portal with a code alone still counts as a problem (G32).
+"""
+import pytest
+
+from hits import Hits
+from test_app import post, server  # noqa: F401  (server is a fixture)
+from test_routes_search import listing, search  # noqa: F401  (search is a fixture)
+
+FINISH = "/api/suche/abschluss"
+UNKNOWN = "unbekannt"
+
+
+def finished(s, portal: dict) -> dict:
+    status, _ = post(s, FINISH, {"portale": {"jobs.ch": {"treffer": 0, "neu": 0, **portal}}})
+    assert status == 200
+    return listing(s)["letzte_suche"]["portale"]["jobs.ch"]
+
+
+@pytest.mark.parametrize("code", ["timeout", "seite-geaendert", "ganz-neuer-grund"])
+def test_the_run_keeps_the_reason_code(search, code):  # noqa: F811
+    assert finished(search, {"problem": "", "grund": code})["grund"] == code
+
+
+@pytest.mark.parametrize("raw", ["Die Seite lädt nicht.", "Timeout beim Laden", "x" * 41, 42, ["timeout"]])
+def test_a_reason_that_is_no_code_is_kept_only_as_the_unknown_code(search, raw):  # noqa: F811
+    portal = finished(search, {"problem": "", "grund": raw})
+
+    assert portal["grund"] == UNKNOWN
+    assert "lädt" not in str(portal) and "Timeout" not in str(portal)
+
+
+def test_a_portal_with_a_reason_code_alone_is_no_success(search):  # noqa: F811
+    finished(search, {"problem": "", "grund": "timeout"})
+
+    assert "jobs.ch" not in Hits(search.kontext.daten).last_success()
+
+
+def test_a_run_without_reason_code_stays_as_it_was(search):  # noqa: F811
+    portal = finished(search, {"treffer": 2, "neu": 1, "problem": ""})
+
+    assert "grund" not in portal
+    assert "jobs.ch" in Hits(search.kontext.daten).last_success()
