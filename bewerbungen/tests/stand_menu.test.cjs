@@ -137,13 +137,28 @@ test("the texts of the menu and the closed card word for word in de, fr and en",
   const SM = require("../seiten/stand-menu-logik.js");
   assert.deepEqual(await inAll(() => texte.t("Stand ändern")), tr("Stand ändern", "Modifier le statut", "Change status"));
   assert.deepEqual(await inAll(() => texte.t("Gespräch am")), tr("Gespräch am", "Entretien le", "Interview on"));
-  assert.deepEqual(await inAll(() => SM.closedLine(texte.statusName("Zurückgezogen", "stelle-sie"), "06.12.2026")), {
-    de: "Abgeschlossen: Zurückgezogen am 06.12.2026.",
-    fr: `Terminée${NBSP}: ${await inLanguage("fr", () => texte.statusName("Zurückgezogen", "stelle-sie"))} le 06.12.2026.`,
-    en: `Closed: ${await inLanguage("en", () => texte.statusName("Zurückgezogen", "stelle-sie"))} on 06.12.2026.`,
-  });
   assert.deepEqual(await inAll(() => texte.t("Wieder aufnehmen")), tr("Wieder aufnehmen", "Reprendre", "Reopen"));
 });
+
+// UI/UX ruling 6.12.2026 (A): one sentence per closed stage, the stage word in sentence case.
+const CLOSED_LINES = {
+  Absage: [tr("Abgeschlossen: Absage am 06.12.2026.", "Terminée~: refus le 06.12.2026.", "Closed: rejection on 06.12.2026."),
+    tr("Abgeschlossen: Absage.", "Terminée~: refus.", "Closed: rejection.")],
+  Zusage: [tr("Abgeschlossen: Zusage am 06.12.2026.", "Terminée~: réponse positive le 06.12.2026.", "Closed: offer on 06.12.2026."),
+    tr("Abgeschlossen: Zusage.", "Terminée~: réponse positive.", "Closed: offer.")],
+  Verworfen: [tr("Abgeschlossen: verworfen am 06.12.2026.", "Terminée~: écartée le 06.12.2026.", "Closed: discarded on 06.12.2026."),
+    tr("Abgeschlossen: verworfen.", "Terminée~: écartée.", "Closed: discarded.")],
+  "Zurückgezogen": [tr("Abgeschlossen: zurückgezogen am 06.12.2026.", "Terminée~: retirée le 06.12.2026.", "Closed: withdrawn on 06.12.2026."),
+    tr("Abgeschlossen: zurückgezogen.", "Terminée~: retirée.", "Closed: withdrawn.")],
+};
+
+for (const [stage, [dated, undated]] of Object.entries(CLOSED_LINES)) {
+  test(`the closed line of «${stage}» word for word in de, fr and en, with and without its day`, async () => {
+    const SM = require("../seiten/stand-menu-logik.js");
+    assert.deepEqual(await inAll(() => SM.closedLine(stage, "06.12.2026")), dated);
+    assert.deepEqual(await inAll(() => SM.closedLine(stage, "")), undated);
+  });
+}
 
 test("the Job-Room line and its buttons word for word in de, fr and en", async () => {
   const SM = require("../seiten/stand-menu-logik.js");
@@ -175,7 +190,7 @@ test("the pill is a menu button: it names the stage, says what it does and lists
   assert.equal(pill.getAttribute("aria-expanded"), "false");
   assert.equal(pill.dataset.status, "Beworben");
   assert.equal(pill.querySelector(".stage-menu__caret").getAttribute("aria-hidden"), "true");
-  assert.match(pill.textContent, /^Beworben▾ ?Stand ändern$/);
+  assert.match(pill.textContent, /^Beworben ?Stand ändern$/);
   assert.equal(menuList(doc).hidden, true);
   assert.equal(menuList(doc).getAttribute("aria-label"), "Stand ändern");
   assert.equal(pill.getAttribute("aria-controls"), menuList(doc).id);
@@ -185,6 +200,34 @@ test("the pill is a menu button: it names the stage, says what it does and lists
   assert.equal(menuList(doc).hidden, false);
   assert.equal(pill.getAttribute("aria-expanded"), "true");
   assert.equal(doc.activeElement, item(doc, "Beworben"), "the focus goes to the current stage");
+});
+
+test("the caret is a 14 px chevron-down with a 2 px stroke, 4 px after the label; the whole pill is the button, 32 px high", () => {
+  const { menu } = menuFor();
+  const caret = menu.button.querySelector(".stage-menu__caret");
+  assert.equal(caret.tagName.toLowerCase(), "svg");
+  assert.deepEqual(["width", "height", "viewBox", "fill", "stroke", "stroke-width"].map(name => caret.getAttribute(name)),
+    ["14", "14", "0 0 14 14", "none", "currentColor", "2"]);
+  assert.match(caret.querySelector("path").getAttribute("d"), /^M3\.5 5\.25 ?L?7 8\.75 ?[Ll]/, "a chevron pointing down");
+  assert.equal(menu.root.querySelectorAll("button")[0], menu.button, "the pill itself is the button");
+  const css = lies("stand-menu.css");
+  const badgeGap = Number(lies("stil.css").match(/\.marke-status \{[^}]*?gap: (\d+)px/)[1]);
+  const caretRule = css.match(/\.stage-menu__caret \{([^}]*)\}/)[1];
+  assert.match(caretRule, /width: 14px; height: 14px/);
+  assert.equal(badgeGap + Number(caretRule.match(/margin-inline-start: (-?\d+)px/)[1]), 4, "4 px between label and caret");
+  assert.match(css, /\.stage-menu__button \{[^}]*min-height: 32px/);
+});
+
+test("«Rückgängig» keeps the stage, its dates and the day of the change from before, and offers itself only for a change", () => {
+  const SM = require("../seiten/stand-menu-logik.js");
+  const before = { id: "a1", status: "Beworben", beworben_am: "2026-11-25", stand_geaendert_am: "2026-11-25", notiz: "x" };
+  const after = { ...before, status: "Absage", absage_am: "2026-12-06", stand_geaendert_am: "2026-12-06" };
+  assert.deepEqual(SM.stageSnapshot(before), { status: "Beworben", gespraech_am: "", absage_am: "", gespraech_offen_am: "",
+    stand_geaendert_am: "2026-11-25" });
+  assert.deepEqual(SM.undoBody(before, after), { id: "a1", vorher: SM.stageSnapshot(before), nachher: SM.stageSnapshot(after) });
+  assert.equal(SM.stageChanged(before, after), true);
+  assert.equal(SM.stageChanged(before, { ...before, notiz: "y" }), false, "another field is no change of stage");
+  assert.equal(SM.UNDO_ROUTE, "/api/bewerbung/stand/rueckgaengig");
 });
 
 test("choosing a stage hands it over and closes the menu; the current one closes it without a change", async () => {
@@ -315,7 +358,8 @@ test("update redraws the pill and the mark in place, so the focus stays on it", 
   menu.update("Zurückgezogen");
   assert.equal(doc.activeElement, menu.button);
   assert.equal(menu.button.dataset.status, "Zurückgezogen");
-  assert.match(menu.button.textContent, /^Zurückgezogen▾/);
+  assert.match(menu.button.textContent, /^Zurückgezogen/);
+  assert.doesNotMatch(menu.button.textContent, /▾/);
   assert.deepEqual(items(doc).filter(node => node.getAttribute("aria-checked") === "true").map(node => node.textContent), ["Zurückgezogen"]);
 });
 

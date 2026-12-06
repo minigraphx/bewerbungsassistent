@@ -20,10 +20,11 @@
       <h1 id="titel">Bewerbung</h1>
       <p id="untertitel"></p>
     </div>
-    <div class="application__marks"><span class="stage-mount" id="kopf-stand"></span><span class="stage-jobroom" id="kopf-jobroom" hidden></span><span id="kopf-note"></span></div>
+    <div class="application__marks"><span class="stage-mount" id="kopf-stand"></span><span class="stage-undo" id="kopf-rueckgaengig" hidden></span><span class="stage-jobroom" id="kopf-jobroom" hidden></span><span id="kopf-note"></span></div>
   </header>
   <div id="wieder-hinweis" class="notice" role="region" aria-labelledby="wieder-titel" hidden><span class="notice__title" id="wieder-titel">Wieder ausgeschrieben</span><p class="notice__body" id="wieder-text"></p></div>
   <p id="status-oben" class="status-line" role="status" aria-live="polite"></p>
+  <p id="stand-ansage" class="visually-hidden" role="status" aria-live="polite"></p>
   <ol id="schritte" class="steps" aria-label="Stand der Bewerbung"></ol>
 
   <div class="application__layout">
@@ -297,7 +298,6 @@
       <div class="application__fields">
         <div class="field"><label class="field__label" for="f-firma" data-text="bewerbung.feld-firma">Firma</label><input class="input" id="f-firma"></div>
         <div class="field"><label class="field__label" for="f-stelle" data-text="bewerbung.feld-stelle">Stelle</label><input class="input" id="f-stelle"></div>
-        <div class="field"><label class="field__label" for="f-status">Stand</label><select class="input" id="f-status"></select></div>
         <div class="field"><label class="field__label" for="f-ort">Ort</label><input class="input" id="f-ort"></div>
         <div class="field"><label class="field__label" for="f-pensum">Pensum</label><input class="input" id="f-pensum"></div>
         <div class="field"><label class="field__label" for="f-frist">Frist</label><input class="input" id="f-frist" type="date"></div>

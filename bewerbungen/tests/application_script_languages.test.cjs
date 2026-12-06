@@ -57,6 +57,7 @@ function element(tag = "div", attrs = {}, children = []) {
     fire(type, event = {}) { return handlers[type]({ currentTarget: this, target: this, preventDefault() {}, ...event }); },
     setAttribute(key, value) { this.attrs[key] = value; },
     replaceChildren(...items) { this.children = items; },
+    append(...items) { this.children = [...this.children, ...items]; },
     scrollIntoView() {}, focus() {}, showModal() {}, close() {}, click() {},
     classList: { toggle() {}, add() {}, remove() {} },
   };
@@ -78,6 +79,7 @@ async function run(names, { holen = async () => ({}), senden = async () => ({}),
   const confirms = [];
   const document = {
     title: "", getElementById: $, querySelectorAll: () => [], querySelector: () => element(),
+    createElementNS: (_namespace, tag) => element(tag),  // the stage pill draws its chevron (#486)
     addEventListener(type, handler) { (listeners[type] ||= []).push(handler); },
     dispatchEvent(event) { for (const handler of listeners[event.type] || []) handler(event); },
     documentElement: { dataset: {} },

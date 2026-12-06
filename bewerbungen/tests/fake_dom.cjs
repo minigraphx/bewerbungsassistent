@@ -201,6 +201,8 @@ function createDocument() {
 
   doc.body = new Element("body");
   doc.createElement = tag => new Element(tag);
+  // An SVG element is an element here too; the namespace only matters to a real browser's rendering.
+  doc.createElementNS = (_namespace, tag) => new Element(tag);
   doc.createTextNode = text => String(text);
   /** An id the page asks for and the test did not build stands in as a div on the page. */
   doc.getElementById = id => {

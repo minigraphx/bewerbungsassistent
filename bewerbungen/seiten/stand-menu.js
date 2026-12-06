@@ -1,12 +1,25 @@
 "use strict";
-// The stage of an application as a menu button (#486, B1): the pill «Beworben ▾» opens a menu of every stage with the
-// current one marked. «Gespräch» asks for the date in a small popover, «Zurückgezogen» and «Verworfen» take the two
-// clicks of App.bestaetigen. Esc closes, the arrows, Home and End move; after a change the focus is back on the pill.
+// The stage of an application as a menu button (#486, B1): the pill «Beworben» with its chevron opens a menu of every
+// stage with the current one marked. «Gespräch» asks for the date in a small popover, «Zurückgezogen» and «Verworfen»
+// take the two clicks of App.bestaetigen. Esc closes, the arrows, Home and End move; after a change the focus is back on the pill.
 // One component, so the list rows (A2a) can use it too: the caller saves in `choose` and announces the change.
 // Rules without DOM in stand-menu-logik.js; tests in tests/stand_menu.test.cjs.
 (function (global) {
   const logic = () => global.StandMenuLogik;
   const Texte = { t: (deutsch, werte) => global.Texte.t(deutsch, werte) };
+  const SVG = "http://www.w3.org/2000/svg";
+  const CARET = { width: "14", height: "14", viewBox: "0 0 14 14", fill: "none", stroke: "currentColor", "stroke-width": "2",
+    "stroke-linecap": "round", "stroke-linejoin": "round", class: "stage-menu__caret", "aria-hidden": "true", focusable: "false" };
+
+  /** The chevron-down after the stage (UI/UX ruling 6.12.2026, D): drawn, so it takes the pill's colour in every theme. */
+  function caret(document) {
+    const svg = document.createElementNS(SVG, "svg");
+    for (const [attribute, value] of Object.entries(CARET)) svg.setAttribute(attribute, value);
+    const path = document.createElementNS(SVG, "path");
+    path.setAttribute("d", "M3.5 5.25 7 8.75l3.5-3.5");  // kein UI-Text: path data
+    svg.append(path);
+    return svg;
+  }
 
   /**
    * The menu for one application. `id` prefixes the ids of its list and date field; `name(stage)` words a stage;
@@ -23,8 +36,7 @@
     const label = el("span", { class: "stage-menu__name" });
     const button = el("button", { type: "button", class: "marke-status stage-menu__button", "aria-haspopup": "menu",
       "aria-expanded": "false", "aria-controls": listId },
-    label, el("span", { class: "stage-menu__caret", "aria-hidden": "true" }, "▾"),
-    el("span", { class: "visually-hidden" }, ` ${Texte.t("Stand ändern")}`));
+    label, caret(document), el("span", { class: "visually-hidden" }, ` ${Texte.t("Stand ändern")}`));
     const items = stages.map(itemFor);
     const list = el("ul", { class: "stage-menu__list", role: "menu", id: listId, "aria-label": Texte.t("Stand ändern"), hidden: true },
       items.map(item => el("li", { role: "none" }, item)));

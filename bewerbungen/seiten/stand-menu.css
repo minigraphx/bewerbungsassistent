@@ -5,7 +5,12 @@
 .stage-menu__button { cursor: pointer; min-height: 32px; padding-inline-end: var(--space-2); }
 .stage-menu__button:hover { border-color: var(--line-strong); }
 .stage-menu__button[aria-expanded="true"] { border-color: var(--line-strong); }
-.stage-menu__caret { font-size: 11px; line-height: 1; }
+/* 14 px chevron-down, 4 px after the label: the badge's gap is 6px (UI/UX ruling 6.12.2026, D) */
+.stage-menu__caret { flex: none; width: 14px; height: 14px; margin-inline-start: -2px; }
+
+/* «Rückgängig» beside the pill for 8 s after a change of stage (C) */
+.stage-undo { display: inline-flex; align-items: center; }
+.stage-undo[hidden] { display: none; }
 
 .stage-menu__list, .stage-popover {
   position: absolute; top: calc(100% + var(--space-1)); inset-inline-start: 0; z-index: 20;

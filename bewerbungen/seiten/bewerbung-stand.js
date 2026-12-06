@@ -3,7 +3,8 @@
 // with «Eintragen» and an 8 s «Rückgängig», and the buttons of the next-step card that change the stage: the answers
 // while waiting, the question after a past interview as on Heute (#490), «Wieder aufnehmen» on a closed application.
 // Every change goes through POST /api/bewerbung (only the stage and what it needs) or the routes Heute uses, then
-// `refresh` redraws the page from the server without a reload; the line role=status says what changed.
+// `refresh` redraws the page from the server without a reload. A visually hidden role=status line says what changed,
+// and «Rückgängig» stands beside the pill for 8 s (UI/UX ruling 6.12.2026, B and C); the visible line keeps failures.
 (function (global) {
   const SM = () => global.StandMenuLogik;
   const UL = () => global.UebersichtLogik;
@@ -13,22 +14,37 @@
   const WAITING_CARDS = ["warten", "antwort"];
 
   /**
-   * `entry()` is the application as last loaded, `refresh()` loads and redraws it, `line` is the role=status line,
-   * `mount` and `jobroom` the places beside the title; `satz()` and `rav()` as the page knows them.
+   * `entry()` is the application as last loaded, `refresh()` loads and redraws it, `line` the visible role=status line
+   * for failures, `announce` the hidden one, `mount`, `undoSlot` and `jobroom` the places beside the title; `satz()`
+   * and `rav()` as the page knows them.
    */
-  function connect({ el, document, senden, datum, bestaetigen, entry, refresh, line, mount, jobroom, satz, rav, today }) {
+  function connect({ el, document, senden, datum, bestaetigen, entry, refresh, line, announce, mount, undoSlot, jobroom,
+    satz, rav, today }) {
     const name = stage => global.Texte.statusName(stage, satz());
-    const say = (text, stufe) => global.Meldungen.zeige(line, text, stufe);
-    const failed = fehler => say(Texte.t("Speichern fehlgeschlagen: {fehler}", { fehler: fehler.message }), "fehler");
+    const failed = fehler => global.Meldungen.zeige(line, Texte.t("Speichern fehlgeschlagen: {fehler}", { fehler: fehler.message }), "fehler");
+    // emptied first, so the same words twice are announced twice
+    const say = text => {
+      announce.textContent = "";
+      announce.textContent = text;
+    };
     let menu = null;
     let jobroomUndo = 0;  // the entry whose «Rückgängig» still shows; a newer one replaces it
+    let stageUndo = 0;    // likewise beside the pill
     // The date the popover offers: an interview still to come, else today, as a past one means another interview
     const upcoming = () => (entry().gespraech_am && entry().gespraech_am >= today() ? entry().gespraech_am : today());
 
-    async function choose(stage, { gespraech_am = "" } = {}) {
-      await senden("/api/bewerbung", SM().stageBody(entry(), stage, { date: gespraech_am, today: today() }));
+    /** One change of stage: send, redraw, announce `words()`, then offer to put back what was there before. */
+    async function changeStage(send, words) {
+      const before = entry();
+      await send();
       await refresh();
-      say(Texte.t("Stand: {stand}", { stand: name(stage) }), "ok");
+      say(words());
+      offerUndo(before, entry());
+    }
+
+    async function choose(stage, { gespraech_am = "" } = {}) {
+      await changeStage(() => senden("/api/bewerbung", SM().stageBody(entry(), stage, { date: gespraech_am, today: today() })),
+        () => Texte.t("Stand: {stand}", { stand: name(stage) }));
     }
 
     function menuFor(b, stages) {
@@ -43,6 +59,37 @@
       return made;
     }
 
+    // «Rückgängig» beside the pill (C): the stage, its dates and the day of the change as they were, for 8 s
+
+    function offerUndo(before, after) {
+      if (!SM().stageChanged(before, after)) return;
+      const shown = ++stageUndo;
+      undoSlot.replaceChildren(knopf(Texte.t("Rückgängig"), () => undoStage(before, after), "btn btn--quiet btn--sm stage-undo__button"));
+      undoSlot.hidden = false;
+      setTimeout(() => endStageUndo(shown), SM().UNDO_MS);
+    }
+
+    function endStageUndo(shown) {
+      if (shown !== stageUndo) return;
+      stageUndo = 0;
+      const hadFocus = undoSlot.contains(document.activeElement);
+      undoSlot.replaceChildren();
+      undoSlot.hidden = true;
+      if (hadFocus) menu.focus();
+    }
+
+    async function undoStage(before, after) {
+      endStageUndo(stageUndo);
+      try {
+        await senden(SM().UNDO_ROUTE, SM().undoBody(before, after));
+        await refresh();
+        say(Texte.t("Stand: {stand}", { stand: name(entry().status) }));
+      } catch (fehler) {
+        failed(fehler);
+      }
+      menu.focus();
+    }
+
     // Job-Room beside the pill
 
     async function enter() {
@@ -50,7 +97,7 @@
         await senden("/api/rav/eingetragen", { id: entry().id });
         const shown = ++jobroomUndo;
         await refresh();
-        say(SM().jobroomLine(datum(entry().rav_eingetragen_am)), "ok");
+        say(SM().jobroomLine(datum(entry().rav_eingetragen_am)));
         jobroom.querySelector(".stage-jobroom__undo")?.focus();
         setTimeout(() => endUndo(shown), SM().UNDO_MS);
       } catch (fehler) {
@@ -71,7 +118,7 @@
       try {
         await senden("/api/rav/zuruecksetzen", { id: entry().id });
         await refresh();
-        say(SM().jobroomLine(""), "ok");
+        say(SM().jobroomLine(""));
         jobroom.querySelector("button")?.focus();
       } catch (fehler) {
         failed(fehler);
@@ -87,41 +134,16 @@
       return jobroom.replaceChildren(el("span", { class: "stage-jobroom__text" }, SM().jobroomLine(datum(b.rav_eingetragen_am))), action);
     }
 
-    // After an interview (#490): the answers of Heute, each but «Weiteres Gespräch» with «Rückgängig» for 8 s
+    // After an interview (#490): the answers of Heute; the focus goes to the pill, «Rückgängig» stands beside it
 
     async function answerInterview(b, answer, button) {
       const plan = UL().answerPlan(b, answer, today());
       button.disabled = true;
       try {
-        await senden(plan.send.route, plan.send.body);
-        await refresh();
-        showUndo(UL().answerNotice(b, answer, satz()), plan.undo);
-      } catch (fehler) {
-        button.disabled = false;
-        failed(fehler);
-      }
-    }
-
-    // A message with an action stays until it is used, so the line goes by itself after UNDO_MS, unless a newer one
-    // has taken its place; the focus follows it only from inside the line.
-    function showUndo(text, undo) {
-      global.Meldungen.zeige(line, text, "ok", { aktion: { text: Texte.t("Rückgängig"), ausfuehren: () => undoAnswer(undo) } });
-      line.querySelector(".status__action")?.focus();
-      setTimeout(() => {
-        const shown = line.querySelector(".status__text");
-        if (!shown || shown.textContent !== text) return;
-        const inside = line.contains(document.activeElement);
-        global.Meldungen.leere(line);
-        if (inside) menu.focus();
-      }, SM().UNDO_MS);
-    }
-
-    async function undoAnswer(undo) {
-      try {
-        await senden(undo.route, undo.body);
-        await refresh();
+        await changeStage(() => senden(plan.send.route, plan.send.body), () => UL().answerNotice(b, answer, satz()));
         menu.focus();
       } catch (fehler) {
+        button.disabled = false;
         failed(fehler);
       }
     }

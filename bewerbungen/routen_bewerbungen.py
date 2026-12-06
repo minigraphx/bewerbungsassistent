@@ -20,8 +20,8 @@ import unterlagen
 import versand
 from dateien import im_ordner, schreibe_atomar
 from own_files import MAX_FILE_BYTES
-from register import STAGE_CHANGED, STATUS, jobroom_angaben
-from server import Antwort, NichtGefunden, datei_antwort, json_antwort, pflicht
+from register import STAGE_CHANGED, STAGE_FIELDS, STATUS, StageMoved, jobroom_angaben
+from server import Antwort, NichtGefunden, StatusError, datei_antwort, json_antwort, pflicht
 from ui_texts import T
 from varianten import vorschlagen
 
@@ -145,6 +145,33 @@ def set_stage(k, parameter, body):
     return json_antwort({"bewerbungen": changed})
 
 
+def _undo_request(body) -> tuple[str, dict, dict]:
+    """The id and the two snapshots of an undo; each holds exactly the fields of STAGE_FIELDS, as text."""
+    if not isinstance(body, dict) or not isinstance(body.get("id"), str) or not body["id"]:
+        raise ValueError("Erwartet: id, vorher und nachher")
+    snapshots = [body.get("vorher"), body.get("nachher")]
+    for snapshot in snapshots:
+        if not isinstance(snapshot, dict) or set(snapshot) != set(STAGE_FIELDS) or not all(
+                isinstance(value, str) for value in snapshot.values()):
+            raise ValueError(T("vorher und nachher brauchen genau diese Felder: {felder}", felder=", ".join(STAGE_FIELDS)))
+    return body["id"], snapshots[0], snapshots[1]
+
+
+def undo_stage(k, parameter, body):
+    """«Rückgängig» beside the stage pill (#486, C): the stage, its dates and the day of the last change as they were
+    before, only while the entry is still as the change left it; else 409 and nothing is written."""
+    entry_id, before, after = _undo_request(body)
+    register = k.register()
+    register.hole(entry_id)  # a missing entry is a 404 before the draft
+    try:
+        restored = k.mit_entwurf(register.pfad, f"Stand von Bewerbung {entry_id} zurückgenommen",
+                                 lambda: register.restore_stage(entry_id, before, after))
+    except StageMoved:
+        raise StatusError(T("Die Bewerbung hat sich inzwischen geändert; es wurde nichts zurückgenommen."),
+                          HTTPStatus.CONFLICT) from None
+    return json_antwort(restored)
+
+
 def neu_anlegen(k, parameter, body):
     if not isinstance(body, dict):
         raise ValueError("firma und stelle erwartet")
@@ -257,6 +284,7 @@ POST = {
     "/api/bewerbung": speichern,
     "/api/bewerbung/neu": neu_anlegen,
     "/api/bewerbungen/stand": set_stage,
+    "/api/bewerbung/stand/rueckgaengig": undo_stage,
     "/api/anschreiben/freigeben": freigeben,
     "/api/stellentext": stellentext_speichern,
     "/api/unterlagen": unterlagen_bauen,

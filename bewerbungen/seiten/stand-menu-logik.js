@@ -16,7 +16,7 @@
     Verworfen: () => Texte.t("Wirklich verwerfen? Nochmals klicken"),
     "Zurückgezogen": () => Texte.t("Wirklich zurückziehen? Nochmals klicken"),
   };
-  // As long as «Rückgängig» stays after entering in the Job-Room or answering after an interview (#490).
+  // As long as «Rückgängig» stays after a change of stage or entering in the Job-Room (#486, #490).
   const UNDO_MS = 8000;
   const MOVES = {
     ArrowDown: (index, count) => (index + 1) % count,
@@ -51,10 +51,30 @@
   /** The day the application closed (ISO): the last change of stage, for an older rejection its own day; "" if none. */
   const closedDate = b => b.stand_geaendert_am || (b.status === "Absage" ? b.absage_am || "" : "");
 
-  /** «Abgeschlossen: Zurückgezogen am 06.12.2026.»; `datum` as the page writes it, without one only the stage. */
-  function closedLine(stand, datum) {
-    return datum ? Texte.t("Abgeschlossen: {stand} am {datum}.", { stand, datum }) : Texte.t("Abgeschlossen: {stand}.", { stand });
+  // One sentence per closed stage, the stage word in sentence case (UI/UX ruling 6.12.2026): [with its day, without]
+  const CLOSED_LINES = {
+    Absage: [datum => Texte.t("Abgeschlossen: Absage am {datum}.", { datum }), () => Texte.t("Abgeschlossen: Absage.")],
+    Zusage: [datum => Texte.t("Abgeschlossen: Zusage am {datum}.", { datum }), () => Texte.t("Abgeschlossen: Zusage.")],
+    Verworfen: [datum => Texte.t("Abgeschlossen: verworfen am {datum}.", { datum }), () => Texte.t("Abgeschlossen: verworfen.")],
+    "Zurückgezogen": [datum => Texte.t("Abgeschlossen: zurückgezogen am {datum}.", { datum }),
+      () => Texte.t("Abgeschlossen: zurückgezogen.")],
+  };
+
+  /** «Abgeschlossen: zurückgezogen am 06.12.2026.» for a stored closed `stage`; `datum` as the page writes it, or "". */
+  function closedLine(stage, datum) {
+    const [dated, undated] = CLOSED_LINES[stage] || CLOSED_LINES["Zurückgezogen"];
+    return datum ? dated(datum) : undated();
   }
+
+  // What a change of stage may touch, and so what «Rückgängig» beside the pill puts back (register.STAGE_FIELDS)
+  const STAGE_FIELDS = Object.freeze(["status", "gespraech_am", "absage_am", "gespraech_offen_am", "stand_geaendert_am"]);
+  const UNDO_ROUTE = "/api/bewerbung/stand/rueckgaengig";
+
+  /** The fields of a change of stage, an empty one as "", as the route compares them. */
+  const stageSnapshot = b => Object.fromEntries(STAGE_FIELDS.map(field => [field, b[field] || ""]));
+  const stageChanged = (before, after) => STAGE_FIELDS.some(field => (before[field] || "") !== (after[field] || ""));
+  /** What the route gets: the fields to put back and those it must still find, so a later change is never undone. */
+  const undoBody = (before, after) => ({ id: before.id, vorher: stageSnapshot(before), nachher: stageSnapshot(after) });
 
   /** The Job-Room line beside the pill shows once the application is sent, for a person who reports to an RAV. */
   const jobroomShown = (b, rav) => Boolean(rav && b.beworben_am);
@@ -69,8 +89,8 @@
     return MOVES[key] ? MOVES[key](index, count) : null;
   }
 
-  const logik = { CLOSED, DATED, UNDO_MS, isClosed, needsDate, confirmQuestion, stageBody, reopenStage, closedDate, closedLine,
-    jobroomShown, jobroomLine, nextIndex };
+  const logik = { CLOSED, DATED, UNDO_MS, UNDO_ROUTE, STAGE_FIELDS, isClosed, needsDate, confirmQuestion, stageBody, reopenStage,
+    closedDate, closedLine, stageSnapshot, stageChanged, undoBody, jobroomShown, jobroomLine, nextIndex };
   if (typeof module !== "undefined") module.exports = logik;
   else global.StandMenuLogik = logik;
 })(typeof window !== "undefined" ? window : globalThis);

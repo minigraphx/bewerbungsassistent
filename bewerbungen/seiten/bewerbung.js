@@ -22,8 +22,8 @@
   const $ = id => document.getElementById(id);
   const ID = new URLSearchParams(location.search).get("id");
   const FELDER = ["firma", "stelle", "firma_schluessel", "ort", "pensum", "vermittler", "portal", "link", "formular_link",
-                  "status", "variante", "passung", "eingetragen_am", "beworben_am", "frist", "gespraech_am", "absage_am",
-                  "adresse", "kontaktperson", "kontakt", "notiz"];
+                  "variante", "passung", "eingetragen_am", "beworben_am", "frist", "gespraech_am", "absage_am",
+                  "adresse", "kontaktperson", "kontakt", "notiz"];  // no stage: only the pill changes it (#486, D)
   const PAGE_SOURCE = "bewerbungsbegleiter-seite";
   const EXTENSION_SOURCE = "bewerbungsbegleiter-erweiterung";
   const EXTENSION_MARK = "bewerbungsbegleiterErweiterung";
@@ -53,7 +53,8 @@
   const standName = stand => Texte.statusName(stand, satz === "lehrstelle-du" ? "stelle-du" : satz);
   // The pill as a menu, the Job-Room line beside it and the buttons of the card that change the stage (#486)
   const stand = window.BewerbungStand.connect({ el, document, senden, datum, bestaetigen, entry: () => bewerbung, refresh: nachStandwechsel,
-    line: $("status-oben"), mount: $("kopf-stand"), jobroom: $("kopf-jobroom"), satz: () => satz, rav: () => rav, today: () => L.heute() });
+    line: $("status-oben"), announce: $("stand-ansage"), mount: $("kopf-stand"), undoSlot: $("kopf-rueckgaengig"), jobroom: $("kopf-jobroom"),
+    satz: () => satz, rav: () => rav, today: () => L.heute() });
 
   function optionen(select, werte, gewaehlt) {
     select.replaceChildren(...werte.map(([wert, text]) => el("option", { value: wert, selected: wert === gewaehlt }, text)));
@@ -119,7 +120,7 @@
   // Title and text of most cards come from bewerbung-texte.js, with the dates as this page writes them.
   function karten(b, fehlerZahl) {
     const c = { t, firma: b.firma, offen: offeneAussagen().length, gespraech: datum(b.gespraech_am), status: b.status,
-      abgeschlossen: SM.closedLine(Texte.statusName(b.status, satz), datum(SM.closedDate(b))), ...L.waitingCard(b, t, L.heute()) };
+      abgeschlossen: SM.closedLine(b.status, datum(SM.closedDate(b))), ...L.waitingCard(b, t, L.heute()) };
     const karte = (art, ...knoepfe) => [...BT.card(art, c), knoepfe];
     const versandErfassen = () => knopf(Texte.t("Versand erfassen"), zuAbschnitt("versand-titel"));
     const zurPruefung = () => knopf(Texte.t("Zur Prüfung"), zuAbschnitt("s-pruefen"));
@@ -319,11 +320,10 @@
     bewerbung = d.bewerbung;
     $("eigener-cv").hidden = !d.eigener_lebenslauf;
     $("vorschlagen").hidden = !d.varianten.length;  // it only picks among existing variants
-    optionen($("f-status"), d.status.map(s => [s, standName(s)]), bewerbung.status);
     optionen($("f-variante"), [["", BT.withoutVariant(d)], ...d.varianten.map(v => [v.id, `${v.id}${v.beschreibung ? " – " + v.beschreibung : ""}`])],
       bewerbung.variante || "");
     for (const f of FELDER) {
-      if (f !== "status" && f !== "variante") $("f-" + f).value = bewerbung[f] ?? "";
+      if (f !== "variante") $("f-" + f).value = bewerbung[f] ?? "";
     }
     $("f-rav_zuweisung").checked = !!bewerbung.rav_zuweisung;
     $("stellentext").value = d.stellentext;
@@ -596,7 +596,7 @@
     bewerbung = d.bewerbung;
     daten = { ...daten, bewerbung, jobroom: d.jobroom };
     // only the fields a change of stage sets: the rest of the dialog and the note keep what the person is typing
-    for (const f of ["status", "gespraech_am", "absage_am"]) $("f-" + f).value = bewerbung[f] ?? "";
+    for (const f of ["gespraech_am", "absage_am"]) $("f-" + f).value = bewerbung[f] ?? "";
     zeigeJobroom(d.jobroom);
     zeigeRav();
     zeigeAlles();

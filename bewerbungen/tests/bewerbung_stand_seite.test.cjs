@@ -18,6 +18,9 @@ const NBSP = String.fromCharCode(0xa0);
 const lies = name => fs.readFileSync(path.join(SEITEN, name), "utf8");
 const STAGES = ["Gemerkt", "Bewerben", "Beworben", "Gespräch", "Absage", "Zusage", "Verworfen", "Zurückgezogen"];
 const TODAY = "2026-12-06";
+// What «Rückgängig» beside the pill puts back (#486, C), as the app's route does
+const STAGE_FIELDS = ["status", "gespraech_am", "absage_am", "gespraech_offen_am", "stand_geaendert_am"];
+const UNDO_ROUTE = "/api/bewerbung/stand/rueckgaengig";
 const NOW = new Date(2026, 11, 6, 10, 0, 0).getTime();
 // The scripts bewerbung.html loads that these tests need, in its order; one a branch lacks is left out.
 const SCRIPTS = ["texte.js", "dot-line.js", "uebersicht-logik.js", "formular-logik.js", "bewerbung-logik.js", "bewerbung-texte.js",
@@ -98,6 +101,14 @@ function server(entry) {
       store.entry = staged(store.entry, { ...store.entry, status: body.status, ...absage });
       return { bewerbungen: [clone(store.entry)] };
     }
+    if (route === "/api/bewerbung/stand/rueckgaengig") {
+      if (STAGE_FIELDS.some(field => (store.entry[field] || "") !== body.nachher[field])) {
+        throw Object.assign(new Error("Die Bewerbung hat sich inzwischen geändert."), { status: 409 });
+      }
+      const rest = Object.fromEntries(Object.entries(store.entry).filter(([field]) => !STAGE_FIELDS.includes(field)));
+      store.entry = { ...rest, ...Object.fromEntries(Object.entries(body.vorher).filter(([, value]) => value)) };
+      return clone(store.entry);
+    }
     if (route === "/api/rav/eingetragen") {
       store.entry = { ...store.entry, rav_eingetragen_am: TODAY };
       return { rav_eingetragen_am: TODAY };
@@ -170,7 +181,11 @@ const item = (doc, name) => doc.querySelectorAll('[role="menuitemradio"]').find(
 const buttons = node => node.querySelectorAll("button, a").map(b => b.textContent);
 const called = (node, text) => node.querySelectorAll("button, a").find(b => b.textContent === text);
 const card = p => ({ title: p.$("naechster-titel").textContent, text: p.$("naechster-text").textContent, buttons: buttons(p.$("naechster-knoepfe")) });
-const statusLine = p => (p.$("status-oben").querySelector(".status__text") || { textContent: "" }).textContent;
+// B: a change is announced in a visually hidden role=status line; the visible line stays for failures
+const announced = p => p.$("stand-ansage").textContent;
+const visibleLine = p => p.$("status-oben").textContent;
+// C: «Rückgängig» beside the pill
+const undoBesidePill = p => called(p.$("kopf-rueckgaengig"), "Rückgängig");
 
 /** Choose a stage from the pill as the person does: a date for «Gespräch», two clicks to withdraw or discard. */
 async function chooseFromPill(p, stage, date = "2026-12-11") {
@@ -197,14 +212,16 @@ test("withdrawing via the pill shows «Zurückgezogen» and the closed card with
   assert.ok(pill(p.doc), "the stage at the top is a menu button");
   await chooseFromPill(p, "Zurückgezogen");
   assert.deepEqual(p.app.sent.filter(([route]) => route === "/api/bewerbung"), [["/api/bewerbung", { id: "a1", status: "Zurückgezogen" }]]);
-  assert.match(pill(p.doc).textContent, /^Zurückgezogen▾/);
+  assert.match(pill(p.doc).textContent, /^Zurückgezogen/);
   assert.equal(pill(p.doc).dataset.status, "Zurückgezogen");
-  assert.deepEqual(card(p), { title: "Abgeschlossen: Zurückgezogen am 06.12.2026.", text: "", buttons: ["Wieder aufnehmen"] });
+  assert.deepEqual(card(p), { title: "Abgeschlossen: zurückgezogen am 06.12.2026.", text: "", buttons: ["Wieder aufnehmen"] });
   assert.equal(p.$("naechster-zeile").hidden, true, "no «Nächster Schritt» over a closed application");
   assert.equal(p.$("beenden-teil").hidden, true, "«Bewerbung beenden» is gone");
   assert.equal(p.$("antwort-teil").hidden, true, "Festhalten no longer asks for an answer");
   assert.equal(p.location.reloads, 0);
-  assert.equal(statusLine(p), "Stand: Zurückgezogen", "the role=status line announces the change");
+  assert.equal(announced(p), "Stand: Zurückgezogen", "the hidden role=status line announces the change");
+  assert.equal(visibleLine(p), "", "nothing shows in the visible line");
+  assert.ok(undoBesidePill(p), "«Rückgängig» beside the pill");
   assert.equal(p.doc.activeElement, pill(p.doc), "the focus is back on the pill");
 });
 
@@ -245,8 +262,8 @@ const AFTER = {
   Gespräch: { title: "Gespräch vorbereiten", ende: "zurueckziehen" },
   Absage: { title: "Abgeschlossen: Absage am 06.12.2026.", ende: null },
   Zusage: { title: "Abgeschlossen: Zusage am 06.12.2026.", ende: null },
-  Verworfen: { title: "Abgeschlossen: Verworfen am 06.12.2026.", ende: null },
-  "Zurückgezogen": { title: "Abgeschlossen: Zurückgezogen am 06.12.2026.", ende: null },
+  Verworfen: { title: "Abgeschlossen: verworfen am 06.12.2026.", ende: null },
+  "Zurückgezogen": { title: "Abgeschlossen: zurückgezogen am 06.12.2026.", ende: null },
 };
 
 for (const stage of STAGES.filter(s => s !== "Beworben")) {
@@ -265,12 +282,55 @@ for (const stage of STAGES.filter(s => s !== "Beworben")) {
     assert.equal(card(p).title, AFTER[stage].title);
     assert.equal(p.$("beenden-teil").hidden, AFTER[stage].ende === null);
     if (AFTER[stage].ende) assert.equal(p.$(AFTER[stage].ende).hidden, false);
-    assert.equal(p.$("f-status").value, stage, "the dialog «Angaben ändern» shows the new stage");
     assert.equal(p.location.reloads, 0);
     assert.equal(p.doc.activeElement, pill(p.doc));
-    assert.equal(statusLine(p), `Stand: ${stage}`);
+    assert.equal(announced(p), `Stand: ${stage}`);
+    assert.equal(visibleLine(p), "");
+    assert.equal(p.$("kopf-rueckgaengig").hidden, false);
+    assert.ok(undoBesidePill(p), "every change from the pill offers «Rückgängig» beside it");
+  });
+
+  test(`«Rückgängig» beside the pill after «${stage}» puts back the stage, its dates and the day of the last change`, async () => {
+    const p = await page(job({ stand_geaendert_am: "2026-11-25" }));
+    await chooseFromPill(p, stage);
+    undoBesidePill(p).click();
+    await settle();
+    const [route, body] = p.app.sent.at(-1);
+    assert.equal(route, UNDO_ROUTE);
+    assert.deepEqual(body.vorher, { status: "Beworben", gespraech_am: "", absage_am: "", gespraech_offen_am: "",
+      stand_geaendert_am: "2026-11-25" });
+    assert.equal(p.app.store.entry.status, "Beworben");
+    assert.equal(p.app.store.entry.stand_geaendert_am, "2026-11-25");
+    assert.equal("absage_am" in p.app.store.entry || "gespraech_am" in p.app.store.entry, false);
+    assert.equal(pill(p.doc).dataset.status, "Beworben");
+    assert.equal(card(p).title, "Antwort abwarten");
+    assert.equal(undoBesidePill(p), undefined, "used once, it goes");
+    assert.equal(announced(p), "Stand: Beworben");
+    assert.equal(p.doc.activeElement, pill(p.doc));
   });
 }
+
+test("«Rückgängig» beside the pill goes after 8 s, and the focus with it to the pill", async () => {
+  const p = await page(job());
+  await chooseFromPill(p, "Absage");
+  undoBesidePill(p).focus();
+  p.timers.advance(7999);
+  assert.ok(undoBesidePill(p));
+  p.timers.advance(1);
+  assert.equal(undoBesidePill(p), undefined);
+  assert.equal(p.$("kopf-rueckgaengig").hidden, true);
+  assert.equal(p.doc.activeElement, pill(p.doc));
+});
+
+test("an undo the register refuses, as the stage changed meanwhile, says so in the visible line", async () => {
+  const p = await page(job());
+  await chooseFromPill(p, "Absage");
+  p.app.store.entry = { ...p.app.store.entry, status: "Zusage" };
+  undoBesidePill(p).click();
+  await settle();
+  assert.match(visibleLine(p), /Die Bewerbung hat sich inzwischen geändert/);
+  assert.equal(p.app.store.entry.status, "Zusage");
+});
 
 test("a change keeps a note the person is still typing", async () => {
   const p = await page(job({ notiz: "alt" }));
@@ -282,7 +342,7 @@ test("a change keeps a note the person is still typing", async () => {
 
 test("«Wieder aufnehmen» reopens a closed application where it was, and the next step comes back", async () => {
   const p = await page(job({ status: "Zurückgezogen", stand_geaendert_am: "2026-12-04" }));
-  assert.equal(card(p).title, "Abgeschlossen: Zurückgezogen am 04.12.2026.");
+  assert.equal(card(p).title, "Abgeschlossen: zurückgezogen am 04.12.2026.");
   called(p.$("naechster-knoepfe"), "Wieder aufnehmen").click();
   await settle();
   assert.deepEqual(p.app.sent, [["/api/bewerbung", { id: "a1", status: "Beworben" }]]);
@@ -294,7 +354,7 @@ test("«Wieder aufnehmen» reopens a closed application where it was, and the ne
 
 test("a closed application without a date of the change still says it is closed", async () => {
   const p = await page(job({ status: "Verworfen", beworben_am: "", rav_eingetragen_am: "" }));
-  assert.equal(card(p).title, "Abgeschlossen: Verworfen.");
+  assert.equal(card(p).title, "Abgeschlossen: verworfen.");
 });
 
 test("a rejection keeps its sentence under the closed line, an offer its own", async () => {
@@ -318,6 +378,8 @@ test("Job-Room beside the pill: «Eintragen» sets today, «Rückgängig» undoe
   assert.equal(line.querySelector(".stage-jobroom__text").textContent, "Job-Room: eingetragen am 06.12.2026");
   assert.equal(called(line, "Eintragen"), undefined);
   assert.equal(p.doc.activeElement, called(line, "Rückgängig"), "the focus goes to «Rückgängig»");
+  assert.equal(announced(p), "Job-Room: eingetragen am 06.12.2026", "announced in the hidden line");
+  assert.equal(visibleLine(p), "");
   assert.equal(card(p).title, "Antwort abwarten", "the next step moves on");
   called(line, "Rückgängig").click();
   await settle();
@@ -360,6 +422,33 @@ test("while Beworben, the waiting card carries «Gespräch», «Absage» and «Z
   assert.deepEqual(p.app.sent, [["/api/bewerbung", { id: "a1", status: "Absage", absage_am: TODAY }]]);
   assert.equal(card(p).title, "Abgeschlossen: Absage am 06.12.2026.");
   assert.equal(p.doc.activeElement, pill(p.doc));
+  assert.equal(announced(p), "Stand: Absage");
+  assert.equal(visibleLine(p), "");
+});
+
+test("«Absage» from the card offers «Rückgängig» beside the pill, which puts back the stage, its day and the change's day", async () => {
+  const p = await page(job({ stand_geaendert_am: "2026-11-25" }));
+  called(p.$("naechster-knoepfe"), "Absage").click();
+  await settle();
+  assert.equal(p.app.store.entry.absage_am, TODAY);
+  undoBesidePill(p).click();
+  await settle();
+  assert.deepEqual(p.app.sent.at(-1), [UNDO_ROUTE, { id: "a1",
+    vorher: { status: "Beworben", gespraech_am: "", absage_am: "", gespraech_offen_am: "", stand_geaendert_am: "2026-11-25" },
+    nachher: { status: "Absage", gespraech_am: "", absage_am: TODAY, gespraech_offen_am: "", stand_geaendert_am: TODAY } }]);
+  assert.equal(p.app.store.entry.status, "Beworben");
+  assert.equal("absage_am" in p.app.store.entry, false);
+  assert.equal(p.app.store.entry.stand_geaendert_am, "2026-11-25");
+  assert.deepEqual(card(p).buttons, ["Gespräch", "Absage", "Zusage", "Zu den Bewerbungen"]);
+});
+
+test("«Zusage» from the Job-Room card offers «Rückgängig» beside the pill too", async () => {
+  const p = await page(job({ rav_eingetragen_am: "" }));
+  called(p.$("naechster-knoepfe"), "Zusage").click();
+  await settle();
+  assert.equal(p.app.store.entry.status, "Zusage");
+  assert.ok(undoBesidePill(p));
+  assert.equal(called(p.$("kopf-jobroom"), "Rückgängig"), undefined, "the Job-Room line keeps its own «Rückgängig» for itself");
 });
 
 test("«Gespräch» in the card asks for the date in the same popover", async () => {
@@ -420,29 +509,46 @@ test("«Noch keine Antwort» is noted with «Rückgängig» for 8 s, and the wai
   called(p.$("naechster-knoepfe"), "Noch keine Antwort").click();
   await settle();
   assert.deepEqual(p.app.sent, [["/api/bewerbung", { id: "a1", gespraech_offen_am: TODAY }]]);
-  assert.equal(statusLine(p), "Notiert: Sie warten auf die Antwort. Nachfragen ab 10.12.2026.");
-  const undo = p.$("status-oben").querySelector(".status__action");
-  assert.equal(undo.textContent, "Rückgängig");
-  assert.equal(p.doc.activeElement, undo);
+  assert.equal(announced(p), "Notiert: Sie warten auf die Antwort. Nachfragen ab 10.12.2026.");
+  assert.equal(visibleLine(p), "");
+  const undo = undoBesidePill(p);
+  assert.ok(undo, "«Rückgängig» beside the pill");
+  assert.equal(p.doc.activeElement, pill(p.doc));
   assert.equal(card(p).title, "Antwort abwarten");
   assert.deepEqual(card(p).buttons, ["Gespräch", "Absage", "Zusage", "Zu den Bewerbungen"]);
   assert.equal(called(p.$("naechster-knoepfe"), "Zu den Bewerbungen").classList.contains("btn--quiet"), true);
   undo.click();
   await settle();
-  assert.deepEqual(p.app.sent.at(-1), ["/api/bewerbung", { id: "a1", gespraech_offen_am: "" }]);
+  assert.equal(p.app.sent.at(-1)[0], UNDO_ROUTE);
+  assert.equal("gespraech_offen_am" in p.app.store.entry, false);
   assert.equal(card(p).title, "Wie war das Gespräch?");
 });
 
-test("the line with «Rückgängig» goes by itself after 8 s and takes the focus to the pill", async () => {
-  const p = await page(job({ status: "Gespräch", gespraech_am: "2026-12-03" }));
+test("an answer after the interview offers «Rückgängig» beside the pill for 8 s, then the focus goes to the pill", async () => {
+  const p = await page(job({ status: "Gespräch", gespraech_am: "2026-12-03", stand_geaendert_am: "2026-11-28" }));
   called(p.$("naechster-knoepfe"), "Zusage").click();
   await settle();
   assert.deepEqual(p.app.sent, [["/api/bewerbungen/stand", { ids: ["a1"], status: "Zusage" }]]);
-  assert.equal(statusLine(p), "1 Bewerbung auf „Zusage“ gesetzt.");
+  assert.equal(announced(p), "1 Bewerbung auf „Zusage“ gesetzt.");
+  assert.equal(visibleLine(p), "");
   assert.equal(card(p).title, "Abgeschlossen: Zusage am 06.12.2026.");
+  undoBesidePill(p).focus();
   p.timers.advance(8000);
-  assert.equal(statusLine(p), "");
+  assert.equal(undoBesidePill(p), undefined);
   assert.equal(p.doc.activeElement, pill(p.doc));
+});
+
+test("«Rückgängig» after «Absage» following the interview puts back the stage and both days", async () => {
+  const p = await page(job({ status: "Gespräch", gespraech_am: "2026-12-03", stand_geaendert_am: "2026-11-28" }));
+  called(p.$("naechster-knoepfe"), "Absage").click();
+  await settle();
+  undoBesidePill(p).click();
+  await settle();
+  assert.equal(p.app.store.entry.status, "Gespräch");
+  assert.equal(p.app.store.entry.gespraech_am, "2026-12-03");
+  assert.equal(p.app.store.entry.stand_geaendert_am, "2026-11-28");
+  assert.equal("absage_am" in p.app.store.entry, false);
+  assert.equal(card(p).title, "Wie war das Gespräch?");
 });
 
 test("«Weiteres Gespräch» asks for the new date in the popover", async () => {
@@ -468,8 +574,7 @@ test("an apprenticeship asks «Wie war es bei …?» and offers «Weitere Einlad
 
 test("the closed card, the Job-Room line and the answers in French and English", async () => {
   const fr = await page(job({ status: "Zurückgezogen", stand_geaendert_am: "2026-12-04", rav_eingetragen_am: "" }), { language: "fr" });
-  const withdrawnFr = fr.sandbox.Texte.statusName("Zurückgezogen", "stelle-sie");
-  assert.equal(card(fr).title, `Terminée${NBSP}: ${withdrawnFr} le 04.12.2026.`);
+  assert.equal(card(fr).title, `Terminée${NBSP}: retirée le 04.12.2026.`);
   assert.deepEqual(card(fr).buttons, ["Reprendre"]);
   assert.equal(fr.$("kopf-jobroom").querySelector(".stage-jobroom__text").textContent, `Job-Room${NBSP}: pas encore saisie`);
   assert.equal(called(fr.$("kopf-jobroom"), "Saisir") !== undefined, true);
@@ -480,12 +585,33 @@ test("the closed card, the Job-Room line and the answers in French and English",
   assert.equal(en.$("kopf-jobroom").querySelector(".stage-jobroom__text").textContent, "Job-Room: entered on 06.12.2026");
   assert.ok(called(en.$("kopf-jobroom"), "Undo"));
   assert.equal(en.doc.querySelector('[role="menu"]').getAttribute("aria-label"), "Change status");
+  const closedEn = await page(job({ status: "Absage", absage_am: "2026-12-02", stand_geaendert_am: "2026-12-02" }), { language: "en" });
+  assert.equal(card(closedEn).title, "Closed: rejection on 02.12.2026.");
+  await chooseFromPill(en, "Absage");
+  assert.ok(called(en.$("kopf-rueckgaengig"), "Undo"));
+});
+
+test("the dialog «Angaben ändern» has no stage any more: the pill changes it (D)", async () => {
+  const html = lies("bewerbung.html");
+  const dialog = html.slice(html.indexOf('<dialog class="dialog application__dialog" id="angaben-dialog"'), html.indexOf("</dialog>",
+    html.indexOf('id="angaben-dialog"')));
+  assert.ok(dialog.includes('id="f-firma"'), "the dialog is found");
+  assert.doesNotMatch(dialog, /f-status|<select[^>]*>[\s\S]*?Stand|>Stand</);
+  assert.doesNotMatch(lies("bewerbung.js"), /f-status/);
+  const p = await page(job({ notiz: "alt" }));
+  p.$("f-notiz").value = "neu";
+  p.$("notiz-speichern").click();
+  await settle();
+  const [route, body] = p.app.sent.at(-1);
+  assert.equal(route, "/api/bewerbung");
+  assert.equal("status" in body, false, "saving the facts never sends a stage");
 });
 
 test("the page holds the mount for the pill, the Job-Room line and a role=status line, and loads the component", () => {
   const html = lies("bewerbung.html");
-  assert.match(html, /<div class="application__marks"><span class="stage-mount" id="kopf-stand"><\/span><span class="stage-jobroom" id="kopf-jobroom" hidden><\/span><span id="kopf-note"><\/span><\/div>/);
+  assert.match(html, /<div class="application__marks"><span class="stage-mount" id="kopf-stand"><\/span><span class="stage-undo" id="kopf-rueckgaengig" hidden><\/span><span class="stage-jobroom" id="kopf-jobroom" hidden><\/span><span id="kopf-note"><\/span><\/div>/);
   assert.match(html, /<p id="status-oben" class="status-line" role="status" aria-live="polite"><\/p>/);
+  assert.match(html, /<p id="stand-ansage" class="visually-hidden" role="status" aria-live="polite"><\/p>/, "B: the hidden line");
   const order = ["stand-menu-logik.js", "stand-menu.js", "bewerbung-stand.js", "bewerbung.js"].map(name => html.indexOf(`<script src="/${name}"></script>`));
   assert.equal(order.every(at => at > 0), true);
   assert.deepEqual([...order].sort((a, b) => a - b), order);

@@ -11,9 +11,8 @@ START = "**Den Stand ändern:**"
 PICTURE = "bilder/bewerbung-stand.jpg"
 SOURCES = ("bewerbung.html", "bewerbung.js", "bewerbung-texte.js", "bewerbung-stand.js", "stand-menu.js",
            "stand-menu-logik.js", "texte.js", "uebersicht-logik.js", "app.js", "stil.css")
-# Examples the app builds from a text with a value: the stage with the caret, the closed line and the Job-Room line
-EXAMPLES = {"Beworben ▾": ("Beworben", "▾"),
-            "Abgeschlossen: Absage am 06.12.2026.": ("Abgeschlossen: {stand} am {datum}.",),
+# Examples the app builds from a text with a value: the closed line and the Job-Room line
+EXAMPLES = {"Abgeschlossen: Absage am 06.12.2026.": ("Abgeschlossen: Absage am {datum}.",),
             "Job-Room: eingetragen am 06.12.2026": ("Job-Room: eingetragen am {datum}",)}
 
 
@@ -27,8 +26,10 @@ def test_the_guide_says_how_the_stage_menu_works():
     part = _part()
 
     for words in ("Pfeiltasten", "Esc", "ohne dass die Seite neu lädt", "zwei Klicks", "**Wieder aufnehmen**",
-                  "**Wie war das Gespräch?**", "8 Sekunden", "**Job-Room: noch nicht eingetragen**", "**Eintragen**"):
+                  "**Wie war das Gespräch?**", "8 Sekunden", "**Job-Room: noch nicht eingetragen**", "**Eintragen**",
+                  "neben dem Stand **Rückgängig**"):
         assert words in part
+    assert "▾" not in part, "the caret is a drawn chevron now, not a character"
 
 
 def test_every_name_in_bold_is_shown_by_the_app():
