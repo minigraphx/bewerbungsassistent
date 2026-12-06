@@ -88,10 +88,17 @@ def saved_from_jobscout24(s) -> dict:
     return s.kontext.register().neu(firma="Muster Daten Schweiz AG", stelle="Datenspezialist:in", **fields)
 
 
+ROOM_LINK = "https://www.job-room.ch/job-search/5170aaaa-0000-4000-8000-000000000001"
+
+
+def room_hit(ad_id: str = AD_ID) -> dict:
+    """The job on job-room under its own link; its twin on jobs.ch has the id `ad_id`."""
+    return hit("job-room", ROOM_LINK if ad_id == AD_ID else ROOM_LINK.replace("0001", "0999"), f"room-{ad_id[-3:]}")
+
+
 def job_room_hit_with_jobs_ch_twin(s) -> str:
-    """A hit from job-room whose twin from jobs.ch went into `weitere`, as in the case of #517."""
-    room = hit("job-room", "https://www.job-room.ch/job-search/5170aaaa-0000-4000-8000-000000000001", "room-517")
-    assert post(s, "/api/suche/treffer", {"treffer": [room, hit("jobs.ch", jobs_ch())]})[0] == 200
+    """A hit from job-room whose twin from jobs.ch went into `weitere`, before the application was saved."""
+    assert post(s, "/api/suche/treffer", {"treffer": [room_hit(), hit("jobs.ch", jobs_ch())]})[0] == 200
     [found] = listing(s)["treffer"]
     assert [other["link"] for other in found["weitere"]] == [jobs_ch()]
     return found["id"]
@@ -101,10 +108,10 @@ def application_ids(s) -> list[str]:
     return [b["id"] for b in s.kontext.register().alle()]
 
 
-def test_merken_never_adds_a_second_application_for_the_same_ad(search):  # noqa: F811
+def test_merken_of_a_hit_stored_before_finds_the_application_through_its_twin(search):  # noqa: F811
+    hit_id = job_room_hit_with_jobs_ch_twin(search)
     entry = saved_from_jobscout24(search)
     before = application_ids(search)
-    hit_id = job_room_hit_with_jobs_ch_twin(search)
 
     status, taken = post(search, "/api/suche/uebernehmen", {}, id=hit_id)
 
@@ -112,10 +119,10 @@ def test_merken_never_adds_a_second_application_for_the_same_ad(search):  # noqa
     assert application_ids(search) == before
 
 
-def test_saving_from_a_grade_on_never_adds_a_second_application_for_the_same_ad(search):  # noqa: F811
+def test_saving_from_a_grade_on_a_hit_stored_before_finds_the_application_through_its_twin(search):  # noqa: F811
+    hit_id = job_room_hit_with_jobs_ch_twin(search)
     entry = saved_from_jobscout24(search)
     before = application_ids(search)
-    hit_id = job_room_hit_with_jobs_ch_twin(search)
     hits.Hits(search.kontext.daten).update(hit_id, bewertung={"note": 5, "zusammenfassung": "Passt"})
 
     status, answer = post(search, "/api/suche/ab-note", {"note": 4, "ids": [hit_id]})
@@ -123,6 +130,82 @@ def test_saving_from_a_grade_on_never_adds_a_second_application_for_the_same_ad(
     assert status == 200 and answer["gemerkt"] == [hit_id]
     assert application_ids(search) == before
     assert hits.Hits(search.kontext.daten).get(hit_id)["bewerbung_id"] == entry["id"]
+
+
+# ---------- the flow of the extension: screen, send what the app asked for (reject of 17c1166) ----------
+
+def screen_and_send(s, ads: list[dict]) -> dict:
+    """One screening and the sending of the ads the app asked for, as erweiterung/lib/search.js does."""
+    status, screened = post(s, "/api/suche/sichten", {"treffer": ads})
+    assert status == 200
+    wanted = [a for a in ads if f"{a['portal']}:{a['portal_id']}" in screened["holen"]]
+    if wanted:
+        assert post(s, "/api/suche/treffer", {"treffer": wanted})[0] == 200
+    return screened
+
+
+def all_links(found: dict) -> set[str]:
+    return {found["link"], *(other["link"] for other in found.get("weitere", []))}
+
+
+def assert_one_job_with_the_application(s, entry: dict, before: list[str]) -> None:
+    """No hit is offered as new, every hit belongs to the application, both links are known, and Merken of any of
+    them and «Alle ab Note … merken» add no second application."""
+    found = listing(s)["treffer"]
+    assert [h["zustand"] for h in found if h["zustand"] == "neu"] == [], "no hit offered as new"
+    assert {h.get("bewerbung_id") for h in found} == {entry["id"]}
+    assert {ROOM_LINK, jobs_ch()} <= set().union(*(all_links(h) for h in found))
+    store = hits.Hits(s.kontext.daten)
+    for one in found:
+        store.update(one["id"], bewertung={"note": 5, "zusammenfassung": "Passt"})
+        post(s, "/api/suche/uebernehmen", {}, id=one["id"])
+    status, answer = post(s, "/api/suche/ab-note", {"note": 4, "ids": [h["id"] for h in found]})
+    assert status == 200 and answer["gemerkt"] == []
+    assert application_ids(s) == before
+
+
+@pytest.mark.parametrize("first", ["job-room", "jobs.ch"])
+def test_screened_one_after_the_other_the_twin_of_an_application_ad_is_no_new_job(search, first):  # noqa: F811
+    entry = saved_from_jobscout24(search)
+    before = application_ids(search)
+    ads = {"job-room": room_hit(), "jobs.ch": hit("jobs.ch", jobs_ch())}
+    second = "jobs.ch" if first == "job-room" else "job-room"
+
+    screen_and_send(search, [ads[first]])
+    screen_and_send(search, [ads[second]])
+
+    assert_one_job_with_the_application(search, entry, before)
+
+
+def test_screened_together_the_twin_of_an_application_ad_is_no_new_job(search):  # noqa: F811
+    entry = saved_from_jobscout24(search)
+    before = application_ids(search)
+
+    screen_and_send(search, [room_hit(), hit("jobs.ch", jobs_ch())])
+
+    assert_one_job_with_the_application(search, entry, before)
+
+
+@pytest.mark.parametrize("order", [("job-room", "jobs.ch"), ("jobs.ch", "job-room")])
+def test_sent_straight_the_twin_of_an_application_ad_is_no_new_job(search, order):  # noqa: F811
+    entry = saved_from_jobscout24(search)
+    before = application_ids(search)
+    ads = {"job-room": room_hit(), "jobs.ch": hit("jobs.ch", jobs_ch())}
+
+    assert post(search, "/api/suche/treffer", {"treffer": [ads[portal] for portal in order]})[0] == 200
+
+    assert_one_job_with_the_application(search, entry, before)
+
+
+def test_the_twins_of_another_ad_id_stay_one_new_job(search):  # noqa: F811
+    saved_from_jobscout24(search)
+
+    screen_and_send(search, [room_hit(OTHER_ID), hit("jobs.ch", jobs_ch(OTHER_ID), OTHER_ID)])
+    screen_and_send(search, [hit("jobs.ch", jobs_ch(OTHER_ID), OTHER_ID)])
+
+    [found] = listing(search)["treffer"]
+    assert found["zustand"] == "neu" and "bewerbung_id" not in found
+    assert all_links(found) == {ROOM_LINK.replace("0001", "0999"), jobs_ch(OTHER_ID)}
 
 
 def test_the_page_of_the_jobs_ch_ad_finds_the_jobscout24_application(rated):  # noqa: F811

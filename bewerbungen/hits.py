@@ -15,6 +15,7 @@ import threading
 import urllib.parse
 from typing import Callable
 
+import application_ads  # the same: it reads this module only when called
 import known_jobs  # compares with this module's keys; it reads them only when called, so the import may go both ways
 import niche_region  # the same: it reads is_near and QUERIES only when called
 import reposts
@@ -499,6 +500,7 @@ class Hits:
             stored = self.all()
             known_keys = {key(h) for h in stored}
             seen = known_jobs.Screening(stored=stored, links=known_jobs.known_links(register, stored))
+            owners = application_ads.owners(register)
             for raw in listing[:MAX_HITS_PER_CALL * 5]:
                 try:
                     hit = validate(raw, own_portals)
@@ -506,6 +508,8 @@ class Hits:
                     continue
                 if key(hit) in known_keys or comparable_link(hit["link"], any_fragment=True) in seen.links:
                     known += 1
+                    if comparable_link(hit["link"], any_fragment=True) in owners and key(hit) not in known_keys:
+                        seen = application_ads.screened(seen, hit, owners, day)  # its twin learns whose it is (#517)
                     continue
                 if company_key(hit["firma"]) in excluded:
                     left_out += 1
@@ -565,10 +569,11 @@ class Hits:
         a hit without a required word counts for that reason alone. A repost of a job set aside with «Nicht jetzt»
         never joins a hit under «Nicht jetzt» or «Passt nicht»: it comes back as a new hit (#484, `known_jobs.came_back`).
         """
-        rejected, new, merged, unrelated, outside = [], 0, 0, [], []
+        rejected, added, merged, unrelated, outside = [], set(), 0, [], []
         with _LOCK:
             stored = self.all()
             by_key = {key(h) for h in stored}
+            owners = application_ads.owners(register)
             for raw in raw_hits[:MAX_HITS_PER_CALL]:
                 try:
                     hit = validate(raw, own_portals)
@@ -583,6 +588,7 @@ class Hits:
                     updated = _with_link(stored, twin, hit, today)
                     if updated is not None:
                         stored, merged = updated, merged + 1
+                    stored = application_ads.claimed(stored, twin["id"], owners, today)  # an application's ad among them (#517)
                     continue
                 text = hit.pop("text")
                 words = required.of_queries(hit.get(QUERIES, []))
@@ -602,8 +608,9 @@ class Hits:
                     schreibe_atomar(self._text_path(entry["id"]), text.encode("utf-8"))
                 stored.append(entry)
                 by_key.add(key(hit))
-                new += 1
+                added.add(key(hit))
             self._write(stored)
+            new = sum(1 for h in stored if key(h) in added and h["zustand"] == "neu")  # a later ad may tie one to an application
             required_words.remember(self.folder, [(comparable_link(hit["link"], any_fragment=True), words) for hit, words in unrelated])
             niche_region.remember(self.folder, region, [comparable_link(hit["link"], any_fragment=True) for hit in outside])
         for hit, _ in unrelated:
