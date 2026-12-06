@@ -87,7 +87,7 @@ test("with an interview date the next step is to prepare it, no longer to wait a
   const [row] = L.mitSchritten([job]);
   assert.deepEqual(row.schritt, { art: "gespraech", frist: "2026-11-20" });
   const t = (key, values) => texte.text(key, "stelle-sie", values);
-  assert.deepEqual(L.schrittText(row.schritt, 1, t), { titel: "Gespräch vorbereiten", zusatz: "20.11.2026" });
+  assert.deepEqual(L.schrittText(row.schritt, 1, t), { titel: "Gespräch vorbereiten", zusatz: "Gespräch am 20.11.2026" });
   const [first] = L.stehtAn(L.mitSchritten([b("w", "Beworben", { beworben_am: "2026-11-01" }), job]));
   assert.deepEqual([first.art, first.eintraege[0].bewerbung.id], ["gespraech", "i"], "Heute shows the interview first");
   const [withRav] = L.mitSchritten([job], new Map(), new Map([["i", null]]));

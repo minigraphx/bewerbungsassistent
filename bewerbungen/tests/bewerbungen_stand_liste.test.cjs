@@ -405,6 +405,42 @@ test("the caption, «Rückgängig» and the stage word for word in French and En
   assert.equal(captionOf(saved, "g1"), "Now under “Applied”");
 });
 
+// ---------- the view «Alle» and the column Bis wann (#515) ----------
+
+test("in the view «Alle» a changed row never shows «Jetzt unter …», though the change is announced", async () => {
+  const p = await page({ hash: "#alle" });
+  assert.equal(tab(p, "alle").getAttribute("aria-pressed"), "true");
+  await chooseInRow(p, "a1", "Absage");
+  assert.match(pillOf(p, "a1").textContent, /^Absage/);
+  assert.equal(captionOf(p, "a1"), "");
+  assert.equal(rowOf(p, "a1").querySelector(".stage-moved"), null);
+  assert.equal(announced(p), "Stand: Absage");
+  await chooseInRow(p, "g1", "Verworfen");
+  assert.equal(captionOf(p, "g1"), "");
+});
+
+const dueCell = (p, id) => rowOf(p, id).querySelectorAll("td")
+  .find(cell => cell.getAttribute("data-label") === p.sandbox.Texte.t("Bis wann")).textContent;
+// Beside a3 (interview on 10.12., four days ahead): a past interview and a plain deadline keep their wording
+const DUE_REGISTER = [...REGISTER, job("p1", "Gespräch", { beworben_am: "2026-11-10", gespraech_am: "2026-12-02" }),
+  job("g2", "Gemerkt", { frist: "2026-12-10" })];
+
+test("an interview four days ahead reads «Gespräch am …» in Bis wann, in German, French and English (fails on main)", async () => {
+  const said = async (language, satz = "stelle-sie") => dueCell(await page({ entries: DUE_REGISTER, language, satz, hash: "#alle" }), "a3");
+  assert.equal(await said("de"), "Gespräch am 10.12.2026");
+  assert.equal(await said("de", "stelle-du"), "Gespräch am 10.12.2026");
+  assert.equal(await said("fr"), "Entretien le 10.12.2026");
+  assert.equal(await said("en"), "Interview on 10.12.2026");
+  assert.equal(await said("de", "lehrstelle-du"), "Einladung am 10.12.2026");
+  assert.equal(await said("fr", "lehrstelle-du"), "Invitation le 10.12.2026");
+  assert.equal(await said("en", "lehrstelle-du"), "Invitation on 10.12.2026");
+});
+
+test("a past interview, a plain deadline and a follow-up keep their wording in Bis wann", async () => {
+  const p = await page({ entries: DUE_REGISTER, hash: "#alle" });
+  assert.deepEqual(["p1", "g2", "a1"].map(id => dueCell(p, id)), ["Gespräch am 02.12.2026", "10.12.2026", "nachfragen ab 09.12.2026"]);
+});
+
 // ---------- the page ----------
 
 test("the page loads the menu, its rules and style, and has a hidden role=status line for the changes", () => {
