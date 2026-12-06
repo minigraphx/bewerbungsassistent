@@ -1,10 +1,12 @@
 """An ad the register knows by its link tells its twins which application they belong to (#517).
 
 jobs.ch and jobscout24 publish one ad under one id, and job-room may carry the same job under a link of its own. A
-stored hit that is still new and carries, in its link or in `weitere`, the ad of an open application belongs to that
+stored hit that is still new and carries, in its link or in `weitere`, the ad of an application belongs to that
 application, as «Merken» would have made it (`claimed`). When the screening meets such an ad, its twin takes the link;
 with no twin stored yet, the ad is kept as a taken-over hit, so that a twin coming later joins it instead of being
-offered as new (`screened`). Closed applications count as `_saved_with_link` counts them for «Merken»: not at all.
+offered as new (`screened`). Every application counts, closed ones too (Absage, Zusage, Verworfen, Zurückgezogen), as
+G140 and `known_jobs.in_register` count every register entry as known: their twins are never offered as new, so
+«Merken» never makes a second application for them, and the application keeps its stage, for nothing here writes it.
 """
 import dataclasses
 import datetime
@@ -18,10 +20,9 @@ APPLICATION = "bewerbung_id"
 
 
 def owners(register: list[dict]) -> dict[str, str]:
-    """Comparable link → id of the open application whose ad it is: its own link and the links of its reposts."""
+    """Comparable link → id of the application, open or closed, whose ad it is: its own link and those of its reposts."""
     return {hits.comparable_link(link, any_fragment=True): entry["id"]
-            for entry in register if entry.get("status") not in hits.CLOSED
-            for link in (entry.get("link"), *reposts.links(entry)) if link}
+            for entry in register for link in (entry.get("link"), *reposts.links(entry)) if link}
 
 
 def _belonging(hit: dict, owner: str, today: datetime.date) -> dict:
@@ -44,7 +45,7 @@ def claimed(stored: list[dict], wanted: str, by_link: dict[str, str], today: dat
 
 def screened(seen: "known_jobs.Screening", hit: dict, by_link: dict[str, str],
              today: datetime.date) -> "known_jobs.Screening":
-    """The screening after an ad it knows as an open application's: its twin takes the link and belongs to the
+    """The screening after an ad it knows as an application's: its twin takes the link and belongs to the
     application while new; without a twin the ad is stored as taken over, unless a stored hit carries its link."""
     owner = by_link[hits.comparable_link(hit["link"], any_fragment=True)]
     twin = hits._find_twin(hit, seen.stored)
