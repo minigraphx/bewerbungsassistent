@@ -252,8 +252,11 @@
     if ((anzahl.bewerben || 0) + (anzahl.verworfen || 0) > 0) laden();
   }
 
+  // The card and the «Danach» rows: what Heute draws, and what the RAV notice looks at (#519).
+  const gezeigteAufgaben = () => (alle.length ? L.stehtAn(zeilen, MAX_AUCH + 1) : []);
+
   function zeigeStehtAn() {
-    const an = L.stehtAn(zeilen, MAX_AUCH + 1);
+    const an = gezeigteAufgaben();
     zeigeZeile();
     zeigeTermine();
     zeigeStand();
@@ -273,11 +276,9 @@
 
   function zeigeRavHinweis() {
     const offen = erinnerung ? erinnerung.ids.filter(id => ravGruende.get(id) === null) : [];
-    $("rav-hinweis").hidden = !rav || offen.length === 0;
-    if (offen.length) {
-      const { monat_iso, monat, frist } = erinnerung;
-      $("rav-hinweis-text").textContent = H.ravText({ anzahl: offen.length, monat_iso, monat, frist }, satz);
-    }
+    const text = H.ravNotice({ rav, erinnerung, offen: offen.length, tasks: gezeigteAufgaben(), heute: heuteIso() }, satz);
+    $("rav-hinweis").hidden = text === null;
+    if (text !== null) $("rav-hinweis-text").textContent = text;
   }
 
   function zeige() {
