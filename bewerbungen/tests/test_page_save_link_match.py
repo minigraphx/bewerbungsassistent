@@ -120,14 +120,16 @@ def test_taking_over_keeps_an_ad_text_that_is_there(search):  # noqa: F811
     assert path.read_text(encoding="utf-8") == "Eigene Fassung"
 
 
-def test_taking_over_ignores_a_closed_entry_with_that_link(search):  # noqa: F811
+def test_taking_over_ties_the_hit_to_a_closed_entry_with_that_link(search):  # noqa: F811
+    # #517 (coordinator ruling 6.12.2026, G140): a closed application is still the same ad, so no second one
     entry = saved_job(search, status="Absage")
     post(search, "/api/suche/treffer", {"treffer": [{**HIT, "link": LINK + "?utm_medium=mail"}]})
     hit_id = listing(search)["treffer"][0]["id"]
 
     taken = post(search, "/api/suche/uebernehmen", {}, id=hit_id)[1]
 
-    assert taken["bewerbung_id"] != entry["id"]
+    assert taken["bewerbung_id"] == entry["id"]
+    assert search.kontext.register().hole(entry["id"])["status"] == "Absage"
 
 
 def test_screening_knows_a_saved_job_under_a_slightly_other_link(search):  # noqa: F811

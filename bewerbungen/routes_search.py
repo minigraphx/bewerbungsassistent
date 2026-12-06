@@ -414,10 +414,13 @@ def note_for(hit: dict) -> str:
 
 
 def _saved_with_link(register: list[dict], hit: dict) -> dict | None:
-    """An open entry for the same ad, e.g. saved by the skill jobsuche under a shorter title (#197)."""
+    """The entry for the same ad, e.g. saved by the skill jobsuche under a shorter title (#197), an open one first.
+
+    A closed entry counts too (#517, G140): the ad stays known, so the hit is tied to it and the entry keeps its stage.
+    """
     links = {comparable_link(link, any_fragment=True) for link in (hit["link"], *(o["link"] for o in hit.get("weitere", [])))}
-    return next((entry for entry in register if entry.get("status") not in CLOSED and entry.get("link")
-                 and comparable_link(entry["link"], any_fragment=True) in links), None)
+    same = [entry for entry in register if entry.get("link") and comparable_link(entry["link"], any_fragment=True) in links]
+    return next((entry for entry in same if entry.get("status") not in CLOSED), next(iter(same), None))
 
 
 def _fill_in_ad(k, store: Hits, hit: dict, entry: dict) -> dict:

@@ -18,7 +18,7 @@ import unterlagen
 from ai import tasks
 from dateien import schreibe_atomar
 from hits import (CLOSED, DOMAINS, MAX_TEXT, ROUTE_FRAGMENT, Hits, _close_title, ad_with_details, bounded_text,
-                  comparable_link, company_hint, company_key, is_trial, portal_of, without_tracking)
+                  companies_of, comparable_link, company_hint, company_key, is_trial, portal_of, without_tracking)
 from routes_search import BAD_RATING, note_for, rating_fields
 from server import json_antwort
 from ui_message import T
@@ -90,12 +90,13 @@ def _matches(ad: dict, register: list[dict]) -> list[dict]:
         if is_trial(entry.get("link") or "", entry.get("art") or "") != trial:
             return False
         same_link = bool(entry.get("link")) and comparable_link(entry["link"]) == link
+        if portal is not None and same_link:
+            return True  # also the same ad on the other portal: jobs.ch and jobscout24 share its id (#517)
         if portal is not None and entry.get("link") and portal_of(entry["link"]) == portal:
-            return same_link
+            return False
         if not _close_title(ad["stelle"], entry.get("stelle") or ""):
             return False
-        return same_link or (bool(company) and company in {company_key(entry.get("firma_schluessel") or ""),
-                                                           company_key(entry.get("firma") or "")})
+        return same_link or (bool(company) and company in companies_of(entry))
 
     return [entry for entry in register if same(entry)]
 
