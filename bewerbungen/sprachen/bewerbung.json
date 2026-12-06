@@ -276,7 +276,6 @@
   "am {datum}": {"fr": "le {datum}", "en": "on {datum}"},
   "machst du selbst": {"fr": "à faire toi-même", "en": "you do it yourself"},
   "machen Sie selbst": {"fr": "à faire vous-même", "en": "you do it yourself"},
-  "Job-Room offen": {"fr": "Job-Room\u00a0: à saisir", "en": "Job-Room pending"},
   "festgehalten": {"fr": "consignée", "en": "recorded"},
   "Erfasst": {"fr": "Ajoutée", "en": "Added"},
   "Beworben": {"fr": "Envoyée", "en": "Applied"},

@@ -86,6 +86,18 @@
     return datum ? Texte.t("Job-Room: eingetragen am {datum}", { datum }) : Texte.t("Job-Room: noch nicht eingetragen");
   }
 
+  const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
+
+  /**
+   * The Job-Room line beside the pill and under Festhalten, one wording for both (UI/UX ruling 7.12.2026, #523):
+   * `stored` is rav_eingetragen_am, `datum` the page's way of writing a day. A stored value that is no day still
+   * counts as entered, without the day.
+   */
+  function jobroomState(stored, datum) {
+    if (!stored) return jobroomLine("");
+    return ISO_DAY.test(String(stored)) ? jobroomLine(datum(String(stored))) : Texte.t("Job-Room: eingetragen");
+  }
+
   /** The item a key moves to from `index` among `count`, or null for a key the menu leaves alone. */
   function nextIndex(index, key, count) {
     return MOVES[key] ? MOVES[key](index, count) : null;
@@ -104,7 +116,8 @@
   }
 
   const logik = { CLOSED, DATED, UNDO_MS, UNDO_ROUTE, STAGE_FIELDS, isClosed, needsDate, confirmQuestion, stageBody, reopenStage,
-    closedDate, closedLine, stageSnapshot, stageChanged, undoBody, jobroomShown, jobroomLine, nextIndex, placement };
+    closedDate, closedLine, stageSnapshot, stageChanged, undoBody, jobroomShown, jobroomLine, jobroomState, nextIndex,
+    placement };
   if (typeof module !== "undefined") module.exports = logik;
   else global.StandMenuLogik = logik;
 })(typeof window !== "undefined" ? window : globalThis);

@@ -98,7 +98,7 @@ test("the card on Heute says what is open, then the same explanation, without th
   }
 });
 
-test("the line under Festhalten says the Job-Room entry is still open", () => {
+test("the line under Festhalten says the Job-Room entry is still open, as the header does", () => {
   const sent = {
     bewerbung: { id: "muster-ag-planer", status: "Beworben", unterlagen: "einzeln", beworben_am: "2026-11-10",
                  versand: { datum: "2026-11-10", art: "schriftlich" } },
@@ -107,5 +107,11 @@ test("the line under Festhalten says the Job-Room entry is still open", () => {
   };
   const line = () => BewerbungLogik.schritte(sent, { rav: true }).find(step => step.id === "festhalten").meta;
   assert.deepEqual(LANGUAGES.map(language => inLanguage(language, line)),
-    ["Job-Room offen", `Job-Room${NBSP}: à saisir`, "Job-Room pending"]);
+    ["Job-Room: noch nicht eingetragen", `Job-Room${NBSP}: pas encore saisie`, "Job-Room: not entered yet"]);
+});
+
+test("«Job-Room offen» is gone from the catalog, «Im Job-Room eingetragen» stays for the history", () => {
+  const keys = new Set(catalogEntries().map(({ key }) => key));
+  assert.equal(keys.has("Job-Room offen"), false);
+  assert.equal(keys.has("Im Job-Room eingetragen"), true);
 });

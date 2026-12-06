@@ -273,7 +273,7 @@ test('after filling, the bar says the person saves, and offers the way out', asy
   const bar = t.lastBar();
   assert.match(bar.text, /1 von 2/);
   assert.match(bar.text, /Muster AG/);
-  assert.match(bar.text, /Speichern/);
+  assert.match(bar.text, /Anmelden und speichern machen Sie selbst/);
   assert.deepEqual(bar.hinweise, ['Pensum selbst wählen.']);
   assert.deepEqual(bar.knoepfe, ['rav_ja', 'rav_formular', 'rav_ueberspringen', 'rav_stoppen']);
   assert.equal(bar.id, 'a', 'the buttons say which entry they mean');
