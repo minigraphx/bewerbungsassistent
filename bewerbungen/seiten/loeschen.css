@@ -22,7 +22,8 @@
 }
 
 /* The question: in the row in place of the cells after Stelle und Firma, or in the box on an application's page */
-.applications .table tr:has(> td.row-ask) > td { background: var(--danger-bg); }
+/* the tint on the row, so a narrow card is one area without stripes between its cells (UI/UX ruling M4) */
+.applications .table tbody tr:has(> td.row-ask), .applications .table tbody tr:has(> td.row-ask):hover { background: var(--danger-bg); }
 .row-ask__group { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); align-items: center; justify-content: space-between; }
 .row-ask__text { flex: 1 1 16rem; margin: 0; color: var(--text-strong); font-size: 14px; line-height: 20px; }
 .row-ask__text strong { display: block; }

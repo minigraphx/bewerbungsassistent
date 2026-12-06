@@ -18,6 +18,9 @@
 .applications .table tbody tr:last-child td:first-child { border-bottom-left-radius: var(--radius-lg); }
 .applications .table tbody tr:last-child td:last-child { border-bottom-right-radius: var(--radius-lg); }
 .applications .table td.table__stage { min-width: 9.5rem; }
+/* The word of a grade goes under its bars when the column is narrow, and may wrap: in fr «correspond tout juste»
+   kept on one line pushed the table and its «×» past the frame at 1280 px (#516, UI/UX ruling M1) */
+.applications .table .grade-meter { flex-wrap: wrap; row-gap: 0; white-space: normal; }
 .applications .table__stage .stage-menu__list, .applications .table__stage .stage-popover { z-index: 30; }
 /* where a held row is now, and «Rückgängig» for 8 s, each on its own line under the pill; no wider than the
    column already is, so the columns do not jump when a caption comes or goes */

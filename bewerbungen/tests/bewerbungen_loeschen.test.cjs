@@ -280,7 +280,7 @@ test("«Löschen» deletes it, leaves a status line with «Rückgängig» in its
   assert.deepEqual(p.events, [HITS_CHANGED], "Heute and the badge count again");
 });
 
-test("«Rückgängig» puts the application back exactly, in its place, with the focus on its «×» (fails on main)", async () => {
+test("«Rückgängig» puts the application back exactly, in its place, with the focus on its title link (fails on main)", async () => {
   const p = await page();
   await confirmDelete(p, "g2");
   called(statusLine(p), "Rückgängig").click();
@@ -290,7 +290,9 @@ test("«Rückgängig» puts the application back exactly, in its place, with the
   assert.deepEqual(shown(p), ORDER);
   assert.equal(statusLine(p), null);
   assert.equal(p.$("stand-ansage").textContent, "Wiederhergestellt: Stelle g2, Muster g2 AG.");
-  assert.equal(p.doc.activeElement, crossOf(p, "g2"));
+  // assert.ok, not equal: a failing equal prints both DOM nodes, which takes minutes in the stand-in DOM
+  const title = rowOf(p, "g2").querySelector("a.table__main");
+  assert.ok(title && p.doc.activeElement === title, "UI/UX ruling M3: the focus is on the restored row's title link");
   assert.deepEqual(counts(p), { gemerkt: "4", beworben: "1", abgeschlossen: "1", alle: "6" });
   assert.deepEqual(p.events, [HITS_CHANGED, HITS_CHANGED]);
 });

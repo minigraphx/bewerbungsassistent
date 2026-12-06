@@ -126,7 +126,7 @@
         await reload();
         changed();
         say(W().restored(line.entry));
-        crossOf(id)?.focus();
+        crossOf(id)?.closest("tr")?.querySelector("a.table__main")?.focus();  // its title, not the «×» (UI/UX ruling M3)
       } catch (fehler) {
         if (fehler.status !== 409) {
           failed(fehler);
