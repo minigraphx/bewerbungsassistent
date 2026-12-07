@@ -18,7 +18,7 @@
   --bad: #b3261e;
   --good: #2e6b3a;
   --warn: #8a5a00;
-  --warn-soft: #fdf3dc;
+  --warn-soft: #fff4dc;
   --track: #d9dde3;
 }
 
@@ -96,6 +96,8 @@ button.link { width: auto; min-height: 0; margin: 0; padding: 0; border: 0; back
 button.link:hover { background: none; color: var(--accent); }
 .klein { font-size: 13px; line-height: 18px; color: var(--muted); }
 .fehler { color: var(--bad); }
+/* A portal that searched and stopped early (#528): a warning as in the app, red stays for one not searched */
+#hinweise li.hinweis { margin: 4px 0; padding: 4px 8px; border-radius: 4px; color: var(--warn); background: var(--warn-soft); }
 
 .notice { padding: 10px 12px; border-radius: 6px; background: var(--warn-soft); color: var(--text-strong); }
 .notice__title { margin: 0 0 2px; font-weight: 700; color: var(--warn); }

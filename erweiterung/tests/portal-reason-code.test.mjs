@@ -226,10 +226,11 @@ for (const language of ['fr', 'en']) {
   test(`${language}: every portal line in #hinweise carries lang="${language}", the app's own notes none`, async () => {
     const popup = await finishedPopup(language);
     const items = popup.$('hinweise').children;
-    const portals = items.filter((item) => item.className === 'fehler');
+    // #528: a portal line has its colour as a class (`hinweis` here, both searched), the app's own note none
+    const portals = items.filter((item) => item.className !== '');
     assert.equal(portals.length, 2, items.map((item) => item.textContent).join(' | '));
     for (const item of portals) assert.equal(item.getAttribute('lang'), language, item.textContent);
-    for (const item of items.filter((item) => item.className !== 'fehler')) assert.equal(item.getAttribute('lang'), null, item.textContent);
+    for (const item of items.filter((item) => item.className === '')) assert.equal(item.getAttribute('lang'), null, item.textContent);
   });
 }
 
