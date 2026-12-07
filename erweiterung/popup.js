@@ -87,7 +87,7 @@ function showRun(run) {
   const finished = run && run.zustand === 'fertig' ? describeRun(run, spoken) : { portals: [], hints: [] };
   const lines = [...finished.portals.filter((p) => p.problem), ...finished.hints.map((text) => ({ text }))];
   $('hinweise').replaceChildren(...lines.map((line) => {
-    const item = el('li', line.problem ? 'fehler' : '', line.text);
+    const item = el('li', line.level || '', line.text);
     if (line.lang) item.setAttribute('lang', line.lang);
     return item;
   }));

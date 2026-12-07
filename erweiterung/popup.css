@@ -16,9 +16,10 @@
   --on-accent: #ffffff;
   --focus: #38495d;
   --bad: #b3261e;
+  --bad-soft: #fde7e5;
   --good: #2e6b3a;
   --warn: #8a5a00;
-  --warn-soft: #fdf3dc;
+  --warn-soft: #fff4dc;
   --track: #d9dde3;
 }
 
@@ -37,6 +38,7 @@
     --on-accent: #16191d;
     --focus: #c9d4e2;
     --bad: #ff8a80;
+    --bad-soft: #3d1f1d;
     --good: #8fd19e;
     --warn: #f0c36a;
     --warn-soft: #3a2f17;
@@ -96,6 +98,10 @@ button.link { width: auto; min-height: 0; margin: 0; padding: 0; border: 0; back
 button.link:hover { background: none; color: var(--accent); }
 .klein { font-size: 13px; line-height: 18px; color: var(--muted); }
 .fehler { color: var(--bad); }
+/* A portal's problem line (#528): its box is the marker; red only for a portal not searched, otherwise a warning as in the app */
+#hinweise li.fehler, #hinweise li.hinweis { list-style: none; margin: 4px 0 4px -18px; padding: 4px 8px; border-radius: 4px; }
+#hinweise li.fehler { color: var(--bad); background: var(--bad-soft); }
+#hinweise li.hinweis { color: var(--warn); background: var(--warn-soft); }
 
 .notice { padding: 10px 12px; border-radius: 6px; background: var(--warn-soft); color: var(--text-strong); }
 .notice__title { margin: 0 0 2px; font-weight: 700; color: var(--warn); }
