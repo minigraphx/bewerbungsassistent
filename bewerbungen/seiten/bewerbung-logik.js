@@ -231,6 +231,11 @@
     return punkte.sort((x, y) => x[0].localeCompare(y[0])).map(([wann, was]) => ({ datum: wann, text: was }));
   }
 
+  /** How the app names a stored portal (#524, portal_namen of /api/bewerbung): «Job-Room»; the key when it gives none. */
+  function portalName(portal, namen) {
+    return namen && Object.prototype.hasOwnProperty.call(namen, portal) ? namen[portal] : portal;
+  }
+
   /** „Erneut prüfen“ only once there is a check to repeat (#222); null means not checked since the last change. */
   function erneutPruefen(befunde) {
     return Array.isArray(befunde);
@@ -238,7 +243,7 @@
 
   const logik = { SCHRITTE, get LONGEST_LABEL() { return Texte.t("Längster Absatz"); }, datum, versendet, offeneFreigabe, schritte, aktueller, naechster, beenden, verlauf,
     erneutPruefen, befundZeile, longestParagraph, nachfragen, gespraechNachfragen, waitingCardText, waitingCard, offersDispatch,
-    heute: () => overview().todayIso() };
+    portalName, heute: () => overview().todayIso() };
   if (typeof module !== "undefined") module.exports = logik;
   else global.BewerbungLogik = logik;
 })(typeof window !== "undefined" ? window : globalThis);

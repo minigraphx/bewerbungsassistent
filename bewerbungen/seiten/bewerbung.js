@@ -20,11 +20,6 @@
   const Texte = window.Texte;
   const { text: textAus } = Texte;
   const $ = id => document.getElementById(id);
-  // How the app names a stored portal (#524, portal_namen of /api/bewerbung): «Job-Room»; the key when it gives none.
-  const portalName = portal => {
-    const namen = (daten && daten.portal_namen) || {};
-    return Object.prototype.hasOwnProperty.call(namen, portal) ? namen[portal] : portal;
-  };
   const ID =new URLSearchParams(location.search).get("id");
   const FELDER = ["firma", "stelle", "firma_schluessel", "ort", "pensum", "vermittler", "portal", "link", "formular_link",
                   "variante", "passung", "eingetragen_am", "beworben_am", "frist", "gespraech_am", "absage_am",
@@ -177,7 +172,7 @@
     const fakten = [
       [t("bewerbung.feld-firma"), b.firma], [Texte.t("Ort"), b.ort], [Texte.t("Pensum"), b.pensum],
       [Texte.t("Kontakt"), [b.kontaktperson, b.kontakt].filter(Boolean).join(", ")],
-      [Texte.t("Gefunden"), [portalName(b.portal) || b.vermittler, datum(b.eingetragen_am)].filter(Boolean).join(", ")],
+      [Texte.t("Gefunden"), [L.portalName(b.portal, daten.portal_namen) || b.vermittler, datum(b.eingetragen_am)].filter(Boolean).join(", ")],
       [Texte.t("Lebenslauf"), BT.cvFact(b, daten)],
       [Texte.t("Frist"), datum(b.frist)],
       ...(rav ? [[Texte.t("RAV"), b.rav_zuweisung ? Texte.t("Zuweisung") : Texte.t("keine Zuweisung")]] : []),
