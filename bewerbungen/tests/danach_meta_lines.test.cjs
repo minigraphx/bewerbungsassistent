@@ -1,0 +1,238 @@
+// The lines under a task in «Danach» on Heute (#526, 0.4.0 design review S6 and the UI/UX check of #525): job and firm
+// stand on a line of their own, a full sentence such as «Follow-up due today, if there's still no reply.» too, and no
+// line ends in «·». The rows come from danach-rows.js as uebersicht.js builds them; the layout runs in a real browser
+// at 1280, 760 and 380 px in de, fr and en, uebersicht.html with its own styles and fonts. Every width is laid out in a
+// frame, since headless Chrome keeps its window at least 500 px wide. Invented data only.
+"use strict";
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
+const { spawnSync } = require("node:child_process");
+const { pathToFileURL } = require("node:url");
+
+const SEITEN = path.join(__dirname, "..", "seiten");
+const CATALOG = path.join(__dirname, "..", "sprachen");
+const FONTS = path.join(__dirname, "..", "..", "lebenslauf", "fonts");
+const SCRIPTS = ["texte.js", "dot-line.js", "uebersicht-logik.js", "danach-rows.js"];
+const CHROMES = [process.env.CHROME_PATH, "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+  "/usr/bin/google-chrome", "/usr/bin/google-chrome-stable", "/usr/bin/chromium", "/usr/bin/chromium-browser"];
+const CHROME = CHROMES.find((candidate) => candidate && fs.existsSync(candidate));
+const SKIP = CHROME ? false : "no Chrome or Chromium on this computer";
+const WIDTHS = [1280, 760, 380];
+const LANGUAGES = ["de", "fr", "en"];
+const MIN_WINDOW_PX = 500;
+const ROUNDING_PX = 1;
+
+const read = (name) => fs.readFileSync(path.join(SEITEN, name), "utf8");
+const texte = require("../seiten/texte.js");
+const L = require("../seiten/uebersicht-logik.js");
+const DanachRows = fs.existsSync(path.join(SEITEN, "danach-rows.js")) ? require("../seiten/danach-rows.js") : null;
+const rowsModule = () => {
+  assert.ok(DanachRows, "seiten/danach-rows.js builds the rows under Danach");
+  return DanachRows;
+};
+
+/** What translation_catalog.for_page hands a page of one language: plain texts and text sets. */
+function catalogFor(language) {
+  const entries = Object.assign({}, ...fs.readdirSync(CATALOG).filter((name) => name.endsWith(".json"))
+    .map((name) => JSON.parse(fs.readFileSync(path.join(CATALOG, name), "utf8"))));
+  const texts = {};
+  const sets = {};
+  for (const [key, entry] of Object.entries(entries)) {
+    if (key.startsWith("texte:")) sets[key.slice("texte:".length)] = entry[language];
+    else texts[key] = entry[language];
+  }
+  return { sprache: language, texte: texts, saetze: sets };
+}
+
+function inLanguage(language, check) {
+  if (language !== "de") texte.setzeSprache(language, catalogFor(language));
+  try {
+    return check();
+  } finally {
+    texte.setzeSprache();
+  }
+}
+
+const t = (key, values) => texte.text(key, "stelle-sie", values);
+const job = (stelle, firma) => ({ id: `${stelle}-${firma}`, stelle, firma, status: "Beworben" });
+const followUp = (faellig) => ({ art: "nachfragen", eintraege: [{ bewerbung: job("Data Analyst", "Muster Versicherung AG"),
+  schritt: { art: "nachfragen", zusatz: "2026-12-01", faellig, firma: "Muster Versicherung AG" } }] });
+
+// (a) Which parts share a line
+test("job and firm stand alone, a full sentence stands alone, short facts share a line (#526)", () => {
+  const { lines } = rowsModule();
+  assert.deepEqual(lines(["Data Analyst, Muster AG", "Frist 11.12.2026"], "Data Analyst, Muster AG"),
+    [["Data Analyst, Muster AG"], ["Frist 11.12.2026"]]);
+  assert.deepEqual(lines(["Frist heute, 05.12.2026", "Data Analyst, Muster AG"], "Data Analyst, Muster AG"),
+    [["Frist heute, 05.12.2026"], ["Data Analyst, Muster AG"]], "an urgent Job-Room deadline stays first (#511)");
+  assert.deepEqual(lines(["5 gemerkte Stellen", "bewerben oder verwerfen, eine nach der anderen"], ""),
+    [["5 gemerkte Stellen", "bewerben oder verwerfen, eine nach der anderen"]]);
+  assert.deepEqual(lines(["Frist heute, 05.12.2026", "Muster AG, Beispiel GmbH"], ""),
+    [["Frist heute, 05.12.2026", "Muster AG, Beispiel GmbH"]]);
+  for (const sentence of ["Follow-up due today, if there's still no reply.", "Wirklich?", "Jetzt!"]) {
+    assert.deepEqual(lines(["Frist 11.12.2026", sentence, "fürs RAV"], ""), [["Frist 11.12.2026"], [sentence], ["fürs RAV"]]);
+  }
+  assert.deepEqual(lines(["", "Suche vom 16.11.2026", null], ""), [["Suche vom 16.11.2026"]]);
+  assert.deepEqual(lines([], ""), []);
+});
+
+test("a follow-up under Danach is its job line and its sentence, in de, fr and en (#526)", () => {
+  const { under, lines } = rowsModule();
+  const expected = {
+    de: "Nachfragen ist seit 01.12.2026 fällig, falls noch keine Antwort da ist.",
+    fr: inLanguage("fr", () => texte.t("Nachfragen ist seit {datum} fällig, falls noch keine Antwort da ist.", { datum: "01.12.2026" })),
+    en: "Follow-up due since 01.12.2026, if there's still no reply.",
+  };
+  assert.notEqual(expected.fr, expected.de, "the French sentence comes from the catalog");
+  for (const language of LANGUAGES) {
+    const unter = inLanguage(language, () => under(followUp("seit"), t));
+    assert.deepEqual(unter, { parts: ["Data Analyst, Muster Versicherung AG", expected[language]], job: "Data Analyst, Muster Versicherung AG" });
+    assert.deepEqual(lines(unter.parts, unter.job), [[unter.job], [expected[language]]]);
+  }
+});
+
+test("Heute builds its Danach rows with danach-rows.js and keeps their line ends clear (#526)", () => {
+  const page = read("uebersicht.js");
+  assert.match(page, /DanachRows\.row\(/);
+  assert.match(page, /DanachRows\.under\(e, t\)/);
+  assert.match(page, /DanachRows\.watchLineEnds\(\$\("auch-liste"\)\)/);
+  assert.doesNotMatch(page, /function auchUnter/, "one place says what stands under a task");
+  const html = read("uebersicht.html");
+  const at = (name) => html.indexOf(`<script src="/${name}"></script>`);
+  assert.ok(at("danach-rows.js") > at("dot-line.js") && at("danach-rows.js") > at("uebersicht-logik.js"), "loaded after its helpers");
+  assert.ok(at("danach-rows.js") < at("uebersicht.js"), "and before the page");
+  assert.match(fs.readFileSync(path.join(__dirname, "..", "app.py"), "utf8"), /"\/danach-rows\.js": "danach-rows\.js"/);
+  assert.match(read("heute.css"), /\.today__meta-line \{ display: block; \}/);
+  assert.match(read("heute.css"), /\.whole-part--line-end > \[aria-hidden="true"\] \{ visibility: hidden; \}/);
+});
+
+// (b) The layout in a real browser
+/** The rows of one language as the page builds them: title, what stands under it, its job, the sentences in it. */
+function rowsOf(language) {
+  const { under, isSentence } = rowsModule();
+  return inLanguage(language, () => {
+    const title = (eintrag) => L.schrittText(eintrag.eintraege[0].schritt, eintrag.eintraege.length, t).titel;
+    const saved = Array.from({ length: 5 }, (_, i) => ({ bewerbung: job(`Stelle ${i}`, `Firma ${i}`), schritt: { art: "entscheiden" } }));
+    const toDos = [
+      followUp("seit"),
+      followUp("heute"),
+      { art: "abschicken", eintraege: [{ bewerbung: job("Projektleiterin Digitalisierung und Prozessmanagement", "Beispiel Kantonalbank Musterstadt"),
+        schritt: { art: "abschicken", frist: "2026-12-11" } }] },
+      { art: "rav", eintraege: [{ bewerbung: job("Sachbearbeiterin Debitoren", "Fiktiv Logistik AG"),
+        schritt: { art: "rav", bis: "2026-12-05", jobroomDue: "today" } }] },
+      { art: "rav", eintraege: ["Muster AG", "Beispiel GmbH"].map((firma) => ({ bewerbung: job("Assistentin", firma),
+        schritt: { art: "rav", bis: "2026-12-05", jobroomDue: "tomorrow" } })) },
+      { art: "entscheiden", eintraege: saved },
+      { art: "abschicken", eintraege: ["Muster AG", "Beispiel GmbH", "Probe SA"].map((firma) => ({ bewerbung: job("Assistentin", firma),
+        schritt: { art: "abschicken" } })) },
+    ];
+    const rows = toDos.map((eintrag) => ({ title: title(eintrag), ...under(eintrag, t) }));
+    const hits = { title: texte.t("{anzahl} neue Treffer ansehen", { anzahl: 7 }), parts: [texte.t("Suche vom {datum}", { datum: "16.11.2026" })], job: "" };
+    return [...rows, hits].map((row) => ({ ...row, language, sentences: row.parts.filter(isSentence) }));
+  });
+}
+
+// Runs in the page: every row in #auch-liste, then each line under a task, each part and each «·» as measured.
+const MEASURE = (rows) => `
+  const el = (tag, attributes, ...children) => {
+    const node = document.createElement(tag);
+    for (const [name, value] of Object.entries(attributes || {})) node.setAttribute(name, value);
+    for (const child of children.flat()) if (child !== null && child !== undefined) node.append(child);
+    return node;
+  };
+  const rows = ${JSON.stringify(rows)};
+  for (let node = document.getElementById("auch"); node; node = node.parentElement) node.hidden = false;
+  const list = document.getElementById("auch-liste");
+  list.replaceChildren(...rows.map((row) => DanachRows.row(row.title, row, el("button", { type: "button", class: "btn" }, "Bewerbung öffnen"), el)));
+  DanachRows.watchLineEnds(list);
+  await document.fonts.ready;
+  await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+  const box = (node) => node.getBoundingClientRect();
+  const measured = JSON.stringify({ fonts: document.fonts.check("16px 'DM Sans'"), pageWidth: document.documentElement.scrollWidth,
+    rows: [...list.children].map((task, index) => ({ index, titleBottom: box(task.querySelector("strong")).bottom,
+      lines: [...task.querySelectorAll(".today__meta-line")].map((line) => ({ display: getComputedStyle(line).display,
+        top: box(line).top, bottom: box(line).bottom,
+        parts: [...line.querySelectorAll(":scope > .whole-part")].map((part) => {
+          const dot = part.querySelector(':scope > [aria-hidden="true"]');
+          const next = part.nextElementSibling;
+          return { text: part.firstChild.textContent, top: box(part).top, bottom: box(part).bottom,
+            dot: Boolean(dot) && getComputedStyle(dot).visibility === "visible", nextTop: next ? box(next).top : null };
+        }) })) })) });
+  if (parent !== window) parent.postMessage(measured, "*");
+  else document.body.append(Object.assign(document.createElement("pre"), { id: "measured", textContent: measured }));`;
+
+/** uebersicht.html as one file: its styles inline with the fonts on disk, only the scripts the rows need, then MEASURE. */
+function pageHtml(script) {
+  const html = read("uebersicht.html");
+  const styles = [...html.matchAll(/<link rel="stylesheet" href="\/([^"]+\.css)">/g)].map((found) => read(found[1])).join("\n")
+    .replace(/url\("\/fonts\//g, `url("${pathToFileURL(FONTS).href}/`);
+  return html.replace(/<link rel="stylesheet"[^>]*>\s*/g, "").replace("</head>", () => `<style>${styles}</style></head>`)
+    .replace(/<script\b[\s\S]*?<\/script>\s*/g, "")
+    .replace("</body>", () => `<script>${SCRIPTS.map(read).join("\n;\n")}\n(async () => {${script}})();</script></body>`);
+}
+
+const FRAME = (page, width) => `<!doctype html><body style="margin:0">
+  <iframe src="${page}" style="border:0;width:${width}px;height:3000px"></iframe>
+  <script>addEventListener("message", (e) => { const out = document.createElement("pre"); out.id = "measured";
+    out.textContent = e.data; document.body.append(out); });</script></body>`;
+
+function measure(width, rows) {
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), "danach-meta-lines-"));
+  try {
+    const page = path.join(folder, "uebersicht.html");
+    fs.writeFileSync(page, pageHtml(MEASURE(rows)));
+    const frame = path.join(folder, "frame.html");
+    fs.writeFileSync(frame, FRAME(pathToFileURL(page).href, width));
+    const run = spawnSync(CHROME, ["--headless=new", "--no-sandbox", "--disable-gpu", "--hide-scrollbars", "--no-first-run",
+      `--user-data-dir=${path.join(folder, "profile")}`, "--allow-file-access-from-files",
+      `--window-size=${Math.max(width, MIN_WINDOW_PX)},1200`, "--virtual-time-budget=10000", "--dump-dom", pathToFileURL(frame).href],
+    { encoding: "utf8", timeout: 60000 });
+    const found = /<pre id="measured">([\s\S]*?)<\/pre>/.exec(run.stdout || "");
+    assert.ok(found, `the page measured nothing: ${run.stderr}`);
+    return JSON.parse(found[1].replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&"));
+  } finally {
+    fs.rmSync(folder, { recursive: true, force: true });
+  }
+}
+
+/** Every way the measured rows break the rules of #526, as sentences; none means the layout holds. */
+function breaches(rows, measuredRows) {
+  return measuredRows.flatMap(({ index, titleBottom, lines }) => {
+    const row = rows[index];
+    const name = `${row.language} «${row.title}»`;
+    const found = [];
+    const parts = lines.flatMap((line) => line.parts);
+    for (const part of parts.filter((one) => one.dot)) {
+      if (part.nextTop === null || part.nextTop >= part.bottom - ROUNDING_PX) found.push(`${name}: a line ends in «·» after «${part.text}»`);
+    }
+    for (const line of lines) {
+      if (line.display !== "block") found.push(`${name}: a line under the task is ${line.display}, not a line of its own`);
+      if (line.top < titleBottom - ROUNDING_PX) found.push(`${name}: a line sits beside the title`);
+    }
+    for (const wanted of [row.job, ...row.sentences].filter(Boolean)) {
+      const line = lines.find((one) => one.parts.some((part) => part.text === wanted));
+      if (!line) found.push(`${name}: «${wanted}» is missing`);
+      else if (line.parts.length !== 1) found.push(`${name}: «${wanted}» shares its line with ${line.parts.length - 1} more`);
+      else if (lines.some((other) => other !== line && other.top < line.bottom - ROUNDING_PX && other.bottom > line.top + ROUNDING_PX)) {
+        found.push(`${name}: «${wanted}» shares its height with another line`);
+      }
+    }
+    return found;
+  });
+}
+
+for (const width of WIDTHS) {
+  test(`at ${width} px job and firm and a follow-up sentence stand on lines of their own, and no line ends in «·», in de, fr and en (#526)`,
+    { skip: SKIP }, () => {
+      const rows = LANGUAGES.flatMap(rowsOf);
+      assert.ok(rows.some((row) => row.sentences.length && row.job), "a row with a follow-up sentence is among them");
+      const measured = measure(width, rows);
+      assert.ok(measured.fonts, "DM Sans is loaded, as in the app");
+      assert.ok(measured.pageWidth <= width, `no horizontal scroll at ${width} px (${measured.pageWidth} px)`);
+      assert.equal(measured.rows.length, rows.length);
+      assert.deepEqual(breaches(rows, measured.rows), []);
+    });
+}
