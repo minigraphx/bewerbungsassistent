@@ -853,6 +853,7 @@ label.check input { margin-top: 3px; }
 .application__own .datei-waehlen { align-self: flex-start; }
 .application__details > summary { cursor: pointer; font-weight: 700; color: var(--text-strong); }
 .application__details[open] > summary { margin-bottom: var(--space-1); }
+#s-stelle > #stellentext { margin-top: var(--space-2); }  /* the hint or warning above never touches the field (#527) */
 .application__suggestions:empty { display: none; }
 .application__note { min-height: 96px; font-size: 14px; }
 .application__history { list-style: none; display: flex; flex-direction: column; gap: 6px; padding: 0; font-size: 14px; line-height: 20px; }

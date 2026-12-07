@@ -356,9 +356,19 @@ test("inside «Stellentext» the warning comes first, then the grey hint, then t
   assert.ok(warning && hint && field, "all three in the card");
   assert.ok(warning.index < hint.index && hint.index < field.index, "warning, hint, field");
   assert.match(warning[0], /^<p\b/, "a static paragraph");
-  assert.match(warning[0], /role="status"/);
-  assert.doesNotMatch(warning[0], /role="alert"/);
+  assert.doesNotMatch(warning[0], /\brole=/, "a static warning, read through aria-describedby, not a live region (#527)");
   assert.match(warning[0], /\bhidden\b/, "hidden until there is a portal error");
+});
+
+test("the field «Stellentext» is named by its summary and keeps a gap below the line above it (#527)", () => {
+  const html = fs.readFileSync(path.join(SEITEN, "bewerbung.html"), "utf8");
+  const card = html.slice(html.indexOf('id="s-stelle"'), html.indexOf("</details>", html.indexOf('id="s-stelle"')));
+  const summary = /<summary\b[^>]*>/.exec(card)[0];
+  assert.match(summary, /\bid="stellentext-titel"/);
+  assert.match(summary, /\bdata-text="bewerbung\.stellentext"/, "the summary keeps its text for Sie and du");
+  assert.match(/<textarea\b[^>]*\bid="stellentext"[^>]*>/.exec(card)[0], /\baria-labelledby="stellentext-titel"/);
+  const css = fs.readFileSync(path.join(SEITEN, "stil.css"), "utf8");
+  assert.match(css, /#s-stelle > #stellentext \{[^}]*margin-top: var\(--space-2\)/, "the hint does not touch the field");
 });
 
 test("an e-mail and an address only mark where they break, and Copy puts the stored string on the clipboard (#512)", async () => {
