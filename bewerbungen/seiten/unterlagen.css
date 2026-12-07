@@ -108,7 +108,7 @@
 /* «Für diese Stelle anpassen» is wider than a tile at 1280 px; buttons do not wrap by default */
 .doc-tile__link { min-height: 44px; max-width: 100%; white-space: normal; text-align: left; }
 /* the same inset as «Als PDF öffnen» (btn--sm), so both texts start in one line */
-.doc-tile .btn--quiet { padding: 0 var(--space-3); }
+.doc-tile .btn--quiet { padding: 0 var(--space-3); border-inline-width: 1px; }
 
 .attach-line { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3); align-items: center; justify-content: space-between; padding-top: var(--space-3); border-top: 1px solid var(--line); }
 .attach-line__text { flex: 1 1 220px; min-width: 0; margin: 0; font-size: 14px; line-height: 20px; color: var(--text-strong); overflow-wrap: anywhere; }
@@ -135,6 +135,4 @@
   .dossier-designs .design-tile { display: grid; grid-template-columns: auto 1fr; column-gap: var(--space-3); align-items: center; text-align: left; padding: var(--space-2) var(--space-3); }
   .dossier-designs .design-tile:has(input:checked) { padding: calc(var(--space-2) - 1px) calc(var(--space-3) - 1px); }
   .dossier-designs .design-tile__sheet { grid-row: span 2; }
-  /* «Erneut prüfen» wraps under the primary button; its text starts at the edge like the button above */
-  #s-pruefen #pruefen.btn--quiet { padding-left: 0; }
 }
