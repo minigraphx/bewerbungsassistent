@@ -145,7 +145,15 @@ def test_a_portal_that_is_off_gives_no_hint():
     current = search_plan.chosen(plan, ["ictjobs"])
     assert not any(hint.startswith("ictjobs") for hint in current.hints)
     assert not any(hint.startswith("ictjobs") for hint, _ in current.hint_targets)
-    assert any(hint.startswith("job-room") for hint in current.hints)
+    assert any(hint.startswith(search_plan.portal_name("job-room")) for hint in current.hints)
+
+
+def test_job_room_switched_off_gives_no_hint_though_the_hint_names_it_job_room():
+    """#524: the hint says «Job-Room», the person switches off job-room; the hint goes with the portal."""
+    plan = search_plan.parse(NO_REGION.replace("- Wohnort: Thun\n", "- Wohnort: Thun\n- Orte: Bern\n"), postal_code="3600")
+    current = search_plan.chosen(plan, ["job-room"])
+    assert not any(hint.startswith("Job-Room") for hint in current.hints)
+    assert not any(hint.startswith("Job-Room") for hint, _ in current.hint_targets)
 
 
 def test_apprenticeships_choose_among_their_own_portals():
