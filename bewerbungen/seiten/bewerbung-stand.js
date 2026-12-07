@@ -97,7 +97,7 @@
         await senden("/api/rav/eingetragen", { id: entry().id });
         const shown = ++jobroomUndo;
         await refresh();
-        say(SM().jobroomLine(datum(entry().rav_eingetragen_am)));
+        say(SM().jobroomState(entry().rav_eingetragen_am, datum));
         jobroom.querySelector(".stage-jobroom__undo")?.focus();
         setTimeout(() => endUndo(shown), SM().UNDO_MS);
       } catch (fehler) {
@@ -131,7 +131,7 @@
       if (!shown) return jobroom.replaceChildren();
       const action = !b.rav_eingetragen_am ? knopf(Texte.t("Als eingetragen markieren"), enter, "btn btn--sm")
         : jobroomUndo ? knopf(Texte.t("Rückgängig"), undoEntry, "btn btn--quiet btn--sm stage-jobroom__undo") : "";
-      return jobroom.replaceChildren(el("span", { class: "stage-jobroom__text" }, SM().jobroomLine(datum(b.rav_eingetragen_am))), action);
+      return jobroom.replaceChildren(el("span", { class: "stage-jobroom__text" }, SM().jobroomState(b.rav_eingetragen_am, datum)), action);
     }
 
     // After an interview (#490): the answers of Heute; the focus goes to the pill, «Rückgängig» stands beside it

@@ -20,7 +20,7 @@
   let sortierung = logik.STANDARD_SORTIERUNG;
   let offen = null;      // the company whose choice of several is open
   let zuordnen = null;   // the company of the dialog „Selbst zuordnen“
-  let vonHand = null;    // the company of the dialog „Von Hand eintragen“
+  let vonHand = null;    // the company of the dialog „Wert selbst angeben“
   const nichtGelesen = new Set();  // companies with a value whose new check found nothing readable
 
   const text = (schluessel, werte) => Texte.text(schluessel, satz, werte);
@@ -115,7 +115,7 @@
     };
     const gefunden = () => [logik.pruefungFaellig(firma, heute) ? pruefenKnopf(firma, Texte.t("Neu prüfen")) : null, ansehen];
     const hand = logik.vonHandAnbieten(firma, heute, nichtGelesen)
-      ? knopf(firma, Texte.t("Von Hand eintragen"), () => oeffneVonHand(firma)) : null;
+      ? knopf(firma, Texte.t("Wert selbst angeben"), () => oeffneVonHand(firma)) : null;
     return el("div", { class: "btn-row" }, ...(je[zustand] || gefunden)().filter(Boolean), hand, sucheKnopf(firma));
   }
 
@@ -273,7 +273,7 @@
 
   function oeffneVonHand(firma) {
     vonHand = firma;
-    $("hand-titel").textContent = Texte.t("kununu-Wert für {firma} eintragen", { firma: firma.name });
+    $("hand-titel").textContent = Texte.t("kununu-Wert für {firma} angeben", { firma: firma.name });
     for (const feld of ["wert", "bewertungen"]) {
       $(`hand-${feld}`).value = "";
       $(`hand-${feld}`).removeAttribute("aria-invalid");

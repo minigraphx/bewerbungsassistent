@@ -33,15 +33,15 @@ COMPANIES_FR = ("<title>Entreprises</title>", '<h1 id="titel" data-text="nav.ste
                 f"Avis{NBSP}: kununu, état au jour indiqué. Ils proviennent du personnel, pas de l'app.",
                 "Sur kununu, le personnel actuel et ancien évalue son entreprise", "Lien vers l'entreprise sur kununu",
                 ">Associer<", "Valeur et nombre tels qu'indiqués sur kununu.", "Valeur de 1 à 5", "Nombre d'avis",
-                ">Ajouter<", ">Annuler<", "Aucune entreprise ne correspond à cette recherche.")
+                ">Enregistrer<", ">Annuler<", "Aucune entreprise ne correspond à cette recherche.")
 COMPANIES_EN = ("<title>Companies</title>", '<h1 id="titel" data-text="nav.stellen">Jobs</h1>', 'aria-label="Show companies"',
                 "With new results", "With application", "To clarify", 'placeholder="Search for a company"',
                 "How do I read kununu?", "Results and applications", ">Checked<", ">Actions<",
                 "Reviews: kununu, as of the date shown.", "Link to the company on kununu", ">Assign<",
-                "Value and number as shown on kununu.", "Value from 1 to 5", "Number of reviews", ">Add<", ">Cancel<",
+                "Value and number as shown on kununu.", "Value from 1 to 5", "Number of reviews", ">Save<", ">Cancel<",
                 "No company matches this search.")
 COMPANIES_DE = ("Mit neuen Treffern", "Zu klären", "Firma suchen", "Wie lese ich kununu?", "Treffer und Bewerbungen",
-                ">Geprüft<", ">Zuordnen<", "Wert von 1 bis 5", "Anzahl Bewertungen", ">Eintragen<", ">Abbrechen<",
+                ">Geprüft<", ">Zuordnen<", "Wert von 1 bis 5", "Anzahl Bewertungen", ">Speichern<", ">Abbrechen<",
                 "Keine Firma passt zu dieser Suche.")
 PAGE_FILES = ("seiten/firmen.html", "seiten/firmen.js", "seiten/stellen-reiter.js")
 # The modules behind the routes of the page; /api/suche/liste for the tab counts is in routes_search.py (#422).
@@ -196,8 +196,10 @@ def test_the_listing_keeps_the_company_name_as_data(started, preview):
 REVIEWED = {
     "Prüfen": ("Vérifier", "Check"),
     "Jetzt prüfen": ("Vérifier maintenant", "Check now"),
-    "Eintragen": ("Ajouter", "Add"),
     "Abbrechen": ("Annuler", "Cancel"),
+    # the UI/UX ruling on #523: the value dialog saves
+    "Speichern": ("Enregistrer", "Save"),
+    "Wert selbst angeben": ("Indiquer la valeur", "Type in the value"),
     "Neu": ("Nouvelles", "New"),
     # the UI/UX ruling on #524
     "In Bewerbungen": ("Dans les candidatures", "In applications"),

@@ -71,8 +71,8 @@ export function ravEntryBar(set, position, total, entry) {
   const day = entry.beworben_am ? `, ${dayOf(new Date(`${entry.beworben_am}T12:00:00`))}` : '';
   return {
     titel: `Eintrag ${position} von ${total}: ${entry.firma}, ${entry.stelle}${day}.`,
-    text: pick(set, 'Prüfen Sie den Eintrag. Speichern und anmelden machen Sie selbst; damit geht er ans RAV.',
-      'Prüfe den Eintrag. Speichern und anmelden machst du selbst; damit geht er ans RAV.'),
+    text: pick(set, 'Prüfen Sie den Eintrag. Anmelden und speichern machen Sie selbst; damit geht er ans RAV.',
+      'Prüfe den Eintrag. Anmelden und speichern machst du selbst; damit geht er ans RAV.'),
   };
 }
 

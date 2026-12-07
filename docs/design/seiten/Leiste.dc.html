@@ -59,7 +59,7 @@ class Component extends DCLogic {
         knoepfe: [{ text: 'Dateien im Ordner zeigen', cls: P }, { text: 'Ordnerpfad kopieren', cls: N }, lage] },
       suche: { titel: 'Suche läuft: ' + (lehr ? 'yousty' : 'job-room.ch') + ', Seite 2 von 5.', hand: du ? 'Dieser Tab gehört gerade der Suche. Bitte nicht schliessen, du kannst in einem anderen Tab weiterarbeiten.' : 'Dieser Tab gehört gerade der Suche. Bitte nicht schliessen, Sie können in einem anderen Tab weiterarbeiten.',
         knoepfe: [{ text: 'Suche abbrechen', cls: N }] },
-      jobroom: { titel: 'Eintrag 2 von 4: Muster AG, Sachbearbeiterin Einkauf, 06.11.2026.', hand: du ? 'Speichern und anmelden machst du selbst.' : 'Speichern und anmelden machen Sie selbst.', legende: 'kurz',
+      jobroom: { titel: 'Eintrag 2 von 4: Muster AG, Sachbearbeiterin Einkauf, 06.11.2026.', hand: du ? 'Anmelden und speichern machst du selbst.' : 'Anmelden und speichern machen Sie selbst.', legende: 'kurz',
         knoepfe: [{ text: 'Eingetragen? Ja', cls: P }, { text: 'Zum Formular', cls: N }, { text: 'Überspringen', cls: N }] },
       festgehalten: { titel: 'Festgehalten: beworben am 06.11.2026. Die abgeschickte Fassung liegt in der App.', hand: (this.props.rav ?? (lehr ? 'nein' : 'ja')) === 'ja' ? 'Nächster Schritt: im Job-Room eintragen.' : 'Nächster Schritt: Antwort abwarten. Die App erinnert ' + (du ? 'dich' : 'Sie') + ' ans Nachfragen.',
         knoepfe: [{ text: 'In der App ansehen', cls: P }, { text: 'Leiste schliessen', cls: N }] }

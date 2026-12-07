@@ -57,6 +57,7 @@
   "Wieder aufnehmen": {"fr": "Reprendre", "en": "Reopen"},
   "Job-Room: noch nicht eingetragen": {"fr": "Job-Room\u00a0: pas encore saisie", "en": "Job-Room: not entered yet"},
   "Job-Room: eingetragen am {datum}": {"fr": "Job-Room\u00a0: saisie le {datum}", "en": "Job-Room: entered on {datum}"},
+  "Job-Room: eingetragen": {"fr": "Job-Room\u00a0: saisie", "en": "Job-Room: entered"},
   "Die Unterlagen dieser Bewerbung bleiben gespeichert.": {
     "fr": "Les documents de cette candidature restent enregistrés.", "en": "The documents of this application stay saved."
   },
@@ -493,7 +494,7 @@
       "sie": "L'extension remplit l'entrée dans Job-Room. Vous vous connectez et enregistrez vous-même. Ou copiez les informations une par une.",
       "du": "L'extension remplit l'entrée dans Job-Room. Tu te connectes et enregistres toi-même. Ou copie les informations une par une."
     },
-    "en": {"sie": "The extension fills in the entry in Job-Room. You sign in and save yourself. Or copy the details one by one."}
+    "en": {"sie": "The extension fills in the entry in Job-Room. You sign in and save it yourself. Or copy the details one by one."}
   },
   "texte:bewerbung.warten": {
     "fr": {

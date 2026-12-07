@@ -479,8 +479,8 @@
       du: "Es gibt keinen Link zu einem Formular. Schick die Unterlagen selbst ab, etwa per E-Mail, und erfasse danach den Versand.",
     },
     "bewerbung.jobroom": {
-      sie: "Die Erweiterung füllt den Eintrag im Job-Room aus. Speichern und anmelden machen Sie selbst. Oder kopieren Sie die Angaben einzeln.",
-      du: "Die Erweiterung füllt den Eintrag im Job-Room aus. Speichern und anmelden machst du selbst. Oder kopiere die Angaben einzeln.",
+      sie: "Die Erweiterung füllt den Eintrag im Job-Room aus. Anmelden und speichern machen Sie selbst. Oder kopieren Sie die Angaben einzeln.",
+      du: "Die Erweiterung füllt den Eintrag im Job-Room aus. Anmelden und speichern machst du selbst. Oder kopiere die Angaben einzeln.",
     },
     // Before its date; from it on following up is due (#510, uebersicht-logik.followUpText)
     "bewerbung.warten": {
@@ -605,8 +605,8 @@
       du: "Die Unterlagen sind bereit. Die Erweiterung öffnet pro Bewerbung einen Tab und füllt das Formular aus. Abschicken machst du selbst.",
     },
     "uebersicht.karte.rav": {
-      sie: "Beworben, aber noch nicht als Arbeitsbemühung eingetragen. Die Erweiterung füllt den Job-Room aus; anmelden und speichern machen Sie selbst.",
-      du: "Beworben, aber noch nicht als Arbeitsbemühung eingetragen. Die Erweiterung füllt den Job-Room aus; anmelden und speichern machst du selbst.",
+      sie: "Beworben, aber noch nicht als Arbeitsbemühung eingetragen. Die Erweiterung füllt den Eintrag im Job-Room aus. Anmelden und speichern machen Sie selbst.",
+      du: "Beworben, aber noch nicht als Arbeitsbemühung eingetragen. Die Erweiterung füllt den Eintrag im Job-Room aus. Anmelden und speichern machst du selbst.",
     },
     "uebersicht.karte.unterlagen": {
       sie: "Für diese Stelle fehlt noch der Lebenslauf als PDF. In der Bewerbung lassen sich Lebenslauf und Anschreiben erstellen.",

@@ -126,7 +126,7 @@ function measure(width) {
 
 test("the line measured here is built like drawJobroom in bewerbung-stand.js", () => {
   const source = read("bewerbung-stand.js");
-  assert.ok(source.includes('el("span", { class: "stage-jobroom__text" }, SM().jobroomLine('), "the sentence is a span.stage-jobroom__text");
+  assert.ok(source.includes('el("span", { class: "stage-jobroom__text" }, SM().jobroomState('), "the sentence is a span.stage-jobroom__text");
   assert.ok(source.includes('knopf(Texte.t("Als eingetragen markieren"), enter, "btn btn--sm")'), "the button is a small .btn");
   assert.ok(read(PAGE).includes('<span class="stage-jobroom" id="kopf-jobroom" hidden></span>'), "the slot is span.stage-jobroom");
 });

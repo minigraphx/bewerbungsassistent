@@ -436,6 +436,28 @@ test("the Job-Room line shows only once sent and with an RAV", async () => {
   assert.equal(entered.$("kopf-jobroom").textContent, "Job-Room: eingetragen am 26.11.2026", "entered: no button");
 });
 
+// UI/UX ruling 7.12.2026 (#523): the line under Festhalten reads as the Job-Room line beside the pill, from its entries.
+// A stored value that is no day still counts as entered, without the day.
+const JOBROOM_STATES = {
+  "not entered": { stored: "", de: "Job-Room: noch nicht eingetragen", fr: `Job-Room${NBSP}: pas encore saisie`,
+                   en: "Job-Room: not entered yet" },
+  "entered on a day": { stored: "2026-11-26", de: "Job-Room: eingetragen am 26.11.2026", fr: `Job-Room${NBSP}: saisie le 26.11.2026`,
+                        en: "Job-Room: entered on 26.11.2026" },
+  "entered without a day": { stored: "eingetragen", de: "Job-Room: eingetragen", fr: `Job-Room${NBSP}: saisie`, en: "Job-Room: entered" },
+};
+for (const [state, wording] of Object.entries(JOBROOM_STATES)) {
+  for (const language of ["de", "fr", "en"]) {
+    test(`the header and Festhalten say the same of the Job-Room: ${state} (${language}, #523)`, async () => {
+      const p = await page(job({ rav_eingetragen_am: wording.stored, versand: { datum: "2026-11-25", art: "elektronisch", dateien: {} } }),
+        { language });
+      const header = p.$("kopf-jobroom").querySelector(".stage-jobroom__text").textContent;
+      const steps = p.$("schritte").querySelectorAll(".steps__meta");
+      assert.equal(header, wording[language], "beside the pill");
+      assert.equal(steps[steps.length - 1].textContent, wording[language], "under Festhalten");
+    });
+  }
+}
+
 // ---------- the next-step card ----------
 
 test("while Beworben, the waiting card carries «Gespräch», «Absage» and «Zusage»; «Zu den Bewerbungen» is quiet", async () => {
