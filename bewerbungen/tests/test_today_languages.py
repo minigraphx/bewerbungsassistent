@@ -189,6 +189,13 @@ def test_why_the_ad_text_is_missing_comes_in_the_app_language(started, preview):
         "linkedin.com is not one of the portals that allow automatic loading.")
 
 
+def test_the_application_page_gets_the_names_the_app_gives_portals(started):
+    """#524: the page names a job found on job-room «Job-Room», as Stellen does; the stored key stays."""
+    server, _folder = started
+    status, answer = request(server, "GET", "/api/bewerbung?id=muster-ag-planer")
+    assert (status, answer["portal_namen"]) == (200, {"job-room": "Job-Room"})
+
+
 def test_a_job_room_entry_before_applying_is_refused_in_french(started, preview):
     server, folder = started
     store_language(folder, "fr")

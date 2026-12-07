@@ -31,8 +31,11 @@
       : Texte.t("{portal}: suche „{stichwort}“, Seite {seite}", werte);
   }
 
-  /** The progress line of a running search, from the step the extension reports, as the parts of a «·» line (#342). */
-  function laufZeile(s) {
+  /** The progress line of a running search, from the step the extension reports, as the parts of a «·» line (#342);
+   * the portal named as the app names it (`namen`, portal_namen of /api/suche/liste, #524), else by its key. */
+  function laufZeile(schritt, namen = {}) {
+    const own = namen && Object.prototype.hasOwnProperty.call(namen, schritt.portal);
+    const s = own ? { ...schritt, portal: namen[schritt.portal] } : schritt;
     if (s.phase === "suche") {
       const zaehler = stelle(s);
       return [suche(s, !zaehler), zaehler].filter(Boolean);

@@ -8,7 +8,9 @@
   // Loaded before this file on every page; required in the tests.
   const texts = () => (typeof module !== "undefined" ? require("./texte.js") : global.Texte);
   // Under its own name, so each lookup reads Texte.t for the scanner; the page's Texte is found when a text is made.
-  const Texte = { t: (deutsch, werte) => texts().t(deutsch, werte) };
+  const Texte = { t: (deutsch, werte) => texts().t(deutsch, werte), text: (key, werte) => texts().text(key, undefined, werte) };
+  /** How the app names a stored portal (#524, portal_namen of /api/suche/liste); the key when it gives no name. */
+  const portalName = (portal, namen = {}) => (Object.prototype.hasOwnProperty.call(namen, portal) ? namen[portal] : portal);
   const ohneErweiterung = () => Texte.t("Zuerst die Erweiterung einrichten.");
   const nochNicht = () => ({ titel: Texte.t("Noch nicht gesucht."), text: Texte.t("Die erste Suche dauert einige Minuten.") });
 
@@ -103,10 +105,12 @@
   }
 
   /** „3 Treffer, 2 neu“: how many hits there are and how many of them are new. */
+  /** The count under the title, in the header's own words (#524): the new part only after a total of at least one. */
   function trefferZahl(alle, neu) {
-    const Texte = texts();
-    const treffer = alle === 1 ? Texte.t("1 Treffer") : Texte.t("{anzahl} Treffer", { anzahl: alle });
-    const neue = neu === 1 ? Texte.t("1 neu") : Texte.t("{anzahl} neu", { anzahl: neu });
+    if (!alle) return Texte.text("stellen.kopf.keine");
+    const treffer = alle === 1 ? Texte.text("stellen.kopf.eins") : Texte.text("stellen.kopf.viele", { anzahl: alle });
+    const neue = !neu ? Texte.text("stellen.kopf.neu-keine")
+      : neu === 1 ? Texte.text("stellen.kopf.neu-eins") : Texte.text("stellen.kopf.neu-viele", { neu });
     return `${treffer}, ${neue}`;
   }
 
@@ -115,13 +119,13 @@
    * `wann` is the day as the app names it (#208): „heute“, „gestern“ or „am 24.10.2026“; runs store no time.
    * The parts of a «·» line (#342).
    */
-  function letzteSuche(lauf, alle, datum, wann = "") {
+  function letzteSuche(lauf, alle, datum, wann = "", namen = {}) {
     const Texte = texts();
     const anzahl = trefferZahl(alle.length, alle.filter(x => x.zustand === "neu").length);
     if (!lauf) return alle.length ? [anzahl] : [];  // the empty list says „Noch nicht gesucht.“
     const portale = Object.keys(lauf.portale || {});
     const tag = wann || Texte.t("am {datum}", { datum: datum(lauf.datum) });
-    return [Texte.t("Letzte Suche {tag}", { tag }), portale.length === 1 ? portale[0] : portaleText(portale.length), anzahl];
+    return [Texte.t("Letzte Suche {tag}", { tag }), portale.length === 1 ? portalName(portale[0], namen) : portaleText(portale.length), anzahl];
   }
 
   // Loaded before this file wherever problem lines are shown (portal-status.js); required in the tests.
@@ -187,7 +191,7 @@
 
   // OHNE_ERWEITERUNG and NOCH_NICHT are read when they are shown, so they follow the app language.
   const anzeige = { get OHNE_ERWEITERUNG() { return ohneErweiterung(); }, get NOCH_NICHT() { return nochNicht(); },
-    zusammenfassung, regionText, nischenText, nischenSchalter, sperrgrund, leer, letzteSuche, trefferZahl, problemZeile, problemZeilen, zeitfensterWahl, portalStand };
+    zusammenfassung, regionText, nischenText, nischenSchalter, sperrgrund, leer, letzteSuche, trefferZahl, portalName, problemZeile, problemZeilen, zeitfensterWahl, portalStand };
   if (typeof module !== "undefined") module.exports = anzeige;
   else global.SucheAnzeige = anzeige;
 })(typeof window !== "undefined" ? window : globalThis);

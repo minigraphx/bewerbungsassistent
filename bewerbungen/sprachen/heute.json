@@ -253,11 +253,11 @@
   "Nachfragen bei {firma}": {"fr": "Relancer {firma}", "en": "Follow up with {firma}"},
   "Nachfragen ist heute fällig, falls noch keine Antwort da ist.": {
     "fr": "La relance est due aujourd'hui, si aucune réponse n'est arrivée.",
-    "en": "Following up is due today, if no reply has come yet."
+    "en": "Follow-up due today, if there's still no reply."
   },
   "Nachfragen ist seit {datum} fällig, falls noch keine Antwort da ist.": {
     "fr": "La relance est due depuis le {datum}, si aucune réponse n'est arrivée.",
-    "en": "Following up has been due since {datum}, if no reply has come yet."
+    "en": "Follow-up due since {datum}, if there's still no reply."
   },
   "texte:heute.antwort.notiert": {
     "fr": {"sie": "Noté\u00a0: vous attendez la réponse. Relance dès le {datum}.",
@@ -375,7 +375,7 @@
   "Einladung bei {firma} vorbereiten": {"fr": "Se préparer à l'invitation de {firma}", "en": "Prepare for the invitation from {firma}"},
   "Nachfragen bei {firma}, falls keine Antwort da ist": {
     "fr": "Relancer {firma} si aucune réponse n'est arrivée",
-    "en": "Follow up with {firma} if there is no answer yet"
+    "en": "Follow up with {firma} if there's still no reply"
   },
   "aus der Suche vom {datum}": {"fr": "de la recherche du {datum}", "en": "from the search on {datum}"},
   "noch keine Suche": {"fr": "pas encore de recherche", "en": "no search yet"},

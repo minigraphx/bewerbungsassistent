@@ -937,8 +937,8 @@ button.hit:last-child { border-bottom: 0; }
 button.hit:hover { background: var(--surface-subtle); }
 button.hit:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
 button.hit[aria-current="true"] { background: var(--accent-subtle); }
-.hit__grades { display: flex; flex-direction: column; gap: var(--space-1); min-width: 104px; }
-.search__list--two .hit__grades { min-width: 168px; align-items: flex-end; }
+.hit__grades { display: flex; flex-direction: column; gap: var(--space-1); flex: 0 0 104px; width: 104px; }
+.search__list--two .hit__grades { flex-basis: 168px; width: 168px; align-items: flex-end; }
 .hit__text { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
 .hit__title { font-weight: 500; color: var(--text-strong); }
 .hit__where { font-size: 14px; line-height: 20px; }

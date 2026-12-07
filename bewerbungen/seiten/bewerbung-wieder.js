@@ -4,8 +4,9 @@
 (() => {
   const { el } = window.App;
 
-  function zeige(bewerbung) {
-    const notice = window.WiederLogik.applicationNotice(bewerbung);
+  /** `namen` as the app names portals (portal_namen of /api/bewerbung, #524). */
+  function zeige(bewerbung, namen = {}) {
+    const notice = window.WiederLogik.applicationNotice(bewerbung, namen);
     const box = document.getElementById("wieder-hinweis");
     box.hidden = !notice;
     if (!notice) return;

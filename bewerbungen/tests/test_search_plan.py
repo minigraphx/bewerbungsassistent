@@ -91,9 +91,17 @@ def test_named_places_mean_no_search_all_over_switzerland():
 
 def test_portals_that_search_everywhere_without_cantons_say_so_when_only_places_are_named():
     plan = search_plan.parse(NO_REGION.replace("- Wohnort: Thun\n", "- Wohnort: Thun\n- Orte: Bern\n"), postal_code="3600")
-    named = {portal: hint for portal in ("job-room", "ictjobs") for hint in plan.hints if hint.startswith(portal)}
+    named = {portal: hint for portal in ("job-room", "ictjobs") for hint in plan.hints
+             if hint.startswith(search_plan.portal_name(portal))}
     assert set(named) == {"job-room", "ictjobs"} and all("ganzen Schweiz" in hint for hint in named.values())
     assert {dict(plan.hint_targets)[hint] for hint in named.values()} == {"searchJob.cantons"}
+
+
+def test_a_hint_names_job_room_as_the_app_does_not_by_its_key():
+    """#524: the hint stands on Stellen, so job-room reads «Job-Room» there, as everywhere the person looks."""
+    hints = search_plan.parse(NO_REGION.replace("- Wohnort: Thun\n", "- Wohnort: Thun\n- Orte: Bern\n"), postal_code="3600").hints
+    assert [hint for hint in hints if hint.startswith("Job-Room: Ohne Kantone")]
+    assert not [hint for hint in hints if "job-room" in hint]
 
 
 def test_the_plan_limits_the_texts_per_portal():
@@ -137,7 +145,15 @@ def test_a_portal_that_is_off_gives_no_hint():
     current = search_plan.chosen(plan, ["ictjobs"])
     assert not any(hint.startswith("ictjobs") for hint in current.hints)
     assert not any(hint.startswith("ictjobs") for hint, _ in current.hint_targets)
-    assert any(hint.startswith("job-room") for hint in current.hints)
+    assert any(hint.startswith(search_plan.portal_name("job-room")) for hint in current.hints)
+
+
+def test_job_room_switched_off_gives_no_hint_though_the_hint_names_it_job_room():
+    """#524: the hint says «Job-Room», the person switches off job-room; the hint goes with the portal."""
+    plan = search_plan.parse(NO_REGION.replace("- Wohnort: Thun\n", "- Wohnort: Thun\n- Orte: Bern\n"), postal_code="3600")
+    current = search_plan.chosen(plan, ["job-room"])
+    assert not any(hint.startswith("Job-Room") for hint in current.hints)
+    assert not any(hint.startswith("Job-Room") for hint, _ in current.hint_targets)
 
 
 def test_apprenticeships_choose_among_their_own_portals():
@@ -151,6 +167,13 @@ def test_the_portals_on_offer_are_named_for_the_person():
     assert [item["name"] for item in offer] == list(search_plan.PORTALS)
     assert {item["name"]: item["an"] for item in offer}["ictjobs"] is False
     assert all(item["hinweis"] for item in offer)
+
+
+def test_the_portals_on_offer_carry_the_name_the_app_shows():
+    """#524: Suche einstellen › Portale names job-room as the app does; the key stays what is stored."""
+    offer = {item["name"]: item["anzeige"] for item in search_plan.portal_choice(_with_terms("Koch"), None)}
+    assert offer["job-room"] == "Job-Room"
+    assert offer["jobs.ch"] == "jobs.ch"
 
 
 @pytest.mark.parametrize("terms", [("Administration",), ("Datenschutz",), ("Systemgastronomie",), ("Testfahrer",),
