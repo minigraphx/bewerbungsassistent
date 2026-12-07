@@ -41,7 +41,6 @@
 .decision { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-4); border-radius: var(--radius-lg); background: var(--accent-subtle); }
 .decision__question { margin: 0; color: var(--text-strong); }
 .decision .btn-row { margin: 0; }
-.ai-result__foot .btn { margin-left: var(--space-1); }
 
 /* The own stars (G22) under the AI */
 .own-rating { display: flex; flex-direction: column; gap: var(--space-1); }

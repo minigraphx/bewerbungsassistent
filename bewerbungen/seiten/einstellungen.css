@@ -23,10 +23,10 @@
 .settings__code { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .settings__code .input { flex: 1 1 220px; min-width: 0; max-width: 320px; font-family: var(--font-mono); }
 /* One row per pairing of the extension (#408): the line, then the quiet „Trennen“. A button that wraps sits right
-   under the text; quiet buttons start at the card's text, without their own inset. */
+   under the text. „Trennen“ never breaks inside; „App in … öffnen“ wraps like every quiet button (#522). */
 .pairings { list-style: none; margin: var(--space-3) 0; padding: 0; }
 .pairings__row { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-2); padding: var(--space-1) 0; }
-.pairings .btn--quiet, .pairings__open .btn--quiet { white-space: nowrap; padding-inline-start: 0; }
+.pairings .btn--quiet { white-space: nowrap; }
 .pairings__open { margin: var(--space-3) 0; }
 .pairings__open .btn-row { margin-bottom: var(--space-1); }
 
