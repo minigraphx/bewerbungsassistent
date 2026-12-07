@@ -51,9 +51,15 @@ test('a warning line is #8a5a00 on #fff4dc, as the app; a danger line stays red'
   const light = CSS.slice(0, CSS.indexOf('@media (prefers-color-scheme: dark)'));
   assert.match(light, /--warn: #8a5a00;/);
   assert.match(light, /--warn-soft: #fff4dc;/, 'the app\'s warning-bg (docs/design/system/tokens.json)');
-  const rule = /(?:^|\n)([^\n{]*\.hinweis[^\n{]*)\{([^}]*)\}/.exec(CSS);
-  assert.ok(rule, 'a rule for .hinweis');
-  assert.match(rule[2], /color: var\(--warn\)/);
-  assert.match(rule[2], /background: var\(--warn-soft\)/);
-  assert.match(CSS, /\.fehler \{ color: var\(--bad\); \}/);
+  assert.match(CSS, /\n#hinweise li\.hinweis \{ color: var\(--warn\); background: var\(--warn-soft\); \}/);
+  assert.match(CSS, /\.fehler \{ color: var\(--bad\); \}/, 'other red lines of the popup keep their colour');
+});
+
+test('a danger line has its own box too, #b3261e on #fde7e5, the app\'s danger-bg (UI/UX on #528)', () => {
+  const light = CSS.slice(0, CSS.indexOf('@media (prefers-color-scheme: dark)'));
+  assert.match(light, /--bad: #b3261e;/);
+  assert.match(light, /--bad-soft: #fde7e5;/);
+  assert.match(CSS.slice(CSS.indexOf('@media (prefers-color-scheme: dark)')), /--bad-soft: #3d1f1d;/);
+  assert.match(CSS, /#hinweise li\.fehler \{ color: var\(--bad\); background: var\(--bad-soft\); \}/);
+  assert.match(CSS, /#hinweise li\.fehler, #hinweise li\.hinweis \{ list-style: none; margin: 4px 0 4px -18px;/, 'the box is the marker');
 });
