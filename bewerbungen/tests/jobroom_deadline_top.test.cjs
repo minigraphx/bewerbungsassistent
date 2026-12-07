@@ -146,7 +146,8 @@ test("the Job-Room card and its row under Danach name the deadline before the co
 test("Heute shows that meta line on the card and under Danach", () => {
   const page = fs.readFileSync(path.join(__dirname, "..", "seiten", "uebersicht.js"), "utf8");
   assert.match(page, /L\.jobroomMeta\(eintrag, false\)/);
-  assert.match(page, /L\.jobroomMeta\(e, true\)/);
+  assert.match(fs.readFileSync(path.join(__dirname, "..", "seiten", "danach-rows.js"), "utf8"), /L\.jobroomMeta\(eintrag, true\)/,
+    "Danach builds its rows in danach-rows.js (#526)");
 });
 
 // (d) The deadline is a to-do, so «Termine und Fristen» does not list it again (#510); the RAV box keeps it.

@@ -84,6 +84,7 @@ SEITEN = {
     "/verbindungscode-logik.js": "verbindungscode-logik.js",
     "/verbindungscode.js": "verbindungscode.js",
     "/heute-logic.js": "heute-logic.js",
+    "/danach-rows.js": "danach-rows.js",
     "/bewerbungen": "bewerbungen.html",
     "/bewerbungen.js": "bewerbungen.js",
     "/bewerbungen-logic.js": "bewerbungen-logic.js",

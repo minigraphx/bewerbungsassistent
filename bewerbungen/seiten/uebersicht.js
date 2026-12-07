@@ -188,35 +188,22 @@
     else $("karte-fuss").textContent = fuss;
   }
 
-  // Danach: what comes after the next step, each with its own button
+  // Danach: what comes after the next step, each with its own button; job, firm and sentences on lines of their own
+  // (danach-rows.js, #526)
 
-  function auchZeile(titel, unter, knopf) {
-    return el("li", { class: "today__task" },
-      el("span", { class: "today__task-text" }, el("strong", {}, titel),
-        unter.length ? el("span", { class: "today__meta" }, dotLine(unter)) : null), knopf);
-  }
-
-  /** The line under a task as the parts of a «·» line. */
-  function auchUnter(e) {
-    const anzahl = e.eintraege.length;
-    if (e.art === "entscheiden" && anzahl > 1) return durchgang(anzahl);
-    const jobroom = L.jobroomMeta(e, true);
-    if (jobroom) return jobroom;
-    if (anzahl > 1) return [e.eintraege.map(z => z.bewerbung.firma).join(", ")];
-    const { bewerbung: b, schritt } = e.eintraege[0];
-    return [[b.stelle, b.firma].filter(Boolean).join(", "), L.whenText(schritt, t)].filter(Boolean);
-  }
+  const { DanachRows } = window;
 
   /** „3 neue Treffer ansehen“ with the day of the search, while there are new hits and room in Danach. */
   function trefferZeile() {
     const { anzahl, letzte } = neueTreffer;
     const unter = letzte ? [Texte.t("Suche vom {datum}", { datum: L.datum(letzte.slice(0, 10)) })] : [];
     const titel = anzahl === 1 ? Texte.t("1 neue Treffer ansehen") : Texte.t("{anzahl} neue Treffer ansehen", { anzahl });
-    return auchZeile(titel, unter, el("a", { class: "btn", href: "/treffer" }, Texte.t("Treffer ansehen")));
+    return DanachRows.row(titel, { parts: unter, job: "" }, el("a", { class: "btn", href: "/treffer" }, Texte.t("Treffer ansehen")), el);
   }
 
   function zeigeAuch(eintraege) {
-    const punkte = eintraege.map(e => auchZeile(schrittText(e.eintraege[0].schritt, e.eintraege.length).titel, auchUnter(e), aktion(e, true)));
+    const punkte = eintraege.map(e => DanachRows.row(schrittText(e.eintraege[0].schritt, e.eintraege.length).titel,
+      DanachRows.under(e, t), aktion(e, true), el));
     if (neueTreffer && neueTreffer.anzahl > 0 && punkte.length < MAX_AUCH) punkte.push(trefferZeile());
     $("auch").hidden = punkte.length === 0;
     $("auch-liste").replaceChildren(...punkte);
@@ -437,6 +424,8 @@
   // The tabs of the forms report to the app; the list shows it on the way back.
   document.addEventListener("visibilitychange", () => { if (!document.hidden) laden(); });
   beobachten(nachsehen);
+  // No «·» ends a line on Heute (#526): the date line, the card and Danach are cleared again whenever they change.
+  for (const id of ["heute-zeile", "karte-zeile", "karte-text", "karte-fuss", "auch-liste"]) window.DotLine.watchLineEnds($(id));
 
   (async () => {
     satz = await textsatz();
