@@ -7,10 +7,18 @@ import { barText } from './bar-text.js';
 
 const NBSP = String.fromCharCode(0xa0); // a char code, so no file holds the raw character
 const quoted = (text) => `«${NBSP}${text}${NBSP}»`;
-// A value with this name is a reason written by the extension, so it is looked up as well; in French a reason after
-// a colon starts in lower case (UI/UX, #96)
+// A value with this name is a reason, so it is looked up as well. In French a reason after a colon starts in lower
+// case (UI/UX, #96), but only a sentence of this list: a reason the app wrote keeps its letters («PDF introuvable»,
+// «Claude …»), and so does a first word with capitals inside or a name (verifier's second reject).
 const REASON = 'fehler';
-const afterColon = (text, language) => (language === 'fr' ? text.charAt(0).toLowerCase() + text.slice(1) : text);
+const ORDINARY_FIRST_WORD = /^\p{Lu}[\p{Ll}'’]*(?=[\s,.:;!?]|$)/u;
+const NAMES = new Set(['Claude', 'Anthropic', 'Bewerbungsbegleiter']);
+function reasonIn(text, language) {
+  const translated = translatePage(text, language);
+  if (language !== 'fr' || translated === text) return translated;
+  const first = translated.match(ORDINARY_FIRST_WORD);
+  return first && !NAMES.has(first[0]) ? translated.charAt(0).toLowerCase() + translated.slice(1) : translated;
+}
 
 export const PAGE_TEXTS = Object.freeze({
   // Notes of the scripts in a form and in Job-Room
@@ -66,6 +74,21 @@ export const PAGE_TEXTS = Object.freeze({
     fr: `Une saisie pour l'ORP est déjà en cours${NBSP}; son onglet est maintenant au premier plan.`, en: 'A run for the RAV is already going; its tab is now in front.',
   },
   'Bitte zuerst Bewerbungen ankreuzen.': { fr: "Merci de cocher d'abord des candidatures.", en: 'Please tick applications first.' },
+  // What the native host answers when it cannot reach the app (desktop/native_host.py); the app's own messages come in
+  // its language
+  'Die App startet nicht. Bitte den Bewerbungsbegleiter von Hand öffnen.': {
+    fr: "L'app ne démarre pas. Merci d'ouvrir Bewerbungsbegleiter à la main.", en: 'The app does not start. Please open Bewerbungsbegleiter yourself.',
+  },
+  'Die App antwortet nicht.': { fr: "L'app ne répond pas.", en: 'The app is not responding.' },
+  'Unerwarteter Fehler in der App, Details im Protokoll.': {
+    fr: "Erreur inattendue dans l'app, détails dans le journal.", en: 'Unexpected error in the app, details in the log.',
+  },
+  'Antwort zu gross': { fr: 'Réponse trop volumineuse', en: 'Response too large' },
+  'Unbekannte Nachricht': { fr: 'Message inconnu', en: 'Unknown message' },
+  'Die Anfrage hat eine unbekannte Form.': { fr: 'La requête a une forme inconnue.', en: 'The request has an unknown form.' },
+  'Diese Anfrage ist für die Erweiterung nicht erlaubt.': {
+    fr: "Cette requête n'est pas autorisée pour l'extension.", en: 'This request is not allowed for the extension.',
+  },
 });
 
 const escape = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -90,7 +113,7 @@ export function translatePage(text, language) {
     const found = text.match(pattern);
     if (!found) continue;
     return names.reduce((result, name, index) => {
-      const value = name === REASON ? afterColon(translatePage(found[index + 1], language), language) : found[index + 1];
+      const value = name === REASON ? reasonIn(found[index + 1], language) : found[index + 1];
       return result.replace(`{${name}}`, () => value);
     }, words[language]);
   }
