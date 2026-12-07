@@ -129,7 +129,7 @@
 
   function noGrade() {
     const Texte = texts();
-    return Texte.t("keine Note");
+    return Texte.t("noch keine Note");  // as on Stellen (#524)
   }
 
   /** A view named in the address (#gemerkt), or null to keep the stored one. */

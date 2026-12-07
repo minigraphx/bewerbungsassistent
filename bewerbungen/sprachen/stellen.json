@@ -16,7 +16,7 @@
   "Alle Treffer zeigen": {"fr": "Afficher tous les résultats", "en": "Show all results"},
   "Stellen anzeigen": {"fr": "Afficher les offres", "en": "Show jobs"},
   "Neu": {"fr": "Nouvelles", "en": "New"},
-  "In Bewerbungen": {"fr": "Dans Candidatures", "en": "In Applications"},
+  "In Bewerbungen": {"fr": "Dans les candidatures", "en": "In applications"},
   "Passt nicht": {"fr": "Ne convient pas", "en": "Does not fit"},
   "Art": {"fr": "Type", "en": "Type"},
   "Alle Arten": {"fr": "Tous les types", "en": "All types"},
@@ -40,7 +40,7 @@
   "{name}: Note {wert} von 6, {wort}": {"fr": "{name}\u00a0: note {wert} sur 6, {wort}", "en": "{name}: grade {wert} of 6, {wort}"},
   "Note {wert} von 6, {wort}, unsicher": {"fr": "Note {wert} sur 6, {wort}, incertaine", "en": "Grade {wert} of 6, {wort}, uncertain"},
   "Note {wert} von 6, {wort}": {"fr": "Note {wert} sur 6, {wort}", "en": "Grade {wert} of 6, {wort}"},
-  "noch keine Note": {"fr": "sans note", "en": "unrated"},
+  "noch keine Note": {"fr": "pas encore de note", "en": "no grade yet"},
   "Beruf": {"fr": "Métier", "en": "Occupation"},
   "Zur Bewerbung": {"fr": "Vers la candidature", "en": "Go to the application"},
   "Zurückholen": {"fr": "Récupérer", "en": "Restore"},
@@ -213,6 +213,12 @@
     "en": {"sie": "What would you like to do with this job?", "lehrstelle": "What would you like to do with this apprenticeship?"}
   },
   "texte:suche.eigene": {"fr": {"sie": "Votre évaluation personnelle", "du": "Ton évaluation personnelle"}, "en": {"sie": "Your own rating"}},
+  "texte:stellen.kopf.keine": {"fr": {"sie": "aucune offre", "du": "aucune offre"}, "en": {"sie": "no results", "du": "no results"}},
+  "texte:stellen.kopf.eins": {"fr": {"sie": "1 offre", "du": "1 offre"}, "en": {"sie": "1 result", "du": "1 result"}},
+  "texte:stellen.kopf.viele": {"fr": {"sie": "{anzahl} offres", "du": "{anzahl} offres"}, "en": {"sie": "{anzahl} results", "du": "{anzahl} results"}},
+  "texte:stellen.kopf.neu-keine": {"fr": {"sie": "aucune nouvelle", "du": "aucune nouvelle"}, "en": {"sie": "0 new", "du": "0 new"}},
+  "texte:stellen.kopf.neu-eins": {"fr": {"sie": "dont 1 nouvelle", "du": "dont 1 nouvelle"}, "en": {"sie": "1 new", "du": "1 new"}},
+  "texte:stellen.kopf.neu-viele": {"fr": {"sie": "dont {neu} nouvelles", "du": "dont {neu} nouvelles"}, "en": {"sie": "{neu} new", "du": "{neu} new"}},
   "texte:suche.in-bewerbungen": {
     "fr": {"sie": "Résultats de la recherche que vous avez mis de côté ou préparés, avec leur statut dans Candidatures.", "du": "Résultats de la recherche que tu as mis de côté ou préparés, avec leur statut dans Candidatures."},
     "en": {"sie": "Results from the search that you saved or prepared, with their status under Applications."}

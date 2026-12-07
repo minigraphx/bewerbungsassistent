@@ -34,7 +34,7 @@
   let umfang = null;         // how big the next run is (G43), from the app
   let gesucht = false;       // a search ran before, so an empty list of new hits means „nothing new“
   let zusammenfassung = [];  // the parts of the line that sums up the settings
-  let suchStand = { lauf: null, wann: "" };  // the last search from the app, for the summary under the title
+  let suchStand = { lauf: null, wann: "", namen: {} };  // the last search from the app and its names of portals (#524)
   let geladen = false;      // the list and the reason a search cannot start are known
   let sucheVerlangt = location.hash === "#jetzt-suchen";  // „Jetzt suchen“ on Suche einstellen leads here (#263)
   let wartetSeit = null;     // ISO time since the page waits for a search, to tell its run from older ones
@@ -240,7 +240,7 @@
         el("h2", { id: "detail-titel" }, treffer.stelle),
         el("p", {}, dotLine([[treffer.firma, treffer.ort].filter(Boolean).join(", "), treffer.pensum || treffer.lehrbeginn])),
         el("p", { class: "search__hint" }, dotLine([
-          el("a", { href: treffer.link, target: "_blank", rel: "noopener" }, Texte.t("Inserat auf {portal} öffnen", { portal: treffer.portal })),
+          el("a", { href: treffer.link, target: "_blank", rel: "noopener" }, Texte.t("Inserat auf {portal} öffnen", { portal: anzeige.portalName(treffer.portal, suchStand.namen) })),
           Texte.t("gefunden {datum}", { datum: datum(treffer.gefunden_am) }), online])),
         wieder.zeile(treffer, satz)),
       wieder.zurueckgestellt(treffer, satz, alle, zeigeFrueher),
@@ -359,7 +359,7 @@
         el("span", { class: "hit__title" }, treffer.stelle),
         el("span", { class: "hit__where" }, dotLine([firma || marke, treffer.ort, treffer.pensum || treffer.lehrbeginn])),
         standBadge(treffer, "marke-status hit__stand"),
-        el("span", { class: "hit__meta" }, dotLine([treffer.portal + (W.otherPortalCount(treffer) ? ` +${W.otherPortalCount(treffer)}` : ""),
+        el("span", { class: "hit__meta" }, dotLine([anzeige.portalName(treffer.portal, suchStand.namen) + (W.otherPortalCount(treffer) ? ` +${W.otherPortalCount(treffer)}` : ""),
           grouped ? Texte.t("gefunden {datum}", { datum: datum(treffer.gefunden_am) }) : datum(treffer.gefunden_am), ...marken.map(m => el("strong", {}, m)),
           wieder.marke(treffer)]))));
     knopf.addEventListener("click", () => {
@@ -600,11 +600,11 @@
 
   // „N Treffer, M neu“ under the title counts the list as it is now, so Merken and Verwerfen move it at once (#317).
   function zeigeZahlen() {
-    $("letzte").replaceChildren(...dotLine(anzeige.letzteSuche(suchStand.lauf, alle, datum, suchStand.wann)));
+    $("letzte").replaceChildren(...dotLine(anzeige.letzteSuche(suchStand.lauf, alle, datum, suchStand.wann, suchStand.namen)));
   }
 
   function zeigeLetzteSuche(lauf, hinweise, felder, zeitraum = {}, namen = {}) {
-    suchStand = { lauf, wann: zeitraum.letzte };
+    suchStand = { lauf, wann: zeitraum.letzte, namen };
     zeigeZahlen();
     zeigeZeitraum(zeitraum);
     const probleme = anzeige.problemZeilen(lauf?.portale, hinweise, zeitraum.nachholen || {}, namen);
@@ -659,10 +659,10 @@
       });
       lehrstelle = daten.art === "lehrstelle";
       window.SuchbegriffeStart.zeige(daten.art);
-      zeigeListe();
       loadEstimate();
       zeigeLetzteSuche(daten.letzte_suche, daten.hinweise || [], daten.hinweis_felder || [], daten.zeitraum || {},
         daten.portal_namen || {});
+      zeigeListe();  // after the last search, so the rows know how the app names a portal (#524)
       zeigeNichtUebernommen();
       geladen = true;
       zeigeSuchen();

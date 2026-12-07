@@ -99,6 +99,14 @@
     // Stellen (#262, A3): the decision per hit (G58) and the own stars under the AI (G22)
     "suche.entscheiden": { sie: "Was möchten Sie mit dieser Stelle tun?", du: "Was möchtest du mit dieser Stelle tun?", lehrstelle: "Was möchtest du mit dieser Lehrstelle tun?" },
     "suche.eigene": { sie: "Ihre eigene Bewertung", du: "Deine eigene Bewertung" },
+    // #524: the count under the title of Stellen, its own words (French says «offres»); the new part follows a total of
+    // at least one. Firmen, the search-term figures and the sidebar keep «{anzahl} Treffer» and «{anzahl} neu».
+    "stellen.kopf.keine": { sie: "keine Treffer", du: "keine Treffer" },
+    "stellen.kopf.eins": { sie: "1 Treffer", du: "1 Treffer" },
+    "stellen.kopf.viele": { sie: "{anzahl} Treffer", du: "{anzahl} Treffer" },
+    "stellen.kopf.neu-keine": { sie: "0 neu", du: "0 neu" },
+    "stellen.kopf.neu-eins": { sie: "1 neu", du: "1 neu" },
+    "stellen.kopf.neu-viele": { sie: "{neu} neu", du: "{neu} neu" },
     // #374: the caption of the tab «In Bewerbungen»
     "suche.in-bewerbungen": {
       sie: "Treffer aus der Suche, die Sie gemerkt oder vorbereitet haben, mit ihrem Stand unter Bewerbungen.",

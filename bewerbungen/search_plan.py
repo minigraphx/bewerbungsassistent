@@ -31,8 +31,8 @@ ALL_PORTALS = PORTALS + APPRENTICESHIP_PORTALS
 PORTAL_HINTS = {"job-room": T("Stellen der RAV, alle Berufe"), "jobs.ch": T("alle Berufe"), "jobscout24": T("alle Berufe"),
                 "ictjobs": T("nur Informatik"), "LENA": T("offizielle Lehrstellen der Kantone"),
                 "yousty": T("Lehrstellen und Schnupperlehren")}
-# How a sentence names a portal (#507); only names that differ from the key. The key stays where people type it, in the
-# Suchprofil and on Suche einstellen (#514).
+# How a sentence names a portal (#507), and since #524 the rows and links of Stellen and the portal boxes on Suche
+# einstellen; only names that differ from the key. The key stays where people type it, in the Suchprofil (#514).
 PORTAL_NAMES = {"job-room": "Job-Room"}
 
 
@@ -257,7 +257,7 @@ def portal_choice(plan: SearchPlan, switched_off: list[str] | None) -> list[dict
     off = _off(plan, switched_off)
     choice = []
     for name in _portals_of_kind(plan.kind):
-        item = {"name": name, "hinweis": PORTAL_HINTS[name], "an": name not in off}
+        item = {"name": name, "anzeige": portal_name(name), "hinweis": PORTAL_HINTS[name], "an": name not in off}
         reason = _specialist_reason(plan, switched_off, item["an"]) if name == SPECIALIST_PORTAL else {}
         choice.append({**item, **reason})
     return choice
