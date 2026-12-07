@@ -74,7 +74,7 @@ test("dates and deadlines come in English", () => {
     ["16.11.", "Prepare for the interview at Muster Bank"],
     ["18.11.", "Interview at Muster Bank"],
     ["20.11.", "Deadline for Netzplaner:in, Beispiel Energie AG"],
-    ["24.11.", "Follow up with Beispiel Versicherung if there is no answer yet"],
+    ["24.11.", "Follow up with Beispiel Versicherung if there's still no reply"],
   ]);
 });
 

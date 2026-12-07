@@ -87,9 +87,9 @@ test("on its date following up is due today, on the card and as a to-do on Heute
   assert.deepEqual(due.fr, ["La relance est due aujourd'hui, si aucune réponse n'est arrivée.",
     "La relance est due aujourd'hui, si aucune réponse n'est arrivée.",
     "L'entretien a eu lieu le 28.11.2026. La relance est due aujourd'hui, si aucune réponse n'est arrivée."]);
-  assert.deepEqual(due.en, ["Following up is due today, if no reply has come yet.",
-    "Following up is due today, if no reply has come yet.",
-    "The interview was on 28.11.2026. Following up is due today, if no reply has come yet."]);
+  assert.deepEqual(due.en, ["Follow-up due today, if there's still no reply.",
+    "Follow-up due today, if there's still no reply.",
+    "The interview was on 28.11.2026. Follow-up due today, if there's still no reply."]);
   assert.deepEqual(toDos(SENT.today), [["nachfragen", "Nachfragen bei Muster AG",
     "Nachfragen ist heute fällig, falls noch keine Antwort da ist."]]);
   assert.deepEqual(toDos(INTERVIEW.today), [["nachfragen", "Nachfragen bei Muster AG",
@@ -102,8 +102,8 @@ test("once its date has passed following up is due since then, never gone from H
     "Das Gespräch war am 20.11.2026. Nachfragen ist seit 27.11.2026 fällig, falls noch keine Antwort da ist."]);
   assert.deepEqual(due.fr, ["La relance est due depuis le 24.11.2026, si aucune réponse n'est arrivée.",
     "L'entretien a eu lieu le 20.11.2026. La relance est due depuis le 27.11.2026, si aucune réponse n'est arrivée."]);
-  assert.deepEqual(due.en, ["Following up has been due since 24.11.2026, if no reply has come yet.",
-    "The interview was on 20.11.2026. Following up has been due since 27.11.2026, if no reply has come yet."]);
+  assert.deepEqual(due.en, ["Follow-up due since 24.11.2026, if there's still no reply.",
+    "The interview was on 20.11.2026. Follow-up due since 27.11.2026, if there's still no reply."]);
   assert.equal(card(SENT.passed, "lehrstelle-du")[1], "Nachfragen ist seit 24.11.2026 fällig, falls noch keine Antwort da ist.");
   assert.equal(card(INTERVIEW.passed, "lehrstelle-du")[1],
     "Du warst am 20.11.2026 dort. Nachfragen ist seit 27.11.2026 fällig, falls noch keine Antwort da ist.");
@@ -145,7 +145,7 @@ test("a due follow-up is a to-do with its own title in every language and counts
   assert.deepEqual(titles, { de: ["Nachfragen bei Muster AG"], fr: ["Relancer Muster AG"], en: ["Follow up with Muster AG"] });
   const texts = inAll(() => toDos(SENT.today).map(([, , zusatz]) => zusatz));
   assert.deepEqual(texts.fr, ["La relance est due aujourd'hui, si aucune réponse n'est arrivée."]);
-  assert.deepEqual(texts.en, ["Following up is due today, if no reply has come yet."]);
+  assert.deepEqual(texts.en, ["Follow-up due today, if there's still no reply."]);
   // The badge of Heute and the line under its title count what stehtAn gives (sidebar.js, uebersicht.js).
   const rows = L.mitSchritten([SENT.passed, SENT.ahead, INTERVIEW.today].map((b, i) => ({ ...b, id: `x${i}` })),
     new Map(), new Map(["x0", "x1", "x2"].map(id => [id, "Schon im Job-Room eingetragen."])), new Map(), TODAY);
