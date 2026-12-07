@@ -91,9 +91,17 @@ def test_named_places_mean_no_search_all_over_switzerland():
 
 def test_portals_that_search_everywhere_without_cantons_say_so_when_only_places_are_named():
     plan = search_plan.parse(NO_REGION.replace("- Wohnort: Thun\n", "- Wohnort: Thun\n- Orte: Bern\n"), postal_code="3600")
-    named = {portal: hint for portal in ("job-room", "ictjobs") for hint in plan.hints if hint.startswith(portal)}
+    named = {portal: hint for portal in ("job-room", "ictjobs") for hint in plan.hints
+             if hint.startswith(search_plan.portal_name(portal))}
     assert set(named) == {"job-room", "ictjobs"} and all("ganzen Schweiz" in hint for hint in named.values())
     assert {dict(plan.hint_targets)[hint] for hint in named.values()} == {"searchJob.cantons"}
+
+
+def test_a_hint_names_job_room_as_the_app_does_not_by_its_key():
+    """#524: the hint stands on Stellen, so job-room reads «Job-Room» there, as everywhere the person looks."""
+    hints = search_plan.parse(NO_REGION.replace("- Wohnort: Thun\n", "- Wohnort: Thun\n- Orte: Bern\n"), postal_code="3600").hints
+    assert [hint for hint in hints if hint.startswith("Job-Room: Ohne Kantone")]
+    assert not [hint for hint in hints if "job-room" in hint]
 
 
 def test_the_plan_limits_the_texts_per_portal():

@@ -219,7 +219,7 @@ async function page({ hits = [HIT], art = "stelle", satz = "stelle-sie", hash = 
   const $ = id => { if (!elements.has(id)) elements.set(id, element()); return elements.get(id); };
   for (const id of ["lauf-box", "bewerten-box"]) $(id).hidden = true;
   const said = [];
-  const seen = { haken: [], wieder: [] };
+  const seen = { haken: [], wieder: [], gleiche: [] };
   const document = {
     title: "", getElementById: $, querySelectorAll: () => [], querySelector: () => element(), addEventListener() {},
     dispatchEvent() {}, documentElement: { dataset: { bewerbungsbegleiterErweiterung: "1" } },
@@ -246,7 +246,7 @@ async function page({ hits = [HIT], art = "stelle", satz = "stelle-sie", hash = 
       listenZeile: (doc, inhalt) => element("li", {}, [inhalt]) },
     FirmenLogik: { nachTreffer: () => new Map() }, TrefferFirma: { zeile: () => null, marke: () => null },
     WiederLogik: require("../seiten/wieder-logik.js"), EntschiedenLogik: require("../seiten/entschieden-logik.js"),
-    TrefferWieder: { zeile: (treffer, textSet) => { seen.wieder.push(textSet); return null; }, zurueckgestellt: () => null, fokus() {}, vermittler: () => null, marke: () => "", gleicheInserate: () => null },
+    TrefferWieder: { zeile: (treffer, textSet) => { seen.wieder.push(textSet); return null; }, zurueckgestellt: () => null, fokus() {}, vermittler: () => null, marke: () => "", gleicheInserate: (treffer, namen) => { seen.gleiche.push(namen); return null; } },
     HakenAusschluss: { liste: (treffer, titel) => { seen.haken.push(titel); return null; } },
     SuchbegriffeStart: { zeige() {}, ids: () => null }, Sidebar: { currency: Promise.resolve("CHF") },
     addEventListener() {}, postMessage() {}, matchMedia: () => ({ matches: false }),
@@ -358,6 +358,20 @@ test("a hit stored from job-room names Job-Room in its row, its link and the hea
   assert.ok(shown.de.buttons.includes("Inserat auf Job-Room öffnen"));
   assert.ok(shown.fr.buttons.includes("Ouvrir l'annonce sur Job-Room"));
   assert.ok(shown.en.buttons.includes("Open the ad on Job-Room"));
+});
+
+test("the detail of a hit names Job-Room among its other portals and hands the names to its same ads (#524)", async () => {
+  const hit = { ...HIT, portal: "jobs.ch", weitere: [{ portal: "job-room", link: "https://www.job-room.ch/y", datum: "2026-11-01" }] };
+  const shown = await inAll(async () => {
+    const p = await page({ hits: [hit], liste: { portal_namen: { "job-room": "Job-Room" } } });
+    return { buttons: p.buttons(), gleiche: p.seen.gleiche };
+  });
+  assert.ok(shown.de.buttons.includes("Auch auf Job-Room"), shown.de.buttons.join(" | "));
+  assert.ok(shown.fr.buttons.includes("Aussi sur Job-Room"));
+  assert.ok(shown.en.buttons.includes("Also on Job-Room"));
+  for (const language of ["de", "fr", "en"]) {
+    assert.deepEqual(shown[language].gleiche.at(-1), { "job-room": "Job-Room" }, `${language}: the names reach the same ads`);
+  }
 });
 
 test("an unrated hit, a trial apprenticeship and own stars are named in the app language", async () => {
