@@ -4,6 +4,7 @@ The extension reaches the two POST routes through its host: once per start of th
 and hands back texts or the reason a text did not load. Only jobs handed out in this start take a text, and a text that
 is there stays. The pages read `text_fehlt` through `note_for_saved` and `note_for_hit`. Nothing here calls the AI.
 """
+import logging
 import threading
 
 import excluded_companies
@@ -21,6 +22,7 @@ MAX_ID = 200
 MAX_REASON = 300
 AD_FIELDS = ("stelle", "firma", "ort", "pensum", "lehrbeginn", "link", "art")
 _LOCK = threading.Lock()
+_LOG = logging.getLogger(__name__)
 
 
 def _ad_path(k, entry_id: str):
@@ -118,6 +120,8 @@ def receive(k, parameter, body):
                 saved += 1
                 failures = {known: reason for known, reason in failures.items() if known != key}
             elif not item["text"]:
+                # the extension's own words help to find the cause; the pages only show the app's sentence (#527)
+                _LOG.info("Inserat nicht geladen (%s %s): %s", item["art"], item["id"], item["fehler"])
                 failures = {**failures, key: item["fehler"]}
         k.cache[FAILURES] = failures
     return json_antwort({"gespeichert": saved})

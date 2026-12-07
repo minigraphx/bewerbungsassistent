@@ -10,19 +10,24 @@ import urllib.parse
 
 from hits import DOMAINS, Hits, checked_link, company_key, portal_of
 from search_plan import portal_name
+from ui_message import joined
 from ui_texts import T
 
 TREFFER, BEWERBUNG = "treffer", "bewerbung"
 KINDS = (TREFFER, BEWERBUNG)
 OPEN_STAGES = ("Gemerkt", "Bewerben")  # sent or closed jobs need no ad any more
 HEAD = re.compile(r"^(Art|Stelle|Firma|Ort|Pensum|Lehrbeginn|Link): ")  # the lines hits.ad_with_details puts on top
+TIMEOUT_FAILURE = "Die Seite lädt nicht."  # kein UI-Text: the extension's error when a tab does not load in time
+STATUS = re.compile(r"^Antwort (\d{3})\b")  # the extension stores a portal's HTTP status so (erweiterung/portals/common.js)
 ID_IN_LINK = {"job-room": re.compile(r"/job-search/([^/?#]+)"), "jobs.ch": re.compile(r"/detail/([^/?#]+)")}
 
 NO_LINK = "Ohne Link zum Inserat kann die Erweiterung den Text nicht holen."
 NOT_ALLOWED = "{site} ist keines der Portale, die automatisches Laden erlauben."
 PENDING = "Die Erweiterung holt den Text beim nächsten Start der App von {portal}."
-FAILED = "Das Laden von {portal} ging nicht ({reason}). Beim nächsten Start der App lädt die Erweiterung das Inserat nochmals."
-UNREADABLE = "Die Seite auf {portal} hatte keinen lesbaren Text."
+TIMED_OUT = "Die Seite von {portal} hat zu lange nicht geantwortet."
+NOT_LOADED = "Das Inserat von {portal} liess sich nicht laden."
+RETRY = "Beim nächsten Start der App lädt die Erweiterung das Inserat nochmals."
+UNREADABLE = "Die Seite von {portal} zeigte keinen lesbaren Text."
 WAY_SAVED = "Das Inserat öffnen und es mit der Erweiterung speichern, oder den Text unter „Stellentext“ einfügen."
 WAY_HIT = "Das Inserat öffnen und es mit der Erweiterung speichern."
 WAY_NO_LINK = "Den Text des Inserats unter „Stellentext“ einfügen."
@@ -87,10 +92,20 @@ def hits_without_ad(store: Hits, excluded: frozenset[str] = frozenset()) -> list
             and company_key(hit.get("firma") or "") not in excluded]
 
 
+def _failed(portal: str, failure: str) -> dict:
+    """A load that failed, as a warning in the app's own words; a status keeps its code, which the pages word as on
+    Stellen (seiten/portal-status.js, #507). The extension's words go to the log only (#527)."""
+    if not failure:
+        return {"grund": T(UNREADABLE, portal=portal), "portal": portal, "warnung": True}
+    status = STATUS.match(failure)
+    first = T(TIMED_OUT, portal=portal) if failure == TIMEOUT_FAILURE else T(NOT_LOADED, portal=portal)
+    note = {"grund": joined([first, T(RETRY)]), "portal": portal, "warnung": True}
+    return {**note, "status": int(status.group(1))} if status else note
+
+
 def note(job: dict, failure: str | None) -> dict:
     """Why the text is missing and how to get it oneself, as T: the pass on Heute shows it in the app language (#419).
-    A failure is the extension's own words and stays as it came; with portal and failure apart too, the pages word a
-    status such as «Antwort 429» as on Stellen (seiten/portal-status.js, #507). The portal goes by its name there."""
+    A failed load is a warning (`warnung`) with the portal by the name the app shows (#507, #527)."""
     way = T(WAY_HIT) if job["art"] == TREFFER else T(WAY_SAVED)
     if not job["link"]:
         return {"grund": T(NO_LINK), "weg": T(WAY_NO_LINK)}
@@ -100,6 +115,4 @@ def note(job: dict, failure: str | None) -> dict:
     portal = portal_name(job["portal"])
     if failure is None:
         return {"grund": T(PENDING, portal=portal), "weg": way}
-    if not failure:
-        return {"grund": T(UNREADABLE, portal=portal), "weg": way}
-    return {"grund": T(FAILED, portal=portal, reason=failure), "weg": way, "portal": portal, "fehler": failure}
+    return {**_failed(portal, failure), "weg": way}

@@ -447,12 +447,12 @@
     "fr": "L'extension récupère le texte sur {portal} au prochain démarrage de l'app.",
     "en": "The extension fetches the text from {portal} the next time the app starts."
   },
-  "Das Laden von {portal} ging nicht ({reason}). Beim nächsten Start der App lädt die Erweiterung das Inserat nochmals.": {
-    "fr": "Le chargement depuis {portal} a échoué ({reason}). Au prochain démarrage de l'app, l'extension recharge l'annonce.",
-    "en": "Loading from {portal} failed ({reason}). The next time the app starts, the extension loads the ad again."
+  "Das Inserat von {portal} liess sich nicht laden.": {
+    "fr": "L'annonce de {portal} n'a pas pu être chargée.",
+    "en": "The ad from {portal} could not be loaded."
   },
-  "Die Seite auf {portal} hatte keinen lesbaren Text.": {
-    "fr": "La page sur {portal} n'avait pas de texte lisible.",
-    "en": "The page on {portal} had no readable text."
+  "Die Seite von {portal} zeigte keinen lesbaren Text.": {
+    "fr": "La page de {portal} n'affichait aucun texte lisible.",
+    "en": "The {portal} page showed no readable text."
   }
 }
