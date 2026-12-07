@@ -69,6 +69,9 @@ const lineLanguage = (portal, language) => (language === 'de' || portal.ausgeset
 const notSearched = (portal) => hasProblem(portal) && !portal.treffer && Array.isArray(portal.abfragen)
   && portal.abfragen.length === 0;
 
+// #528: only a portal that was not searched is an error; one that searched and stopped early is a warning, as in the app
+const levelOf = (portal) => (!hasProblem(portal) ? '' : notSearched(portal) ? 'fehler' : 'hinweis');
+
 function portalLine(key, portal, language) {
   const name = portalName(key);
   if (portal.ausgesetzt) return `${name}: ${SET_ASIDE}`;
@@ -83,8 +86,9 @@ function portalLine(key, portal, language) {
 /**
  * @param {{zustand: string, schritt?: object, ergebnis?: object, fehler?: string}} run
  * @param {string} [language] the popup's language (start-words.js); German without one
- * @returns {{step: string, portals: Array<{text: string, problem: boolean, lang?: string}>, hints: string[]}} `lang`
- *   only on a line that is not in the popup page's German
+ * @returns {{step: string, portals: Array<{text: string, problem: boolean, level: ''|'hinweis'|'fehler', lang?: string}>,
+ *   hints: string[]}} `level` is the colour of a line with a problem (#528); `lang` only on a line that is not in the
+ *   popup page's German
  */
 export function describeRun(run, language = 'de') {
   if (run.zustand === 'fehler') return { step: run.fehler || 'Die Suche ist abgebrochen.', portals: [], hints: [] };
@@ -100,7 +104,7 @@ export function describeRun(run, language = 'de') {
     step: result.abgebrochen ? `Abgebrochen: ${fresh} neue Treffer bis dahin.` : `Fertig: ${fresh} neue Treffer.`,
     portals: entries.map(([name, p]) => {
       const lang = lineLanguage(p, language);
-      return { text: portalLine(name, p, language), problem: hasProblem(p), ...(lang ? { lang } : {}) };
+      return { text: portalLine(name, p, language), problem: hasProblem(p), level: levelOf(p), ...(lang ? { lang } : {}) };
     }),
     hints: result.hinweise || [],
   };

@@ -179,8 +179,8 @@ test('the popup adds that the next search catches up, only to a fallback line', 
   const { portals } = describeRun({ zustand: 'fertig', ergebnis: { portale } });
   assert.deepEqual(portals, [
     // #513: the reason without the portal's name again
-    { text: `jobs.ch: 4 gefunden, 2 neu – ${FALLBACK.replace('jobs.ch: ', '')} ${CATCH_UP}`, problem: true },
-    { text: 'jobscout24: 0 gefunden, 0 neu – Die Seite von jobscout24 hat gerade ein Problem (Fehler 500).', problem: true },
+    { text: `jobs.ch: 4 gefunden, 2 neu – ${FALLBACK.replace('jobs.ch: ', '')} ${CATCH_UP}`, problem: true, level: 'hinweis' },
+    { text: 'jobscout24: 0 gefunden, 0 neu – Die Seite von jobscout24 hat gerade ein Problem (Fehler 500).', problem: true, level: 'hinweis' },
   ]);
 });
 
