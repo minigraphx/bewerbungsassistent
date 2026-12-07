@@ -27,6 +27,7 @@ export const PAGE_TEXTS = Object.freeze({
   'Falls nach dem Absagegrund gefragt wird: bitte selbst wählen.': {
     fr: `Si le motif du refus est demandé${NBSP}: merci de le choisir soi-même.`, en: 'If the reason for the rejection is asked: please choose it yourself.',
   },
+  '„{name}“ passt nicht in dieses Feld.': { fr: `${quoted('{name}')} ne convient pas à ce champ.`, en: '“{name}” does not fit this field.' },
   'Ein Feld für nur eine Datei: bitte selbst wählen.': { fr: `Un champ pour un seul fichier${NBSP}: merci de choisir soi-même.`, en: 'A field for one file only: please choose yourself.' },
   '„{name}“ ist {mb} MB gross. Manche Formulare nehmen weniger.': {
     fr: `${quoted('{name}')} fait {mb}${NBSP}Mo. Certains formulaires acceptent moins.`, en: '“{name}” is {mb} MB. Some forms take less.',
@@ -54,6 +55,9 @@ export const PAGE_TEXTS = Object.freeze({
   },
   'Verbindung zur App unterbrochen.': { fr: "Connexion à l'app interrompue.", en: 'Connection to the app lost.' },
   'Fehler in der App': { fr: "Erreur dans l'app", en: 'Error in the app' },
+  'Die App antwortet mit Fehler {code}.': { fr: "L'app répond avec l'erreur {code}.", en: 'The app answers with error {code}.' },
+  'Anpassung für das Portal nicht geladen': { fr: 'Adaptation pour le portail non chargée', en: 'Adapter for the portal not loaded' },
+  'Keine Antwort aus dem Tab': { fr: "Pas de réponse de l'onglet", en: 'No response from the tab' },
   'Während einer Suche holt die Erweiterung keine Inserate. Nach der Suche bitte nochmals „Alle prüfen“ drücken.': {
     fr: `Pendant une recherche, l'extension ne récupère pas d'annonces. Après la recherche, merci d'appuyer encore une fois sur ${quoted('Tout évaluer')}.`,
     en: 'During a search the extension does not fetch ads. After the search, please press “Rate all” again.',
