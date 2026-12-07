@@ -207,7 +207,6 @@
     if (neueTreffer && neueTreffer.anzahl > 0 && punkte.length < MAX_AUCH) punkte.push(trefferZeile());
     $("auch").hidden = punkte.length === 0;
     $("auch-liste").replaceChildren(...punkte);
-    DanachRows.clearLineEnds($("auch-liste"));
   }
 
   // The line under the title, Termine und Fristen, Ihr Stand
@@ -425,7 +424,8 @@
   // The tabs of the forms report to the app; the list shows it on the way back.
   document.addEventListener("visibilitychange", () => { if (!document.hidden) laden(); });
   beobachten(nachsehen);
-  DanachRows.watchLineEnds($("auch-liste"));
+  // No «·» ends a line on Heute (#526): the date line, the card and Danach are cleared again whenever they change.
+  for (const id of ["heute-zeile", "karte-zeile", "karte-text", "karte-fuss", "auch-liste"]) window.DotLine.watchLineEnds($(id));
 
   (async () => {
     satz = await textsatz();

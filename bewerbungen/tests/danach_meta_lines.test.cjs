@@ -1,8 +1,10 @@
 // The lines under a task in «Danach» on Heute (#526, 0.4.0 design review S6 and the UI/UX check of #525): job and firm
 // stand on a line of their own, a full sentence such as «Follow-up due today, if there's still no reply.» too, and no
-// line ends in «·». The rows come from danach-rows.js as uebersicht.js builds them; the layout runs in a real browser
-// at 1280, 760 and 380 px in de, fr and en, uebersicht.html with its own styles and fonts. Every width is laid out in a
-// frame, since headless Chrome keeps its window at least 500 px wide. Invented data only.
+// line ends in «·». A line that is not a sentence ends in a hidden comma, so a screen reader hears where it ends (WCAG
+// 1.3.1). The rest of Heute keeps its line ends clear too: the date line under the title and the card's lines, through
+// DotLine.watchLineEnds. The rows come from danach-rows.js as uebersicht.js builds them; the layout runs in a real
+// browser at 1280, 760 and 380 px in de, fr and en, uebersicht.html with its own styles and fonts. Every width is laid
+// out in a frame, since headless Chrome keeps its window at least 500 px wide. Invented data only.
 "use strict";
 const test = require("node:test");
 const assert = require("node:assert/strict");
@@ -28,6 +30,7 @@ const ROUNDING_PX = 1;
 const read = (name) => fs.readFileSync(path.join(SEITEN, name), "utf8");
 const texte = require("../seiten/texte.js");
 const L = require("../seiten/uebersicht-logik.js");
+const H = require("../seiten/heute-logic.js");
 const DanachRows = fs.existsSync(path.join(SEITEN, "danach-rows.js")) ? require("../seiten/danach-rows.js") : null;
 const rowsModule = () => {
   assert.ok(DanachRows, "seiten/danach-rows.js builds the rows under Danach");
@@ -59,7 +62,7 @@ function inLanguage(language, check) {
 const t = (key, values) => texte.text(key, "stelle-sie", values);
 const job = (stelle, firma) => ({ id: `${stelle}-${firma}`, stelle, firma, status: "Beworben" });
 const followUp = (faellig) => ({ art: "nachfragen", eintraege: [{ bewerbung: job("Data Analyst", "Muster Versicherung AG"),
-  schritt: { art: "nachfragen", zusatz: "2026-12-01", faellig, firma: "Muster Versicherung AG" } }] });
+  schritt: { art: "nachfragen", zusatz: "2026-11-29", faellig, firma: "Muster Versicherung AG" } }] });
 
 // (a) Which parts share a line
 test("job and firm stand alone, a full sentence stands alone, short facts share a line (#526)", () => {
@@ -82,12 +85,12 @@ test("job and firm stand alone, a full sentence stands alone, short facts share 
 test("a follow-up under Danach is its job line and its sentence, in de, fr and en (#526)", () => {
   const { under, lines } = rowsModule();
   const sentence = (language) => inLanguage(language, () =>
-    texte.t("Nachfragen ist seit {datum} fällig, falls noch keine Antwort da ist.", { datum: "01.12.2026" }));
+    texte.t("Nachfragen ist seit {datum} fällig, falls noch keine Antwort da ist.", { datum: "29.11.2026" }));
   const expected = Object.fromEntries(LANGUAGES.map((language) => [language, sentence(language)]));
-  assert.equal(expected.de, "Nachfragen ist seit 01.12.2026 fällig, falls noch keine Antwort da ist.");
+  assert.equal(expected.de, "Nachfragen ist seit 29.11.2026 fällig, falls noch keine Antwort da ist.");
   for (const language of ["fr", "en"]) {
     assert.notEqual(expected[language], expected.de, `the ${language} sentence comes from the catalog`);
-    assert.match(expected[language], /01\.12\.2026.*\.$/, `the ${language} sentence ends in a full stop`);
+    assert.match(expected[language], /29\.11\.2026.*\.$/, `the ${language} sentence ends in a full stop`);
   }
   for (const language of LANGUAGES) {
     const unter = inLanguage(language, () => under(followUp("seit"), t));
@@ -96,11 +99,42 @@ test("a follow-up under Danach is its job line and its sentence, in de, fr and e
   }
 });
 
+/** A node as App.el builds it, without a DOM: enough to read its text and its classes. */
+const nodeEl = (tag, attributes, ...children) => ({ tag, attributes: attributes || {},
+  children: children.flat().filter((child) => child !== null && child !== undefined && child !== false) });
+const textOf = (node) => (typeof node === "string" ? node : node.children.map(textOf).join(""));
+const hidden = (node) => typeof node !== "string" && (node.attributes.class === "visually-hidden" || node.attributes["aria-hidden"] === "true");
+const visibleText = (node) => (typeof node === "string" ? node : hidden(node) ? "" : node.children.map(visibleText).join(""));
+const metaOf = (row) => row.children.find((child) => child.attributes?.class === "today__task-text")
+  .children.find((child) => child.attributes?.class === "today__meta");
+
+test("a screen reader hears a comma after each line that is not a sentence, nobody sees it (#526, WCAG 1.3.1)", () => {
+  const { under, row } = rowsModule();
+  const meta = metaOf(row("Nachfragen", under(followUp("seit"), t), nodeEl("button", {}, "Öffnen"), nodeEl));
+  assert.equal(textOf(meta), "Data Analyst, Muster Versicherung AG, Nachfragen ist seit 29.11.2026 fällig, falls noch keine Antwort da ist.");
+  const lines = meta.children.filter((child) => typeof child !== "string");
+  assert.equal(lines.length, 2);
+  const [jobLine, sentenceLine] = lines;
+  const last = jobLine.children[jobLine.children.length - 1];
+  assert.deepEqual([last.attributes.class, textOf(last)], ["visually-hidden", ","], "the job line ends in a hidden comma");
+  assert.equal(visibleText(jobLine), "Data Analyst, Muster Versicherung AG", "and shows no comma at its end");
+  assert.ok(!sentenceLine.children.some((child) => child.attributes?.class === "visually-hidden" && textOf(child) === ","),
+    "a sentence ends in its own full stop");
+  const facts = metaOf(row("Durchgang", { parts: ["Frist 11.12.2026", "Follow-up due today, if there's still no reply.", "fürs RAV"], job: "" },
+    null, nodeEl));
+  assert.equal(textOf(facts), "Frist 11.12.2026, Follow-up due today, if there's still no reply. fürs RAV", "the last line has no comma");
+});
+
 test("Heute builds its Danach rows with danach-rows.js and keeps their line ends clear (#526)", () => {
   const page = read("uebersicht.js");
   assert.match(page, /DanachRows\.row\(/);
   assert.match(page, /DanachRows\.under\(e, t\)/);
-  assert.match(page, /DanachRows\.watchLineEnds\(\$\("auch-liste"\)\)/);
+  const watched = /for \(const id of \[([^\]]*)\]\) window\.DotLine\.watchLineEnds\(\$\(id\)\);/.exec(page);
+  assert.ok(watched, "uebersicht.js watches its «·» lines with DotLine.watchLineEnds");
+  assert.deepEqual(JSON.parse(`[${watched[1]}]`), ["heute-zeile", "karte-zeile", "karte-text", "karte-fuss", "auch-liste"],
+    "the date line, the card and Danach");
+  assert.match(page, /\$\("heute-zeile"\)\.replaceChildren\(\.\.\.dotLine\(\[H\.todayLine/, "the date line is a «·» line");
+  assert.match(page, /\$\("karte-fuss"\)\.replaceChildren\(\.\.\.dotLine\(jobroom\)\)/, "and so is the card's meta line");
   assert.doesNotMatch(page, /function auchUnter/, "one place says what stands under a task");
   const html = read("uebersicht.html");
   const at = (name) => html.indexOf(`<script src="/${name}"></script>`);
@@ -108,7 +142,8 @@ test("Heute builds its Danach rows with danach-rows.js and keeps their line ends
   assert.ok(at("danach-rows.js") < at("uebersicht.js"), "and before the page");
   assert.match(fs.readFileSync(path.join(__dirname, "..", "app.py"), "utf8"), /"\/danach-rows\.js": "danach-rows\.js"/);
   assert.match(read("heute.css"), /\.today__meta-line \{ display: block; \}/);
-  assert.match(read("heute.css"), /\.whole-part--line-end > \[aria-hidden="true"\] \{ visibility: hidden; \}/);
+  assert.match(read("stil.css"), /\.whole-part--line-end > \[aria-hidden="true"\] \{ visibility: hidden; \}/,
+    "every page with DotLine can clear its line ends");
 });
 
 // (b) The layout in a real browser
@@ -137,8 +172,24 @@ function rowsOf(language) {
   });
 }
 
-// Runs in the page: every row in #auch-liste, then each line under a task, each part and each «·» as measured.
-const MEASURE = (rows) => `
+/** The other «·» lines of Heute in one language, long as they get: the date line, the card's eyebrow, text and meta line. */
+function otherLinesOf(language) {
+  return inLanguage(language, () => {
+    const waiting = H.waiting(4);
+    const jobroom = { art: "rav", eintraege: ["Muster AG", "Beispiel GmbH", "Probe SA"].map((firma) => ({ bewerbung: job("Assistentin", firma),
+      schritt: { art: "rav", bis: "2026-12-06", jobroomDue: "tomorrow" } })) };
+    return [
+      { id: "heute-zeile", parts: [H.todayLine(new Date(2026, 11, 5)), texte.text(waiting.key, "stelle-sie", waiting.values)] },
+      { id: "karte-zeile", parts: [texte.t("Nächster Schritt"), "Projektleiterin Digitalisierung und Prozessmanagement, Beispiel Kantonalbank Musterstadt"] },
+      { id: "karte-text", parts: [t("heute.durchgang.anzahl", { anzahl: 5 }), t("heute.durchgang.unter")] },
+      { id: "karte-fuss", parts: L.jobroomMeta(jobroom, false) },
+    ].map((line) => ({ ...line, language }));
+  });
+}
+
+// Runs in the page: every row in #auch-liste, then each line under a task, each part and each «·» as measured; then
+// the date line and the card's lines in each language, drawn anew while DotLine.watchLineEnds watches them.
+const MEASURE = (rows, others) => `
   const el = (tag, attributes, ...children) => {
     const node = document.createElement(tag);
     for (const [name, value] of Object.entries(attributes || {})) node.setAttribute(name, value);
@@ -146,23 +197,39 @@ const MEASURE = (rows) => `
     return node;
   };
   const rows = ${JSON.stringify(rows)};
-  for (let node = document.getElementById("auch"); node; node = node.parentElement) node.hidden = false;
+  const others = ${JSON.stringify(others)};
+  for (const id of ["auch", "karte", "karte-fuss"]) {
+    for (let node = document.getElementById(id); node; node = node.parentElement) node.hidden = false;
+  }
   const list = document.getElementById("auch-liste");
   list.replaceChildren(...rows.map((row) => DanachRows.row(row.title, row, el("button", { type: "button", class: "btn" }, "Bewerbung öffnen"), el)));
-  DanachRows.watchLineEnds(list);
+  for (const id of ["heute-zeile", "karte-zeile", "karte-text", "karte-fuss", "auch-liste"]) DotLine.watchLineEnds(document.getElementById(id));
   // watchLineEnds clears the line ends again once the fonts are in, before this measures
   await document.fonts.ready;
   const box = (node) => node.getBoundingClientRect();
+  const partsOf = (line) => [...line.querySelectorAll(":scope > .whole-part")].map((part) => {
+    const dot = part.querySelector(':scope > [aria-hidden="true"]');
+    const next = part.nextElementSibling;
+    return { text: part.firstChild.textContent, top: box(part).top, bottom: box(part).bottom,
+      dot: Boolean(dot) && getComputedStyle(dot).visibility === "visible", nextTop: next ? box(next).top : null };
+  });
+  const commaOf = (line) => {
+    const last = line.lastElementChild;
+    return last && last.classList.contains("visually-hidden") ? { text: last.textContent, width: box(last).width } : null;
+  };
+  const measuredRows = [...list.children].map((task, index) => ({ index, titleBottom: box(task.querySelector("strong")).bottom,
+    lines: [...task.querySelectorAll(".today__meta-line")].map((line) => ({ display: getComputedStyle(line).display,
+      top: box(line).top, bottom: box(line).bottom, comma: commaOf(line), parts: partsOf(line) })) }));
+  const measuredOthers = [];
+  for (const other of others) {
+    const line = document.getElementById(other.id);
+    line.replaceChildren(...DotLine.render(other.parts, el));
+    // the watcher's MutationObserver runs before this continues
+    await Promise.resolve();
+    measuredOthers.push({ id: other.id, language: other.language, wanted: other.parts.length, parts: partsOf(line) });
+  }
   const measured = JSON.stringify({ fonts: document.fonts.check("16px 'DM Sans'"), pageWidth: document.documentElement.scrollWidth,
-    rows: [...list.children].map((task, index) => ({ index, titleBottom: box(task.querySelector("strong")).bottom,
-      lines: [...task.querySelectorAll(".today__meta-line")].map((line) => ({ display: getComputedStyle(line).display,
-        top: box(line).top, bottom: box(line).bottom,
-        parts: [...line.querySelectorAll(":scope > .whole-part")].map((part) => {
-          const dot = part.querySelector(':scope > [aria-hidden="true"]');
-          const next = part.nextElementSibling;
-          return { text: part.firstChild.textContent, top: box(part).top, bottom: box(part).bottom,
-            dot: Boolean(dot) && getComputedStyle(dot).visibility === "visible", nextTop: next ? box(next).top : null };
-        }) })) })) });
+    rows: measuredRows, others: measuredOthers });
   if (parent !== window) parent.postMessage(measured, "*");
   else document.body.append(Object.assign(document.createElement("pre"), { id: "measured", textContent: measured }));`;
 
@@ -181,11 +248,11 @@ const FRAME = (page, width) => `<!doctype html><body style="margin:0">
   <script>addEventListener("message", (e) => { const out = document.createElement("pre"); out.id = "measured";
     out.textContent = e.data; document.body.append(out); });</script></body>`;
 
-function measure(width, rows) {
+function measure(width, rows, others) {
   const folder = fs.mkdtempSync(path.join(os.tmpdir(), "danach-meta-lines-"));
   try {
     const page = path.join(folder, "uebersicht.html");
-    fs.writeFileSync(page, pageHtml(MEASURE(rows)));
+    fs.writeFileSync(page, pageHtml(MEASURE(rows, others)));
     const frame = path.join(folder, "frame.html");
     fs.writeFileSync(frame, FRAME(pathToFileURL(page).href, width));
     const run = spawnSync(CHROME, ["--headless=new", "--no-sandbox", "--disable-gpu", "--hide-scrollbars", "--no-first-run",
@@ -200,20 +267,25 @@ function measure(width, rows) {
   }
 }
 
+/** Each visible «·» in `parts` with nothing after it on its line. */
+const dotsAtLineEnds = (name, parts) => parts.filter((part) => part.dot && (part.nextTop === null || part.nextTop >= part.bottom - ROUNDING_PX))
+  .map((part) => `${name}: a line ends in «·» after «${part.text}»`);
+
 /** Every way the measured rows break the rules of #526, as sentences; none means the layout holds. */
 function breaches(rows, measuredRows) {
   return measuredRows.flatMap(({ index, titleBottom, lines }) => {
     const row = rows[index];
     const name = `${row.language} «${row.title}»`;
-    const found = [];
-    const parts = lines.flatMap((line) => line.parts);
-    for (const part of parts.filter((one) => one.dot)) {
-      if (part.nextTop === null || part.nextTop >= part.bottom - ROUNDING_PX) found.push(`${name}: a line ends in «·» after «${part.text}»`);
-    }
-    for (const line of lines) {
+    const found = dotsAtLineEnds(name, lines.flatMap((line) => line.parts));
+    lines.forEach((line, at) => {
       if (line.display !== "block") found.push(`${name}: a line under the task is ${line.display}, not a line of its own`);
       if (line.top < titleBottom - ROUNDING_PX) found.push(`${name}: a line sits beside the title`);
-    }
+      const lastText = line.parts.length ? line.parts[line.parts.length - 1].text : "";
+      const wantsComma = at < lines.length - 1 && !/[.!?]$/.test(lastText);
+      if (wantsComma && line.comma?.text !== ",") found.push(`${name}: no hidden comma after «${lastText}»`);
+      if (!wantsComma && line.comma) found.push(`${name}: a hidden comma after «${lastText}», which ends its row or a sentence`);
+      if (line.comma && line.comma.width > ROUNDING_PX) found.push(`${name}: the comma after «${lastText}» shows (${line.comma.width} px)`);
+    });
     for (const wanted of [row.job, ...row.sentences].filter(Boolean)) {
       const line = lines.find((one) => one.parts.some((part) => part.text === wanted));
       if (!line) found.push(`${name}: «${wanted}» is missing`);
@@ -231,10 +303,15 @@ for (const width of WIDTHS) {
     { skip: SKIP }, () => {
       const rows = LANGUAGES.flatMap(rowsOf);
       assert.ok(rows.some((row) => row.sentences.length && row.job), "a row with a follow-up sentence is among them");
-      const measured = measure(width, rows);
+      const others = LANGUAGES.flatMap(otherLinesOf);
+      const measured = measure(width, rows, others);
       assert.ok(measured.fonts, "DM Sans is loaded, as in the app");
       assert.ok(measured.pageWidth <= width, `no horizontal scroll at ${width} px (${measured.pageWidth} px)`);
       assert.equal(measured.rows.length, rows.length);
       assert.deepEqual(breaches(rows, measured.rows), []);
+      assert.equal(measured.others.length, others.length);
+      for (const other of measured.others) assert.equal(other.parts.length, other.wanted, `${other.language} #${other.id} is drawn whole`);
+      assert.deepEqual(measured.others.flatMap((other) => dotsAtLineEnds(`${other.language} #${other.id}`, other.parts)), [],
+        "the date line under the title and the card's lines end no line in «·»");
     });
 }

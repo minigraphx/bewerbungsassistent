@@ -117,7 +117,7 @@ test("the rows measured here are built as uebersicht.js builds them", () => {
   assert.ok(source.includes("DanachRows.row("), "a task is built by danach-rows.js (#526)");
   assert.ok(rows.includes('el("li", { class: "today__task" },'), "a task is an li.today__task");
   assert.ok(rows.includes('el("span", { class: "today__task-text" }, el("strong", {}, titel),'), "its text is a span with a strong title");
-  assert.ok(rows.includes('el("span", { class: "today__meta-line" }, dotLine().render(line, el))'), "each line under it is a «·» line");
+  assert.ok(rows.includes('el("span", { class: "today__meta-line" }, dotLine().render(line, el)'), "each line under it is a «·» line");
   assert.ok(source.includes('const klasse = danach ? "btn" : "btn btn--primary";'), "the button of a task is a plain .btn");
 });
 

@@ -32,8 +32,6 @@
 .today__meta { font-size: 14px; line-height: 20px; color: var(--text-muted); }
 /* #526: job and firm, a full sentence and a group of short facts each start a line (danach-rows.js) */
 .today__meta-line { display: block; }
-/* the «·» before a part that wrapped to the next line, hidden but keeping its width so nothing moves */
-.whole-part--line-end > [aria-hidden="true"] { visibility: hidden; }
 .today__task .btn { flex: none; }
 /* Beside the button the text would keep one or two words per line: on a narrow screen the button goes below it (#352) */
 @media (max-width: 480px) {

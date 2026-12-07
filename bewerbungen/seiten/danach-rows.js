@@ -1,17 +1,14 @@
 "use strict";
 // The rows under «Danach» on Heute (#352, #526): a task, the lines under it and its button. Job and firm stand on a
 // line of their own and so does a full sentence such as «Nachfragen ist heute fällig, …»; short facts share a «·» line
-// (dot-line.js). A line may still wrap between two short facts on a narrow screen, so `clearLineEnds` hides the «·»
-// of a part whose next part starts a new line: no line under a task ends in «·». Built from the page's `el`, so the
-// layout test lays out exactly these rows (tests/danach_meta_lines.test.cjs).
+// (dot-line.js; the page keeps the list clear of line ends in «·» with DotLine.watchLineEnds). A line that ends
+// without a full stop carries a hidden comma, so a screen reader hears where it ends (WCAG 1.3.1). Built from the
+// page's `el`, so the layout test lays out exactly these rows (tests/danach_meta_lines.test.cjs).
 (root => {
   const overview = () => (typeof module !== "undefined" ? require("./uebersicht-logik.js") : root.UebersichtLogik);
   const dotLine = () => (typeof module !== "undefined" ? require("./dot-line.js") : root.DotLine);
 
   const SENTENCE_END = /[.!?]$/;
-  const LINE_END = "whole-part--line-end";
-  // A part is on the next line when it starts below the bottom of the part before it, give or take a rounding.
-  const ROUNDING_PX = 1;
 
   const isSentence = part => SENTENCE_END.test(String(part).trim());
 
@@ -42,37 +39,23 @@
     return grouped.map(line => line.parts);
   }
 
-  /** An li.today__task: the title, a span.today__meta-line per line of `unter` ({ parts, job }) and the button. */
+  /** A span.today__meta-line; one before another and without a full stop ends in a hidden comma, as dot-line.js does. */
+  function metaLine(line, more, el) {
+    const comma = more && !isSentence(line[line.length - 1]) ? el("span", { class: "visually-hidden" }, ",") : null;
+    return el("span", { class: "today__meta-line" }, dotLine().render(line, el), comma);
+  }
+
+  /** An li.today__task: the title, a line of `unter` ({ parts, job }) per span.today__meta-line and the button. */
   function row(titel, unter, knopf, el) {
     const meta = lines(unter.parts, unter.job);
+    const shown = meta.map((line, index) => metaLine(line, index < meta.length - 1, el));
     return el("li", { class: "today__task" },
       el("span", { class: "today__task-text" }, el("strong", {}, titel),
-        meta.length ? el("span", { class: "today__meta" },
-          meta.map(line => el("span", { class: "today__meta-line" }, dotLine().render(line, el)))) : null),
+        shown.length ? el("span", { class: "today__meta" }, shown.flatMap((line, index) => (index ? [" ", line] : [line]))) : null),
       knopf);
   }
 
-  /** Hides the «·» of each part in `container` whose next part starts a new line; it keeps its width, so nothing moves. */
-  function clearLineEnds(container) {
-    const parts = [...container.querySelectorAll(".whole-part")];
-    parts.forEach(part => part.classList.remove(LINE_END));
-    const ending = parts.filter(part => {
-      const next = part.nextElementSibling;
-      return next && next.classList.contains("whole-part")
-        && next.getBoundingClientRect().top >= part.getBoundingClientRect().bottom - ROUNDING_PX;
-    });
-    ending.forEach(part => part.classList.add(LINE_END));
-  }
-
-  /** Keeps `container` clear of line ends in «·» as fonts load and its width changes. */
-  function watchLineEnds(container) {
-    const clear = () => clearLineEnds(container);
-    clear();
-    if (root.document?.fonts) root.document.fonts.ready.then(clear);
-    if (typeof root.ResizeObserver === "function") new root.ResizeObserver(clear).observe(container);
-  }
-
-  const api = { under, lines, row, clearLineEnds, watchLineEnds, isSentence };
+  const api = { under, lines, row, isSentence };
   if (typeof module !== "undefined") module.exports = api;
   else root.DanachRows = api;
 })(typeof window !== "undefined" ? window : globalThis);
