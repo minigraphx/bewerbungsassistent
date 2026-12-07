@@ -176,8 +176,21 @@
     return t(hinweise.length === 1 ? "versand.erfasst-hinweis" : "versand.erfasst-hinweise", { hinweise: hinweise.join(" · ") });
   }
 
+  /**
+   * What the card «Stellentext» says about a missing ad text (G37, #527): a failed load is a warning line of its own,
+   * worded by `reason` (PortalStatus.missingReason, a status as on Stellen); the grey hint then only says what to do,
+   * else it gives the reason first. The page names its own field «below»; without a link only pasting is left.
+   */
+  function missingAd(fehlt, withLink, reason) {
+    if (!fehlt) return { warning: "", hint: "" };
+    const way = withLink ? Texte.t("Das Inserat öffnen und mit der Erweiterung speichern oder den Text unten einfügen.")
+      : Texte.t("Den Text des Inserats unten einfügen.");
+    const warning = fehlt.warnung ? reason(fehlt) : "";
+    return { warning, hint: warning ? way : `${fehlt.grund} ${way}` };
+  }
+
   const texte = {
-    jobroomFields, jobroomValue, gradeWord, cvFact, approvalState, reviewCount, reviewFoot, changedElsewhere, requirementLine, letterState, endingHint, withoutVariant,
+    missingAd, jobroomFields, jobroomValue, gradeWord, cvFact, approvalState, reviewCount, reviewFoot, changedElsewhere, requirementLine, letterState, endingHint, withoutVariant,
     ravState, ravButton, formVersion, sentVersion, recorded,
     stepName: id => aus(STEP_NAMES, id),
     // A part the page does not know shows as stored.

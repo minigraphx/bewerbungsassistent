@@ -581,5 +581,13 @@
       "du": "Envoi enregistré. La version envoyée reste enregistrée. Remarques\u00a0: {hinweise}"
     },
     "en": {"sie": "Recorded as sent. The version sent stays saved. Remarks: {hinweise}"}
+  },
+  "Das Inserat öffnen und mit der Erweiterung speichern oder den Text unten einfügen.": {
+    "fr": "Ouvrir l'annonce et l'enregistrer avec l'extension, ou coller le texte ci-dessous.",
+    "en": "Open the ad and save it with the extension, or paste the text below."
+  },
+  "Den Text des Inserats unten einfügen.": {
+    "fr": "Coller le texte de l'annonce ci-dessous.",
+    "en": "Paste the text of the ad below."
   }
 }
