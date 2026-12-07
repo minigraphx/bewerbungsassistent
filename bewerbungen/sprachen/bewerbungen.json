@@ -96,7 +96,6 @@
   "passt knapp": {"fr": "correspond tout juste", "en": "barely fits"},
   "passt wenig": {"fr": "correspond peu", "en": "fits poorly"},
   "Note {note} von 6, {wort}": {"fr": "Note {note} sur 6, {wort}", "en": "Grade {note} of 6, {wort}"},
-  "keine Note": {"fr": "pas de note", "en": "no grade"},
 
   "{bewerbungen} verwerfen?": {"fr": "Écarter {bewerbungen}\u00a0?", "en": "Discard {bewerbungen}?"},
   "1 schon verschickte wird zurückgezogen.": {"fr": "1 déjà envoyée sera retirée.", "en": "1 already sent will be withdrawn."},

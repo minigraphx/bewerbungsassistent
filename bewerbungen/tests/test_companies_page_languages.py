@@ -201,7 +201,8 @@ REVIEWED = {
     "Speichern": ("Enregistrer", "Save"),
     "Wert selbst angeben": ("Indiquer la valeur", "Type in the value"),
     "Neu": ("Nouvelles", "New"),
-    "In Bewerbungen": ("Dans Candidatures", "In Applications"),
+    # the UI/UX ruling on #524
+    "In Bewerbungen": ("Dans les candidatures", "In applications"),
     # the tab once «Verworfen», named by the criterion of #489
     "Passt nicht": ("Ne convient pas", "Does not fit"),
     # the UI/UX ruling on #423

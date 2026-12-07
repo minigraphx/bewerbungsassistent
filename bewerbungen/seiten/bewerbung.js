@@ -20,7 +20,7 @@
   const Texte = window.Texte;
   const { text: textAus } = Texte;
   const $ = id => document.getElementById(id);
-  const ID = new URLSearchParams(location.search).get("id");
+  const ID =new URLSearchParams(location.search).get("id");
   const FELDER = ["firma", "stelle", "firma_schluessel", "ort", "pensum", "vermittler", "portal", "link", "formular_link",
                   "variante", "passung", "eingetragen_am", "beworben_am", "frist", "gespraech_am", "absage_am",
                   "adresse", "kontaktperson", "kontakt", "notiz"];  // no stage: only the pill changes it (#486, D)
@@ -83,7 +83,7 @@
     stand.zeigeKopf(b, daten.status);
     $("schnupper-knopf").hidden = satz !== "lehrstelle-du";
     $("kopf-note").replaceChildren(note(b.passung));
-    window.BewerbungWieder.zeige(b);  // G109: the job came again with a new ad
+    window.BewerbungWieder.zeige(b, daten.portal_namen);  // G109: the job came again with a new ad
   }
 
   function zeigeSchritte() {
@@ -172,7 +172,7 @@
     const fakten = [
       [t("bewerbung.feld-firma"), b.firma], [Texte.t("Ort"), b.ort], [Texte.t("Pensum"), b.pensum],
       [Texte.t("Kontakt"), [b.kontaktperson, b.kontakt].filter(Boolean).join(", ")],
-      [Texte.t("Gefunden"), [b.portal || b.vermittler, datum(b.eingetragen_am)].filter(Boolean).join(", ")],
+      [Texte.t("Gefunden"), [L.portalName(b.portal, daten.portal_namen) || b.vermittler, datum(b.eingetragen_am)].filter(Boolean).join(", ")],
       [Texte.t("Lebenslauf"), BT.cvFact(b, daten)],
       [Texte.t("Frist"), datum(b.frist)],
       ...(rav ? [[Texte.t("RAV"), b.rav_zuweisung ? Texte.t("Zuweisung") : Texte.t("keine Zuweisung")]] : []),

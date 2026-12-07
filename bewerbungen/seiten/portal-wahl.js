@@ -20,7 +20,8 @@ window.PortalWahl = (() => {
         status($("portale-meldung"), fehler.message, "hinweis");
       }
     });
-    return el("li", {}, el("label", { class: "auswahl" }, kasten, ` ${portal.name}`, el("span", { class: "leise" }, ` (${portal.hinweis})`)),
+    // The name the app shows (#524), «Job-Room»; the box keeps the stored key
+    return el("li", {}, el("label", { class: "auswahl" }, kasten, ` ${portal.anzeige || portal.name}`, el("span", { class: "leise" }, ` (${portal.hinweis})`)),
       grund(portal), portal.name === SPEZIAL ? el("p", { class: "field__hint" }, fragenLink("warum-ist-ictjobs-an-oder-aus", window.Texte.t("Warum ictjobs an oder aus ist"))) : null);
   }
 

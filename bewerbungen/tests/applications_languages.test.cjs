@@ -81,7 +81,13 @@ test("the column labels and the grade of a row come in the app language", () => 
     { stand: "Status", note: "Grade", schritt: "Next step", bis: "Due", erfasst: "Added", geaendert: "Status changed" });
   assert.equal(inLanguage("fr", () => A.gradeLabel(4.5)), "Note 4.5 sur 6, correspond bien");
   assert.equal(inLanguage("en", () => A.gradeLabel(6)), "Grade 6 of 6, fits very well");
-  assert.deepEqual(inLanguage("en", () => [A.gradeWord(4), A.gradeWord(3), A.noGrade()]), ["barely fits", "fits poorly", "no grade"]);
+  assert.deepEqual(inLanguage("en", () => [A.gradeWord(4), A.gradeWord(3), A.noGrade()]), ["barely fits", "fits poorly", "no grade yet"]);
+});
+
+test("a row without a grade reads as on Stellen (#524)", () => {
+  assert.equal(A.noGrade(), "noch keine Note");
+  assert.equal(inLanguage("fr", () => A.noGrade()), "pas encore de note");
+  assert.equal(inLanguage("en", () => A.noGrade()), "no grade yet");
 });
 
 test("discarding the ticked ones asks, notes and ends in French", () => {

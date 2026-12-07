@@ -16,6 +16,7 @@ import page_note
 import pdf_thumbnail
 import pruefung
 import routes_missing_ads
+import search_plan
 import unterlagen
 import versand
 from dateien import im_ordner, schreibe_atomar
@@ -79,6 +80,7 @@ def details(k, parameter, body):
         "max_datei": MAX_FILE_BYTES,
         "varianten": k.varianten().alle(),
         "status": list(STATUS),
+        "portal_namen": search_plan.PORTAL_NAMES,  # «Job-Room» as Stellen names it (#524)
     })
 
 

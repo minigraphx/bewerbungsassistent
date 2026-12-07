@@ -16,6 +16,9 @@
   // reposts.MAX_REPOSTS: the app keeps only the newest, so a full list may stand for more reposts
   const MAX_REPOSTS = 20;
 
+  /** How the app names a stored portal (#524, `portal_namen` of the answers): «Job-Room»; the key when it gives none. */
+  const portalName = (portal, namen) => (namen && Object.prototype.hasOwnProperty.call(namen, portal) ? namen[portal] : portal);
+
   const parts = iso => (typeof iso === "string" && /^\d{4}-\d{2}-\d{2}$/.test(iso) ? iso.split("-").map(Number) : null);
 
   /** „18.11.“ */
@@ -48,13 +51,13 @@
     return list.length ? list.reduce((a, b) => (b.datum >= a.datum ? b : a)) : null;
   }
 
-  /** The notice on the application's page: { title, text, link } or null. */
-  function applicationNotice(entry) {
+  /** The notice on the application's page: { title, text, link } or null; `namen` as the app names portals. */
+  function applicationNotice(entry, namen = {}) {
     const last = latest(entry);
     if (!last) return null;
     const Texte = texts();
     const count = reposts(entry).length;
-    const words = { datum: long(last.datum), portal: last.portal, anzahl: count };
+    const words = { datum: long(last.datum), portal: portalName(last.portal, namen), anzahl: count };
     const text = count === 1 ? Texte.t("Am {datum} stand dieses Inserat nochmals auf {portal}.", words)
       : count >= MAX_REPOSTS ? Texte.t("Zuletzt am {datum} auf {portal}, insgesamt mindestens {anzahl}-mal.", words)
         : Texte.t("Zuletzt am {datum} auf {portal}, insgesamt {anzahl}-mal.", words);
@@ -119,10 +122,10 @@
   const links = hit => (hit && Array.isArray(hit.weitere) ? hit.weitere.filter(w => w && safeLink(w.link)) : []);
 
   /** Links of other portals, „Auch auf jobscout24“ as before. */
-  function otherPortals(hit) {
+  function otherPortals(hit, namen = {}) {
     const Texte = texts();
     return links(hit).filter(w => w.portal !== hit.portal)
-      .map(w => ({ text: Texte.t("Auch auf {portal}", { portal: w.portal }), link: w.link }));
+      .map(w => ({ text: Texte.t("Auch auf {portal}", { portal: portalName(w.portal, namen) }), link: w.link }));
   }
 
   /** „+1“ in the list counts the other portals, each once. */
@@ -131,11 +134,11 @@
   }
 
   /** The same ad on the hit's own portal: { summary, links } or null. */
-  function sameAds(hit) {
+  function sameAds(hit, namen = {}) {
     const same = links(hit).filter(w => w.portal === hit.portal);
     if (!same.length) return null;
     const Texte = texts();
-    const words = { anzahl: same.length, portal: hit.portal };
+    const words = { anzahl: same.length, portal: portalName(hit.portal, namen) };
     return {
       summary: same.length === 1 ? Texte.t("Dasselbe Inserat einmal mehr auf {portal}", words)
         : Texte.t("Dasselbe Inserat {anzahl}-mal mehr auf {portal}", words),
@@ -185,7 +188,7 @@
       const Texte = texts();
       return Texte.t("vielleicht dieselbe Stelle");
     },
-    short, long, safeLink, applicationNotice, listPart, discardedLine, otherPortals, otherPortalCount, sameAds, suspected, runHint,
+    short, long, safeLink, portalName, applicationNotice, listPart, discardedLine, otherPortals, otherPortalCount, sameAds, suspected, runHint,
     setAsideChip, setAsideNotice, archivedLine,
   };
   if (typeof module !== "undefined") module.exports = logic;
