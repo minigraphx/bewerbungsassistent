@@ -231,7 +231,7 @@
   function zeigeDetail(treffer) {
     if (!treffer) return $("detail").replaceChildren();
     const b = treffer.bewertung;
-    const weitere = W.otherPortals(treffer).map(w => el("li", {}, el("a", { href: w.link, target: "_blank", rel: "noopener" }, w.text)));
+    const weitere = W.otherPortals(treffer, suchStand.namen).map(w => el("li", {}, el("a", { href: w.link, target: "_blank", rel: "noopener" }, w.text)));
     const schonHinweis = treffer.hinweis && !W.suspected(treffer) ? treffer.hinweis : "";
     const [knopf, textFeld] = inseratKnopf(treffer);
     const online = onlineText(treffer.alter_tage);
@@ -267,7 +267,7 @@
         { lehrstelle, alle: Texte.text("firmen.alle", satz), wo: Texte.text("firmen.titel", satz), nachPruefen: kununuGeprueft,
           ausschliessen: { text: Texte.text("firmen.ausschliessen", satz), aktion: () => schliesseAus(treffer) } }),
       weitere.length ? el("ul", { class: "search__more" }, weitere) : null,
-      wieder.gleicheInserate(treffer),
+      wieder.gleicheInserate(treffer, suchStand.namen),
       el("div", { class: "btn-row" }, knopf), textFeld].filter(Boolean));
   }
 
@@ -699,7 +699,7 @@
       return [Texte.t("Suche abgebrochen. Was schon gefunden war, ist da."), "hinweis"];
     }
     if (lauf.zustand === "fertig") return [Texte.t("Suche fertig."), "ok"];
-    return [dotLine(window.SuchlaufLogik.laufZeile(lauf.schritt || {})), ""];
+    return [dotLine(window.SuchlaufLogik.laufZeile(lauf.schritt || {}, suchStand.namen)), ""];
   }
 
   // The extension's worker may stop and lose this page's connection: without word for a while, the page asks.

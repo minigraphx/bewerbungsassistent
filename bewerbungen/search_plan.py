@@ -227,9 +227,12 @@ def _off(plan: SearchPlan, switched_off: list[str] | None) -> frozenset[str]:
 def chosen(plan: SearchPlan, switched_off: list[str] | None) -> SearchPlan:
     """The plan with the portals the person wants (MIN-388); nothing about a portal that is off."""
     off = _off(plan, switched_off)
-    targets = tuple(pair for pair in plan.hint_targets if pair[0].split(":")[0] not in off)
+    # a hint starts with the portal as the app names it (#524), «Job-Room: …»
+    named_off = off | {portal_name(portal) for portal in off}
+    targets = tuple(pair for pair in plan.hint_targets if pair[0].split(":")[0].strip() not in named_off)
     return dataclasses.replace(plan, portals=tuple(p for p in _portals_of_kind(plan.kind) if p not in off),
-                               hints=tuple(h for h in plan.hints if h.split(":")[0] not in off), hint_targets=targets,
+                               hints=tuple(h for h in plan.hints if h.split(":")[0].strip() not in named_off),
+                               hint_targets=targets,
                                jobscout24_problems=() if JOBSCOUT24 in off else plan.jobscout24_problems)
 
 
@@ -628,11 +631,13 @@ def _job_hints(nationwide: bool, portals: tuple[str, ...], cantons: tuple[str, .
 
 
 def _gap_hint(portal: str, field: str) -> str:
+    """The hint stands on Stellen, so it names the portal as the app does (#524), «Job-Room»."""
+    name = portal_name(portal)
     if field == FIELD_HOME:
-        return T(GAP_HOME, portal=portal)
+        return T(GAP_HOME, portal=name)
     if field == FIELD_POSTAL_CODE:
-        return T(GAP_POSTAL_CODE, portal=portal)
-    return T(GAP_CANTONS, portal=portal)
+        return T(GAP_POSTAL_CODE, portal=name)
+    return T(GAP_CANTONS, portal=name)
 
 
 def is_jobscout24_regions(label: str) -> bool:
