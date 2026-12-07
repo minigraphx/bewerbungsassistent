@@ -29,7 +29,7 @@ const loginBar = (set) => ({
 
 const noFormBar = (set) => ({
   titel: 'Aucun formulaire trouvé ici.',
-  text: `${pick(set, 'Ouvrez le formulaire vous-même', 'Ouvre le formulaire toi-même')}, il sera alors rempli. Déjà envoyé${NBSP}? Alors ${quoted(`Envoyé${NBSP}? Oui`)}.`,
+  text: `${pick(set, 'Ouvrez le formulaire vous-même', 'Ouvre le formulaire toi-même')}, il sera alors rempli. Déjà envoyé${NBSP}? Alors ${quoted(`Envoyée${NBSP}? Oui`)}.`,
 });
 
 function newAddressBar(set, entry, host) {
@@ -67,15 +67,15 @@ function ravEntryBar(set, position, total, entry) {
 function watchingBar(set, portal) {
   return {
     titel: `Recherche en cours${NBSP}: ${portal}.`,
-    text: `Cet onglet est utilisé par la recherche. Merci de ne rien cliquer et de ne pas le fermer, sinon elle s'arrête. ${pick(set, 'Vous pouvez', 'Tu peux')} continuer dans un autre onglet.`,
+    text: `Cet onglet est utilisé par la recherche. Merci de ne cliquer sur rien et de ne pas le fermer, sinon elle s'arrête. ${pick(set, 'Vous pouvez', 'Tu peux')} continuer dans un autre onglet.`,
   };
 }
 
 const UI = Object.freeze({
   sprache: 'fr',
   knoepfe: Object.freeze({
-    hier: 'Remplir ici', nicht_hier: 'Pas ici', ordner: 'Afficher les fichiers du dossier', abgeschickt: `Envoyé${NBSP}? Oui`,
-    stoppen: 'Arrêter de remplir', suche_abbrechen: 'Annuler la recherche', rav_ja: `Saisi${NBSP}? Oui`, rav_ueberspringen: 'Passer',
+    hier: 'Remplir ici', nicht_hier: 'Pas ici', ordner: 'Afficher les fichiers dans un dossier', abgeschickt: `Envoyée${NBSP}? Oui`,
+    stoppen: 'Arrêter de remplir', suche_abbrechen: 'Annuler la recherche', rav_ja: `Saisie${NBSP}? Oui`, rav_ueberspringen: 'Passer',
     rav_stoppen: 'Terminer', rav_formular: 'Vers le formulaire',
   }),
   legende: Object.freeze(['rempli', 'à compléter', 'à confirmer soi-même', "brouillon de l'IA, à vérifier"]),
@@ -84,8 +84,8 @@ const UI = Object.freeze({
   vonHand: 'Merci de le sélectionner à la main',
   pfadText: `Le navigateur ouvre la boîte de dialogue de fichiers. Y choisir ce dossier${NBSP}:`,
   imDialog: `Ou glisser les fichiers de là dans le formulaire. Dans la boîte de dialogue de fichiers, cela aide aussi${NBSP}: sur Mac ⇧⌘G et coller le chemin, sous Windows coller le chemin dans le champ ${quoted('Nom du fichier')}.`,
-  nachOben: 'Barre en haut',
-  nachUnten: 'Barre en bas',
+  nachOben: 'Barre vers le haut',
+  nachUnten: 'Barre vers le bas',
   schliessen: 'Fermer la barre',
 });
 
@@ -95,7 +95,7 @@ const RAV = Object.freeze({
   noForm: `Se connecter à Job-Room si nécessaire, puis appuyer sur ${quoted('Vers le formulaire')}. S'il n'apparaît toujours pas, Job-Room a changé${NBSP}: merci de saisir à la main.`,
   changed: "Le formulaire de Job-Room n'a pas l'aspect attendu, rien n'a donc été rempli. Merci de saisir à la main et d'enregistrer soi-même, ou de passer.",
   notRecorded: `L'entrée est enregistrée dans Job-Room, mais pas notée dans l'app${NBSP}:`,
-  failed: (firma, reason) => `${firma}${NBSP}: ${reason}`,
+  failed: (firma, reason) => `${firma}${NBSP}: ${reason.charAt(0).toLowerCase()}${reason.slice(1)}`, // lower case after a colon
   noted: (firma) => `Noté${NBSP}: ${firma}.`,
   skipped: (firma) => `Passé${NBSP}: ${firma}.`,
   next: (firma) => `Suite avec ${firma}…`,

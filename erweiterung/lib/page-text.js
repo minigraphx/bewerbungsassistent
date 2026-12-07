@@ -7,8 +7,10 @@ import { barText } from './bar-text.js';
 
 const NBSP = String.fromCharCode(0xa0); // a char code, so no file holds the raw character
 const quoted = (text) => `«${NBSP}${text}${NBSP}»`;
-// A value with this name is a reason written by the extension, so it is looked up as well
+// A value with this name is a reason written by the extension, so it is looked up as well; in French a reason after
+// a colon starts in lower case (UI/UX, #96)
 const REASON = 'fehler';
+const afterColon = (text, language) => (language === 'fr' ? text.charAt(0).toLowerCase() + text.slice(1) : text);
 
 export const PAGE_TEXTS = Object.freeze({
   // Notes of the scripts in a form and in Job-Room
@@ -32,7 +34,7 @@ export const PAGE_TEXTS = Object.freeze({
   'Datei nicht hochgeladen: {fehler}': { fr: `Fichier non téléversé${NBSP}: {fehler}`, en: 'File not uploaded: {fehler}' },
   'KI-Hilfe: {fehler}': { fr: `Aide de l'IA${NBSP}: {fehler}`, en: 'AI help: {fehler}' },
   'Datei nicht erhalten': { fr: 'Fichier non reçu', en: 'File not received' },
-  'Keine Antwort': { fr: 'Pas de réponse', en: 'No answer' },
+  'Keine Antwort': { fr: 'Pas de réponse', en: 'No response' },
   // Error messages of the service worker
   'Die Datei ist zu gross.': { fr: 'Le fichier est trop volumineux.', en: 'The file is too large.' },
   'Die Felder fehlen.': { fr: 'Les champs manquent.', en: 'The fields are missing.' },
@@ -48,7 +50,7 @@ export const PAGE_TEXTS = Object.freeze({
   'Die Firma fehlt.': { fr: "L'entreprise manque.", en: 'The company is missing.' },
   'Der Firmenname fehlt.': { fr: "Le nom de l'entreprise manque.", en: 'The company name is missing.' },
   'Nur die App und das Popup dürfen die Suche starten.': {
-    fr: "Seuls l'app et la fenêtre de l'extension peuvent lancer la recherche.", en: 'Only the app and the popup may start the search.',
+    fr: "Seuls l'app et le popup de l'extension peuvent lancer la recherche.", en: "Only the app and the extension's popup may start the search.",
   },
   'Verbindung zur App unterbrochen.': { fr: "Connexion à l'app interrompue.", en: 'Connection to the app lost.' },
   'Fehler in der App': { fr: "Erreur dans l'app", en: 'Error in the app' },
@@ -84,7 +86,7 @@ export function translatePage(text, language) {
     const found = text.match(pattern);
     if (!found) continue;
     return names.reduce((result, name, index) => {
-      const value = name === REASON ? translatePage(found[index + 1], language) : found[index + 1];
+      const value = name === REASON ? afterColon(translatePage(found[index + 1], language), language) : found[index + 1];
       return result.replace(`{${name}}`, () => value);
     }, words[language]);
   }

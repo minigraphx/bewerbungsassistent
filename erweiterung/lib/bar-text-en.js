@@ -65,7 +65,7 @@ function watchingBar(set, portal) {
 const UI = Object.freeze({
   sprache: 'en',
   knoepfe: Object.freeze({
-    hier: 'Fill in here', nicht_hier: 'Not here', ordner: 'Show files in folder', abgeschickt: 'Sent? Yes',
+    hier: 'Fill in here', nicht_hier: 'Not here', ordner: 'Show files in a folder', abgeschickt: 'Sent? Yes',
     stoppen: 'Stop filling in', suche_abbrechen: 'Cancel search', rav_ja: 'Entered? Yes', rav_ueberspringen: 'Skip',
     rav_stoppen: 'Finish', rav_formular: 'Go to form',
   }),

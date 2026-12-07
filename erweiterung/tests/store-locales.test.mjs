@@ -23,6 +23,14 @@ test('de: name and description word for word as before', () => {
     'Sucht Stellen und Lehrstellen nach dem Suchprofil, prüft Inserate auf Klick und gibt sie an die App Bewerbungsbegleiter.');
 });
 
+test('fr and en: the description UI/UX chose, the French one at the limit of 132', () => {
+  assert.equal(messages('fr').appDesc.message,
+    "Cherche postes et places d'apprentissage selon le profil de recherche, évalue les annonces et les passe à l'app Bewerbungsbegleiter.");
+  assert.equal(messages('fr').appDesc.message.length, MAX_DESCRIPTION);
+  assert.equal(messages('en').appDesc.message,
+    'Searches jobs and apprenticeships using the search profile, rates ads in one click and passes them to the Bewerbungsbegleiter app.');
+});
+
 for (const language of ['de', 'fr', 'en']) {
   test(`${language}: a name and a description the stores take`, () => {
     const { appName, appDesc } = messages(language);

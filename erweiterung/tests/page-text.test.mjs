@@ -61,10 +61,12 @@ test('de: a text stays as it is; an unknown text and an unknown language as well
 
 test('fr and en: a note with a value keeps the value, and a known reason inside it is translated as well', () => {
   assert.equal(translatePage('Pensum bitte selbst wählen.', 'fr'), "Merci de choisir le taux d'activité soi-même.");
-  assert.equal(translatePage('Datei nicht hochgeladen: Die Datei ist zu gross.', 'fr'), `Fichier non téléversé${NBSP}: Le fichier est trop volumineux.`);
+  assert.equal(translatePage('Datei nicht hochgeladen: Die Datei ist zu gross.', 'fr'), `Fichier non téléversé${NBSP}: le fichier est trop volumineux.`);
   assert.equal(translatePage('Datei nicht hochgeladen: Quota exceeded', 'en'), 'File not uploaded: Quota exceeded');
+  assert.equal(translatePage('KI-Hilfe: Keine Antwort', 'en'), 'AI help: No response', 'English keeps the capital');
+  assert.equal(translatePage('Datei nicht hochgeladen: Die Datei ist zu gross.', 'de'), 'Datei nicht hochgeladen: Die Datei ist zu gross.');
   assert.equal(translatePage('„lebenslauf.pdf“ ist 9 MB gross. Manche Formulare nehmen weniger.', 'en'), '“lebenslauf.pdf” is 9 MB. Some forms take less.');
-  assert.equal(translatePage('KI-Hilfe: Keine Antwort', 'fr'), `Aide de l'IA${NBSP}: Pas de réponse`);
+  assert.equal(translatePage('KI-Hilfe: Keine Antwort', 'fr'), `Aide de l'IA${NBSP}: pas de réponse`);
 });
 
 test('fr: a bar leaves the service worker with French notes and the words of its buttons', () => {

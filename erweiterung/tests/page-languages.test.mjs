@@ -81,7 +81,11 @@ test('fr: the bars say vous with Sie and tu with du, and put a no-break space be
   assert.equal(words.sentBar('stelle-sie', true, DAY).text, `Prochaine étape${NBSP}: saisir dans Job-Room.`);
   assert.equal(words.ravEntryBar('stelle-sie', 1, 3, ENTRY).titel, `Entrée 1 sur 3${NBSP}: Alpenblick SA, Analyst, 01.12.2026.`);
   assert.match(words.watchingBar('lehrstelle-du', 'jobs.ch').text, /Tu peux continuer dans un autre onglet\.$/);
-  assert.equal(words.ui.knoepfe.abgeschickt, `Envoyé${NBSP}? Oui`);
+  assert.equal(words.ui.knoepfe.abgeschickt, `Envoyée${NBSP}? Oui`);
+  assert.equal(words.ui.knoepfe.rav_ja, `Saisie${NBSP}? Oui`);
+  assert.equal(words.ui.knoepfe.ordner, 'Afficher les fichiers dans un dossier', 'as the app says it');
+  assert.match(words.noFormBar('stelle-sie').text, new RegExp(`«${NBSP}Envoyée${NBSP}\\? Oui${NBSP}»`));
+  assert.deepEqual([words.ui.nachOben, words.ui.nachUnten], ['Barre vers le haut', 'Barre vers le bas']);
   assert.deepEqual(words.rav.done(1, 2), { titel: `Terminé${NBSP}: 1 saisie, 2 passées.`, text: "L'aperçu dans l'app le montre." });
 });
 
@@ -101,6 +105,7 @@ test('en: the bars read as English sentences', () => {
     text: "This tab belongs to the search right now. Please don't click anything or close it, or the search ends. You can keep working in another tab.",
   });
   assert.equal(words.ui.knoepfe.hier, 'Fill in here');
+  assert.equal(words.ui.knoepfe.ordner, 'Show files in a folder', 'as the app says it');
   assert.deepEqual(words.rav.done(1, 2), { titel: 'Done: 1 entered, 2 skipped.', text: 'The overview in the app shows it.' });
 });
 
@@ -201,5 +206,5 @@ test('fr: a broken way to the app is told in French on the Job-Room bar', async 
   const { run, shown } = ravRun('fr');
   await run.start({ ids: ['r1', 'r2'] });
   await run.values(7);
-  assert.equal(shown.at(-1).titel, `Alpenblick SA${NBSP}: Connexion à l'app interrompue.`);
+  assert.equal(shown.at(-1).titel, `Alpenblick SA${NBSP}: connexion à l'app interrompue.`);
 });

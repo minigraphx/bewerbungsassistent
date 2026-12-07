@@ -38,12 +38,19 @@ test('fr: vous with Sie, tu with du, and the apprenticeship words only for an ap
   assert.match(permissionText('suche', 'lehrstelle-du', 'fr').text, /places d'apprentissage/);
   assert.match(permissionText('suche', 'stelle-du', 'fr').text, /trouver des postes/);
   assert.equal(permissionText('formulare', 'stelle-sie', 'fr').page.allow, "Donner l'autorisation");
+  assert.equal(permissionText('suche', 'stelle-sie', 'fr').foot,
+    "Ensuite, le navigateur la demande encore une fois lui-même. Si vous retirez votre clé API personnelle, l'extension rend l'autorisation.");
+  assert.equal(permissionText('suche', 'stelle-du', 'fr').does[1], 'remplir des formulaires de candidature quand tu le demandes');
+  assert.match(permissionText('formulare', 'lehrstelle-du', 'fr').text, /a besoin, une seule fois, de ton autorisation/);
 });
 
 test('en: apprenticeships only for an apprenticeship', () => {
   assert.match(permissionText('suche', 'lehrstelle-du', 'en').text, /apprenticeships/);
   assert.match(permissionText('suche', 'stelle-sie', 'en').text, /find jobs there/);
   assert.equal(permissionText('formulare', 'stelle-sie', 'en').question, 'May the extension fill in application forms?');
+  assert.equal(permissionText('suche', 'stelle-sie', 'en').foot,
+    'The browser then asks once more on its own. If you remove your personal API key, the extension gives the permission back.');
+  assert.equal(permissionText('formulare', 'stelle-sie', 'en').does[0], 'fill in forms in tabs you open from the app with “Open the form”');
 });
 
 test('the page takes its words and its language from the script', () => {
