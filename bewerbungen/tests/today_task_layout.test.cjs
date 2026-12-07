@@ -1,5 +1,5 @@
 // The rows under „Danach“ on Heute (#352), laid out by a real browser: uebersicht.html with its own styles and fonts,
-// each row built like auchZeile in uebersicht.js, its title and line from uebersicht-logik.js and texte.js.
+// each row built by danach-rows.js as on the page, its title and line from uebersicht-logik.js and texte.js.
 // On a narrow screen the button goes below the text, so the text keeps the width of the row.
 "use strict";
 const test = require("node:test");
@@ -14,7 +14,7 @@ const SEITEN = path.join(__dirname, "..", "seiten");
 const FONTS = path.join(__dirname, "..", "..", "lebenslauf", "fonts");
 const PAGE = path.join(SEITEN, "uebersicht.html");
 const STYLES = ["stil.css", "heute.css"];
-const SCRIPTS = ["texte.js", "dot-line.js", "uebersicht-logik.js"];
+const SCRIPTS = ["texte.js", "dot-line.js", "uebersicht-logik.js", "danach-rows.js"];
 const CHROMES = [process.env.CHROME_PATH, "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
   "/usr/bin/google-chrome", "/usr/bin/google-chrome-stable", "/usr/bin/chromium", "/usr/bin/chromium-browser"];
 const CHROME = CHROMES.find((candidate) => candidate && fs.existsSync(candidate));
@@ -36,10 +36,9 @@ const MEASURE = `
     return node;
   };
   const title = (art, count = 1, extra = {}) => UebersichtLogik.schrittText({ art, ...extra }, count, t).titel;
-  const row = (heading, under, button) => el("li", { class: "today__task" },
-    el("span", { class: "today__task-text" }, el("strong", {}, heading),
-      under.length ? el("span", { class: "today__meta" }, DotLine.render(under, el)) : null),
-    el("button", { type: "button", class: "btn" }, button));
+  // the first part names job and firm when it has a comma, as DanachRows.under gives it for a single application
+  const row = (heading, under, button) => DanachRows.row(heading, { parts: under, job: under.length > 1 && under[0].includes(",") ? under[0] : "" },
+    el("button", { type: "button", class: "btn" }, button), el);
   const rows = [
     row(title("entscheiden", 5), [t("heute.durchgang.anzahl", { anzahl: 5 }), t("heute.durchgang.unter")], "Durchgang beginnen"),
     row(title("abschicken", 3), ["Muster AG, Beispiel GmbH, Probe SA"], "Formulare öffnen"),
@@ -112,11 +111,13 @@ function measure(width) {
   }
 }
 
-test("the rows measured here are built like auchZeile in uebersicht.js", () => {
+test("the rows measured here are built as uebersicht.js builds them", () => {
   const source = read("uebersicht.js");
-  assert.ok(source.includes('el("li", { class: "today__task" },'), "a task is an li.today__task");
-  assert.ok(source.includes('el("span", { class: "today__task-text" }, el("strong", {}, titel),'), "its text is a span with a strong title");
-  assert.ok(source.includes('el("span", { class: "today__meta" }, dotLine(unter))'), "the line under it is a «·» line");
+  const rows = read("danach-rows.js");
+  assert.ok(source.includes("DanachRows.row("), "a task is built by danach-rows.js (#526)");
+  assert.ok(rows.includes('el("li", { class: "today__task" },'), "a task is an li.today__task");
+  assert.ok(rows.includes('el("span", { class: "today__task-text" }, el("strong", {}, titel),'), "its text is a span with a strong title");
+  assert.ok(rows.includes('el("span", { class: "today__meta-line" }, dotLine().render(line, el)'), "each line under it is a «·» line");
   assert.ok(source.includes('const klasse = danach ? "btn" : "btn btn--primary";'), "the button of a task is a plain .btn");
 });
 
