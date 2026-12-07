@@ -79,3 +79,18 @@ def test_the_real_extension_names_german_for_the_stores(tmp_path):
     with zipfile.ZipFile(store_package.build(tmp_path)) as archive:
         assert json.loads(archive.read("manifest.json"))["default_locale"] == "de"
         assert json.loads(archive.read("_locales/de/messages.json"))
+
+
+def test_a_description_from_the_language_files_is_checked_in_every_language(source, tmp_path):
+    path = source / "_locales" / "fr" / "messages.json"
+    messages = json.loads(path.read_text(encoding="utf-8"))
+    path.write_text(json.dumps({**messages, "appDesc": {"message": "x" * 133}}), encoding="utf-8")
+
+    with pytest.raises(ValueError, match="Beschreibung.*fr"):
+        store_package.build(tmp_path / "out", source)
+
+
+def test_the_stores_get_the_language_files_of_every_language(tmp_path):
+    names = names_in(store_package.build(tmp_path))
+    for language in ("de", "fr", "en"):
+        assert f"_locales/{language}/messages.json" in names
