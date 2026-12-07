@@ -166,6 +166,20 @@ test("the facts in the side column are named in the app language, their values s
   assert.deepEqual([shown.en[1], shown.en[11], shown.en[15]], ["Muster AG", "full CV", "no assignment"]);
 });
 
+test("an application found on job-room names Job-Room where it was found and hands the names to its repost notice (#524)", async () => {
+  const fromJobRoom = { ...NEW_ONE, bewerbung: { ...ENTRY, portal: "job-room" }, portal_namen: { "job-room": "Job-Room" } };
+  const shown = await inAll(async () => {
+    const notices = [];
+    const page = await applicationPage(fromJobRoom, { extra: { BewerbungWieder: { zeige: (b, namen) => notices.push(namen) } } });
+    const facts = page.$("fakten").children.map(textOf);
+    return { found: facts[facts.indexOf(texte.t("Gefunden")) + 1], notices };
+  });
+  for (const language of ["de", "fr", "en"]) {
+    assert.equal(shown[language].found, "Job-Room, 01.11.2026", language);
+    assert.deepEqual(shown[language].notices.at(-1), { "job-room": "Job-Room" }, `${language}: the repost notice`);
+  }
+});
+
 // The rows of the Job-Room panel as "name=value" (a value with its meaning, as a screen reader reads the box), and
 // what each Copy button copies.
 async function jobroomPanel(jobroom = {}) {

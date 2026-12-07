@@ -64,8 +64,8 @@
   }
 
   /** „Dasselbe Inserat 4-mal mehr auf jobs.ch“, closed; a link per ad with its day. */
-  function gleicheInserate(treffer) {
-    const same = W.sameAds(treffer);
+  function gleicheInserate(treffer, namen = {}) {
+    const same = W.sameAds(treffer, namen);
     if (!same) return null;
     return el("details", { class: "search__same" }, el("summary", {}, same.summary),
       el("ul", { class: "search__more" }, same.links.map(ad => el("li", {}, outside(ad.link, ad.text)))));
