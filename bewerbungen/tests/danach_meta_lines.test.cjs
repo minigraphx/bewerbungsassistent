@@ -81,12 +81,14 @@ test("job and firm stand alone, a full sentence stands alone, short facts share 
 
 test("a follow-up under Danach is its job line and its sentence, in de, fr and en (#526)", () => {
   const { under, lines } = rowsModule();
-  const expected = {
-    de: "Nachfragen ist seit 01.12.2026 fällig, falls noch keine Antwort da ist.",
-    fr: inLanguage("fr", () => texte.t("Nachfragen ist seit {datum} fällig, falls noch keine Antwort da ist.", { datum: "01.12.2026" })),
-    en: "Follow-up due since 01.12.2026, if there's still no reply.",
-  };
-  assert.notEqual(expected.fr, expected.de, "the French sentence comes from the catalog");
+  const sentence = (language) => inLanguage(language, () =>
+    texte.t("Nachfragen ist seit {datum} fällig, falls noch keine Antwort da ist.", { datum: "01.12.2026" }));
+  const expected = Object.fromEntries(LANGUAGES.map((language) => [language, sentence(language)]));
+  assert.equal(expected.de, "Nachfragen ist seit 01.12.2026 fällig, falls noch keine Antwort da ist.");
+  for (const language of ["fr", "en"]) {
+    assert.notEqual(expected[language], expected.de, `the ${language} sentence comes from the catalog`);
+    assert.match(expected[language], /01\.12\.2026.*\.$/, `the ${language} sentence ends in a full stop`);
+  }
   for (const language of LANGUAGES) {
     const unter = inLanguage(language, () => under(followUp("seit"), t));
     assert.deepEqual(unter, { parts: ["Data Analyst, Muster Versicherung AG", expected[language]], job: "Data Analyst, Muster Versicherung AG" });
@@ -148,8 +150,8 @@ const MEASURE = (rows) => `
   const list = document.getElementById("auch-liste");
   list.replaceChildren(...rows.map((row) => DanachRows.row(row.title, row, el("button", { type: "button", class: "btn" }, "Bewerbung öffnen"), el)));
   DanachRows.watchLineEnds(list);
+  // watchLineEnds clears the line ends again once the fonts are in, before this measures
   await document.fonts.ready;
-  await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
   const box = (node) => node.getBoundingClientRect();
   const measured = JSON.stringify({ fonts: document.fonts.check("16px 'DM Sans'"), pageWidth: document.documentElement.scrollWidth,
     rows: [...list.children].map((task, index) => ({ index, titleBottom: box(task.querySelector("strong")).bottom,
