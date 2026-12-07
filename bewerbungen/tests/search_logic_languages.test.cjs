@@ -276,8 +276,8 @@ test("every problem line ends as a sentence, with or without a catch-up sentence
 // ---------- portal-status.js: why an ad text is missing (text_fehlt) ----------
 
 const P = require("../seiten/portal-status.js");
-const MISSING_429 = { grund: "Das Laden von jobs.ch ging nicht (Antwort 429). Beim nächsten Start der App lädt die Erweiterung das Inserat nochmals.",
-  weg: "Das Inserat öffnen und es mit der Erweiterung speichern.", portal: "jobs.ch", fehler: "Antwort 429" };
+const MISSING_429 = { grund: "Das Inserat von jobs.ch liess sich nicht laden. Beim nächsten Start der App lädt die Erweiterung das Inserat nochmals.",
+  weg: "Das Inserat öffnen und es mit der Erweiterung speichern.", portal: "jobs.ch", status: 429, warnung: true };
 
 test("a missing ad text names a portal's status as the problem lines do, then that the extension tries again (#507)", () => {
   assert.deepEqual(inAll(() => P.missingReason(MISSING_429)), {
@@ -285,10 +285,11 @@ test("a missing ad text names a portal's status as the problem lines do, then th
     fr: "jobs.ch n'accepte plus de demandes pour l'instant (erreur 429). Au prochain démarrage de l'app, l'extension recharge l'annonce.",
     en: "jobs.ch isn't accepting more requests right now (error 429). The next time the app starts, the extension loads the ad again.",
   });
-  const other = { ...MISSING_429, fehler: "Zeitüberschreitung", grund: "Das Laden von jobs.ch ging nicht (Zeitüberschreitung). …" };
+  const { status, ...other } = MISSING_429;
   assert.equal(inLanguage("fr", () => P.missingReason(other)), other.grund, "another failure as the app words it");
-  const { portal, fehler, ...older } = MISSING_429;
-  assert.equal(P.missingReason(older), MISSING_429.grund, "a reason without portal and failure apart stays");
+  assert.equal(P.missingReason({ ...other, fehler: "Antwort 429" }), other.grund,
+    "the extension's words of an older app are never read (#527)");
+  assert.equal(P.missingReason(null), "");
   assert.equal(inLanguage("en", () => T.fehlenderText({ ohne_text: true, text_fehlt: MISSING_429 }).text),
     "jobs.ch isn't accepting more requests right now (error 429). The next time the app starts, the extension loads the ad again. "
     + "Das Inserat öffnen und es mit der Erweiterung speichern.", "a hit's details on Stellen, its way as the app sent it");

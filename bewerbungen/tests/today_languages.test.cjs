@@ -112,12 +112,31 @@ test("the pass over saved jobs counts and ends in the app language", () => {
 });
 
 test("the pass names a portal's status as Stellen does (#507)", () => {
-  const missing = { grund: "Le chargement depuis jobs.ch a échoué (Antwort 503). Au prochain démarrage de l'app, l'extension recharge l'annonce.",
-    weg: "…", portal: "jobs.ch", fehler: "Antwort 503" };
+  const missing = { grund: "L'annonce de jobs.ch n'a pas pu être chargée. Au prochain démarrage de l'app, l'extension recharge l'annonce.",
+    weg: "…", portal: "jobs.ch", status: 503, warnung: true };
   assert.deepEqual(inLanguage("fr", () => H.passAd({ link: "" }, "", missing).zeilen), [
     "Le texte de l'annonce manque pour cette offre.",
     "Le site de jobs.ch a un problème en ce moment (erreur 503). Au prochain démarrage de l'app, l'extension recharge l'annonce.",
     "…"]);
+});
+
+test("the pass never shows the words a failed load came with, and keeps its way to «Stellentext» (#527)", () => {
+  // `fehler` as an older app sent it: the extension's own words, which now only go to the app's log
+  const raw = "Anpassung für das Portal nicht geladen";
+  const ways = { de: "Das Inserat öffnen und es mit der Erweiterung speichern, oder den Text unter „Stellentext“ einfügen.",
+    fr: "Ouvrir l'annonce et l'enregistrer avec l'extension, ou coller le texte sous «\u00a0Texte de l'annonce\u00a0».",
+    en: "Open the ad and save it with the extension, or paste the text under “Job ad text”." };
+  const reasons = { de: "Das Inserat von jobs.ch liess sich nicht laden. Beim nächsten Start der App lädt die Erweiterung das Inserat nochmals.",
+    fr: "L'annonce de jobs.ch n'a pas pu être chargée. Au prochain démarrage de l'app, l'extension recharge l'annonce.",
+    en: "The ad from jobs.ch could not be loaded. The next time the app starts, the extension loads the ad again." };
+  for (const language of ["de", "fr", "en"]) {
+    for (const fehler of [raw, "Antwort 500", `Antwort 500 ${raw}`]) {
+      const missing = { grund: reasons[language], weg: ways[language], portal: "jobs.ch", warnung: true, fehler };
+      const lines = inLanguage(language, () => H.passAd({ link: "" }, "", missing).zeilen);
+      assert.deepEqual(lines.slice(1), [reasons[language], ways[language]], `${language}: the app's reason, then the way as sent`);
+      assert.ok(!lines.join(" ").includes(raw) && !lines.join(" ").includes("Antwort"), `${language}: ${lines}`);
+    }
+  }
 });
 
 test("the stage of an application is named in the singular, as the #420 ruling says", () => {

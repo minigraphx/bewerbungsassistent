@@ -3,7 +3,7 @@
 // status as «Antwort 500» (erweiterung/portals/common.js), older versions too, in German. Pages show it as a sentence
 // in the app language that names the portal, chosen by the class of the code: on Stellen in a portal's problem line,
 // on the application page, in the pass and on a hit where an ad text could not be loaded (text_fehlt). Other reasons
-// are the extension's own words and stay as they come; in French the app sets «portal : reason» itself. No DOM.
+// of a portal's run are the extension's own words and stay as they come; in French the app sets «portal : reason» itself. No DOM.
 (function (global) {
   // Loaded before this file on every page; required in the tests.
   const texts = () => (typeof module !== "undefined" ? require("./texte.js") : global.Texte);
@@ -63,14 +63,15 @@
   }
 
   /**
-   * Why an ad text is missing (text_fehlt of the app): a status as its sentence, then the next try; any other reason
-   * as the app words it. The app hands each job out again at its next start (routes_missing_ads.hand_out), and the
-   * extension asks once per start (erweiterung/background.js fetchAdsAtStart), so the sentence says when.
+   * Why an ad text is missing (text_fehlt of the app): a portal's status (`status`, a number) as its sentence, then
+   * the next try; any other reason as the app words it. Never the extension's own words (#527): the app keeps those
+   * in its log. The app hands each job out again at its next start (routes_missing_ads.hand_out), and the extension
+   * asks once per start (erweiterung/background.js fetchAdsAtStart), so the sentence says when.
    */
   function missingReason(missing) {
-    const found = missing && missing.fehler ? STATUS.exec(missing.fehler) : null;
-    if (!found || found[2]) return missing ? missing.grund : "";
-    return `${sentence(missing.portal, Number(found[1]))} ${Texte.t("Beim nächsten Start der App lädt die Erweiterung das Inserat nochmals.")}`;
+    if (!missing) return "";
+    if (!Number.isInteger(missing.status)) return missing.grund;
+    return `${sentence(missing.portal, missing.status)} ${Texte.t("Beim nächsten Start der App lädt die Erweiterung das Inserat nochmals.")}`;
   }
 
   const status = { sentence, reasonSentence, problem, missingReason, asSentence };

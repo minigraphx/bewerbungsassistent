@@ -289,11 +289,11 @@
     KU.showLeftOut(daten.kuerzungen, { entryId: ID, sent: Boolean(b.versand), after: nachKuerzen });
     zeigeAnpassen(b);
     $("s-stelle").open = (!(daten.stellentext || "").trim() || Boolean(daten.text_fehlt)) && !gesendet;
-    // Why the ad text is missing and how to get it (G37); the extension loads it at the start where the portal allows.
-    // A portal's status reads as on Stellen (portal-status.js, #507).
-    $("stellentext-fehlt").textContent = daten.text_fehlt
-      ? `${window.PortalStatus.missingReason(daten.text_fehlt)} ${daten.text_fehlt.weg}` : "";
-    $("stellentext-fehlt").hidden = !daten.text_fehlt;
+    // Why the ad text is missing and how to get it (G37, #527): a failed load as a warning line above the grey hint.
+    const fehlt = BT.missingAd(daten.text_fehlt, Boolean(b.link), window.PortalStatus.missingReason);
+    for (const [id, text] of [["stellentext-fehler", fehlt.warning], ["stellentext-fehlt", fehlt.hint]]) Object.assign($(id), { textContent: text, hidden: !text });
+    const beschrieben = ["stellentext-fehler", "stellentext-fehlt"].filter(id => !$(id).hidden).join(" ");
+    $("stellentext")[beschrieben ? "setAttribute" : "removeAttribute"]("aria-describedby", beschrieben);
     if (b.beworben_am && !b.versand && !versandDatumGesetzt) {  // sent already: record it with that date
       $("v-datum").value = b.beworben_am;
       versandDatumGesetzt = true;

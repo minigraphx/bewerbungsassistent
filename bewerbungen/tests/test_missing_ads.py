@@ -1,12 +1,14 @@
 """Missing ad texts at the start of the app (G37, G38, #275): what the extension may load, what it hands back,
 and what the app names with reason and way. All data is invented."""
 import json
+import logging
 import shutil
 
 import pytest
 
 import missing_ads
 import routes_ai
+import ui_texts
 import unterlagen
 from hits import ad_with_details
 from test_ai_tasks import VORLAGEN
@@ -123,6 +125,18 @@ def test_a_portal_that_forbids_automatic_loading_is_named_with_reason_and_way(k)
     assert "Link" in details(k, without_link["id"])["text_fehlt"]["grund"]
 
 
+def test_the_pass_keeps_the_way_that_names_the_section_stellentext(k):
+    # #527: only the application page says «below», for its own field; the pass on Heute has no field and shows `weg`
+    # as the API gives it, so a saved job still points to the section „Stellentext“ there
+    for link in (JOBROOM, LINKEDIN):
+        entry = saved(k, f"Muster {len(link)} AG", link)
+        assert details(k, entry["id"])["text_fehlt"]["weg"] == missing_ads.WAY_SAVED
+    assert "unter „Stellentext“" in missing_ads.WAY_SAVED
+    entry = saved(k, "Ohne Link AG", "")
+    assert details(k, entry["id"])["text_fehlt"]["weg"] == missing_ads.WAY_NO_LINK
+    assert "unter „Stellentext“" in missing_ads.WAY_NO_LINK
+
+
 def test_what_did_not_load_is_named_with_the_reason(k):
     post(k, "/api/suche/treffer", {"treffer": [HIT]})
     entry = saved(k, "Muster AG", JOBROOM)
@@ -135,15 +149,66 @@ def test_what_did_not_load_is_named_with_the_reason(k):
                               {"art": "treffer", "id": hit_id, "text": ""}]})
 
     failed = details(k, entry["id"])["text_fehlt"]
-    assert "Antwort 429" in failed["grund"]
-    # #507: the pages name the status from the portal and the extension's own words, not from the translated reason
-    assert failed["fehler"] == "Antwort 429"
+    # #507: the pages word the status from its code; #527: the extension's own words never reach a page
+    assert failed["status"] == 429 and failed["warnung"] is True
+    assert "Antwort" not in json.dumps(failed, ensure_ascii=False) and "fehler" not in failed
     # the application page names a stored «job-room» as the app shows it (#507, UI/UX on v2)
     assert failed["portal"] == "Job-Room"
-    assert "Das Laden von Job-Room ging nicht" in failed["grund"]
+    assert failed["grund"] == RETRY_NOT_LOADED.format(portal="Job-Room")
     listed = json.loads(get(k, "/api/suche/liste")[2])["treffer"][0]
-    assert "keinen lesbaren Text" in listed["text_fehlt"]["grund"]
-    assert "fehler" not in listed["text_fehlt"]
+    assert listed["text_fehlt"]["grund"] == "Die Seite von jobs.ch zeigte keinen lesbaren Text."
+    assert listed["text_fehlt"]["warnung"] is True
+    assert "fehler" not in listed["text_fehlt"] and "status" not in listed["text_fehlt"]
+
+
+RETRY = "Beim nächsten Start der App lädt die Erweiterung das Inserat nochmals."
+RETRY_NOT_LOADED = "Das Inserat von {portal} liess sich nicht laden. " + RETRY
+# Words the extension sends when a load fails (erweiterung/background.js, lib/missing-ads.js), and one it may send later
+RAW_FAILURES = ("Anpassung für das Portal nicht geladen", "Keine Antwort aus dem Tab", "unbekannter Fehler",
+                "TypeError: x is undefined", "Antwort 503 Service Unavailable")
+SAVED_JOB = {"art": missing_ads.BEWERBUNG, "id": "muster-ag-planer", "portal": "job-room", "portal_id": "0f1e",
+             "link": JOBROOM}
+SENTENCES = {
+    "timeout": {"de": "Die Seite von Job-Room hat zu lange nicht geantwortet. " + RETRY,
+                "fr": "Le site de Job-Room a mis trop de temps à répondre. "
+                      "Au prochain démarrage de l'app, l'extension recharge l'annonce.",
+                "en": "Job-Room took too long to respond. The next time the app starts, the extension loads the ad again."},
+    "other": {"de": RETRY_NOT_LOADED.format(portal="Job-Room"),
+              "fr": "L'annonce de Job-Room n'a pas pu être chargée. "
+                    "Au prochain démarrage de l'app, l'extension recharge l'annonce.",
+              "en": "The ad from Job-Room could not be loaded. The next time the app starts, the extension loads the ad again."},
+    "unreadable": {"de": "Die Seite von Job-Room zeigte keinen lesbaren Text.",
+                   "fr": "La page de Job-Room n'affichait aucun texte lisible.",
+                   "en": "The Job-Room page showed no readable text."},
+}
+
+
+@pytest.mark.parametrize("language", ["de", "fr", "en"])
+def test_a_failed_load_is_a_warning_in_the_apps_words_never_the_extensions(language):
+    """#527 (0.4.0 design review S8, UI/UX 7.12.2026): FAILED with the raw reason is retired; the raw failure goes to
+    the log only. A timeout, any other failure and an unreadable page each have their sentence."""
+    def said(failure):
+        return ui_texts.translate_marked(missing_ads.note(SAVED_JOB, failure), language)
+
+    assert said("Die Seite lädt nicht.")["grund"] == SENTENCES["timeout"][language]
+    assert said("")["grund"] == SENTENCES["unreadable"][language]
+    for raw in RAW_FAILURES[:-1]:
+        note = said(raw)
+        assert note["grund"] == SENTENCES["other"][language]
+        assert note["warnung"] is True and "status" not in note
+    for raw in RAW_FAILURES:
+        assert raw not in json.dumps(said(raw), ensure_ascii=False), "the extension's words stay out of the page"
+    assert said("Antwort 503 Service Unavailable")["status"] == 503, "a status keeps its code for the #507 sentence"
+    assert "warnung" not in said(None), "a pending load is no warning"
+
+
+def test_the_extensions_words_for_a_failed_load_go_to_the_log(k, caplog):
+    entry = saved(k, "Muster AG", JOBROOM)
+    post(k, HOLEN, {})
+    with caplog.at_level(logging.INFO):
+        post(k, TEXTE, {"texte": [{"art": "bewerbung", "id": entry["id"], "text": "", "fehler": "Keine Antwort aus dem Tab"}]})
+    assert "Keine Antwort aus dem Tab" in caplog.text
+    assert "Keine Antwort aus dem Tab" not in json.dumps(details(k, entry["id"]), ensure_ascii=False)
 
 
 def test_what_did_not_load_is_handed_out_again_at_the_next_start_as_the_note_says(k):
@@ -171,7 +236,7 @@ def test_a_jobscout24_ad_without_readable_text_is_kept_not_fetched_again_and_nam
     assert [(job["art"], job["portal"]) for job in handed] == [("treffer", "jobscout24")]
     post(k, TEXTE, {"texte": [{"art": "treffer", "id": handed[0]["id"], "text": ""}]})
     listed = json.loads(get(k, "/api/suche/liste")[2])["treffer"][0]
-    assert listed["text_fehlt"]["grund"] == "Die Seite auf jobscout24 hatte keinen lesbaren Text."
+    assert listed["text_fehlt"]["grund"] == "Die Seite von jobscout24 zeigte keinen lesbaren Text."
 
 
 def test_saving_the_page_fills_a_saved_job_that_has_only_the_head(k):

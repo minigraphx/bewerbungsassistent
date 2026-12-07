@@ -391,6 +391,7 @@ ol.suchliste { list-style: none; padding: 0; margin: var(--space-1) 0 var(--spac
 .field__optional { font-weight: 400; color: var(--text-muted); }
 .field__hint, .field__error { margin: 0; font-size: 14px; line-height: 20px; }
 .field__hint { color: var(--text-muted); }
+.field__warning { margin: 0; font-size: 14px; line-height: 20px; color: var(--warning); }  /* a static warning beside a field, no Meldung (#527) */
 .field__error { color: var(--danger); font-weight: 500; }
 .input {
   width: 100%; min-height: var(--control-height); padding: var(--space-2) var(--space-3);

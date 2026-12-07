@@ -56,6 +56,7 @@ function element(tag = "div", attrs = {}, children = []) {
     addEventListener(type, handler) { handlers[type] = handler; },
     fire(type, event = {}) { return handlers[type]({ currentTarget: this, target: this, preventDefault() {}, ...event }); },
     setAttribute(key, value) { this.attrs[key] = value; },
+    removeAttribute(key) { delete this.attrs[key]; },
     replaceChildren(...items) { this.children = items; },
     append(...items) { this.children = [...this.children, ...items]; },
     scrollIntoView() {}, focus() {}, showModal() {}, close() {}, click() {},
@@ -264,22 +265,100 @@ test("a Job-Room value copies without its meaning, and a missing one says so and
     "a kind from a newer register shows as stored, without a meaning beside it");
 });
 
-test("a missing ad text names the portal's status as Stellen does, in the app language (#507)", async () => {
-  // text_fehlt as missing_ads.note gives it, in the words the server sends for each language
-  const missing = language => ({
-    grund: { de: "Das Laden von jobs.ch ging nicht (Antwort 429). Beim nächsten Start der App lädt die Erweiterung das Inserat nochmals.",
-      fr: "Le chargement depuis jobs.ch a échoué (Antwort 429). Au prochain démarrage de l'app, l'extension recharge l'annonce.",
-      en: "Loading from jobs.ch failed (Antwort 429). The next time the app starts, the extension loads the ad again." }[language],
-    weg: "…", portal: "jobs.ch", fehler: "Antwort 429" });
-  const shown = await inAll(async () => {
-    const page = await applicationPage({ ...NEW_ONE, text_fehlt: missing(texte.sprache()) });
-    return page.$("stellentext-fehlt").textContent;
-  });
-  assert.deepEqual(shown, {
-    de: "jobs.ch lässt gerade keine weiteren Anfragen zu (Fehler 429). Beim nächsten Start der App lädt die Erweiterung das Inserat nochmals. …",
-    fr: "jobs.ch n'accepte plus de demandes pour l'instant (erreur 429). Au prochain démarrage de l'app, l'extension recharge l'annonce. …",
-    en: "jobs.ch isn't accepting more requests right now (error 429). The next time the app starts, the extension loads the ad again. …",
-  });
+// ---------- Stellentext: warning line, grey hint, field (#527, 0.4.0 design review S8, UI/UX 7.12.2026) ----------
+
+const RETRY = {
+  de: "Beim nächsten Start der App lädt die Erweiterung das Inserat nochmals.",
+  fr: "Au prochain démarrage de l'app, l'extension recharge l'annonce.",
+  en: "The next time the app starts, the extension loads the ad again.",
+};
+const PAGE_WAY = {
+  de: "Das Inserat öffnen und mit der Erweiterung speichern oder den Text unten einfügen.",
+  fr: "Ouvrir l'annonce et l'enregistrer avec l'extension, ou coller le texte ci-dessous.",
+  en: "Open the ad and save it with the extension, or paste the text below.",
+};
+const PAGE_WAY_NO_LINK = {
+  de: "Den Text des Inserats unten einfügen.",
+  fr: "Coller le texte de l'annonce ci-dessous.",
+  en: "Paste the text of the ad below.",
+};
+// The pass's way sentence as the server sends it; the page says its own words instead
+const SERVER_WAY = "Das Inserat öffnen und es mit der Erweiterung speichern, oder den Text unter „Stellentext“ einfügen.";
+// Words the extension may send for a failed load; older apps passed them on as `fehler`
+const RAW = "Anpassung für das Portal nicht geladen";
+
+const AD_LINK = "https://www.jobs.ch/de/stellenangebote/detail/0f1e-muster/";
+
+/** The Stellentext card of the page for one `text_fehlt`: its warning, its grey hint and how the field is described. */
+async function adCard(textFehlt, link = AD_LINK) {
+  const page = await applicationPage({ ...NEW_ONE, bewerbung: { ...ENTRY, link }, text_fehlt: textFehlt });
+  const warning = page.$("stellentext-fehler");
+  const hint = page.$("stellentext-fehlt");
+  return { warning: warning.hidden ? "" : warning.textContent, hint: hint.hidden ? "" : hint.textContent,
+    describedBy: page.$("stellentext").attrs["aria-describedby"] || "" };
+}
+
+test("a portal's error is a warning line of its own, the grey hint only says what to do (#507, #527)", async () => {
+  // text_fehlt as missing_ads.note gives it: a status keeps its code, the reason is the app's own sentence
+  const status = { grund: "Das Inserat von jobs.ch liess sich nicht laden.", weg: SERVER_WAY, portal: "jobs.ch", status: 429,
+    warnung: true, fehler: `Antwort 429 ${RAW}` };
+  const shown = await inAll(() => adCard(status));
+  const sentence = {
+    de: "jobs.ch lässt gerade keine weiteren Anfragen zu (Fehler 429).",
+    fr: "jobs.ch n'accepte plus de demandes pour l'instant (erreur 429).",
+    en: "jobs.ch isn't accepting more requests right now (error 429).",
+  };
+  for (const [language, card] of Object.entries(shown)) {
+    assert.equal(card.warning, `${sentence[language]} ${RETRY[language]}`, `${language}: the warning names the status`);
+    assert.equal(card.hint, PAGE_WAY[language], `${language}: with a warning the hint carries only the way`);
+    assert.equal(card.describedBy, "stellentext-fehler stellentext-fehlt", `${language}: the field is described by both`);
+  }
+});
+
+test("any other failure, a timeout and an unreadable page warn in the words the app sends (#527)", async () => {
+  for (const grund of ["Das Inserat von Job-Room liess sich nicht laden. " + RETRY.de, "Die Seite von Job-Room zeigte keinen lesbaren Text."]) {
+    const card = await adCard({ grund, weg: SERVER_WAY, portal: "Job-Room", warnung: true, fehler: RAW });
+    assert.deepEqual(card, { warning: grund, hint: PAGE_WAY.de, describedBy: "stellentext-fehler stellentext-fehlt" });
+  }
+});
+
+test("a reason that is no error stands in the grey hint before the way, with no warning (#527)", async () => {
+  const pending = "Die Erweiterung holt den Text beim nächsten Start der App von Job-Room.";
+  assert.deepEqual(await adCard({ grund: pending, weg: SERVER_WAY }),
+    { warning: "", hint: `${pending} ${PAGE_WAY.de}`, describedBy: "stellentext-fehlt" });
+  const noLink = { grund: "Ohne Link zum Inserat kann die Erweiterung den Text nicht holen.",
+    weg: "Den Text des Inserats unter „Stellentext“ einfügen." };
+  const shown = await inAll(() => adCard(noLink, ""));
+  for (const [language, card] of Object.entries(shown)) {
+    assert.equal(card.hint, `${noLink.grund} ${PAGE_WAY_NO_LINK[language]}`, `${language}: without a link only pasting is left`);
+    assert.equal(card.warning, "");
+  }
+  assert.deepEqual(await adCard(null), { warning: "", hint: "", describedBy: "" }, "a job with its text needs neither");
+});
+
+test("the page never shows the words a failed load came with, in de, fr and en (#527)", async () => {
+  const fedIn = [{ grund: "Das Inserat von jobs.ch liess sich nicht laden.", weg: SERVER_WAY, portal: "jobs.ch", warnung: true, fehler: RAW },
+    { grund: "Das Inserat von jobs.ch liess sich nicht laden.", weg: SERVER_WAY, portal: "jobs.ch", status: 500, warnung: true,
+      fehler: `Antwort 500 ${RAW}` }];
+  for (const textFehlt of fedIn) {
+    for (const card of Object.values(await inAll(() => adCard(textFehlt)))) {
+      assert.ok(!`${card.warning} ${card.hint}`.includes(RAW), `no raw failure: ${JSON.stringify(card)}`);
+      assert.ok(!`${card.warning} ${card.hint}`.includes("Antwort"), "nor the status as the extension wrote it");
+    }
+  }
+});
+
+test("inside «Stellentext» the warning comes first, then the grey hint, then the field (#527)", () => {
+  const html = fs.readFileSync(path.join(SEITEN, "bewerbung.html"), "utf8");
+  const card = html.slice(html.indexOf('id="s-stelle"'), html.indexOf("</details>", html.indexOf('id="s-stelle"')));
+  const tag = id => new RegExp(`<[a-z]+\\b[^>]*\\bid="${id}"[^>]*>`).exec(card);
+  const [warning, hint, field] = ["stellentext-fehler", "stellentext-fehlt", "stellentext"].map(tag);
+  assert.ok(warning && hint && field, "all three in the card");
+  assert.ok(warning.index < hint.index && hint.index < field.index, "warning, hint, field");
+  assert.match(warning[0], /^<p\b/, "a static paragraph");
+  assert.match(warning[0], /role="status"/);
+  assert.doesNotMatch(warning[0], /role="alert"/);
+  assert.match(warning[0], /\bhidden\b/, "hidden until there is a portal error");
 });
 
 test("an e-mail and an address only mark where they break, and Copy puts the stored string on the clipboard (#512)", async () => {
