@@ -183,7 +183,7 @@
     return ["ungeprueft", "zugeordnet", "fehler"].includes(zustand(firma)) || veraltet(firma, heute);
   }
 
-  /** Whether „Von Hand eintragen“ shows. A check that cannot read stores nothing, so the company keeps its state: every
+  /** Whether „Wert selbst angeben“ shows. A check that cannot read stores nothing, so the company keeps its state: every
    *  company with a check due or without a value gets it, also on a fresh page after a check on Stellen suchen. */
   function vonHandAnbieten(firma, heute, nichtGelesen = new Set()) {
     return pruefungFaellig(firma, heute) || !MIT_WERT.includes(zustand(firma)) || nichtGelesen.has(firma.schluessel);

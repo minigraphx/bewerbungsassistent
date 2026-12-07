@@ -53,7 +53,7 @@ def reading(k, parameter, body):
 
 
 def by_hand(k, parameter, body):
-    """„Von Hand eintragen“, when the extension could not read the value."""
+    """„Wert selbst angeben“, when the extension could not read the value."""
     key = pflicht(parameter, "firma")
     return json_antwort(companies.enter_by_hand(k, _applications(k), key, _body(body), datetime.date.today()))
 

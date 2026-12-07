@@ -75,13 +75,13 @@ test("the line under each step names the variant and the date as they are", () =
   const shown = inAll(() => [metas(DRAFTED), metas(DRAFTED, { befunde: [] }), metas(SENT, { rav: true })]);
   assert.deepEqual(shown.de, [["erfasst 05.11.", "Variante Kurs", "lesen und freigeben", "wird geprüft", "machen Sie selbst", ""],
     ["erfasst 05.11.", "Variante Kurs", "lesen und freigeben", "in Ordnung", "machen Sie selbst", ""],
-    ["Inserat da", "ganzer Lebenslauf", "eigenes PDF", "wird geprüft", "am 10.11.2026", "Job-Room offen"]]);
+    ["Inserat da", "ganzer Lebenslauf", "eigenes PDF", "wird geprüft", "am 10.11.2026", "Job-Room: noch nicht eingetragen"]]);
   assert.deepEqual(shown.fr, [["ajoutée le 05.11.", "variante Kurs", "à lire et valider", "vérification en cours", "à faire vous-même", ""],
     ["ajoutée le 05.11.", "variante Kurs", "à lire et valider", "en ordre", "à faire vous-même", ""],
-    ["annonce présente", "CV complet", "PDF personnel", "vérification en cours", "le 10.11.2026", "Job-Room à faire"]]);
+    ["annonce présente", "CV complet", "PDF personnel", "vérification en cours", "le 10.11.2026", "Job-Room\u00a0: pas encore saisie"]]);
   assert.deepEqual(shown.en, [["added 05.11.", "variant Kurs", "read and approve", "being checked", "you do it yourself", ""],
     ["added 05.11.", "variant Kurs", "read and approve", "all fine", "you do it yourself", ""],
-    ["ad present", "full CV", "own PDF", "being checked", "on 10.11.2026", "Job-Room to do"]]);
+    ["ad present", "full CV", "own PDF", "being checked", "on 10.11.2026", "Job-Room: not entered yet"]]);
 });
 
 test("the line under the check counts errors, messages and notes, with one in the singular", () => {
@@ -99,9 +99,15 @@ test("the line under the check counts errors, messages and notes, with one in th
     "CV too long"]);
 });
 
-test("a sent application with its Job-Room entry done says recorded", () => {
+test("a sent application with its Job-Room entry done names the day, as the header does (#523)", () => {
   const done = { ...SENT, bewerbung: { ...SENT.bewerbung, rav_eingetragen_am: "2026-11-11" } };
   const shown = inAll(() => metas(done, { rav: true })[5]);
+  assert.deepEqual(shown, { de: "Job-Room: eingetragen am 11.11.2026", fr: `Job-Room${String.fromCharCode(0xa0)}: saisie le 11.11.2026`,
+                            en: "Job-Room: entered on 11.11.2026" });
+});
+
+test("a sent application without an RAV says recorded", () => {
+  const shown = inAll(() => metas(SENT, { rav: false })[5]);
   assert.deepEqual(shown, { de: "festgehalten", fr: "consignée", en: "recorded" });
 });
 
@@ -144,7 +150,7 @@ test("the history names each date in the app language, with the kind of dispatch
               rav_eingetragen_am: "2026-11-03", gespraech_am: "2026-11-04", absage_am: "2026-11-05" };
   const shown = inAll(() => BewerbungLogik.verlauf(b).map(v => v.text));
   assert.deepEqual(shown.de, ["Erfasst", "Beworben", "Versand erfasst (persönlich)", "Im Job-Room eingetragen", "Gespräch", "Absage"]);
-  assert.deepEqual(shown.fr, ["Ajoutée", "Envoyée", "Envoi enregistré (en personne)", "Saisie sur Job-Room",
+  assert.deepEqual(shown.fr, ["Ajoutée", "Envoyée", "Envoi enregistré (en personne)", "Saisie dans Job-Room",
     "Entretien", "Refus"]);
   assert.deepEqual(shown.en, ["Added", "Applied", "Recorded as sent (in person)", "Entered in Job-Room", "Interview", "Rejection"]);
   assert.equal(b.versand.art, "persönlich");

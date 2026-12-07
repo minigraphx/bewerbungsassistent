@@ -1,4 +1,4 @@
-// „Von Hand eintragen“ on the page Firmen (G35, #191): offered for every company without a stored kununu value, also
+// „Wert selbst angeben“ (before #523 „Von Hand eintragen“) on the page Firmen (G35, #191): offered for every company without a stored kununu value, also
 // right after the page loads, so a check that failed on Stellen suchen leads to a button the person sees.
 // firmen.js runs against a small stand-in for the DOM and App; invented companies only.
 "use strict";
@@ -40,7 +40,9 @@ const firma = (name, kununu) => ({ schluessel: name.toLowerCase().replace(/\W+/g
   bewerbungen: [], kununu, suche: `https://www.kununu.com/ch/search?q=${encodeURIComponent(name)}` });
 const LINK = "https://www.kununu.com/ch/muster-industrie";
 
-test("a fresh page offers Von Hand eintragen for every company without a stored value", async () => {
+const BUTTON = "Wert selbst angeben";
+
+test("a fresh page offers Wert selbst angeben for every company without a stored value", async () => {
   const zeilen = await frischGeladen([
     firma("Muster Industrie AG", null),
     firma("Beispiel Bau AG", { zustand: "zugeordnet", link: LINK }),
@@ -48,21 +50,21 @@ test("a fresh page offers Von Hand eintragen for every company without a stored 
     firma("Probe Handel AG", { zustand: "nicht_gefunden" }),
   ]);
   for (const schluessel of ["muster-industrie-ag", "beispiel-bau-ag", "testlogistik-gmbh", "probe-handel-ag"]) {
-    assert.ok(zeilen.get(schluessel).includes("Von Hand eintragen"), schluessel);
+    assert.ok(zeilen.get(schluessel).includes(BUTTON), schluessel);
   }
 });
 
-test("a company with a stored value gets no Von Hand eintragen", async () => {
+test("a company with a stored value gets no Wert selbst angeben", async () => {
   const zeilen = await frischGeladen([
     firma("Muster Industrie AG", { zustand: "gefunden", wert: 3.8, bewertungen: 214, geprueft_am: "2026-11-05", link: LINK, seite: "ch" }),
     firma("Beispiel Bau AG", { zustand: "gefunden", wert: 4.6, bewertungen: 3, geprueft_am: "2026-11-05", link: LINK, seite: "ch" }),
   ]);
-  assert.deepEqual([...zeilen.values()].flat().filter(name => name === "Von Hand eintragen"), []);
+  assert.deepEqual([...zeilen.values()].flat().filter(name => name === BUTTON), []);
 });
 
 const ALT = { zustand: "gefunden", wert: 3.2, bewertungen: 57, geprueft_am: "2026-07-02", link: LINK, seite: "ch" };
 
-test("a failed Neu prüfen on Stellen suchen for a stale value leads to Von Hand eintragen on a fresh Firmen page", async () => {
+test("a failed Neu prüfen on Stellen suchen for a stale value leads to Wert selbst angeben on a fresh Firmen page", async () => {
   const stale = firma("Muster Industrie AG", ALT);
   const ergebnisse = [];
   global.document = { documentElement: { dataset: { bewerbungsbegleiterErweiterung: "1" } } };
@@ -77,10 +79,10 @@ test("a failed Neu prüfen on Stellen suchen for a stale value leads to Von Hand
   assert.match(ergebnisse[0].text, /unter Firmen von Hand eintragen\.$/);
 
   const zeilen = await frischGeladen([stale]);  // nothing was stored, so the old value comes back
-  assert.ok(zeilen.get("muster-industrie-ag").includes("Von Hand eintragen"));
+  assert.ok(zeilen.get("muster-industrie-ag").includes(BUTTON));
 });
 
-test("every company Stellen suchen offers a check for gets Von Hand eintragen on Firmen", () => {
+test("every company Stellen suchen offers a check for gets Wert selbst angeben on Firmen", () => {
   const faelle = [null, { zustand: "zugeordnet", link: LINK }, { zustand: "fehler" }, { zustand: "nicht_gefunden" }, { zustand: "mehrere" },
     { zustand: "gefunden", bewertungen: 0, geprueft_am: "2026-07-02" }, ALT, { ...ALT, bewertungen: 4 },
     { ...ALT, geprueft_am: "2026-11-05" }, { ...ALT, bewertungen: 4, geprueft_am: "2026-11-05" }];

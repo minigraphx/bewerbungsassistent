@@ -10,6 +10,8 @@
   const Texte = { t: (deutsch, werte) => texts().t(deutsch, werte) };
   // The rules of the list and Heute, loaded before this file on the page.
   const overview = () => (typeof module !== "undefined" ? require("./uebersicht-logik.js") : global.UebersichtLogik);
+  // The Job-Room line beside the pill, loaded later on the page but before the steps are drawn (#523).
+  const standMenu = () => (typeof module !== "undefined" ? require("./stand-menu-logik.js") : global.StandMenuLogik);
   const SCHRITTE = ["stelle", "lebenslauf", "anschreiben", "pruefen", "abschicken", "festhalten"];
   // The kinds of dispatch as stored (register.JOBROOM_ART) and how the history words them; an unknown kind shows as stored.
   const ART_NAMEN = {
@@ -132,7 +134,9 @@
       },
       festhalten: {
         erledigt: Boolean(b.versand) && (!rav || Boolean(b.rav_eingetragen_am)),
-        meta: !b.versand ? "" : rav && !b.rav_eingetragen_am ? Texte.t("Job-Room offen") : Texte.t("festgehalten"),
+        // with an RAV the same line as beside the pill, for the same entries (UI/UX ruling 7.12.2026)
+        meta: standMenu().jobroomShown(b, rav) ? standMenu().jobroomState(b.rav_eingetragen_am, datum)
+          : b.versand && !rav ? Texte.t("festgehalten") : "",
       },
     };
     return SCHRITTE.map(id => ({ id, ...stand[id] }));

@@ -276,12 +276,11 @@
   "am {datum}": {"fr": "le {datum}", "en": "on {datum}"},
   "machst du selbst": {"fr": "à faire toi-même", "en": "you do it yourself"},
   "machen Sie selbst": {"fr": "à faire vous-même", "en": "you do it yourself"},
-  "Job-Room offen": {"fr": "Job-Room à faire", "en": "Job-Room to do"},
   "festgehalten": {"fr": "consignée", "en": "recorded"},
   "Erfasst": {"fr": "Ajoutée", "en": "Added"},
   "Beworben": {"fr": "Envoyée", "en": "Applied"},
   "Versand erfasst ({art})": {"fr": "Envoi enregistré ({art})", "en": "Recorded as sent ({art})"},
-  "Im Job-Room eingetragen": {"fr": "Saisie sur Job-Room", "en": "Entered in Job-Room"},
+  "Im Job-Room eingetragen": {"fr": "Saisie dans Job-Room", "en": "Entered in Job-Room"},
   "Gespräch": {"fr": "Entretien", "en": "Interview"},
   "Das ist auch die eingetragene Note.": {"fr": "C'est aussi la note enregistrée.", "en": "That is also the grade entered."},
   "Bisher eingetragen: Note {note}. Eine KI-Note ist eine Einschätzung und kann von Lauf zu Lauf abweichen. Die eingetragene Note ändert sich erst mit „Note übernehmen“.": {

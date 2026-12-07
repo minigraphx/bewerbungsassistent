@@ -202,8 +202,8 @@ def test_every_stored_stage_has_a_name_in_french_and_english():
 # The wording of the UI/UX review (#420): Job-Room without an article, a pass is a «tri» or a review.
 REVIEWED = {
     "Gemerkte Stellen in einem Durchgang bewerten": ("Trier les offres mises de côté", "Review saved jobs"),
-    "Im Job-Room eintragen": ("Saisir sur Job-Room", "Enter in Job-Room"),
-    "{anzahl} Bewerbungen im Job-Room eintragen": ("Saisir {anzahl} candidatures sur Job-Room",
+    "Im Job-Room eintragen": ("Saisir dans Job-Room", "Enter in Job-Room"),
+    "{anzahl} Bewerbungen im Job-Room eintragen": ("Saisir {anzahl} candidatures dans Job-Room",
                                                    "Enter {anzahl} applications in Job-Room"),
     "Wo das Datum der Absage fehlt, gilt heute.": ("Sans date de refus, la date du jour s'applique.",
                                                    "Without a rejection date, today's date applies."),

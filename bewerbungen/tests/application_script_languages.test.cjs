@@ -425,7 +425,7 @@ test("Job-Room says signing in comes first, and sending yourself ends in recordi
   const versand = await said("versand", "stelle-sie");
   assert.ok(jobroom.fr[1].includes("Vous vous connectez et enregistrez vous-même."), jobroom.fr[1]);
   assert.ok(jobroomDu.fr[1].includes("Tu te connectes et enregistres toi-même."), jobroomDu.fr[1]);
-  assert.ok(jobroom.en[1].includes("You sign in and save yourself."), jobroom.en[1]);
+  assert.ok(jobroom.en[1].includes("You sign in and save it yourself."), jobroom.en[1]);
   assert.ok(versand.en[1].endsWith("and then record it as sent."), versand.en[1]);
 });
 
