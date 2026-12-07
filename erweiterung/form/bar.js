@@ -6,7 +6,6 @@
 (function () {
   'use strict';
   if (globalThis.bewerbungsbegleiterBar || window !== window.top) return;
-  const IN_THE_DIALOG = 'Oder die Dateien von dort ins Formular ziehen. Im Dateidialog hilft auch: Mac ⇧⌘G und Pfad einfügen, Windows Pfad ins Feld „Dateiname“.';
   const ATTENTION = '⚠ ';
   const STYLE = `
     :host { all: initial; }
@@ -36,22 +35,38 @@
   `;
   const HOST_STYLE = [['all', 'initial'], ['display', 'block'], ['opacity', '1'], ['visibility', 'visible']];
   // The marks in the form (filler.js) differ in colour and in line, so they also work without colours.
-  const LEGEND = [
-    ['2px solid #4caf50', 'ausgefüllt'], ['2px dashed #ff9800', 'offen'], ['3px double #ef5350', 'selbst bestätigen'],
-    ['2px dotted #64b5f6', 'Entwurf der KI, bitte prüfen'],
-  ];
+  const LEGEND = ['2px solid #4caf50', '2px dashed #ff9800', '3px double #ef5350', '2px dotted #64b5f6'];
   const BUTTONS = {
-    hier: ['Hier ausfüllen', 'formular-hier'],
-    nicht_hier: ['Nicht hier', 'formular-stoppen'],
-    ordner: ['Dateien im Ordner zeigen', 'formular-ordner'],
-    abgeschickt: ['Abgeschickt? Ja', 'formular-abgeschickt'],
-    stoppen: ['Nicht mehr ausfüllen', 'formular-stoppen'],
-    suche_abbrechen: ['Suche abbrechen', 'suche-abbrechen'],
-    rav_ja: ['Eingetragen? Ja', 'rav-eingetragen'],
-    rav_ueberspringen: ['Überspringen', 'rav-ueberspringen'],
-    rav_stoppen: ['Beenden', 'rav-stoppen'],
-    rav_formular: ['Zum Formular', 'rav-zum-formular'],
+    hier: 'formular-hier', nicht_hier: 'formular-stoppen', ordner: 'formular-ordner', abgeschickt: 'formular-abgeschickt',
+    stoppen: 'formular-stoppen', suche_abbrechen: 'suche-abbrechen', rav_ja: 'rav-eingetragen', rav_ueberspringen: 'rav-ueberspringen',
+    rav_stoppen: 'rav-stoppen', rav_formular: 'rav-zum-formular',
   };
+  // The service worker sends the words in the app's language with every bar (balken.worte, #96); these German ones
+  // stand in for any word it leaves out.
+  const GERMAN = {
+    sprache: 'de',
+    knoepfe: {
+      hier: 'Hier ausfüllen', nicht_hier: 'Nicht hier', ordner: 'Dateien im Ordner zeigen', abgeschickt: 'Abgeschickt? Ja',
+      stoppen: 'Nicht mehr ausfüllen', suche_abbrechen: 'Suche abbrechen', rav_ja: 'Eingetragen? Ja', rav_ueberspringen: 'Überspringen',
+      rav_stoppen: 'Beenden', rav_formular: 'Zum Formular',
+    },
+    legende: ['ausgefüllt', 'offen', 'selbst bestätigen', 'Entwurf der KI, bitte prüfen'],
+    kopieren: 'Ordnerpfad kopieren',
+    kopiert: 'Kopiert',
+    vonHand: 'Bitte von Hand markieren',
+    pfadText: 'Den Dateidialog öffnet der Browser. Dort diesen Ordner wählen:',
+    imDialog: 'Oder die Dateien von dort ins Formular ziehen. Im Dateidialog hilft auch: Mac ⇧⌘G und Pfad einfügen, Windows Pfad ins Feld „Dateiname“.',
+    nachOben: 'Leiste nach oben',
+    nachUnten: 'Leiste nach unten',
+    schliessen: 'Leiste schliessen',
+  };
+  let words = GERMAN;
+
+  function wordsOf(given) {
+    if (!given || typeof given !== 'object') return GERMAN;
+    const legend = Array.isArray(given.legende) && given.legende.length === GERMAN.legende.length ? given.legende : GERMAN.legende;
+    return { ...GERMAN, ...given, knoepfe: { ...GERMAN.knoepfe, ...given.knoepfe }, legende: legend };
+  }
 
   let host = null;
   let root = null;
@@ -80,22 +95,23 @@
   }
 
   /** `id` says which entry the bar is about while it is shown: a late click cannot hit another one (MIN-347). */
-  function button([text, art], id, main) {
-    const el = element('button', main ? 'haupt' : '', text);
+  function button(key, id, main) {
+    const art = BUTTONS[key];
+    const el = element('button', main ? 'haupt' : '', words.knoepfe[key]);
     el.type = 'button';
     personClick(el, () => send(art, id));
     return el;
   }
 
   function copyButton(path) {
-    const copy = element('button', '', 'Ordnerpfad kopieren');
+    const copy = element('button', '', words.kopieren);
     copy.type = 'button';
     personClick(copy, async () => {
       try {
         await navigator.clipboard.writeText(path);
-        copy.textContent = 'Kopiert';
+        copy.textContent = words.kopiert;
       } catch {
-        copy.textContent = 'Bitte von Hand markieren'; // a page can forbid the clipboard
+        copy.textContent = words.vonHand; // a page can forbid the clipboard
       }
     });
     return copy;
@@ -103,8 +119,8 @@
 
   function folderLines(balken) {
     const box = element('div', 'pfad');
-    box.append(element('p', 'zeile', balken.pfadText || 'Den Dateidialog öffnet der Browser. Dort diesen Ordner wählen:'),
-      element('code', '', balken.pfad), element('small', '', IN_THE_DIALOG));
+    box.append(element('p', 'zeile', balken.pfadText || words.pfadText),
+      element('code', '', balken.pfad), element('small', '', words.imDialog));
     return box;
   }
 
@@ -134,12 +150,12 @@
   }
 
   function moveButton(bar) {
-    const el = element('button', '', atTop ? 'Leiste nach unten' : 'Leiste nach oben');
+    const el = element('button', '', atTop ? words.nachUnten : words.nachOben);
     el.type = 'button';
     el.addEventListener('click', () => {
       atTop = !atTop;
       bar.classList.toggle('oben', atTop);
-      el.textContent = atTop ? 'Leiste nach unten' : 'Leiste nach oben';
+      el.textContent = atTop ? words.nachUnten : words.nachOben;
       makeRoom(bar);
     });
     return el;
@@ -147,7 +163,8 @@
 
   function legend(kind) {
     const box = element('div', 'farben');
-    for (const [line, text] of kind === 'rav' ? LEGEND.slice(0, 2) : LEGEND) {
+    const lines = LEGEND.map((line, index) => [line, words.legende[index]]);
+    for (const [line, text] of kind === 'rav' ? lines.slice(0, 2) : lines) {
       const item = element('span');
       const swatch = element('i');
       swatch.style.outline = line;
@@ -181,11 +198,13 @@
   }
 
   /**
-   * balken: { titel, text, hinweise, farben (true|'rav'), knoepfe, id, pfad, pfadText, fehler, aufmerksamkeit, ende }.
+   * balken: { titel, text, hinweise, farben (true|'rav'), knoepfe, id, pfad, pfadText, fehler, aufmerksamkeit, ende, worte }.
    * The first button is the main one. With `ende` the bar only offers to close itself.
    */
   function show(balken) {
+    words = wordsOf(balken.worte);
     const bar = element('div', atTop ? 'bar oben' : 'bar');
+    bar.setAttribute('lang', words.sprache);
     bar.setAttribute('role', 'region');
     bar.setAttribute('aria-label', 'Bewerbungsbegleiter');
     const text = element('div', balken.fehler ? 'text fehler' : 'text');
@@ -201,13 +220,13 @@
     if (balken.farben) text.append(legend(balken.farben));
     const buttons = element('div', 'knoepfe');
     if (balken.ende) {
-      const close = element('button', '', 'Leiste schliessen');
+      const close = element('button', '', words.schliessen);
       close.type = 'button';
       personClick(close, remove);
       buttons.append(close);
     } else {
       const keys = balken.knoepfe || [];
-      buttons.append(...keys.map((key, index) => button(BUTTONS[key], balken.id, index === 0)));
+      buttons.append(...keys.filter((key) => BUTTONS[key]).map((key, index) => button(key, balken.id, index === 0)));
       if (balken.pfad) buttons.append(copyButton(balken.pfad));
       if (!keys.includes('suche_abbrechen')) buttons.append(moveButton(bar));
     }

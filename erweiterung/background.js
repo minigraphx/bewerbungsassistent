@@ -6,7 +6,8 @@ import { runSearch } from './lib/search.js';
 import { followKey, readOpenPage } from './lib/sites.js';
 import { adKey } from './lib/page-ad.js';
 import { textSet } from './lib/popup-view.js';
-import { watchingBar } from './lib/bar-text.js';
+import { barText } from './lib/bar-text.js';
+import { forPage, translatePage } from './lib/page-text.js';
 import {
   ALLOWED, BAR_ACTIONS, FORM_ACTIONS, RAV_ACTIONS, WATCH_ACTION, isRavSender, pairingPageKind, senderKind,
 } from './lib/senders.js';
@@ -170,7 +171,9 @@ const browserTabs = {
     try {
       await chrome.scripting.executeScript({ target: { tabId }, files: ['form/bar.js'] });
       const { textsatz } = await chrome.storage.local.get('textsatz');
-      await chrome.tabs.sendMessage(tabId, { art: 'formular-balken', balken: { ...watchingBar(textsatz, portal), knoepfe: ['suche_abbrechen'] } }, { frameId: 0 });
+      const language = await pageLanguage();
+      const balken = forPage({ ...barText(language).watchingBar(textsatz, portal), knoepfe: ['suche_abbrechen'] }, language);
+      await chrome.tabs.sendMessage(tabId, { art: 'formular-balken', balken }, { frameId: 0 });
     } catch {
       // the page is just changing; the next page shows it again
     }
@@ -325,7 +328,18 @@ async function appLanguage(hello) {
     await chrome.storage.local.set({ [LANGUAGE_KEY]: hello.sprache });
     return hello.sprache;
   }
+  return pageLanguage();
+}
+
+/** The words on pages and in answers follow the app's language (#96); German until the app named one. */
+async function pageLanguage() {
   return (await chrome.storage.local.get(LANGUAGE_KEY))[LANGUAGE_KEY] || null;
+}
+
+/** An answer to the app, the popup or a page of the extension, its error message in the app's language. */
+async function inAppLanguage(answer) {
+  if (!answer || typeof answer.fehler !== 'string') return answer;
+  return { ...answer, fehler: translatePage(answer.fehler, await pageLanguage()) };
 }
 
 let waitRound = 0;
@@ -591,10 +605,11 @@ const formTabs = {
     return (frame && frame.result) || {};
   },
   async bar(tabId, balken) {
-    await chrome.tabs.sendMessage(tabId, { art: 'formular-balken', balken }, { frameId: 0 });
+    await chrome.tabs.sendMessage(tabId, { art: 'formular-balken', balken: forPage(balken, await pageLanguage()) }, { frameId: 0 });
   },
   async end(tabId, balken) {
-    await chrome.tabs.sendMessage(tabId, { art: 'formular-ende', balken }).catch(() => {});
+    const language = await pageLanguage();
+    await chrome.tabs.sendMessage(tabId, { art: 'formular-ende', balken: forPage(balken, language) }).catch(() => {});
   },
   async permissionPage() {
     await chrome.tabs.create({ url: chrome.runtime.getURL('erlauben.html') });
@@ -616,6 +631,7 @@ const applyRun = new ApplyRun({
   },
   hasPermission: () => chrome.permissions.contains(ALL_PAGES),
   sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+  language: pageLanguage,
 });
 
 const RAV_FILES = ['form/bar.js', 'form/rav-fields.js', 'form/rav-filler.js'];
@@ -640,6 +656,7 @@ const ravRun = new RavRun({
     set: (run) => chrome.storage.session.set({ [RAV_KEY]: run }),
   },
   sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+  language: pageLanguage,
 });
 
 chrome.tabs.onUpdated.addListener((tabId, change, tab) => {
@@ -735,7 +752,9 @@ chrome.runtime.onMessage.addListener((message, sender, reply) => {
       if (!kind || !ALLOWED[kind].has(message.art)) throw new Error('Nur die App und das Popup dürfen die Suche starten.');
       return action(message, sender);
     })
-    .then(reply, (error) => reply({ fehler: error.message }));
+    .then(inAppLanguage, (error) => inAppLanguage({ fehler: error.message }))
+    .catch((error) => ({ fehler: String((error && error.message) || error) }))
+    .then(reply);
   return true; // answer comes later
 });
 
