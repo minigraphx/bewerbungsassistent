@@ -160,10 +160,47 @@ test("the empty lists and the line of the last search come in the app language",
   const alle = [{ zustand: "neu" }, { zustand: "neu" }, { zustand: "verworfen" }];
   assert.deepEqual(inAll(() => A.letzteSuche({ datum: "2026-11-20", portale: { "jobs.ch": {} } }, alle, d => d)), {
     de: ["Letzte Suche am 2026-11-20", "jobs.ch", "3 Treffer, 2 neu"],
-    fr: ["Dernière recherche le 2026-11-20", "jobs.ch", "3 résultats, 2 à voir"],
+    fr: ["Dernière recherche le 2026-11-20", "jobs.ch", "3 offres, dont 2 nouvelles"],
     en: ["Last search on 2026-11-20", "jobs.ch", "3 results, 2 new"],
   });
   assert.deepEqual(inLanguage("en", () => A.zeitfensterWahl(21).map(w => w.text).slice(1, 3)), ["14 days", "21 days (default)"]);
+});
+
+// #524, UI/UX ruling 7.12.2026: the Stellen header has entries of its own. French counts «offres» and writes zero in
+// words; the new part follows only a total of at least one. Firmen, the search-term figures and the sidebar keep the
+// shared «{anzahl} Treffer» and «{anzahl} neu».
+const HEADER = [
+  [0, 0, { de: "keine Treffer", fr: "aucune offre", en: "no results" }],
+  [1, 0, { de: "1 Treffer, 0 neu", fr: "1 offre, aucune nouvelle", en: "1 result, 0 new" }],
+  [1, 1, { de: "1 Treffer, 1 neu", fr: "1 offre, dont 1 nouvelle", en: "1 result, 1 new" }],
+  [12, 0, { de: "12 Treffer, 0 neu", fr: "12 offres, aucune nouvelle", en: "12 results, 0 new" }],
+  [12, 1, { de: "12 Treffer, 1 neu", fr: "12 offres, dont 1 nouvelle", en: "12 results, 1 new" }],
+  [12, 3, { de: "12 Treffer, 3 neu", fr: "12 offres, dont 3 nouvelles", en: "12 results, 3 new" }],
+];
+
+test("the Stellen header counts 0, 1 and n hits with 0, 1 and m new ones in its own words (#524)", () => {
+  for (const [alle, neu, expected] of HEADER) assert.deepEqual(inAll(() => A.trefferZahl(alle, neu)), expected, `${alle} hits, ${neu} new`);
+});
+
+test("the header's words are its own: Firmen still reads «1 résultat, 1 à voir», apprenticeships read as jobs (#524)", () => {
+  assert.deepEqual(inAll(() => F.trefferText([{ zustand: "neu" }])), { de: "1 Treffer, 1 neu", fr: "1 résultat, 1 à voir", en: "1 result, 1 new" });
+  const keys = Object.keys(texte.TEXTE).filter(key => key.startsWith("stellen.kopf."));
+  assert.equal(keys.length, 6, "a total and a new part for none, one and many");
+  for (const language of ["de", "fr", "en"]) {
+    inLanguage(language, () => {
+      for (const key of keys) assert.equal(texte.text(key, "lehrstelle-du"), texte.text(key, "stelle-sie"), `${language} ${key}`);
+    });
+  }
+});
+
+test("a run on one portal names it as the app does in the header (#524)", () => {
+  const line = A.letzteSuche({ datum: "2026-11-20", portale: { "job-room": {} } }, [{ zustand: "neu" }], d => d, "", { "job-room": "Job-Room" });
+  assert.deepEqual(line, ["Letzte Suche am 2026-11-20", "Job-Room", "1 Treffer, 1 neu"]);
+});
+
+test("the tab of saved hits and a hit without a grade use the ruled words (#524)", () => {
+  assert.deepEqual(inAll(() => texte.t("In Bewerbungen")), { de: "In Bewerbungen", fr: "Dans les candidatures", en: "In applications" });
+  assert.deepEqual(inAll(() => texte.t("noch keine Note")), { de: "noch keine Note", fr: "pas encore de note", en: "no grade yet" });
 });
 
 // #507: «jobs.ch: Antwort 500 Sobald die Suche …» ran the reason into the catch-up sentence, and the status stayed German.

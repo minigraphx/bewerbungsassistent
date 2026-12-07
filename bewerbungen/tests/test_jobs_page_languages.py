@@ -32,12 +32,12 @@ HIT = {"portal": "jobs.ch", "portal_id": "abc-1", "stelle": "Datenanalyst", "fir
 WITHOUT_TEXT = {**HIT, "portal_id": "abc-2", "stelle": "Datenanalystin", "link": "https://www.jobs.ch/de/stellenangebote/detail/abc-2/",
                 "text": ""}
 # Title, button, tabs, filters, the bulk line and the dialogs, as the server sends them.
-JOBS_FR = ("<title>Offres</title>", "Rechercher maintenant", "L'extension manque", "Nouvelles", "Dans Candidatures",
+JOBS_FR = ("<title>Offres</title>", "Rechercher maintenant", "L'extension manque", "Nouvelles", "Dans les candidatures",
            "Ne convient pas", "Tout évaluer", "Liste des résultats", "Par note de l'IA", "Par date", "Ordre",
            f"Plusieurs à la fois{NBSP}:", "À partir de la note", "Évaluer maintenant", "Mettre de côté", "Arrêter",
            "Faire vérifier les mots-clés", "Masquer", "Afficher tous les résultats", "Modifier la période",
            "L'IA évalue les résultats", "Liste des résultats")
-JOBS_EN = ("<title>Jobs</title>", "Search now", "The extension is missing", ">New <", "In Applications", "Does not fit",
+JOBS_EN = ("<title>Jobs</title>", "Search now", "The extension is missing", ">New <", "In applications", "Does not fit",
            "Rate all", "Results list", "By AI grade", "By date", "Order", "Several at once:", "From grade", "Rate now",
            ">Save<", ">Stop<", "Have the search terms checked", "Show all results", "Change the time window",
            "The AI is rating results")
@@ -369,7 +369,8 @@ REVIEWED = {
     "Im Titel": ("Dans le titre", "In the title"),
     "Neu": ("Nouvelles", "New"),
     "Alle prüfen": ("Tout évaluer", "Rate all"),
-    "noch keine Note": ("sans note", "unrated"),
+    # the UI/UX ruling on #524, the same on Bewerbungen
+    "noch keine Note": ("pas encore de note", "no grade yet"),
     # the UI/UX ruling on #422
     "Zum Übernehmen": ("Ouvrir Mes informations", "Open My details"),
     "Eigene: {sterne}": (f"Étoiles{NBSP}: {{sterne}}", "Stars: {sterne}"),

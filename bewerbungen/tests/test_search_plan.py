@@ -153,6 +153,13 @@ def test_the_portals_on_offer_are_named_for_the_person():
     assert all(item["hinweis"] for item in offer)
 
 
+def test_the_portals_on_offer_carry_the_name_the_app_shows():
+    """#524: Suche einstellen › Portale names job-room as the app does; the key stays what is stored."""
+    offer = {item["name"]: item["anzeige"] for item in search_plan.portal_choice(_with_terms("Koch"), None)}
+    assert offer["job-room"] == "Job-Room"
+    assert offer["jobs.ch"] == "jobs.ch"
+
+
 @pytest.mark.parametrize("terms", [("Administration",), ("Datenschutz",), ("Systemgastronomie",), ("Testfahrer",),
                                    ("Sachbearbeiterin Personaladministration",)])
 def test_words_that_only_start_like_computing_do_not_switch_ictjobs_on(terms):
