@@ -331,7 +331,7 @@ test("the waiting card of a sent application says following up is due once its d
   // Titled to follow up from that day on (UI/UX ruling (3) on #510).
   assert.deepEqual(shown.de, ["Nachfragen", `Nachfragen ist seit ${due} fällig, falls noch keine Antwort da ist.`]);
   assert.deepEqual(shown.fr, ["Relancer l'entreprise", `La relance est due depuis le ${due}, si aucune réponse n'est arrivée.`]);
-  assert.deepEqual(shown.en, ["Follow up", `Following up has been due since ${due}, if no reply has come yet.`]);
+  assert.deepEqual(shown.en, ["Follow up", `Follow-up due since ${due}, if there's still no reply.`]);
 });
 
 test("the kept review of the AI counts requirements and statements, its own words stay", async () => {
