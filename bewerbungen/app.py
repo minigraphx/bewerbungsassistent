@@ -75,6 +75,7 @@ SEITEN = {
     "/meldungen.js": "meldungen.js",
     "/dot-line.js": "dot-line.js",
     "/nobr.js": "nobr.js",
+    "/table-cards.js": "table-cards.js",
     "/uebersicht.js": "uebersicht.js",
     "/uebersicht-logik.js": "uebersicht-logik.js",
     "/sidebar.js": "sidebar.js",
