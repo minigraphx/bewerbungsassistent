@@ -32,7 +32,8 @@ SETUP_FR = ("<title>Configuration</title>", "<h1>Configuration</h1>", f"Que faut
 SETUP_EN = ("<title>Setup</title>", "<h1>Setup</h1>", "What are you looking for?", "A job", "An apprenticeship",
             "Registered with the RAV?", "Details from a file", "Load the browser extension", "Almost done",
             "Illustrated guide (in German)", "If yes, the app helps you log your job search efforts in Job-Room.",
-            "For apprenticeships, the app is always informal.", "Setup is only available in the installed app.")
+            "For apprenticeships, the app's texts are addressed to the young person (“du” in German, “tu” in French).",
+            "Informal: “du” in German, “tu” in French", "Setup is only available in the installed app.")
 SETUP_DE = ("<h1>Einrichtung</h1>", "Was wird gesucht?", "Eine Lehrstelle", "Beim RAV gemeldet?",
             "Angaben aus einer Datei", "Browser-Erweiterung laden", "Fast fertig", "Klappt es nicht?")
 
