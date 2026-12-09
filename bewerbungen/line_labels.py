@@ -108,10 +108,11 @@ def kind_of(label: str) -> str:
 def note_reason(label: str, value: str, terms: list[str]) -> T | None:
     """Why a free line under Keywords is a note and no search group, or None if it is a group."""
     words = label.split()
-    if words and words[0].casefold() in NOTE_NAMES:
-        return T(NOTE_NAME, label=label)
+    # Sentences first (#542): a note name before them would offer to adopt the sentence as one search term.
     if _LABEL_SENTENCE.search(label) or _VALUE_SENTENCE.search(_BRACKETS.sub("", value)):
         return SENTENCES
+    if words and words[0].casefold() in NOTE_NAMES:
+        return T(NOTE_NAME, label=label)
     if len(words) > MAX_LABEL_WORDS or len(label) > MAX_LABEL_CHARS:
         return LONG_LABEL
     if any(len(term.split()) > MAX_ENTRY_WORDS for term in terms):
