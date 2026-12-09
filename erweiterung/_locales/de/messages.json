@@ -1,6 +1,10 @@
 {
   "appName": {
     "message": "Bewerbungsbegleiter",
-    "description": "Sichtbarer Name; Name und Beschreibung im Manifest sind feste Texte. Der Ordner legt die Sprache für die Stores fest (MIN-352)."
+    "description": "Sichtbarer Name, auch in den Stores. Der Ordner de ist die Vorgabe; fr und en daneben gelten für Browser in diesen Sprachen (MIN-352, #96)."
+  },
+  "appDesc": {
+    "message": "Sucht Stellen und Lehrstellen nach dem Suchprofil, prüft Inserate auf Klick und gibt sie an die App Bewerbungsbegleiter.",
+    "description": "Beschreibung im Store, höchstens 132 Zeichen."
   }
 }

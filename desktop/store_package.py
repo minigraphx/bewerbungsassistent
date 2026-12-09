@@ -5,6 +5,7 @@ notes stay out. A private key never goes along: finding one stops the build.
 """
 import json
 import pathlib
+import re
 import sys
 import zipfile
 
@@ -17,10 +18,26 @@ REQUIRED_ICON = "128"
 FIXED_TIME = (1980, 1, 1, 0, 0, 0)  # the same files give the same bytes
 
 
+def _descriptions(manifest: dict, source: pathlib.Path) -> dict[str, str]:
+    """The description in each language: a __MSG_key__ names the entry in every _locales/<language>/messages.json (#96)."""
+    description = manifest.get("description", "")
+    found = re.fullmatch(r"__MSG_(\w+)__", description)
+    if not found:
+        return {manifest.get("default_locale", ""): description}
+    texts = {}
+    for messages in sorted((source / "_locales").glob("*/messages.json")):
+        entry = json.loads(messages.read_text(encoding="utf-8")).get(found.group(1))
+        if not entry or not entry.get("message"):
+            raise ValueError(f"Die Beschreibung fehlt in {messages.parent.name}.")
+        texts[messages.parent.name] = entry["message"]
+    return texts
+
+
 def _store_manifest(source: pathlib.Path) -> dict:
     manifest = json.loads((source / "manifest.json").read_text(encoding="utf-8"))
-    if len(manifest.get("description", "")) > MAX_DESCRIPTION:
-        raise ValueError(f"Die Beschreibung ist länger als {MAX_DESCRIPTION} Zeichen.")
+    for language, description in _descriptions(manifest, source).items():
+        if len(description) > MAX_DESCRIPTION:
+            raise ValueError(f"Die Beschreibung ist länger als {MAX_DESCRIPTION} Zeichen ({language}).")
     if REQUIRED_ICON not in manifest.get("icons", {}):
         raise ValueError("Das Symbol mit 128 Pixeln fehlt im Manifest.")
     for icon in manifest["icons"].values():
