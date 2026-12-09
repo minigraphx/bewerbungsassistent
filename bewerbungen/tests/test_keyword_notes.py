@@ -216,11 +216,13 @@ def test_the_button_adds_the_terms_to_the_core_list_and_leaves_the_note_byte_for
     status, answer = post(with_note, "/api/beruf/notiz-uebernehmen", {"zeile": NOTE})
     after = path.read_text(encoding="utf-8")
     assert status == 200 and answer["anzahl"] == 1  # Data Engineer is in the core list already
-    assert answer["berufe"][-2:] == ["Lernbegleiter", "Projektleiter Digitalisierung"] or (
-        "Projektleiter Digitalisierung" in answer["berufe"])
-    assert NOTE in after.split("\n")
-    assert [line for line in after.split("\n") if line != line.replace("Projektleiter Digitalisierung", "")] == [
-        line for line in after.split("\n") if line.startswith("- Kernliste:")] + [NOTE]
+    assert answer["berufe"][-2:] == ["Lernbegleiter", "Projektleiter Digitalisierung"]  # last, as shown (#539)
+    lines = after.split("\n")
+    assert NOTE in lines
+    core = next(line for line in lines if line.startswith("- Kernliste:"))
+    naming = [line for line in lines if "Projektleiter Digitalisierung" in line]
+    # #539: with a free group the order is written once, so it names the new term last as well
+    assert sorted(naming) == sorted([core, NOTE, "8. Projektleiter Digitalisierung"])
     assert before.replace(NOTE, "") != after.replace(NOTE, "")
     drafts = [d.beschreibung for d in with_note.kontext.ablage.liste(path)]
     assert len(drafts) == 2
