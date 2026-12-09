@@ -286,3 +286,37 @@ def test_aufnehmen_still_refuses_any_other_colon(server, term):  # noqa: F811
     status, _ = post(server, "/api/beruf/aufnehmen", {"beruf": term})
     assert status == 400
     assert (server.kontext.daten / search_plan.PROFILE).read_text(encoding="utf-8") == before
+
+
+# #542: a line with a note name and a sentence after it is a line with sentences, like any other
+
+
+NOTE_WITH_SENTENCES = "- Notiz: lieber enger suchen. Python ist zu breit"
+
+
+@pytest.mark.parametrize("line", [NOTE_WITH_SENTENCES, "- später: Data Engineer; vielleicht", "- Idee: mehr Daten!"])
+def test_a_line_with_a_note_name_and_sentences_says_it_has_sentences(line):
+    assert unsearched(CORE, line) == [(line, "enthält Sätze")]
+
+
+def test_a_line_with_a_note_name_and_only_terms_still_says_note():
+    line = "- Notiz: Data Engineer, Python"
+    assert unsearched(CORE, line) == [(line, "„Notiz“ steht für eine Notiz")]
+
+
+@pytest.mark.parametrize("language, reason", [("fr", "contient des phrases"), ("en", "contains sentences")])
+def test_the_reason_reads_in_the_app_language(language, reason):
+    from translation_catalog import current
+    note = search_plan.unsearched_lines(profile(CORE, NOTE_WITH_SENTENCES))[0]
+    assert note["grund"].in_language(current(), language) == reason
+
+
+def test_a_note_line_with_sentences_gets_no_button_and_cannot_be_adopted(server):  # noqa: F811
+    with_lines(server, NOTE_WITH_SENTENCES)
+    path = server.kontext.daten / search_plan.PROFILE
+    before = path.read_text(encoding="utf-8")
+    shown = {"zeile": NOTE_WITH_SENTENCES, "grund": "enthält Sätze", "uebernehmbar": False, "alle_gesucht": False}
+    assert unsearched_shown(server) == ([shown], [shown])
+    status, _ = post(server, "/api/beruf/notiz-uebernehmen", {"zeile": NOTE_WITH_SENTENCES})
+    assert status == 400
+    assert path.read_text(encoding="utf-8") == before
