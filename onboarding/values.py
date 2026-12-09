@@ -1,5 +1,5 @@
 """Small helpers for reading values from a validated bundle."""
-LANGUAGES = ("de", "en")  # of a two-language value {de, en}
+LANGUAGES = ("de", "en", "fr")  # of a value in several languages; the page edits de and en, fr stays (#440)
 
 
 def text(value) -> str:
