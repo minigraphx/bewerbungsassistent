@@ -1,7 +1,7 @@
 // The part of the popup for the open page (MIN-345, design MIN-369). Opening the popup is the click that lets the
 // extension read this one tab (activeTab); nothing leaves the browser until the person presses a button.
 import { NO_AD, adKey, canCheck, describeCheck, missingField, readPage, sourceHint, toAd } from './lib/page-ad.js';
-import { ratingView, words } from './lib/popup-view.js';
+import { ratingView, savedLine, words } from './lib/popup-view.js';
 import { popupWords } from './lib/popup-words.js';
 
 const $ = (id) => document.getElementById(id);
@@ -50,11 +50,6 @@ function showCheck(answer) {
   $('seite-speichern').className = '';
 }
 
-function savedText(answer) {
-  const { firma, stelle, status } = answer.bewerbung;
-  const said = popupWords(language);
-  return answer.neu ? said.saved(firma, stelle) : said.exists(firma, stelle, status);
-}
 
 function setBusy(busy) {
   $('seite-pruefen').disabled = busy;
@@ -122,7 +117,7 @@ function connectButtons(ad, kept) {
     say('');
     showCheck(answer);
   }));
-  $('seite-speichern').addEventListener('click', () => run(true, popupWords(language).saving, (answer) => say(savedText(answer))));
+  $('seite-speichern').addEventListener('click', () => run(true, popupWords(language).saving, (answer) => say(savedLine(answer))));
 }
 
 /**
@@ -159,7 +154,7 @@ export async function showOpenPage(appUrl, set, { locked = false, spoken = 'de' 
   $('seite-speichern').textContent = words(set, language).save;
   showNames();
   if (kept.pruefung) showCheck(kept.pruefung);
-  say(kept.gespeichert ? savedText(kept.gespeichert) : sourceHint(ad.quelle, language));
+  say(kept.gespeichert ? savedLine(kept.gespeichert) : sourceHint(ad.quelle, language));
   // The popup shows the same tab again once the app answers; the buttons keep their first listeners.
   if (!wired) connectButtons(ad, kept);
   wired = true;

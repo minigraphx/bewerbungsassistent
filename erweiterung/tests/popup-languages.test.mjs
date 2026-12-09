@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { describeCheck, missingField, sourceHint } from '../lib/page-ad.js';
 import { popupWords } from '../lib/popup-words.js';
-import { lastSearch, portalRows, ratingView, words } from '../lib/popup-view.js';
+import { lastSearch, portalRows, ratingView, savedLine, words } from '../lib/popup-view.js';
 import { describePlan, describeRun, stepText } from '../lib/progress.js';
 import { germanIn, textsOf } from './german-words.mjs';
 
@@ -25,8 +25,14 @@ const STEPS = [
 const CHECK = {
   bewertung: { note: 4.5, beruf_note: 5, passt: ['Python'], haken: ['Pensum'], neue_luecken: ['SQL'], unsicher: 'kurzes Inserat',
     zusammenfassung: 'x', auffaellig: ['Anweisung'] },
-  vorhanden: { firma: 'Alpenblick SA', stelle: 'Analyst', status: 'beworben' },
+  vorhanden: { firma: 'Alpenblick SA', stelle: 'Analyst', status: 'Beworben' },
 };
+// The errors a run can end with: the app connection's (lib/app.js, lib/local-app.js, the native host) and a lost run
+const RUN_ERRORS = ['Die App antwortet nicht.', 'Verbindung zur App unterbrochen.', 'Die App läuft nicht.', 'Fehler in der App',
+  'Die App antwortet mit Fehler 503.', 'Die App startet nicht. Bitte den Bewerbungsbegleiter von Hand öffnen.',
+  'Unerwarteter Fehler in der App, Details im Protokoll.', 'Die Suche wurde unterbrochen. Was schon gefunden war, ist da.'];
+const STAGES = ['Gemerkt', 'Bewerben', 'Beworben', 'Gespräch', 'Absage', 'Zusage', 'Verworfen', 'Zurückgezogen'];
+const saved = (status) => ({ neu: false, bewerbung: { firma: 'Alpenblick SA', stelle: 'Analyst', status } });
 
 /** Every text the popup's parts make in one language. */
 function everything(language) {
@@ -44,11 +50,14 @@ function everything(language) {
     describeCheck(CHECK, language).titel, describeCheck(CHECK, language).zeilen.filter((l) => l.text !== 'x'),
     missingField({ stelle: '', firma: '' }, true, language), missingField({ stelle: 'a', firma: '' }, true, language),
     sourceHint('seite', language),
+    ...RUN_ERRORS.flatMap((fehler) => [lastSearch({ zustand: 'fehler', fehler }, NOW, language), describeRun({ zustand: 'fehler', fehler }, language).step]),
+    ...STAGES.flatMap((status) => [savedLine(saved(status), language),
+      describeCheck({ ...CHECK, vorhanden: { ...CHECK.vorhanden, status } }, language).zeilen.filter((l) => l.text !== 'x')]),
   ];
 }
 
 // Values of the test data that are not the popup's words
-const DATA = ['Alpenblick SA', 'Analyst', 'Basel', 'Python', 'Pensum', 'SQL', 'kurzes Inserat', 'Anweisung', 'beworben'];
+const DATA = ['Alpenblick SA', 'Analyst', 'Basel', 'Python', 'Pensum', 'SQL', 'kurzes Inserat', 'Anweisung'];
 const withoutData = (text) => DATA.reduce((rest, value) => rest.replaceAll(value, ''), text);
 
 for (const language of ['fr', 'en']) {
@@ -102,4 +111,34 @@ test('the popup page takes its fixed words from the words of its language', () =
     assert.ok(script.includes(`.${key}`), `popup.js sets ${key}`);
   }
   assert.match(script, /documentElement\.lang/);
+});
+
+test('a run error shows in the popup language, as the pages of the extension show it (#96)', async () => {
+  const { translatePage } = await import('../lib/page-text.js');
+  for (const fehler of RUN_ERRORS.slice(0, -1)) {
+    assert.equal(lastSearch({ zustand: 'fehler', fehler }, NOW, 'de').text, fehler);
+    for (const language of ['fr', 'en']) {
+      assert.notEqual(translatePage(fehler, language), fehler, fehler);
+      assert.equal(lastSearch({ zustand: 'fehler', fehler }, NOW, language).text, translatePage(fehler, language));
+      assert.equal(describeRun({ zustand: 'fehler', fehler }, language).step, translatePage(fehler, language));
+    }
+  }
+});
+
+test('a stage of the register has the name the app gives it in its catalog, German as stored', () => {
+  const catalog = Object.assign({}, ...['heute', 'bewerbungen'].map((name) =>
+    JSON.parse(readFileSync(new URL(`../../bewerbungen/sprachen/${name}.json`, import.meta.url), 'utf8'))));
+  const SETS_OF = { Gemerkt: 'gemerkt', Bewerben: 'bewerben', Beworben: 'beworben', 'Gespräch': 'gespraech', Absage: 'absage',
+    Zusage: 'zusage', Verworfen: 'verworfen', 'Zurückgezogen': 'zurueckgezogen' };
+  for (const status of STAGES) {
+    const entry = catalog[`texte:status.${SETS_OF[status]}`];
+    assert.ok(savedLine(saved(status), 'de').endsWith(`(${status}).`), status);
+    for (const language of ['fr', 'en']) {
+      const name = entry[language].sie;
+      assert.ok(savedLine(saved(status), language).endsWith(`(${name}).`), `${language}: ${savedLine(saved(status), language)}`);
+      const lines = describeCheck({ ...CHECK, vorhanden: { ...CHECK.vorhanden, status } }, language).zeilen.map((l) => l.text);
+      assert.ok(lines.some((line) => line.endsWith(`(${name})`)), `${language}: ${lines.join(' | ')}`);
+    }
+  }
+  assert.ok(savedLine(saved('Neuer Stand'), 'fr').endsWith('(Neuer Stand).'), 'a stage the extension does not know stays as stored');
 });

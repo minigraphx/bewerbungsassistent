@@ -6,6 +6,7 @@
 // No DOM.
 
 import { FRENCH_NOTES, ENGLISH_NOTES } from './run-notes-fr-en.js';
+import { translatePage } from './page-text.js';
 import { STATUS_SENTENCES, statusClass } from './portal-status.js';
 
 export const NOTE = Object.freeze({
@@ -92,7 +93,10 @@ export const noteSentences = (notes, name, language) => (Array.isArray(notes) ? 
 /** «ausgesetzt – …» after a portal set aside, in `language`. */
 export const setAsideWords = (language) => wordsOf(language).setAside;
 
-/** The text of a broken run in `language`: the worker's own words translated, anything else as it came. */
+/**
+ * The text of a broken run in `language`: a lost run in the popup's words, the errors of the way to the app as the
+ * extension's pages say them (page-text.js, #96); a text without French and English, like the app's own, as it came.
+ */
 export function runFailure(text, language) {
-  return text === INTERRUPTED ? wordsOf(language).interrupted : text;
+  return text === INTERRUPTED ? wordsOf(language).interrupted : translatePage(text, language);
 }

@@ -1,6 +1,7 @@
 // The ad on the open page (MIN-345): readPage runs in the tab after a click, the rest here works on what it returned.
 // All of it is data from a foreign page: it is shown with textContent and goes to the app as text.
 import { linkedinAdText } from './linkedin-ad.js';
+import { stageName } from './register-status.js';
 import { popupWords } from './popup-words.js';
 
 const NBSP = String.fromCharCode(0xa0); // a char code, so no file holds the raw character
@@ -213,7 +214,7 @@ function listLine(label, items, said) {
  */
 export function describeCheck({ bewertung, vorhanden, hinweis }, language) {
   const said = popupWords(language);
-  const known = vorhanden ? [{ text: said.inRegister(vorhanden.firma, vorhanden.stelle, vorhanden.status), problem: true }] : [];
+  const known = vorhanden ? [{ text: said.inRegister(vorhanden.firma, vorhanden.stelle, stageName(vorhanden.status, language)), problem: true }] : [];
   return {
     titel: said.noteTitle(bewertung.note),
     zeilen: [

@@ -3,6 +3,7 @@
 import { popupWords } from './popup-words.js';
 import { stepText } from './progress.js';
 import { portalName } from './queries.js';
+import { stageName } from './register-status.js';
 import { runFailure } from './run-notes.js';
 
 /** The text set follows the setup of the app: an apprenticeship is always du, a job Sie unless du was chosen. */
@@ -119,4 +120,11 @@ export function ratingView(rating, apprenticeship, language = 'de') {
     text: [listText(said.fits, rating.passt, said), listText(said.missing, missing, said)].filter(Boolean).join(' '),
     unsure: rating.unsicher ? said.unsure(rating.unsicher) : '',
   };
+}
+
+/** The line after saving the open page: saved, or already in the register with its stage. */
+export function savedLine(answer, language) {
+  const { firma, stelle, status } = answer.bewerbung;
+  const said = popupWords(language);
+  return answer.neu ? said.saved(firma, stelle) : said.exists(firma, stelle, stageName(status, language));
 }
