@@ -35,7 +35,7 @@
     "en": "Your own cover letter stays as it is. The language applies to the CV."
   },
   "Das Anschreiben ist noch auf {sprache}.": {"fr": "La lettre est encore en {sprache}.", "en": "The cover letter is still in {sprache}."},
-  "Die Freigabe ist damit aufgehoben.": {"fr": "L'approbation est donc levée.", "en": "The approval is lifted."},
+  "Die Freigabe ist damit aufgehoben.": {"fr": "La validation est donc annulée.", "en": "The approval is lifted."},
   "Auf {sprache} neu entwerfen": {"fr": "Rédiger à nouveau en {sprache}", "en": "Draft again in {sprache}"},
   "Selbst ändern": {"fr": "Modifier moi-même", "en": "Change it myself"}
 }
