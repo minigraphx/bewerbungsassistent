@@ -1,6 +1,7 @@
 "use strict";
 // The lines under Keywords the search takes for notes (#494), without DOM: the summary, a line cut for the list, the
-// message after «In die Kernliste übernehmen». The reasons come worded
+// message after «In die Kernliste übernehmen», or after «Als Suchrichtungen übernehmen» or «In „{gruppe}“ übernehmen»
+// where the terms go there (#543, `notizen_ziel` of /api/suche/liste). The reasons come worded
 // by the server (search_plan.unsearched_lines); the lines are the person's own text and stay as written.
 (global => {
   const texts = () => (typeof module !== "undefined" ? require("./texte.js") : global.Texte);
@@ -24,18 +25,42 @@
     return `${text.slice(0, grenze >= MIN_SCHNITT ? grenze : MAX_ZEICHEN).trimEnd()}…`;
   }
 
-  const knopf = () => Texte.t("In die Kernliste übernehmen");
+  const KERNLISTE = { art: "kernliste" };
+  const art = ziel => (ziel && ziel.art) || KERNLISTE.art;
+
+  /** The button names where the terms go (#543): the core list, the search directions, or the person's own group. */
+  function knopf(ziel = KERNLISTE) {
+    if (art(ziel) === "suchrichtungen") return Texte.t("Als Suchrichtungen übernehmen");
+    if (art(ziel) === "gruppe") return Texte.t("In „{gruppe}“ übernehmen", { gruppe: ziel.gruppe });
+    return Texte.t("In die Kernliste übernehmen");
+  }
 
   /** The accessible name of a button: the visible label first (WCAG 2.5.3), then the line as shown. */
-  const knopfName = zeile => Texte.t("In die Kernliste übernehmen: {zeile}", { zeile: kurz(zeile) });
+  function knopfName(zeile, ziel = KERNLISTE) {
+    const werte = { zeile: kurz(zeile) };
+    if (art(ziel) === "suchrichtungen") return Texte.t("Als Suchrichtungen übernehmen: {zeile}", werte);
+    if (art(ziel) === "gruppe") return Texte.t("In „{gruppe}“ übernehmen: {zeile}", { ...werte, gruppe: ziel.gruppe });
+    return Texte.t("In die Kernliste übernehmen: {zeile}", werte);
+  }
 
   /** The end of the reason when every term of the line is searched already. */
   const alleGesucht = () => Texte.t("schon alle gesucht");
 
-  /** What the status line says once the terms of a note are in the core list. */
-  const fertig = anzahl => (anzahl === 1
-    ? Texte.t("1 Begriff in die Kernliste übernommen. Die Zeile bleibt als Notiz stehen.")
-    : Texte.t("{anzahl} Begriffe in die Kernliste übernommen. Die Zeile bleibt als Notiz stehen.", { anzahl }));
+  /** What the status line says once the terms of a note are adopted, naming the place the button named. */
+  function fertig(anzahl, ziel = KERNLISTE) {
+    const eins = anzahl === 1;
+    if (art(ziel) === "suchrichtungen") {
+      return eins ? Texte.t("1 Begriff als Suchrichtung übernommen. Die Zeile bleibt als Notiz stehen.")
+        : Texte.t("{anzahl} Begriffe als Suchrichtungen übernommen. Die Zeile bleibt als Notiz stehen.", { anzahl });
+    }
+    if (art(ziel) === "gruppe") {
+      const gruppe = ziel.gruppe;
+      return eins ? Texte.t("1 Begriff in „{gruppe}“ übernommen. Die Zeile bleibt als Notiz stehen.", { gruppe })
+        : Texte.t("{anzahl} Begriffe in „{gruppe}“ übernommen. Die Zeile bleibt als Notiz stehen.", { anzahl, gruppe });
+    }
+    return eins ? Texte.t("1 Begriff in die Kernliste übernommen. Die Zeile bleibt als Notiz stehen.")
+      : Texte.t("{anzahl} Begriffe in die Kernliste übernommen. Die Zeile bleibt als Notiz stehen.", { anzahl });
+  }
 
   const logik = { titel, kurz, knopf, knopfName, alleGesucht, fertig, MAX_ZEICHEN };
   if (typeof module !== "undefined") module.exports = logik;

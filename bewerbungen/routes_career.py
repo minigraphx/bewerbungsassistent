@@ -62,7 +62,8 @@ def searched_now(k) -> dict:
             "begriff_laenge": profile_limits.of_term(preferences.strictest_kind(k.daten)).chars,
             # #494: where a term of a free group comes from, and the lines under Keywords the search takes for notes
             "begriff_gruppe": [{"begriff": term, "gruppe": label} for term, label in groups.items()],
-            "nicht_gesucht": unsearched_notes(text)}
+            "nicht_gesucht": unsearched_notes(text),
+            "notizen_ziel": search_terms.new_term_target(text)}  # #543: where «übernehmen» puts the terms
 
 
 def suggest(k, parameter, body):
@@ -276,15 +277,24 @@ def unsearched_notes(text: str) -> list[dict]:
     return shown
 
 
+def _adopted_to(path) -> str:
+    """Where the draft says the terms went (#543); drafts are German, like the profile."""
+    target = search_terms.new_term_target(path.read_text(encoding="utf-8"))
+    if target["art"] == "suchrichtungen":
+        return "als Suchrichtungen"
+    return f"in „{target['gruppe']}“" if target["art"] == "gruppe" else "in die Kernliste"
+
+
 def adopt_note(k, parameter, body):
     """«In die Kernliste übernehmen» (#494): the terms of a note join the search like own terms, the note stays as
     written; the whole line or nothing, so a full list writes no part of it."""
     path = _profile(k)
     line = _note_line(body)
     sought = preferences.load(k.daten).sought
-    added = {"count": 0}
+    added = {"count": 0, "target": None}
 
     def change(text: str) -> str:
+        added["target"] = search_terms.new_term_target(text)
         note = _note(text, line)
         if note is None:
             raise ValueError(NOTE_GONE)
@@ -298,8 +308,8 @@ def adopt_note(k, parameter, body):
             added["count"] += changed != before
         return changed
 
-    _write(k, path, f"Aus einer Notiz in die Kernliste übernommen: {line[:MAX_SHOWN]}", change)
-    return _answer(k, anzahl=added["count"])
+    _write(k, path, f"Aus einer Notiz {_adopted_to(path)} übernommen: {line[:MAX_SHOWN]}", change)
+    return _answer(k, anzahl=added["count"], ziel=added["target"])
 
 
 def _valid_job_term(term: str) -> str | None:
