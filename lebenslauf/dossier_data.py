@@ -266,7 +266,7 @@ class Units:
         return " ".join(parts)
 
 
-DURATION_UNITS = {"de": Units("J.", "M."), "en": Units("yrs", "mos"),
+DURATION_UNITS = {"de": Units("J.", "M."), "en": Units("yr", "mo", years="yrs", months="mos"),
                   "fr": Units("an", "mois", years="ans", space="\N{NO-BREAK SPACE}")}
 
 
