@@ -53,3 +53,24 @@ def test_a_part_that_could_not_go_ends_the_switch_with_an_error(monkeypatch, tmp
     monkeypatch.setattr(removal, "remove_all", lambda p, t: removal.Report((), (removal.KEYCHAIN,)))
 
     assert removal.run_switch() == 1
+
+
+# The closing message of the uninstaller, as UI/UX ruled on 9.12.2026 (#359); the installer speaks with Sie.
+UNINSTALLED = {
+    "de": "Bewerbungsbegleiter wurde entfernt. Ihr Datenordner mit Angaben und Bewerbungen bleibt. "
+          "Die Browser-Erweiterung entfernen Sie in Chrome oder Edge unter Erweiterungen.",
+    "fr": "Bewerbungsbegleiter a été retiré. Votre dossier de données avec les informations et candidatures reste. "
+          "Retirez l'extension dans Chrome ou Edge, sous Extensions.",
+    "en": "Bewerbungsbegleiter has been removed. Your data folder with details and applications stays. "
+          "Remove the browser extension in Chrome or Edge under Extensions.",
+}
+
+
+def test_every_installer_language_closes_with_the_ruled_message():
+    script = INSTALLER.read_text(encoding="utf-8")
+    languages = re.findall(r'^Name: "(\w+)"; MessagesFile:', script, re.MULTILINE)
+    messages = re.search(r"^\[Messages\]\n(.*?)(?=^\[|\Z)", script, re.MULTILINE | re.DOTALL)
+    assert languages and messages, "installer.iss names no language or has no [Messages] section"
+    entries = dict(re.findall(r"^(\w+)\.UninstalledAll=(.*)$", messages.group(1), re.MULTILINE))
+
+    assert entries == {language: UNINSTALLED[language] for language in languages}

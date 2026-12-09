@@ -239,6 +239,21 @@
     <label class="schalter"><input type="checkbox" id="beta-an"> Vorabversionen als Update anbieten</label>
     <div id="beta-meldung" class="status" role="status" aria-live="polite"></div>
   </section>
+
+  <section class="card" id="app-entfernen" aria-labelledby="entfernen-karte-titel" hidden>
+    <h2 id="entfernen-karte-titel">App entfernen</h2>
+    <p class="hilfe" id="entfernen-hinweis"></p>
+    <div class="btn-row"><button type="button" class="btn btn--danger" id="entfernen-fragen">App entfernen …</button></div>
+    <div id="entfernen-meldung" class="status" role="status" aria-live="polite"></div>
+  </section>
+  <dialog class="dialog" id="entfernen-dialog" aria-labelledby="entfernen-titel" aria-describedby="entfernen-intro entfernen-liste entfernen-danach">
+    <h2 class="dialog__title" id="entfernen-titel"></h2>
+    <p class="dialog__text" id="entfernen-intro"></p>
+    <ul class="dialog__text" id="entfernen-liste"></ul>
+    <p class="dialog__text" id="entfernen-danach"></p>
+    <p class="dialog__text" id="entfernen-laeuft" role="status" aria-live="polite" tabindex="-1"></p>
+    <div class="dialog__actions"><button type="button" class="btn" id="entfernen-abbrechen" autofocus>Abbrechen</button><button type="button" class="btn btn--danger" id="entfernen-ok">App entfernen</button></div>
+  </dialog>
   </section>
 
   <section class="settings__panel" id="bereich-ueber" aria-label="Über die App">
@@ -266,6 +281,8 @@
 <script src="/einstellungen.js"></script>
 <script src="/claude-abo.js"></script>
 <script src="/vorabversionen.js"></script>
+<script src="/app-entfernen-logik.js"></script>
+<script src="/app-entfernen.js"></script>
 <script src="/browser-wahl-logik.js"></script>
 <script src="/browser-wahl.js"></script>
 <script src="/erweiterung-kopplung-logik.js"></script>

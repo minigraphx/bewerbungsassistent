@@ -33,6 +33,7 @@ Du suchst eine Lehrstelle? Eingerichtet wird die App für dich von einer erwachs
   - [Updates](#updates)
   - [Mehrere Personen](#mehrere-personen)
   - [Datenordner](#datenordner)
+  - [App entfernen](#app-entfernen)
   - [Unter Linux](#unter-linux)
   - [Für Geübte](#für-geübte)
   - [Häufige Fehler](#häufige-fehler)
@@ -425,6 +426,22 @@ Alles, was Sie in der App erfassen, liegt als gewöhnliche Datei in Ihrem Dateno
 **Bevor Sie eine Datei von Hand ändern:** Erstellen Sie zuerst unter **Einstellungen**, **Daten und Sicherung**, mit **Sicherung erstellen** eine Kopie des ganzen Ordners. Eine Datei mit einem Fehler kann die App nicht mehr lesen. Sicherer ist es, Texte in der App unter **Einstellungen**, **Daten und Sicherung**, **Für Geübte: Inhalte als Text bearbeiten** zu ändern: Dort prüft die App jede Änderung, und der alte Stand bleibt als Entwurf erhalten.
 
 Welche Dateien dort liegen und was sie enthalten, steht unter [Was im Datenordner liegt](#was-im-datenordner-liegt).
+
+### App entfernen
+
+Beim Entfernen geht alles, was die App ausserhalb des Datenordners auf diesem Computer angelegt hat: Einstellungen und Protokoll, der Zugang zur KI im Schlüsselbund, auch ein eigener API-Schlüssel, die Verbindung zur Browser-Erweiterung, das Öffnen von Einladungslinks und der Eintrag in Claude Desktop, unter Linux auch der Eintrag im Menü. Die Sicherung der Claude-Einstellungen, die die App vor ihrem ersten Eintrag angelegt hat, wird dabei gelöscht. Für eine neue Einrichtung brauchen Sie danach wieder einen Einladungscode oder Ihren eigenen Schlüssel. Der Datenordner mit Ihren Angaben und Bewerbungen bleibt immer. Für ein Update braucht es das alles nicht.
+
+**Windows, mit der Installationsdatei installiert:** Im Startmenü mit der rechten Maustaste auf Bewerbungsbegleiter klicken und **Deinstallieren** wählen, oder unter **Einstellungen**, **Apps** deinstallieren. Das Aufräumen läuft von selbst; die Meldung am Schluss sagt, dass der Datenordner bleibt und wo Sie die Erweiterung entfernen.
+
+**Windows aus dem Microsoft Store, Mac und Linux (AppImage):** In der App unter **Einstellungen**, **Erweitert** auf **App entfernen …** klicken. Das Fenster nennt, was geht; mit **App entfernen** bestätigen Sie. Danach zeigt die Seite, was entfernt ist, und die App schliesst sich. Nennt die Seite einen Teil unter **Nicht entfernt**, starten Sie die App nochmals, wählen in der **Einrichtung** Ihren Datenordner wieder und klicken unter **Einstellungen**, **Erweitert** nochmals auf **App entfernen …**. Die App selbst löschen Sie dann so:
+
+- **Microsoft Store:** Im Startmenü mit der rechten Maustaste auf Bewerbungsbegleiter klicken und **Deinstallieren** wählen.
+- **Mac:** Bewerbungsbegleiter aus dem Ordner „Programme“ in den Papierkorb ziehen.
+- **Linux:** Die AppImage-Datei löschen, mit der Sie die App starten.
+
+**Browser-Erweiterung:** Die Erweiterung entfernen Sie in Chrome oder Edge unter **Erweiterungen**.
+
+**Datenordner:** Er bleibt, wo er ist (siehe [Datenordner](#datenordner)). Brauchen Sie ihn nicht mehr, löschen Sie ihn selbst; eine neue Einrichtung übernimmt ihn sonst.
 
 ### Unter Linux
 

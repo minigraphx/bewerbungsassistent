@@ -197,6 +197,8 @@ SEITEN = {
     "/ki-fenster.js": "ki-fenster.js",
     "/claude-abo.js": "claude-abo.js",
     "/vorabversionen.js": "vorabversionen.js",
+    "/app-entfernen-logik.js": "app-entfernen-logik.js",
+    "/app-entfernen.js": "app-entfernen.js",
     "/seitengrenze.js": "seitengrenze.js",
     "/sprache-logik.js": "sprache-logik.js",
     "/sprachwahl.js": "sprachwahl.js",

@@ -6,6 +6,7 @@ must stay. Invented data only.
 import json
 import pathlib
 
+import keyring.errors
 import pytest
 
 import claude_setup
@@ -19,18 +20,19 @@ UNRELATED = ("anderes-programm", "konto")
 class FakeKeychain:
     """The keyring calls the app uses, on a dict; `broken` makes every call fail like a locked keychain."""
 
-    def __init__(self, entries: dict, broken: bool = False):
+    def __init__(self, entries: dict, broken: bool = False, error: type = RuntimeError):
         self.entries = dict(entries)
         self.broken = broken
+        self.error = error
 
     def get_password(self, service, account):
         if self.broken:
-            raise RuntimeError("locked")
+            raise self.error("locked")
         return self.entries.get((service, account))
 
     def delete_password(self, service, account):
         if self.broken:
-            raise RuntimeError("locked")
+            raise self.error("locked")
         if (service, account) not in self.entries:
             raise KeyError(account)  # keyring raises PasswordDeleteError then
         del self.entries[(service, account)]
@@ -136,7 +138,7 @@ def test_a_second_run_finds_nothing_and_fails_at_nothing(mac):
     assert report == removal.Report(removed=(), failed=())
 
 
-def test_a_locked_keychain_is_reported_and_the_rest_still_goes(mac):
+def test_a_keychain_that_fails_is_reported_and_the_rest_still_goes(mac):
     home, _, config = mac
 
     report = removal.remove_all(place("darwin", home), removal.Tools(keychain=FakeKeychain({}, broken=True)))
@@ -144,6 +146,15 @@ def test_a_locked_keychain_is_reported_and_the_rest_still_goes(mac):
     assert report.failed == (removal.KEYCHAIN,)
     assert not (home / "Library" / "Application Support" / "Bewerbungsbegleiter").exists()
     assert not config.with_name(config.name + claude_setup.BACKUP_SUFFIX).exists()
+
+
+def test_a_locked_keychain_has_its_own_code(mac):
+    home, _, _ = mac
+    keychain = FakeKeychain({}, broken=True, error=keyring.errors.KeyringLocked)
+
+    report = removal.remove_all(place("darwin", home), removal.Tools(keychain=keychain))
+
+    assert report.failed == (removal.KEYCHAIN_LOCKED,)
 
 
 def test_without_a_keychain_library_the_keychain_is_skipped_quietly(mac):

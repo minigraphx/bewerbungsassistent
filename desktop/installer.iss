@@ -38,6 +38,10 @@ ArchitecturesInstallIn64BitMode=x64compatible
 [Languages]
 Name: "de"; MessagesFile: "compiler:Languages\German.isl"
 
+[Messages]
+; The closing message of the uninstaller names what stays and what is left to do (#359)
+de.UninstalledAll=Bewerbungsbegleiter wurde entfernt. Ihr Datenordner mit Angaben und Bewerbungen bleibt. Die Browser-Erweiterung entfernen Sie in Chrome oder Edge unter Erweiterungen.
+
 [Tasks]
 Name: "desktopicon"; Description: "Verknüpfung auf dem Desktop anlegen"; Flags: unchecked
 

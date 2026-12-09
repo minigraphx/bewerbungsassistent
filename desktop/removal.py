@@ -28,12 +28,29 @@ log = logging.getLogger(__name__)
 
 APP_FOLDER = "app-ordner"
 KEYCHAIN = "schluesselbund"
+KEYCHAIN_LOCKED = "schluesselbund-gesperrt"  # the keychain said it is locked; the page then says to unlock it
 CLAUDE_DESKTOP = "claude-desktop"
 BROWSERS = "browser"
 LINK = "link"
 MENU_ENTRY = "menueeintrag"
 SWITCH = "--entfernen"  # installer.iss calls it from [UninstallRun]
 OLD_SCHEME = rename_migration.OLD_APP_NAME.lower()  # the link up to version 0.2.10, as installer.iss names it
+
+
+# The kinds of install; the page words its last step by them, and the classic Windows install has no card
+STORE = "store"
+WINDOWS_INSTALLER = "windows-installer"
+MACOS = "macos"
+APPIMAGE = "appimage"
+LINUX = "linux"  # started from source, without an AppImage file to delete
+
+
+def kind(platform: str, environ: dict, packaged: bool) -> str:
+    if platform == "win32":
+        return STORE if packaged else WINDOWS_INSTALLER
+    if platform == "darwin":
+        return MACOS
+    return APPIMAGE if environ.get("APPIMAGE") else LINUX
 
 
 @dataclasses.dataclass(frozen=True)
@@ -46,7 +63,7 @@ class Place:
     @classmethod
     def here(cls) -> "Place":
         environ = dict(os.environ)
-        return cls(platform=sys.platform, home=pathlib.Path.home(), environ=environ, app_dir=settings.app_dir(environ))
+        return cls(platform=sys.platform, home=pathlib.Path.home(), environ=environ, app_dir=settings.app_dir())
 
 
 @dataclasses.dataclass(frozen=True)
@@ -87,6 +104,38 @@ def _keychain(place: Place, tools: Tools) -> bool:
     for service, account in found:
         tools.keychain.delete_password(service, account)
     return bool(found)
+
+
+@dataclasses.dataclass(frozen=True)
+class Present:
+    """What the confirmation names, read without changing anything."""
+    invitation: bool
+    own_key: bool
+    claude_desktop: bool
+    keychain_unreadable: bool = False  # locked or refused: the dialog warns about the access in general
+
+
+def _stored(tools: Tools) -> tuple[bool, bool]:
+    """(invitation, own key) in the keychain, under the new or the old service; a keychain that cannot be read raises."""
+    from ai import connection
+    found = {account: any(tools.keychain.get_password(service, account) is not None
+                          for service in (connection.KEYRING_SERVICE, connection.OLD_KEYRING_SERVICE))
+             for account in (connection.KEYRING_ACCOUNT, connection.OWN_KEY_ACCOUNT)}
+    return found[connection.KEYRING_ACCOUNT], found[connection.OWN_KEY_ACCOUNT]
+
+
+def present(place: Place, tools: Tools) -> Present:
+    config = claude_setup.desktop_config(place.platform, place.environ, place.home)
+    backup = config.with_name(config.name + claude_setup.BACKUP_SUFFIX)
+    claude = claude_setup.is_entered(config) or backup.is_file()
+    if tools.keychain is None:
+        return Present(invitation=False, own_key=False, claude_desktop=claude)
+    try:
+        invitation, own_key = _stored(tools)
+    except Exception as error:  # noqa: BLE001  (a locked keychain or a refused unlock)
+        log.warning("Entfernen: Schlüsselbund nicht gelesen (%s)", error)
+        return Present(invitation=False, own_key=False, claude_desktop=claude, keychain_unreadable=True)
+    return Present(invitation=invitation, own_key=own_key, claude_desktop=claude)
 
 
 def _browsers(place: Place, tools: Tools) -> bool:
@@ -154,6 +203,11 @@ PARTS: tuple[tuple[str, Callable[[Place, Tools], bool]], ...] = (
     (MENU_ENTRY, _menu_entry), (APP_FOLDER, _app_folder))
 
 
+def _locked(error: Exception) -> bool:
+    """keyring says so with KeyringLocked (macOS when access is denied); the library is optional, so by name."""
+    return any(kind.__name__ == "KeyringLocked" for kind in type(error).__mro__)
+
+
 def remove_all(place: Place, tools: Tools) -> Report:
     """Remove every part; what was there and went, and what could not go, by code."""
     removed: list[str] = []
@@ -164,7 +218,7 @@ def remove_all(place: Place, tools: Tools) -> Report:
                 removed.append(code)
         except Exception as error:  # noqa: BLE001  (a locked keychain or an open file must not stop the other parts)
             log.warning("Entfernen: %s nicht entfernt (%s)", code, error)
-            failed.append(code)
+            failed.append(KEYCHAIN_LOCKED if code == KEYCHAIN and _locked(error) else code)
     return Report(removed=tuple(removed), failed=tuple(failed))
 
 
