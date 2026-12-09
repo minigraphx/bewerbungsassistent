@@ -2,18 +2,18 @@
 // popup-words.js.
 
 const NBSP = String.fromCharCode(0xa0); // a char code, so no file holds the raw character
-const newHits = (n) => `${n} new ${n === 1 ? 'result' : 'results'}`;
+const newHits = (n) => `${n}${NBSP}new ${n === 1 ? 'result' : 'results'}`;
 const KEEP = 'You can keep using the browser. The search tab stays open.';
 
 export const ENGLISH = Object.freeze({
   language: 'en',
-  searchAbort: 'Stop search',
+  searchAbort: 'Cancel search',
   searchStart: 'Start search',
   thisPage: 'This page',
   correct: 'Correct the details',
   jobLabel: 'Job',
   companyLabel: 'Company',
-  ratingFoot: "The AI's assessment, it can be wrong",
+  ratingFoot: "The AI's assessment; it can be wrong",
   openHits: 'View results in the app',
   stopping: 'The search stops after the current step.',
   sets: Object.freeze({
@@ -25,7 +25,7 @@ export const ENGLISH = Object.freeze({
   today: 'today',
   yesterday: 'yesterday',
   onDay: (day) => `on ${day}`,
-  stopped: ' (stopped)',
+  stopped: ' (cancelled)',
   newHits,
   lastSearch: (day, time, stopped, hits) => `Last search ${day}, ${time}${stopped} · ${hits}`,
   lastFailed: 'The last search stopped.',
@@ -40,9 +40,9 @@ export const ENGLISH = Object.freeze({
   page: (page, found) => `page ${page}${found === undefined ? '' : ` (${found} so far)`}`,
   pause: (stage, stages, left) => `Pause before stage ${stage} of ${stages}, ${left} left`,
   reading: (n, of) => `reading ad ${n} of ${of}`,
-  starting: 'Search starting…',
+  starting: 'Starting search…',
   failed: 'The search stopped.',
-  stoppedAt: (n) => `Stopped: ${newHits(n)} until then.`,
+  stoppedAt: (n) => `Cancelled: ${newHits(n)} by then.`,
   done: (n) => `Done: ${newHits(n)}.`,
   offers: Object.freeze({
     lehrstelle: 'Search apprenticeships', schnupperlehre: 'Search trial apprenticeships',

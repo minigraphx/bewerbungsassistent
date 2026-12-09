@@ -3,12 +3,12 @@
 
 const NBSP = String.fromCharCode(0xa0); // a char code, so no file holds the raw character
 const singular = (n) => n < 2;
-const newHits = (n) => `${n} ${singular(n) ? 'nouveau résultat' : 'nouveaux résultats'}`;
+const newHits = (n) => `${n}${NBSP}${singular(n) ? 'nouveau résultat' : 'nouveaux résultats'}`;
 const KEEP_TU = "Tu peux continuer à utiliser le navigateur. L'onglet de la recherche reste ouvert.";
 
 export const FRENCH = Object.freeze({
   language: 'fr',
-  searchAbort: 'Arrêter la recherche',
+  searchAbort: 'Annuler la recherche',
   searchStart: 'Lancer la recherche',
   thisPage: 'Cette page',
   correct: 'Corriger les informations',
@@ -32,7 +32,7 @@ export const FRENCH = Object.freeze({
   stopped: ' (annulée)',
   newHits,
   lastSearch: (day, time, stopped, hits) => `Dernière recherche ${day}, ${time}${stopped} · ${hits}`,
-  lastFailed: "La dernière recherche s'est arrêtée.",
+  lastFailed: "La dernière recherche s'est interrompue.",
   rowDone: 'terminé',
   rowWaiting: 'en attente',
   rowStarting: 'démarre',
@@ -45,7 +45,7 @@ export const FRENCH = Object.freeze({
   pause: (stage, stages, left) => `Pause avant l'étape ${stage} sur ${stages}, encore ${left}`,
   reading: (n, of) => `lecture de l'annonce ${n} sur ${of}`,
   starting: 'La recherche démarre…',
-  failed: "La recherche s'est arrêtée.",
+  failed: "La recherche s'est interrompue.",
   stoppedAt: (n) => `Annulée${NBSP}: ${newHits(n)} jusque-là.`,
   done: (n) => `Terminé${NBSP}: ${newHits(n)}.`,
   offers: Object.freeze({
@@ -56,7 +56,7 @@ export const FRENCH = Object.freeze({
   noPlan: "Cherche selon le profil de recherche sur les portails adaptés. Les résultats vont dans l'app.",
   and: ' et ',
   planText: (portals, du) => `Cherche sur ${portals} selon ${du ? 'ton' : 'le'} profil de recherche. Les résultats vont dans l'app.`,
-  unreadable: "Impossible de lire cette page. Si elle charge encore${NBSP}: attendre un instant et rouvrir l'extension.",
+  unreadable: `Impossible de lire cette page. Si elle charge encore${NBSP}: attendre un instant et rouvrir l'extension.`,
   markHint: "Sélectionner le texte de l'annonce et réessayer.",
   saved: (firma, stelle) => `Enregistré dans l'app${NBSP}: ${firma} – ${stelle}.`,
   exists: (firma, stelle, status) => `Existe déjà${NBSP}: ${firma} – ${stelle} (${status}).`,

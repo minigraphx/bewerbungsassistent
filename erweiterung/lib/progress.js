@@ -74,7 +74,8 @@ const notSearched = (portal) => hasProblem(portal) && !portal.treffer && Array.i
   && portal.abfragen.length === 0;
 
 // #528: only a portal that was not searched is an error; one that searched and stopped early is a warning, as in the app
-const levelOf = (portal) => (!hasProblem(portal) ? '' : notSearched(portal) ? 'fehler' : 'hinweis');
+// UI/UX on #547: a portal set aside is a warning too; it stopped on purpose and the next run tries it again
+const levelOf = (portal) => (!hasProblem(portal) ? '' : portal.ausgesetzt ? 'hinweis' : notSearched(portal) ? 'fehler' : 'hinweis');
 
 function portalLine(key, portal, language) {
   const name = portalName(key);

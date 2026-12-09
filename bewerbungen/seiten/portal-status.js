@@ -97,15 +97,22 @@
       const values = { ...note, portal: name };
       if (note.code === "status" && Number.isInteger(note.status)) return sentence(name, note.status);
       const said = QUERY_NOTES.includes(note.code) ? undefined : adNote(note, values);
-      return said === undefined ? prefixed(name, queryNote(note, values)) : said;
+      return said === undefined ? prefixedSentence(name, queryNote(note, values)) : said;
     });
   }
 
   /** The text as a sentence: a full stop unless it ends in one, or in «!» or «?». */
   const asSentence = text => (!text || SENTENCE_END.test(text) ? text : `${text}.`);
 
+  // fr: a sentence after «portal : » starts in lower case unless its first word is a name (Job-Room, ORP; UI/UX on #547)
+  const lowerFirst = text => (/^\p{Lu}[\p{Ll}'’]*(?=[\s,.;:!?]|$)/u.test(text) ? text[0].toLowerCase() + text.slice(1) : text);
+
   /** A reason after its portal's name, «jobs.ch: …», in French «jobs.ch : …». */
   const prefixed = (portal, reason) => `${portal}${texts().sprache() === "fr" ? FRENCH_COLON : ":"} ${reason}`;
+
+  /** A catalog sentence after its portal's name; in French in lower case. A text the extension or the app wrote
+   * keeps its words (#507), so a German noun of an older run is never lowered. */
+  const prefixedSentence = (portal, sentence) => prefixed(portal, texts().sprache() === "fr" ? lowerFirst(sentence) : sentence);
 
   /** One reason the portal gave: a status becomes its sentence, followed by what came after it; any other reason stays. */
   function reason(portal, text) {
@@ -137,7 +144,7 @@
     return `${sentence(missing.portal, missing.status)} ${Texte.t("Beim nächsten Start der App lädt die Erweiterung das Inserat nochmals.")}`;
   }
 
-  const status = { sentence, reasonSentence, problem, notes, missingReason, asSentence };
+  const status = { sentence, reasonSentence, problem, notes, missingReason, asSentence, lowerFirst };
   if (typeof module !== "undefined") module.exports = status;
   else global.PortalStatus = status;
 })(typeof window !== "undefined" ? window : globalThis);

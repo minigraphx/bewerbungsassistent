@@ -14,13 +14,13 @@ const WORDS = Object.freeze({
     colon: ':',
   }),
   fr: Object.freeze({
-    counts: (found, fresh) => `${found} ${singular(found) ? 'trouvée' : 'trouvées'}, ${fresh} ${singular(fresh) ? 'nouvelle' : 'nouvelles'}`,
+    counts: (found, fresh) => `${found}${NBSP}${singular(found) ? 'trouvée' : 'trouvées'}, ${fresh}${NBSP}${singular(fresh) ? 'nouvelle' : 'nouvelles'}`,
     notSearched: 'pas parcouru',
     catchUp: 'La prochaine recherche rattrape les autres annonces.',
     colon: `${NBSP}:`,
   }),
   en: Object.freeze({
-    counts: (found, fresh) => `${found} found, ${fresh} new`,
+    counts: (found, fresh) => `${found}${NBSP}found, ${fresh}${NBSP}new`,
     notSearched: 'not searched',
     catchUp: 'The next search catches up on the other ads.',
     colon: ':',

@@ -81,19 +81,19 @@ test('de: the popup keeps its words, also for an unknown language', () => {
 });
 
 test('fr: the popup speaks French with the app catalog\'s terms', () => {
-  assert.equal(lastSearch(finished(false), NOW, 'fr').text, 'Dernière recherche aujourd\'hui, 08:12 · 3 nouveaux résultats');
-  assert.equal(lastSearch(finished(true, '2026-12-06T08:12:00'), NOW, 'fr').text, 'Dernière recherche hier, 08:12 (annulée) · 3 nouveaux résultats');
+  assert.equal(lastSearch(finished(false), NOW, 'fr').text, `Dernière recherche aujourd'hui, 08:12 · 3${NBSP}nouveaux résultats`);
+  assert.equal(lastSearch(finished(true, '2026-12-06T08:12:00'), NOW, 'fr').text, `Dernière recherche hier, 08:12 (annulée) · 3${NBSP}nouveaux résultats`);
   assert.equal(stepText(STEPS[0], 'fr'), `recherche «${NBSP}Analyst${NBSP}» à Basel, page 2 (7 jusqu'ici) · Recherche 3 sur 12, étape 1 sur 2`);
   assert.equal(describePlan(PLAN, 'fr').text, 'Cherche sur jobs.ch et ictjobs selon le profil de recherche. Les résultats vont dans l\'app.');
   assert.equal(describePlan(APPRENTICESHIP, 'fr').button, "Chercher des places d'apprentissage et des stages d'orientation");
-  assert.equal(describeRun(finished(false), 'fr').step, `Terminé${NBSP}: 3 nouveaux résultats.`);
+  assert.equal(describeRun(finished(false), 'fr').step, `Terminé${NBSP}: 3${NBSP}nouveaux résultats.`);
   assert.equal(ratingView(CHECK.bewertung, true, 'fr').notes[0].label, `Métier${NBSP}: note 5 sur 6, correspond bien`);
   assert.equal(words('lehrstelle-du', 'fr').save, "Enregistrer la place d'apprentissage");
   assert.equal(popupWords('fr').openHits, "Voir les résultats dans l'app");
 });
 
 test('en: the popup speaks English with the app catalog\'s terms', () => {
-  assert.equal(lastSearch(finished(false, '2026-11-30T08:12:00'), NOW, 'en').text, 'Last search on 30.11.2026, 08:12 · 3 new results');
+  assert.equal(lastSearch(finished(false, '2026-11-30T08:12:00'), NOW, 'en').text, `Last search on 30.11.2026, 08:12 · 3${NBSP}new results`);
   assert.equal(stepText(STEPS[1], 'en'), `Pause before stage 2 of 3, 45${NBSP}seconds left`);
   assert.equal(stepText(STEPS[2], 'en'), `Pause before stage 2 of 3, 1${NBSP}second left`);
   assert.equal(describePlan(null, 'en').button, 'Start search');

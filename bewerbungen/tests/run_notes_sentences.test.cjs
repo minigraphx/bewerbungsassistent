@@ -114,3 +114,22 @@ test("jobscout24's notes still show when its problem is only the hints shown bel
 test("a portal with neither problem, code nor notes has no line", () => {
   assert.deepEqual(lineOf("de", { treffer: 4, neu: 1, notizen: [] }), []);
 });
+
+// UI/UX on #547 (Q1): in French a catalog sentence after «portal : » starts in lower case, unless its first word is a name
+test("fr: a sentence after the portal's name starts in lower case, a name keeps its capital", () => {
+  const { lowerFirst } = require("../seiten/portal-status.js");
+  assert.equal(lowerFirst("Le site de jobs.ch ne répond pas."), "le site de jobs.ch ne répond pas.");
+  assert.equal(lowerFirst("L'app ne répond pas."), "l'app ne répond pas.");
+  assert.equal(lowerFirst("Job-Room ne répond pas."), "Job-Room ne répond pas.");
+  assert.equal(lowerFirst("ORP ne répond pas."), "ORP ne répond pas.");
+  for (const [note, start] of [[{ code: "unbekannt" }, "une recherche"], [{ code: "abgebrochen" }, "recherche annulée"],
+    [{ code: "aeltere-app" }, "l'extension"], [{ code: "rueckfall" }, "la recherche approfondie"]]) {
+    const [line] = lineOf("fr", { notizen: [note] });
+    assert.ok(line.startsWith(`${PORTAL}${String.fromCharCode(0xa0)}: ${start}`), line);
+  }
+});
+
+test("de and en: a sentence after the portal's name keeps its capital", () => {
+  assert.deepEqual(lineOf("de", { notizen: [{ code: "unbekannt" }] }), ["jobs.ch: Eine Suche hat nicht geklappt."]);
+  assert.deepEqual(lineOf("en", { notizen: [{ code: "unbekannt" }] }), ["jobs.ch: One search didn't work."]);
+});
