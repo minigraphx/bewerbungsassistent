@@ -63,11 +63,41 @@ def register(executable: pathlib.Path, icon: pathlib.Path | None, environ: dict,
     applications.mkdir(parents=True, exist_ok=True)
     (applications / DESKTOP_FILE).write_text(desktop_entry(executable), encoding="utf-8")
     if icon is not None and icon.is_file():
-        icons = share / "icons" / "hicolor" / "128x128" / "apps"
-        icons.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(icon, icons / f"{ICON_NAME}.png")
+        _icon(share).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(icon, _icon(share))
     _tool(["update-desktop-database", str(applications)], run)  # optional: only speeds up the lookup
     return _tool(["xdg-mime", "default", DESKTOP_FILE, SCHEME_TYPE], run)
+
+
+def _icon(share: pathlib.Path) -> pathlib.Path:
+    return share / "icons" / "hicolor" / "128x128" / "apps" / f"{ICON_NAME}.png"
+
+
+def remove_entry(environ: dict, home: pathlib.Path) -> bool:
+    """Remove the menu entry and its icon (#359); True if there was one."""
+    share = _data_home(environ, home)
+    found = [path for path in (share / "applications" / DESKTOP_FILE, _icon(share)) if path.is_file()]
+    for path in found:
+        path.unlink()
+    return bool(found)
+
+
+def _mime_lists(environ: dict, home: pathlib.Path) -> list[pathlib.Path]:
+    """Where `xdg-mime default` may have written the scheme: the user's list, and the older one beside the entries."""
+    config = pathlib.Path(environ.get("XDG_CONFIG_HOME") or home / ".config")
+    return [config / "mimeapps.list", _data_home(environ, home) / "applications" / "mimeapps.list"]
+
+
+def release_scheme(environ: dict, home: pathlib.Path) -> bool:
+    """Drop the scheme's lines from the user's MIME lists, every other line as it was (#359); True if there were any."""
+    released = False
+    for path in (p for p in _mime_lists(environ, home) if p.is_file()):
+        lines = path.read_text(encoding="utf-8").splitlines(keepends=True)
+        kept = [line for line in lines if line.split("=", 1)[0].strip() != SCHEME_TYPE]
+        if len(kept) != len(lines):
+            path.write_text("".join(kept), encoding="utf-8")
+            released = True
+    return released
 
 
 def register_quietly(executable: pathlib.Path, icon: pathlib.Path | None) -> None:

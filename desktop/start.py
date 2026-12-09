@@ -25,6 +25,7 @@ import native_messaging
 import ports
 import presence
 import redirect_page
+import removal
 import rename_migration
 import settings
 import setup
@@ -173,6 +174,8 @@ def main(argv: list[str] | None = None) -> int:
         paths = settings.Paths(settings.app_dir())
         _setup_logging(paths)
         return mcp_server.main(paths)
+    if removal.invoked(raw):
+        return removal.run_switch()
     args = parse(argv)
     if args.selbsttest:
         import selftest

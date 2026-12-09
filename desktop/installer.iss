@@ -56,6 +56,10 @@ Source: "..\dist\{#AppName}\*"; DestDir: "{app}"; Flags: ignoreversion recursesu
 Name: "{autoprograms}\{#AppName}"; Filename: "{app}\{#AppExe}"
 Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppExe}"; Tasks: desktopicon
 
+[UninstallRun]
+; Removes what the app wrote outside its program folder: app folder, keychain, Claude Desktop entry, browser keys (#359)
+Filename: "{app}\{#AppExe}"; Parameters: "--entfernen"; Flags: runhidden waituntilterminated; RunOnceId: "Entfernen"
+
 [Registry]
 ; Der Link unter dem alten Namen führte in den alten Ordner
 Root: HKCU; Subkey: "Software\Classes\{#OldScheme}"; ValueType: none; Flags: deletekey
