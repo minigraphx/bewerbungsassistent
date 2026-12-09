@@ -138,7 +138,7 @@ function element(tag = "div", attrs = {}, children = []) {
     removeAttribute(key) { delete this.attributes[key]; }, replaceChildren(...items) { this.children = items; },
     querySelector(selector) { return nodes({ children: this.children }).find(node => matches(node, selector)) ?? null; },
     scrollIntoView(options) { this.scrolled = options ?? {}; }, focus() { focused.element = this; },
-    showModal() {}, close() {}, classList: { toggle() {}, add() {}, remove() {} },
+    showModal() {}, close() {}, classList: { toggle() {}, add() {}, remove() {}, contains: name => String(attrs.class || "").split(" ").includes(name) },
   };
 }
 
@@ -280,10 +280,15 @@ test("after F the old hit is selected and its row has focus, after the hashchang
   assert.equal(shown.document.activeElement, current[0], "focus is on the button of the row rendered last");
   // spread into this realm: the options object comes from the page's vm context, with its own Object prototype
   assert.deepEqual({ ...current[0].scrolled }, { block: "nearest" }, "the row is scrolled into view");
+  const selectedRow = () => nodes({ children: shown.$("liste").children }).find(n => matches(n, 'button.hit[aria-current="true"]'));
   shown.hashChanged();
   await settle();
-  assert.notEqual(shown.document.activeElement, nodes({ children: shown.$("liste").children }).find(n => matches(n, 'button.hit[aria-current="true"]')),
-    "focus moves only once after F, not on every later render");
+  assert.ok(shown.document.activeElement === selectedRow(), "focus on the row stays on the selected row through a later render (#537)");
+  const sort = shown.$("sortierung");
+  sort.focus();
+  shown.hashChanged();
+  await settle();
+  assert.ok(shown.document.activeElement === sort, "focus moves only once after F: a later render leaves focus elsewhere where it is");
 });
 
 test("the old hit under «Nicht jetzt» shows H with the new ad", async () => {

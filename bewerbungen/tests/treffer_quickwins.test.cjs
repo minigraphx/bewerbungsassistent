@@ -27,7 +27,7 @@ function element(tag = "div", attrs = {}, children = []) {
     addEventListener(type, handler) { handlers[type] = handler; },
     fire(type) { return handlers[type]({ target: { checked: false } }); },
     setAttribute(key, value) { this.attributes[key] = value; },
-    replaceChildren(...items) { this.children = items; },
+    replaceChildren(...items) { this.children = items; }, querySelector: () => null,
     scrollIntoView() {}, focus() {},
     classList: { toggle() {}, add() {}, remove() {} },
   };
