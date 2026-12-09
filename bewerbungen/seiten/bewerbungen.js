@@ -137,6 +137,7 @@
     $("liste").replaceChildren(...loeschen.withLines(gezeigte.map(zeile)));
     const geloescht = loeschen.count() > 0;  // a deleted one's line keeps the table until it closes
     $("tabelle").hidden = gezeigte.length === 0 && !geloescht;
+    window.TableCards.update($("tabelle"));  // cards whenever the rows as drawn do not fit (#544)
     $("liste-leer").hidden = alle.length > 0 || geloescht;
     $("nichts-gefunden").hidden = alle.length === 0 || gezeigte.length > 0 || geloescht;
     $("nichts-gefunden").textContent = $("suche").value.trim() ? Texte.t("Keine Bewerbung passt zu dieser Suche.")
@@ -345,4 +346,5 @@
     loeschen.adopt(() => window.sessionStorage);  // a deletion on an application's page shows its line here
     requestAnimationFrame(() => { window.scrollTo(0, ausAdresse ? 0 : vorher.scroll); wiederhergestellt = true; });
   })();
+  window.TableCards.watch($("tabelle"));  // last: the page is set up even if watching the frame fails
 })();

@@ -27,6 +27,7 @@ async function frischGeladen(firmen) {
   };
   global.window = {
     FirmenLogik: logik, KununuPruefen: { pruefe: async () => ({ geoeffnet: true }) }, DotLine: require("../seiten/dot-line.js"),
+    TableCards: NO_LAYOUT,
     Texte: { text: schluessel => schluessel, t: require("../seiten/texte.js").t, statusName: status => status },
     App: { el, senden: async () => ({}), holen: async () => ({ firmen, heute: "2026-11-09" }), textsatz: async () => "stelle-sie" },
   };
@@ -39,6 +40,8 @@ async function frischGeladen(firmen) {
 const firma = (name, kununu) => ({ schluessel: name.toLowerCase().replace(/\W+/g, "-"), name, ort: "Bern", treffer: [{ id: "jobs-ch-1" }],
   bewerbungen: [], kununu, suche: `https://www.kununu.com/ch/search?q=${encodeURIComponent(name)}` });
 const LINK = "https://www.kununu.com/ch/muster-industrie";
+// table-cards.js measures a laid-out page (tests/list_width_layout.test.cjs); this page without layout only calls it
+const NO_LAYOUT = { update() {}, watch() {} };
 
 const BUTTON = "Wert selbst angeben";
 
@@ -68,7 +71,7 @@ test("a failed Neu prüfen on Stellen suchen for a stale value leads to Wert sel
   const stale = firma("Muster Industrie AG", ALT);
   const ergebnisse = [];
   global.document = { documentElement: { dataset: { bewerbungsbegleiterErweiterung: "1" } } };
-  global.window = { App: { el }, FirmenLogik: logik, Texte: require("../seiten/texte.js"),
+  global.window = { App: { el }, FirmenLogik: logik, Texte: require("../seiten/texte.js"), TableCards: NO_LAYOUT,
                     KununuPruefen: { pruefe: async () => ({ gelesen: false }) } };
   const trefferFirma = path.join(__dirname, "../seiten/treffer-firma.js");
   delete require.cache[require.resolve(trefferFirma)];

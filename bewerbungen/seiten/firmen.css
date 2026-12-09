@@ -34,13 +34,12 @@
 .choice__name { font-weight: 500; color: var(--text-strong); }
 .choice__meta { display: block; color: var(--text-muted); }
 
-@container (max-width: 760px) {
-  .companies .btn--sm { min-height: var(--control-height); }
-  .companies td.companies__actions { padding-top: var(--space-2); }
-  .companies__actions .btn-row { justify-content: flex-start; flex-wrap: wrap; }
-  .choice { grid-template-columns: 18px 1fr; }
-  .choice > a { grid-column: 2; }
-}
+/* Cards (stil.css, #544) */
+.table-wrap--cards .companies .btn--sm { min-height: var(--control-height); }
+.table-wrap--cards .companies td.companies__actions { padding-top: var(--space-2); }
+.table-wrap--cards .companies__actions .btn-row { justify-content: flex-start; flex-wrap: wrap; }
+.table-wrap--cards .choice { grid-template-columns: 18px 1fr; }
+.table-wrap--cards .choice > a { grid-column: 2; }
 @media (max-width: 760px) {
   .companies-page__search { width: 100%; }
   .companies-page__help { margin-left: 0; }
