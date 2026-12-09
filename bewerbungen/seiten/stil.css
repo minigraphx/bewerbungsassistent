@@ -921,7 +921,10 @@ label.check input { margin-top: 3px; }
 .search__professions { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); align-items: center; }
 .search__professions h2 { margin: 0; padding: 0; border: 0; font: 500 14px/20px var(--font-sans); color: var(--text-strong); }
 .search__professions .field__hint, .search__professions .sterne-liste { margin: 0; }
-.search__bar { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: center; }
+/* #531: the sort moves to its own line as a whole when the tabs need the room, and keeps 24 px from them either way */
+.search__bar { display: flex; flex-wrap: wrap; gap: var(--space-5); align-items: center; }
+.search__sort { display: flex; align-items: center; gap: var(--space-3); }
+.search__sort:not(:has(> :not([hidden]))) { display: none; }
 .search__bar .btn-row:empty { display: none; }
 .search__help { margin-left: auto; }
 .search__companies { font-size: 14px; line-height: 20px; }
