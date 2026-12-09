@@ -12,7 +12,7 @@ import document_language
 import letter_approval
 import preferences
 import unterlagen
-from ai import budget, consent, form_help, invitation, prompts, tasks, usage
+from ai import budget, consent, form_help, invitation, tasks, usage
 from ai.connection import find_connection, make_client, mediation_url, own_key
 from ai.errors import SETUP_ACTION, AiError, InputRefused, LocalProblem, SetupNeeded
 from ai.usage import UsageLog
@@ -64,11 +64,6 @@ def _letter(k, application_id: str) -> dict | None:
 
 def _unreadable() -> T:
     return T("{datei} lässt sich nicht lesen.", datei=LETTER_FILE)
-
-
-def letter_language(letter: dict | None) -> str:
-    """The language of the documents the letter belongs to (#98): its `sprache`, German without one."""
-    return str((letter or {}).get("sprache") or prompts.GERMAN)
 
 
 def _letter_text(letter: dict) -> str:
@@ -253,13 +248,11 @@ def draft(k, parameter, body):
         raise ValueError(OWN_LETTER_NO_DRAFT)
     ad = _ad_text(k, entry["id"])
     entry = document_language.settle(k, entry)  # the first draft stores the suggested language (#438)
-    chosen = entry.get("sprache")
+    # the language the page's line shows, also for one from before #438: CV, letter and draft share it (UI/UX ruling)
+    language = document_language.build_language(k.daten, entry)
 
     def task():
-        letter = _letter(k, entry["id"])
-        gateway, material = ai_gateway(k, entry, letter)
-        # the application's language decides; one from before #438 keeps its letter's (#98)
-        language = chosen or letter_language(letter)
+        gateway, material = ai_gateway(k, entry, _letter(k, entry["id"]))
         return tasks.draft_letter(gateway, material, entry, ad, language=language), material
 
     result, material = run_ai(task)
@@ -267,7 +260,7 @@ def draft(k, parameter, body):
 
     def write() -> None:
         # read again under the lock: changes made while the AI was writing (recipient, place) stay
-        letter = tasks.letter_file(result, material, entry, k.heute(), _letter(k, entry["id"]), language=chosen)
+        letter = tasks.letter_file(result, material, entry, k.heute(), _letter(k, entry["id"]), language=language)
         schreibe_atomar(path, yaml.safe_dump(letter, allow_unicode=True, sort_keys=False).encode("utf-8"))
 
     k.mit_entwurf(path, f"Anschreiben {entry['firma']} von der KI entworfen", write)
