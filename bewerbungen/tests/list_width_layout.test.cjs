@@ -15,9 +15,12 @@ const CARDS = "table-wrap--cards";
 // the table's width in fr before #544; and 1280 px at 400 % zoom
 const WIDTHS = [1280, 1180, 1100, 320];
 const NARROWEST = 320;
-// A window whose frame is about 880 px: wide enough for the table in en, not in fr
-const FR_CARDS_EN_TABLE = 1160;
+// A window whose frame is about 880 px, between the 760 px card breakpoint and the table's width with these rows
+const FRAME_880 = 1160;
 const LANGUAGES = ["de", "fr", "en"];
+// The labels of the header row above the cards (UI/UX review of the build, S2)
+const SELECT_ALL = { de: "Alle auswählen", fr: "Tout sélectionner", en: "Select all" };
+const SORT_BY = { de: "Sortieren nach", fr: "Trier par", en: "Sort by" };
 const STAGES = ["Gemerkt", "Bewerben", "Beworben", "Gespräch", "Absage", "Zusage", "Verworfen", "Zurückgezogen"];
 const LONG_NAME = "Beispielhafte Infrastrukturplanungsgesellschaftsverwaltungs AG";
 const LONG_MAIL = "bewerbungen.infrastrukturplanung@beispielhafte-gesellschaft.example";
@@ -94,6 +97,9 @@ const LAYOUT = (rows) => `
     return split;
   };
   const sorts = [...wrap.querySelectorAll("thead .table__sort, thead input")];
+  const box = wrap.querySelector("thead input");
+  const label = (node) => node && { text: node.textContent.trim(), shown: shown(node), left: node.getBoundingClientRect().left,
+    right: node.getBoundingClientRect().right };
   report({ fonts: document.fonts.check("16px 'DM Sans'"), viewport: innerWidth, pageWidth: document.documentElement.scrollWidth,
     frameLeft: frame.left, frameRight: frame.right, rows: wrap.querySelectorAll("tbody tr").length,
     layout: wrap.getAttribute("data-layout"), visibility: getComputedStyle(wrap).visibility, cards: wrap.classList.contains("${CARDS}"),
@@ -101,7 +107,17 @@ const LAYOUT = (rows) => `
     labelBottoms: [...wrap.querySelectorAll("thead .table__sort")].filter(shown).map((b) => b.getBoundingClientRect().bottom),
     splitWords: [...wrap.querySelectorAll("thead .table__sort")].flatMap(splitWords),
     controls: sorts.map((node) => ({ ...part(node), shown: shown(node), clipped: getComputedStyle(node.closest("thead")).clip !== "auto" })),
-    cells: [...wrap.querySelectorAll("tbody td")].filter(shown).map(part) });
+    cells: [...wrap.querySelectorAll("tbody td")].filter(shown).map(part),
+    grades: [...wrap.querySelectorAll("tbody .grade-meter")].filter(shown).map((meter) => {
+      const value = meter.querySelector(".grade-meter__value").getBoundingClientRect();
+      const bar = meter.querySelector(".grade-meter__bar").getBoundingClientRect();
+      return { value: [value.top, value.bottom], bar: [bar.top, bar.bottom] };
+    }),
+    pickLabel: label(wrap.querySelector("thead .table__pick .table__head-label")),
+    sortLabel: label(wrap.querySelector("thead .table__head-label--sort")),
+    box: box && { right: box.getBoundingClientRect().right, name: (box.getAttribute("aria-labelledby") || "").split(" ")
+      .map((id) => document.getElementById(id)?.textContent.trim()).join(" ") || box.getAttribute("aria-label") },
+    firstSort: wrap.querySelector("thead .table__sort").getBoundingClientRect().left });
 })();`;
 
 // Headless Chrome under a virtual time budget delivers a resize observer's first observation but no later ones, so
@@ -176,6 +192,28 @@ function assertFits(measured, rows) {
   }
 }
 
+/** The grade's number and its bars stand on one line in every row (S1). */
+function assertGradesTogether(measured) {
+  for (const { value, bar } of measured.grades) {
+    assert.ok(bar[0] < value[1] && bar[1] > value[0], `the bars stand beside the number, not below it (${value} / ${bar})`);
+  }
+}
+
+/** Above the cards the row says what its controls do; in a table the labels are not shown (S2). */
+function assertHeaderLabels(measured, language) {
+  if (measured.box) assert.equal(measured.box.name, SELECT_ALL[language], "the select-all box is named as its visible label says");
+  if (!measured.cards) {
+    assert.ok(!measured.pickLabel?.shown && !measured.sortLabel.shown, "a table shows no labels in its header row");
+    return;
+  }
+  if (measured.box) {
+    assert.equal(measured.pickLabel.text, SELECT_ALL[language]);
+    assert.ok(measured.pickLabel.shown && measured.pickLabel.left >= measured.box.right, "«select all» shows right of the box");
+  }
+  assert.equal(measured.sortLabel.text, SORT_BY[language]);
+  assert.ok(measured.sortLabel.shown && measured.sortLabel.right <= measured.firstSort, "«sort by» shows before the sort buttons");
+}
+
 for (const [name, setup] of Object.entries(PAGES)) {
   const layoutOf = (language, width, before = "") =>
     measure({ ...setup, language, width, before, script: LAYOUT(setup.rows) });
@@ -183,7 +221,10 @@ for (const [name, setup] of Object.entries(PAGES)) {
   for (const language of LANGUAGES) {
     for (const width of WIDTHS) {
       test(`${name}, ${language} at ${width} px: no header or cell is cut off and the page does not scroll sideways`, { skip: SKIP }, () => {
-        assertFits(layoutOf(language, width), setup.rows);
+        const measured = layoutOf(language, width);
+        assertFits(measured, setup.rows);
+        assertGradesTogether(measured);
+        assertHeaderLabels(measured, language);
       });
     }
   }
@@ -192,7 +233,10 @@ for (const [name, setup] of Object.entries(PAGES)) {
     for (const width of [1280, NARROWEST]) {
       test(`${name}, ${language} at ${width} px with an unbreakable name and an address: nothing overflows`, { skip: SKIP }, () => {
         const long = LONG_PAGES[name];
-        assertFits(measure({ ...long, language, width, script: LAYOUT(long.rows) }), long.rows);
+        const measured = measure({ ...long, language, width, script: LAYOUT(long.rows) });
+        assertFits(measured, long.rows);
+        // one long word wraps inside its cell instead of turning every row into a card (review of the build, M1)
+        if (width === 1280) assert.equal(measured.cards, false, "a table at 1280 px despite the long name and address");
       });
     }
   }
@@ -218,12 +262,19 @@ for (const [name, setup] of Object.entries(PAGES)) {
   });
 }
 
-test("Bewerbungen: between the widths, cards in fr where en still fits as a table (about 880 px frame)", { skip: SKIP }, () => {
-  const setup = PAGES.Bewerbungen;
-  const fr = measure({ ...setup, language: "fr", width: FR_CARDS_EN_TABLE, script: LAYOUT(setup.rows) });
-  const en = measure({ ...setup, language: "en", width: FR_CARDS_EN_TABLE, script: LAYOUT(setup.rows) });
-  assert.equal(fr.cards, true, "fr shows cards");
-  assert.equal(en.cards, false, "en shows a table");
+test("Bewerbungen at a frame of about 880 px: a table while whole words fit, cards when one does not leave room",
+  { skip: SKIP }, () => {
+  // «Versicherungsgesellschaft» keeps its column wide enough that the table no longer fits; a shorter firm lets it fit
+  const shortWords = APPLICATIONS.map((b) => (b.id === "daten" ? { ...b, firma: "Fiktiv Versicherung AG" } : b));
+  for (const language of LANGUAGES) {
+    const wide = measure({ ...PAGES.Bewerbungen, language, width: FRAME_880, script: LAYOUT(APPLICATIONS.length) });
+    const fits = bewerbungen(shortWords);
+    const narrow = measure({ ...fits, language, width: FRAME_880, script: LAYOUT(fits.rows) });
+    assert.equal(wide.cards, true, `cards in ${language}`);
+    assert.equal(narrow.cards, false, `a table in ${language}`);
+    assertFits(wide, APPLICATIONS.length);
+    assertFits(narrow, fits.rows);
+  }
 });
 
 test("Bewerbungen: a ticked row shows as one tinted card", { skip: SKIP }, () => {

@@ -2,9 +2,11 @@
 // A list table becomes cards whenever it does not fit its frame (#544, UI/UX ruling 9.12.2026, option C): when the
 // frame is at most 760 px, as before, and when it is narrower than the table needs, whatever the language or the data.
 // The card styles live only under .table-wrap--cards (stil.css); the switch is a class, so the focused node stays.
-// The width the table needs is its narrowest layout as a table (headers wrapped between words), measured in table mode
-// with the class removed for a moment, never painted: right after each draw (`update`), once the fonts have loaded,
-// and when the frame's width changes (`watch`, a ResizeObserver on the frame, run after layout and before paint).
+// The width the table needs is its narrowest layout as a table with words kept whole, measured in table mode with the
+// class removed for a moment, never painted; a column counts at most 240 px, so one long word (an address, a long
+// company name) breaks inside its cell instead of turning every row into a card (review of the build, M1). Measured
+// right after each draw (`update`), once the fonts have loaded, and when the frame's width changes (`watch`, a
+// ResizeObserver on the frame, run after layout and before paint).
 // Until the first decision the frame is hidden (no data-layout); `watch` marks it first, so a failure later never
 // leaves the list hidden.
 (root => {
@@ -13,6 +15,7 @@
   const DECIDED = "data-layout";
   const CARD_FRAME_PX = 760;  // up to this frame width the rows are cards, as before #544
   const ROUNDING_PX = 0.5;
+  const COLUMN_CAP_PX = 240;  // wider than any column of dates, grade or status; text beyond it breaks inside a word
   const needed = new WeakMap();  // frame → the width its table needs, from the last measurement
   const widths = new WeakMap();  // frame → the width it was last decided for
 
@@ -26,7 +29,9 @@
     const wasCards = frame.classList.contains(CARDS);
     frame.classList.remove(CARDS);
     frame.classList.add(MEASURING);
-    const width = table.getBoundingClientRect().width;
+    const columns = Array.from(table.tHead?.rows[0]?.cells || [], cell => cell.getBoundingClientRect().width);
+    const beyondCap = columns.reduce((sum, width) => sum + Math.max(0, width - COLUMN_CAP_PX), 0);
+    const width = table.getBoundingClientRect().width - beyondCap;
     frame.classList.remove(MEASURING);
     frame.classList.toggle(CARDS, wasCards);
     return width;
