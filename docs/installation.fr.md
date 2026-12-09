@@ -683,4 +683,4 @@ Les **Niches** sous `## Keywords` (`- Nischen (ohne Ort suchen): …`) suivent l
 
 Ce que l'app remplace avant l'envoi à l'IA et pourquoi ictjobs est activé ou désactivé figure dans les [questions fréquentes](fragen.fr.md).
 
-Si vous êtes bloqué·e, écrivez-nous via la page [Aide et contact](https://bewerbungsbegleiter.ch/hilfe.html#kontakt). Vous y demandez aussi un code d'invitation : par e-mail, tant qu'il y a des codes.
+Si vous n'avancez plus, écrivez-nous via la page [Aide et contact](https://bewerbungsbegleiter.ch/hilfe.html#kontakt). Vous y demandez aussi un code d'invitation : par e-mail, tant qu'il y a des codes.
