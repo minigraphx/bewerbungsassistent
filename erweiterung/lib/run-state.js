@@ -1,6 +1,9 @@
 // What the service worker knows about a search run, so that a page of the app never waits for a run that is over (#142).
 
-export const INTERRUPTED = 'Die Suche wurde unterbrochen. Was schon gefunden war, ist da.';
+import { INTERRUPTED } from './run-notes.js';
+
+// The popup words it in its language (run-notes.runFailure, #547)
+export { INTERRUPTED };
 
 /**
  * The run as pages should see it. The browser may stop an idle worker and start a new one, which has no run: a stored

@@ -64,7 +64,7 @@ test('the summary of a portal counts the hits of each query, also the queries wi
 test('a query that failed is not counted as one that found nothing', async () => {
   const summary = await searchPortal('jobs.ch', PLAN, deps(fakeApp(), fakeBrowser({ failing: 'Kursleiter' })));
   assert.deepEqual(summary.abfragen.map((q) => [q.stichwort, q.ort]), [['Lernbegleiter', 'Aarau'], ['Lernbegleiter', 'Olten']]);
-  assert.match(summary.problem, /zu viele Abrufe/);
+  assert.deepEqual(summary.notizen, [{ code: 'unbekannt' }]); // #547: a code, the portal's words only in the log
 });
 
 test('job-room names its cantons as the place of a query, a niche an empty place', async () => {

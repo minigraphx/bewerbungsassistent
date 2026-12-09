@@ -11,6 +11,10 @@ const GERMAN_WORDS = new Set([
   'seite', 'formular', 'datei', 'dateien', 'feld', 'felder', 'leiste', 'suche', 'bewerbung', 'bewerbungen', 'eintrag',
   'ordner', 'abgeschickt', 'ausfüllen', 'ausgefüllt', 'offen', 'eingetragen', 'überspringen', 'beenden', 'fehlt',
   'erlaubnis', 'erweiterung', 'stellen', 'lehrstellen', 'firma', 'tab', 'ja', 'wählen', 'prüfen', 'entwurf',
+  // the stages of the register (#547), as the app stores them
+  'gemerkt', 'bewerben', 'beworben', 'gespräch', 'absage', 'zusage', 'verworfen', 'zurückgezogen',
+  // the run errors of the app connection (#547)
+  'läuft', 'antwortet', 'verbindung', 'unterbrochen', 'fehler',
 ]);
 // «hier» and «tab» are words in French and English too; only checked where the language has no such word
 const ALSO_FRENCH = new Set(['hier']);

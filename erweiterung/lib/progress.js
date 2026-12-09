@@ -1,66 +1,70 @@
-// Progress and result of a run as short lines for the popup: German, a portal's line after a run in the popup's
-// language where run-words.js and the reason sentences have it (#520).
+// Progress and result of a run as short lines for the popup, in the popup's language (#520, #547): the words in
+// popup-words.js, a portal's line after a run in run-words.js and run-notes.js. German without a language.
+import { popupWords } from './popup-words.js';
 import { problemSentences, reasonSentence } from './portal-status.js';
 import { portalName } from './queries.js';
+import { noteSentences, runFailure, setAsideWords } from './run-notes.js';
 import { runWords } from './run-words.js';
 
 /** Where a search stands among all of its portal (G43): „Suche 32 von 67, Etappe 2 von 3“; empty from an older run. */
-export function position(step) {
+export function position(step, language) {
   if (!step.abfragen) return '';
-  const stage = step.etappen > 1 ? `, Etappe ${step.etappe} von ${step.etappen}` : '';
-  return `Suche ${step.nummer} von ${step.abfragen}${stage}`;
+  const said = popupWords(language);
+  const stage = step.etappen > 1 ? said.stage(step.etappe, step.etappen) : '';
+  return `${said.position(step.nummer, step.abfragen)}${stage}`;
 }
 
 /** „ in Bern“ for the place being searched (G43); empty for a query without place or from an older run. */
-export function place(step) {
-  return step.ort ? ` in ${step.ort}` : '';
+export function place(step, language) {
+  return step.ort ? popupWords(language).place(step.ort) : '';
 }
 
-// Number and unit never part at the end of a line (#339), as in the app's cost lines; read aloud as a space.
-const seconds = (n) => `${n}\u00a0${n === 1 ? 'Sekunde' : 'Sekunden'}`;
-
 // An older extension reports a search step without term or count, so each part stays out when it is missing.
+// Number and unit never part at the end of a line (#339), as in the app's cost lines (popup-words.js).
 const STEPS = {
-  suche: (s) => [
-    `${s.stichwort ? `suche „${s.stichwort}“${place(s)}, ` : ''}Seite ${s.seite}${s.gefunden === undefined ? '' : ` (${s.gefunden} bisher)`}`,
-    position(s),
+  suche: (s, said, language) => [
+    `${s.stichwort ? said.searching(s.stichwort, place(s, language)) : ''}${said.page(s.seite, s.gefunden)}`,
+    position(s, language),
   ].filter(Boolean).join(' · '),
-  pause: (s) => `Pause vor Etappe ${s.etappe} von ${s.etappen}, noch ${seconds(s.sekunden)}`,
-  texte: (s) => `lese Inserat ${s.fertig + 1} von ${s.von}`,
+  pause: (s, said) => said.pause(s.etappe, s.etappen, said.seconds(s.sekunden)),
+  texte: (s, said) => said.reading(s.fertig + 1, s.von),
 };
 
 /**
  * What the current portal does right now, without its name: the popup shows it in the portal's row, after the name.
+ * @param {object} step
+ * @param {string} [language]  the popup's language; German without one
  * @returns {string} empty for a step that has not reached a portal yet
  */
-export function stepText(step) {
+export function stepText(step, language) {
   const text = STEPS[step.phase];
-  return text ? text(step) : '';
+  return text ? text(step, popupWords(language), language) : '';
 }
 
 // G124: after a fallback the portal counts as not searched, so the next run reads back further. The app's page says so
 // with its own catch-up line (#208); the popup has none, so it says it here, in its language (run-words.js).
-// #513: each reason ends as a sentence before the next, and a status is worded as the app's page Stellen does
-function problemText(key, portal, words) {
-  const text = problemSentences(key, portal.problem, portalName(key));
+// #513: each reason ends as a sentence before the next. A text the app wrote stays as it came (`problem`); what the run
+// noted comes as codes (#547) and is worded in the popup's language.
+function notesText(key, portal, language) {
+  const name = portalName(key);
+  const text = portal.problem ? problemSentences(key, portal.problem, name) : '';
+  return [text, ...noteSentences(portal.notizen, name, language)].filter(Boolean).join(' ');
+}
+
+function problemText(key, portal, words, language) {
+  const text = notesText(key, portal, language);
   return portal.rueckfall ? `${text} ${words.catchUp}` : text;
 }
 
 // #520: the sentence for the reason code first, then the run's other notes, then the catch-up sentence
 function reasonText(key, portal, words, language) {
   const name = portalName(key);
-  const notes = portal.problem ? problemSentences(key, portal.problem, name) : '';
-  return [reasonSentence(name, portal.grund, language), notes, portal.rueckfall ? words.catchUp : ''].filter(Boolean).join(' ');
+  return [reasonSentence(name, portal.grund, language), notesText(key, portal, language), portal.rueckfall ? words.catchUp : '']
+    .filter(Boolean).join(' ');
 }
 
-// #498: a portal set aside for answering every search alike has no counts worth showing; the next run tries it again
-const SET_ASIDE = 'ausgesetzt – liefert für jede Suche dieselben Stellen. Die App versucht es bei der nächsten Suche wieder.';
-
-const hasProblem = (portal) => Boolean(portal.problem || portal.grund);
-
-// #520, WCAG 3.1.2: popup.html stays German until #547, so a line in another language names it.
-// A set-aside line is German.
-const lineLanguage = (portal, language) => (language === 'de' || portal.ausgesetzt ? '' : language);
+const hasNotes = (portal) => Array.isArray(portal.notizen) && portal.notizen.length > 0;
+const hasProblem = (portal) => Boolean(portal.problem || portal.grund || hasNotes(portal));
 
 /**
  * Stopped before any search of it ended and without a hit: «0 gefunden» would claim a search that found nothing.
@@ -70,66 +74,59 @@ const notSearched = (portal) => hasProblem(portal) && !portal.treffer && Array.i
   && portal.abfragen.length === 0;
 
 // #528: only a portal that was not searched is an error; one that searched and stopped early is a warning, as in the app
-const levelOf = (portal) => (!hasProblem(portal) ? '' : notSearched(portal) ? 'fehler' : 'hinweis');
+// UI/UX on #547: a portal set aside is a warning too; it stopped on purpose and the next run tries it again
+const levelOf = (portal) => (!hasProblem(portal) ? '' : portal.ausgesetzt ? 'hinweis' : notSearched(portal) ? 'fehler' : 'hinweis');
 
 function portalLine(key, portal, language) {
   const name = portalName(key);
-  if (portal.ausgesetzt) return `${name}: ${SET_ASIDE}`;
   const words = runWords(language);
+  // #498: a portal set aside for answering every search alike has no counts worth showing; the next run tries again
+  if (portal.ausgesetzt) return `${name}${words.colon} ${setAsideWords(language)}`;
   const counts = notSearched(portal) ? words.notSearched : words.counts(portal.treffer, portal.neu);
   const head = `${name}${words.colon} ${counts}`;
   // #520: «{portal}: {n} gefunden, {m} neu. {Satz}»
   if (portal.grund) return `${head}. ${reasonText(key, portal, words, language)}`;
-  return `${head}${portal.problem ? ` – ${problemText(key, portal, words)}` : ''}`;
+  return `${head}${hasProblem(portal) ? ` – ${problemText(key, portal, words, language)}` : ''}`;
 }
 
 /**
  * @param {{zustand: string, schritt?: object, ergebnis?: object, fehler?: string}} run
  * @param {string} [language] the popup's language (start-words.js); German without one
- * @returns {{step: string, portals: Array<{text: string, problem: boolean, level: ''|'hinweis'|'fehler', lang?: string}>,
- *   hints: string[]}} `level` is the colour of a line with a problem (#528); `lang` only on a line that is not in the
- *   popup page's German
+ * @returns {{step: string, portals: Array<{text: string, problem: boolean, level: ''|'hinweis'|'fehler'}>,
+ *   hints: string[]}} `level` is the colour of a line with a problem (#528)
  */
 export function describeRun(run, language = 'de') {
-  if (run.zustand === 'fehler') return { step: run.fehler || 'Die Suche ist abgebrochen.', portals: [], hints: [] };
+  const said = popupWords(language);
+  if (run.zustand === 'fehler') return { step: runFailure(run.fehler, language) || said.failed, portals: [], hints: [] };
   if (run.zustand === 'laeuft') {
     const step = run.schritt || { phase: 'start' };
-    const text = stepText(step);
-    return { step: text ? `${portalName(step.portal)}: ${text}` : 'Suche startet …', portals: [], hints: [] };
+    const text = stepText(step, language);
+    return { step: text ? `${portalName(step.portal)}${runWords(language).colon} ${text}` : said.starting, portals: [], hints: [] };
   }
   const result = run.ergebnis || { portale: {}, hinweise: [] };
   const entries = Object.entries(result.portale || {});
   const fresh = entries.reduce((sum, [, p]) => sum + (p.neu || 0), 0);
   return {
-    step: result.abgebrochen ? `Abgebrochen: ${fresh} neue Treffer bis dahin.` : `Fertig: ${fresh} neue Treffer.`,
-    portals: entries.map(([name, p]) => {
-      const lang = lineLanguage(p, language);
-      return { text: portalLine(name, p, language), problem: hasProblem(p), level: levelOf(p), ...(lang ? { lang } : {}) };
-    }),
+    step: result.abgebrochen ? said.stoppedAt(fresh) : said.done(fresh),
+    portals: entries.map(([name, p]) => ({ text: portalLine(name, p, language), problem: hasProblem(p), level: levelOf(p) })),
     hints: result.hinweise || [],
   };
 }
-
-const OFFER_BUTTONS = {
-  lehrstelle: 'Lehrstellen suchen',
-  schnupperlehre: 'Schnupperlehren suchen',
-  'lehrstelle+schnupperlehre': 'Lehrstellen und Schnupperlehren suchen',
-};
 
 /**
  * What the popup says about the search before it starts: the plan is known only while the app runs.
  * Before a long run it adds what the app announces (G43): searches, stages and the rough duration.
  * @param {{art?: string, portale?: string[], umfang?: {lang: boolean, text: string}}|null} plan
+ * @param {string} [language]  the popup's language; German without one
  * @returns {{button: string, text: string}}
  */
-export function describePlan(plan) {
-  if (!plan) {
-    return { button: 'Suche starten', text: 'Sucht nach dem Suchprofil auf den passenden Portalen. Die Treffer gehen in die App.' };
-  }
+export function describePlan(plan, language) {
+  const said = popupWords(language);
+  if (!plan) return { button: said.searchStart, text: said.noPlan };
   const sites = (plan.weitere_seiten || []).map((site) => site.portal);
-  const portals = [...(plan.portale || []).map(portalName), ...sites].join(', ').replace(/, ([^,]*)$/, ' und $1');
+  const portals = [...(plan.portale || []).map(portalName), ...sites].join(', ').replace(/, ([^,]*)$/, `${said.and}$1`);
   const long = plan.umfang?.lang ? ` ${plan.umfang.text}` : '';
-  return plan.art === 'lehrstelle'
-    ? { button: OFFER_BUTTONS[(plan.angebote || []).join('+')] || OFFER_BUTTONS.lehrstelle, text: `Sucht auf ${portals} nach deinem Suchprofil. Die Treffer gehen in die App.${long}` }
-    : { button: 'Stellen suchen', text: `Sucht auf ${portals} nach dem Suchprofil. Die Treffer gehen in die App.${long}` };
+  const apprenticeship = plan.art === 'lehrstelle';
+  const button = apprenticeship ? said.offers[(plan.angebote || []).join('+')] || said.offers.lehrstelle : said.jobsButton;
+  return { button, text: `${said.planText(portals, apprenticeship)}${long}` };
 }

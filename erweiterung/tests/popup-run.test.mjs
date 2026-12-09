@@ -36,7 +36,7 @@ function fakeDocument() {
   for (const [, tag] of HTML.matchAll(/<[a-z0-9]+\s([^>]*\bid="[^"]+"[^>]*)>/g)) {
     elements.set(tag.match(/\bid="([^"]+)"/)[1], fakeElement(/\bhidden\b/.test(tag)));
   }
-  return { elements, getElementById: (id) => elements.get(id), createElement: () => fakeElement() };
+  return { elements, documentElement: { lang: 'de' }, getElementById: (id) => elements.get(id), createElement: () => fakeElement() };
 }
 
 /** What the browser has after it stopped the worker during a run: the old „laeuft“ in storage.session, a new worker. */

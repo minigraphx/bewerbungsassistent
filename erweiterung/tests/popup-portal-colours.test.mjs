@@ -43,6 +43,10 @@ test('describeRun names the level of each portal line: danger only when not sear
   assert.deepEqual(portals.map(({ problem, level }) => ({ problem, level })), [
     { problem: false, level: '' }, { problem: true, level: 'hinweis' }, { problem: true, level: 'hinweis' },
     { problem: true, level: 'fehler' }]);
+  // UI/UX on #547: a portal set aside searched and stopped on purpose, a warning even before any search ended
+  const aside = describeRun({ zustand: 'fertig', ergebnis: { portale: { jobscout24: { treffer: 0, neu: 0, problem: '', ausgesetzt: true,
+    notizen: [{ code: 'ausgesetzt' }], abfragen: [] } } } });
+  assert.equal(aside.portals[0].level, 'hinweis');
   const older = describeRun({ zustand: 'fertig', ergebnis: { portale: { 'jobs.ch': { treffer: 0, neu: 0, problem: 'jobs.ch: Antwort 500' } } } });
   assert.equal(older.portals[0].level, 'hinweis', 'a run without its searches listed cannot tell; it keeps its counts');
 });

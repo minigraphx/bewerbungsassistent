@@ -127,7 +127,7 @@ test('a run fetches only so many texts per portal and says the rest comes next t
     : { ok: true, value: { text: args[0].portal_id } }));
   const summary = await searchPortal('jobs.ch', { ...PLAN, stichworte: ['Python'], orte: ['Bern'], nischen: [], max_texte: 2 }, deps(app, browser));
   assert.equal(summary.neu, 2);
-  assert.match(summary.problem, /1 weitere neue Inserate kommen bei der nächsten Suche dran/);
+  assert.deepEqual(summary.notizen, [{ code: 'spaeter', anzahl: 1 }]); // #547: a code, worded by popup and app
 });
 
 test('a portal run lists, screens, fetches texts and sends the new hits', async () => {
@@ -138,7 +138,7 @@ test('a portal run lists, screens, fetches texts and sends the new hits', async 
   });
   const summary = await searchPortal('jobs.ch', { ...PLAN, stichworte: ['Python'], orte: ['Bern'], nischen: [] },
     deps(app, browser));
-  assert.deepEqual(summary, { treffer: 2, neu: 1, problem: '', abfragen: [{ stichwort: 'Python', ort: 'Bern', treffer: 2 }] });
+  assert.deepEqual(summary, { treffer: 2, neu: 1, problem: '', notizen: [], abfragen: [{ stichwort: 'Python', ort: 'Bern', treffer: 2 }] });
   const sent = app.calls.find(([, path]) => path === '/api/suche/treffer')[2].treffer;
   assert.deepEqual(sent.map((h) => [h.portal_id, h.text]), [['a', 'Text a']]);
   assert.deepEqual(browser.log.at(-1), ['close', 7]);
@@ -165,7 +165,7 @@ test('ads with an empty text are sent and counted in the summary', async () => {
   const summary = await searchPortal('jobs.ch', { ...PLAN, stichworte: ['Python'], orte: ['Bern'], nischen: [] },
     deps(fakeApp(), browser));
   assert.equal(summary.neu, 1);
-  assert.match(summary.problem, /1 Inserate ohne lesbaren Text/);
+  assert.deepEqual(summary.notizen, [{ code: 'ohne-text', anzahl: 1 }]);
 });
 
 test('ads that could not be loaded are kept back for the next search', async () => {
@@ -176,7 +176,7 @@ test('ads that could not be loaded are kept back for the next search', async () 
     deps(app, browser));
   assert.equal(summary.neu, 0);
   assert.equal(app.calls.filter(([, path]) => path === '/api/suche/treffer').length, 0);
-  assert.match(summary.problem, /1 Inserate nicht geladen.*nächsten Suche/);
+  assert.deepEqual(summary.notizen, [{ code: 'nicht-geladen', anzahl: 1 }]);
 });
 
 test('hits go to the app in small parts', async () => {
@@ -307,11 +307,13 @@ test('LENA: an unknown profession is a note, and the next profession is still se
   const browser = pagesBrowser({
     searchUrl: ([query]) => (query.keyword === 'Assistentin EBA'
       ? { ok: true, value: 'https://www.berufsberatung.ch/x' }
-      : { ok: false, fehler: 'Den Beruf kennt LENA nicht.' }),
+      : { ok: false, fehler: 'Den Beruf kennt LENA nicht.', code: 'beruf-unbekannt' }),
     list: () => ({ ok: true, value: { hits: [], more: false } }),
   });
   const summary = await searchPortal('LENA', APPRENTICESHIP_PLAN, deps(fakeApp(), browser));
-  assert.match(summary.problem, /Den Beruf kennt LENA nicht/);
+  assert.equal(summary.notizen.length, 1);
+  assert.equal(summary.notizen[0].code, 'beruf-unbekannt'); // #547: the term as its value, no German text
+  assert.equal(summary.problem, '');
   assert.equal(browser.log.filter(([name]) => name === 'list').length, 1);
 });
 
@@ -405,7 +407,7 @@ test('cancelling stops before the next request, ends the run and still closes th
   const result = await runSearch({ ...deps(app, browser), cancelled: () => stop, report: (step) => { if (step.phase === 'suche') stop = true; } });
   assert.equal(result.abgebrochen, true);
   assert.deepEqual(Object.keys(result.portale), ['job-room'], 'the next portal does not start');
-  assert.match(result.portale['job-room'].problem, /abgebrochen/);
+  assert.deepEqual(result.portale['job-room'].notizen, [{ code: 'abgebrochen' }]);
   assert.equal(browser.log.filter((e) => e[0] === 'close').length, 1);
   assert.equal(app.calls.filter((c) => c[1] === '/api/suche/abschluss').length, 1, 'the summary is still written');
   assert.equal(app.calls.filter((c) => c[1] === '/api/suche/treffer').length, 0);
@@ -415,8 +417,8 @@ test('a tab closed by the person counts as cancelling, not as a problem of the p
   let stop = false;
   const pages = () => { stop = true; throw new Error('No tab with id: 7'); };
   const result = await searchPortal('jobs.ch', PLAN, { ...deps(fakeApp(), watchingBrowser(pages)), cancelled: () => stop });
-  assert.match(result.problem, /abgebrochen/);
-  assert.doesNotMatch(result.problem, /No tab/);
+  assert.deepEqual(result.notizen, [{ code: 'abgebrochen' }]);
+  assert.doesNotMatch(JSON.stringify(result), /No tab/);
 });
 
 test('without cancelling the result says so', async () => {

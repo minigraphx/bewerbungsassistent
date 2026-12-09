@@ -141,15 +141,15 @@ test('fr and en: the counts in the popup language, the catch-up sentence after t
   const portal = { treffer: 0, neu: 0, problem: '', grund: 'timeout' };
   const line = (p, language) => describeRun({ zustand: 'fertig', ergebnis: { portale: { 'jobs.ch': p } } }, language).portals[0].text;
   const fr = SENTENCES.fr.timeout;
-  assert.equal(line(portal, 'fr'), `jobs.ch${NBSP}: 0 trouvée, 0 nouvelle. ${fr}`);
-  assert.equal(line({ ...portal, treffer: 1, neu: 1 }, 'fr'), `jobs.ch${NBSP}: 1 trouvée, 1 nouvelle. ${fr}`);
-  assert.equal(line({ ...portal, treffer: 4, neu: 1 }, 'fr'), `jobs.ch${NBSP}: 4 trouvées, 1 nouvelle. ${fr}`);
+  assert.equal(line(portal, 'fr'), `jobs.ch${NBSP}: 0${NBSP}trouvée, 0${NBSP}nouvelle. ${fr}`);
+  assert.equal(line({ ...portal, treffer: 1, neu: 1 }, 'fr'), `jobs.ch${NBSP}: 1${NBSP}trouvée, 1${NBSP}nouvelle. ${fr}`);
+  assert.equal(line({ ...portal, treffer: 4, neu: 1 }, 'fr'), `jobs.ch${NBSP}: 4${NBSP}trouvées, 1${NBSP}nouvelle. ${fr}`);
   assert.equal(line({ ...portal, treffer: 4, neu: 2, rueckfall: true }, 'fr'),
-    `jobs.ch${NBSP}: 4 trouvées, 2 nouvelles. ${fr} La prochaine recherche rattrape les autres annonces.`);
+    `jobs.ch${NBSP}: 4${NBSP}trouvées, 2${NBSP}nouvelles. ${fr} La prochaine recherche rattrape les autres annonces.`);
   const en = SENTENCES.en.timeout;
-  assert.equal(line(portal, 'en'), `jobs.ch: 0 found, 0 new. ${en}`);
+  assert.equal(line(portal, 'en'), `jobs.ch: 0${NBSP}found, 0${NBSP}new. ${en}`);
   assert.equal(line({ ...portal, treffer: 4, neu: 2, rueckfall: true }, 'en'),
-    `jobs.ch: 4 found, 2 new. ${en} The next search catches up on the other ads.`);
+    `jobs.ch: 4${NBSP}found, 2${NBSP}new. ${en} The next search catches up on the other ads.`);
 });
 
 test('stopped before any search ended, the line keeps «nicht durchsucht» (#498), in the popup language', () => {
@@ -188,8 +188,8 @@ test('a raw text in grund gets the general sentence and never shows itself', () 
 const CHANGED_RUN = { zustand: 'fertig', ergebnis: { portale: { 'job-room': { treffer: 12, neu: 3, problem: '', grund: 'seite-geaendert' } } } };
 const CHANGED_LINES = {
   de: 'Job-Room: 12 gefunden, 3 neu. Die Seite von Job-Room hat sich verändert; die App konnte dort nicht fertig suchen.',
-  fr: `Job-Room${NBSP}: 12 trouvées, 3 nouvelles. Le site de Job-Room a changé${NBSP}; l'app n'a pas pu y terminer la recherche.`,
-  en: 'Job-Room: 12 found, 3 new. The Job-Room site has changed; the app could not finish searching there.',
+  fr: `Job-Room${NBSP}: 12${NBSP}trouvées, 3${NBSP}nouvelles. Le site de Job-Room a changé${NBSP}; l'app n'a pas pu y terminer la recherche.`,
+  en: `Job-Room: 12${NBSP}found, 3${NBSP}new. The Job-Room site has changed; the app could not finish searching there.`,
 };
 
 for (const language of LANGUAGES) {
@@ -208,7 +208,7 @@ test('no sentence or popup line says no hits were read, in any language or for a
   }
 });
 
-// M2 (WCAG 3.1.2): popup.html stays lang="de" until #547, so a portal line in French or English names its language
+// M2 (WCAG 3.1.2): since #547 the whole popup speaks its language and says so on <html lang>, so no line needs its own
 const POPUP_PLAN = { art: 'stelle', portale: ['job-room', 'jobs.ch', 'ictjobs'] };
 function finishedPopup(sprache) {
   const portale = {
@@ -223,14 +223,12 @@ function finishedPopup(sprache) {
 }
 
 for (const language of ['fr', 'en']) {
-  test(`${language}: every portal line in #hinweise carries lang="${language}", the app's own notes none`, async () => {
+  test(`${language}: the popup page says lang="${language}" and no line in #hinweise needs its own`, async () => {
     const popup = await finishedPopup(language);
+    assert.equal(popup.document.documentElement.lang, language);
     const items = popup.$('hinweise').children;
-    // #528: a portal line has its colour as a class (`hinweis` here, both searched), the app's own note none
-    const portals = items.filter((item) => item.className !== '');
-    assert.equal(portals.length, 2, items.map((item) => item.textContent).join(' | '));
-    for (const item of portals) assert.equal(item.getAttribute('lang'), language, item.textContent);
-    for (const item of items.filter((item) => item.className === '')) assert.equal(item.getAttribute('lang'), null, item.textContent);
+    assert.equal(items.length, 3, items.map((item) => item.textContent).join(' | '));
+    for (const item of items) assert.equal(item.getAttribute('lang'), null, item.textContent);
   });
 }
 

@@ -1,10 +1,11 @@
 // One search run: plan from the app, per portal a background tab, result lists, screening by the app,
 // full texts of the new hits, hits to the app, summary. Only started by the person (popup or app page).
 
-// The sentences a run composes name the portal as the popup does (#513); a prefix «<portal>: » stays the key.
-import { ADAPTERS, buildQueries, chunks, hitKey, pagesOf, placeOf, portalName } from './queries.js';
+// What happened is stored as codes (`notizen`, run-notes.js, #547); only a text the app wrote stays text, in `problem`.
+import { ADAPTERS, buildQueries, chunks, hitKey, pagesOf, placeOf } from './queries.js';
 import { followKey, searchSites } from './sites.js';
-import { CANCELLED, REASONS, reasonOf, screen, stopIfCancelled } from './steps.js';
+import { NOTE, distinct, note, queryNote } from './run-notes.js';
+import { REASONS, reasonOf, screen, stopIfCancelled } from './steps.js';
 
 export const DELAY_MS = 600; // between requests to a portal, to stay gentle
 // G43: per portal at most this many searches in a row, then a longer pause; the plan of the app may set both.
@@ -26,14 +27,8 @@ function changedError(message) {
   return Object.assign(new Error(message), { changed: true });
 }
 
-/**
- * #498: a portal that ignores term or place answers every search alike, so the run sets it aside. The app adds
- * from when the next run catches up, as for every portal with a problem.
- */
-function repeatedText(portal) {
-  return `${portalName(portal)} liefert gerade für jede Suche dieselben Stellen. Die App sucht dort darum vorerst nicht; die anderen Portale suchen normal weiter.`;
-}
-
+// #498: a portal that ignores term or place answers every search alike, so the run sets it aside (`ausgesetzt`). The
+// app adds from when the next run catches up, as for every portal with a problem.
 const repeatedError = () => Object.assign(new Error('same hits'), { repeated: true });
 
 /**
@@ -48,13 +43,8 @@ function repeatsEarlier(seen, listed) {
   return false;
 }
 
-/**
- * G124: the portal's own search failed and a page came from its plainer one, which finds fewer ads. The reason stays
- * out of the line; support finds it in the log of the extension's service worker.
- */
-function fallbackText(portal) {
-  return `${portal}: Die gründliche Suche ging diesmal nicht. Gefunden wurden nur Inserate, die den Suchbegriff genau so enthalten.`;
-}
+// G124: the portal's own search failed and a page came from its plainer one, which finds fewer ads (NOTE.fallback).
+// The reason stays out of the line; support finds it in the log of the extension's service worker.
 
 /** For portals that fill their list in the page: the tab goes to the list of this query, adapters loaded anew. */
 async function openResults(portal, plan, query, tab, deps) {
@@ -84,7 +74,8 @@ function withQuery(earlier, hit, asked) {
 }
 
 /**
- * One query, page by page; the problem it ran into, or ''. `position` says where it stands in the stages.
+ * One query, page by page; the note of the problem it ran into (#547), or null. `position` says where it stands in the
+ * stages. Its own words go only to the log of the service worker.
  * A query that ran to its end goes into `log` with the hits its list had, none too (G103). `listed` gets the keys of
  * its hits and whether its first page was full (#498).
  */
@@ -95,7 +86,7 @@ async function searchOne(portal, plan, query, tab, found, position, deps, log, l
     await deps.sleep(DELAY_MS);
     if (!opened.ok) {
       if (opened.changed) throw changedError(opened.fehler);
-      return `${portal}: ${opened.fehler}`;
+      return failedQuery(portal, opened, query);
     }
   }
   const place = placeOf(query);
@@ -111,7 +102,7 @@ async function searchOne(portal, plan, query, tab, found, position, deps, log, l
     await deps.sleep(DELAY_MS);
     if (!result.ok) {
       if (result.changed) throw changedError(result.fehler);
-      return `${portal}: ${result.fehler}`;
+      return failedQuery(portal, result, query);
     }
     for (const hit of result.value.hits) {
       found.set(hitKey(hit), withQuery(found.get(hitKey(hit)), hit, asked));
@@ -126,7 +117,12 @@ async function searchOne(portal, plan, query, tab, found, position, deps, log, l
     if (!result.value.more || pastLastRun(portal, query, result.value)) break;
   }
   log.push({ ...asked, treffer: count });
-  return fallback ? fallbackText(portal) : '';
+  return fallback ? note(NOTE.fallback) : null;
+}
+
+function failedQuery(portal, result, query) {
+  console.warn(`${portal}: a search failed: ${result.fehler}`);
+  return queryNote(result, query);
 }
 
 /**
@@ -144,9 +140,9 @@ async function stagePause(portal, stage, stages, seconds, deps) {
 /** Every query of the portal (G43), never all at once: stages of at most the plan's size, a longer pause between them. */
 async function listAll(portal, plan, tab, deps, log) {
   const found = new Map();
-  const { queries, problem: unsearched } = buildQueries(portal, plan);
+  const { queries, problem: unsearched, notizen: notSearchable } = buildQueries(portal, plan);
   // #462: what the portal cannot search makes the run no success, even when no query runs at all
-  const problems = [unsearched];
+  const notes = [...(notSearchable || [])];
   const size = plan.etappe_abfragen || STAGE_SIZE;
   const stages = chunks(queries, size);
   const seen = new Set();
@@ -155,12 +151,13 @@ async function listAll(portal, plan, tab, deps, log) {
     for (const [offset, query] of stage.entries()) {
       const position = { nummer: index * size + offset + 1, abfragen: queries.length, etappe: index + 1, etappen: stages.length };
       const listed = { keys: new Set(), full: false };
-      problems.push(await searchOne(portal, plan, query, tab, found, position, deps, log, listed));
+      notes.push(await searchOne(portal, plan, query, tab, found, position, deps, log, listed));
       if (repeatsEarlier(seen, listed)) throw repeatedError();
     }
   }
   // The same problem on every query, like a fallback for the whole run, is said once.
-  return { found, problem: [...new Set(problems.filter(Boolean))].join(' '), fellBack: problems.includes(fallbackText(portal)) };
+  const said = distinct(notes.filter(Boolean));
+  return { found, problem: unsearched || '', notizen: said, fellBack: said.some((item) => item.code === NOTE.fallback) };
 }
 
 /**
@@ -200,32 +197,28 @@ async function sendWithTexts(portal, hits, tab, deps) {
 export async function searchPortal(portal, plan, deps) {
   // The queries that ran stay in the summary also when the portal stops later on (G103).
   const log = [];
-  const summary = { treffer: 0, neu: 0, problem: '', abfragen: log };
+  const summary = { treffer: 0, neu: 0, problem: '', notizen: [], abfragen: log };
   const adapter = ADAPTERS[portal];
   if (!adapter) return { ...summary, grund: REASONS.unknown };
   let tab = null;
   try {
     tab = await deps.browser.openTab(adapter.start, Boolean(plan.zuschauen));
     await loadPortal(portal, plan, tab, deps);
-    const { found, problem, fellBack } = await listAll(portal, plan, tab, deps, log);
+    const { found, problem, notizen, fellBack } = await listAll(portal, plan, tab, deps, log);
     const wanted = await screen(found, deps.app);
     const limit = plan.max_texte || wanted.length;
     const later = Math.max(0, wanted.length - limit);
     const { added, missing, failed } = await sendWithTexts(portal, wanted.slice(0, limit), tab, deps);
-    const notes = [
-      problem,
-      later ? `${later} weitere neue Inserate kommen bei der nächsten Suche dran.` : '',
-      missing ? `${missing} Inserate ohne lesbaren Text.` : '',
-      failed ? `${failed} Inserate nicht geladen, sie kommen bei der nächsten Suche wieder.` : '',
-    ];
-    // `rueckfall` lets the popup say that the next run catches up; the app keeps only counts and problem.
+    const counted = [[NOTE.later, later], [NOTE.unreadable, missing], [NOTE.notLoaded, failed]]
+      .filter(([, anzahl]) => anzahl).map(([code, anzahl]) => note(code, { anzahl }));
+    // `rueckfall` lets the popup say that the next run catches up; the app keeps counts, problem and notes.
     const fallback = fellBack ? { rueckfall: true } : {};
-    return { ...summary, ...fallback, treffer: found.size, neu: added, problem: notes.filter(Boolean).join(' ') };
+    return { ...summary, ...fallback, treffer: found.size, neu: added, problem, notizen: [...notizen, ...counted] };
   } catch (error) {
     // Closing the tab is a way to cancel too: then the error is only about the tab being gone.
-    if (error.cancelled || deps.cancelled?.()) return { ...summary, problem: `${portal}: ${CANCELLED}` };
-    // `ausgesetzt` lets the popup word it as a portal set aside; the app keeps only counts and problem (#498)
-    if (error.repeated) return { ...summary, ausgesetzt: true, problem: repeatedText(portal) };
+    if (error.cancelled || deps.cancelled?.()) return { ...summary, notizen: [note(NOTE.cancelled)] };
+    // `ausgesetzt` lets the popup word it as a portal set aside; the app gets the note (#498)
+    if (error.repeated) return { ...summary, ausgesetzt: true, notizen: [note(NOTE.setAside)] };
     return { ...summary, grund: reasonOf(portal, error) };
   } finally {
     if (tab !== null) await deps.browser.closeTab(tab).catch(() => {});

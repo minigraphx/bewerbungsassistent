@@ -1,11 +1,13 @@
 // The part of the popup for the open page (MIN-345, design MIN-369). Opening the popup is the click that lets the
 // extension read this one tab (activeTab); nothing leaves the browser until the person presses a button.
-import { adKey, canCheck, describeCheck, missingField, readPage, sourceHint, toAd } from './lib/page-ad.js';
-import { ratingView, words } from './lib/popup-view.js';
+import { NO_AD, adKey, canCheck, describeCheck, missingField, readPage, sourceHint, toAd } from './lib/page-ad.js';
+import { ratingView, savedLine, words } from './lib/popup-view.js';
+import { popupWords } from './lib/popup-words.js';
 
-const UNREADABLE = 'Diese Seite lässt sich nicht lesen. Falls sie noch lädt: kurz warten und die Erweiterung nochmals öffnen.';
 const $ = (id) => document.getElementById(id);
 let apprenticeship = false;
+// The popup's language (#547), given with each showOpenPage
+let language = 'de';
 let wired = false;
 
 function el(tag, className, text) {
@@ -36,9 +38,9 @@ function noteRow(note) {
 }
 
 function showCheck(answer) {
-  const view = ratingView(answer.bewertung, apprenticeship);
+  const view = ratingView(answer.bewertung, apprenticeship, language);
   // From the earlier lines only what the summary does not show: already in the register, the AI's own notes, odd text.
-  const extra = describeCheck(answer).zeilen.filter((line) => line.problem || line.text === answer.hinweis);
+  const extra = describeCheck(answer, language).zeilen.filter((line) => line.problem || line.text === answer.hinweis);
   $('seite-ergebnis').hidden = false;
   $('seite-noten').replaceChildren(...view.notes.map(noteRow));
   $('seite-text').textContent = [view.text, view.unsure].filter(Boolean).join(' ');
@@ -48,10 +50,6 @@ function showCheck(answer) {
   $('seite-speichern').className = '';
 }
 
-function savedText(answer) {
-  const { firma, stelle, status } = answer.bewerbung;
-  return answer.neu ? `In der App gespeichert: ${firma} – ${stelle}.` : `Gibt es schon: ${firma} – ${stelle} (${status}).`;
-}
 
 function setBusy(busy) {
   $('seite-pruefen').disabled = busy;
@@ -65,7 +63,7 @@ export function lockPage(locked) {
 
 async function ask(art, anzeige) {
   const answer = await chrome.runtime.sendMessage({ art, anzeige });
-  if (!answer || answer.fehler) throw new Error((answer && answer.fehler) || 'Die App antwortet nicht.');
+  if (!answer || answer.fehler) throw new Error((answer && answer.fehler) || popupWords(language).appSilent);
   return answer;
 }
 
@@ -80,8 +78,9 @@ async function read(tabId) {
 }
 
 function showNames() {
-  $('seite-titel').textContent = $('seite-stelle').value || 'Stelle unbekannt';
-  $('seite-firma-text').textContent = $('seite-firma').value || 'Firma unbekannt';
+  const said = popupWords(language);
+  $('seite-titel').textContent = $('seite-stelle').value || said.jobUnknown;
+  $('seite-firma-text').textContent = $('seite-firma').value || said.companyUnknown;
 }
 
 function connectButtons(ad, kept) {
@@ -91,7 +90,7 @@ function connectButtons(ad, kept) {
 
   async function run(saving, working, done) {
     const anzeige = current();
-    const missing = missingField(anzeige, saving);
+    const missing = missingField(anzeige, saving, language);
     if (missing) {
       $('seite-felder').hidden = false;
       say(missing, true);
@@ -113,35 +112,37 @@ function connectButtons(ad, kept) {
     if (!$('seite-felder').hidden) $('seite-stelle').focus();
   });
   for (const id of ['seite-stelle', 'seite-firma']) $(id).addEventListener('input', showNames);
-  $('seite-pruefen').addEventListener('click', () => run(false, 'KI prüft die Stelle …', (answer) => {
+  $('seite-pruefen').addEventListener('click', () => run(false, popupWords(language).checking, (answer) => {
     rating = answer.bewertung;
     say('');
     showCheck(answer);
   }));
-  $('seite-speichern').addEventListener('click', () => run(true, 'Wird gespeichert …', (answer) => say(savedText(answer))));
+  $('seite-speichern').addEventListener('click', () => run(true, popupWords(language).saving, (answer) => say(savedLine(answer))));
 }
 
 /**
  * Show the ad of the open tab; results of an earlier click on the same page stay visible. `locked` keeps «Stelle
  * prüfen» and «Stelle speichern» shut until the app answers (#409, step 7); the popup calls this again then.
  */
-export async function showOpenPage(appUrl, set, { locked = false } = {}) {
+export async function showOpenPage(appUrl, set, { locked = false, spoken = 'de' } = {}) {
   apprenticeship = set === 'lehrstelle-du';
+  language = spoken;
+  const said = popupWords(language);
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   $('seite').hidden = false;
   if (!tab || !canCheck(tab.url, appUrl)) {
-    say(words(set).noAd);
+    say(words(set, language).noAd);
     return;
   }
   const page = await read(tab.id);
   if (!page) {
-    say(UNREADABLE, true);
+    say(said.unreadable, true);
     return;
   }
   const ad = toAd(page);
   if (ad.fehler) {
-    say(words(set).noAd);
-    $('seite-status').append(el('span', 'klein', ` ${ad.fehler.replace(/^Auf dieser Seite wurde kein Inserat gefunden\. /, '')}`));
+    say(words(set, language).noAd);
+    $('seite-status').append(el('span', 'klein', ` ${ad.fehler === NO_AD ? said.markHint : ad.fehler}`));
     return;
   }
   const { seite } = await chrome.storage.session.get('seite');
@@ -149,11 +150,11 @@ export async function showOpenPage(appUrl, set, { locked = false } = {}) {
   $('seite-anzeige').hidden = false;
   $('seite-stelle').value = ad.stelle;
   $('seite-firma').value = ad.firma;
-  $('seite-pruefen').textContent = apprenticeship ? 'Lehrstelle prüfen' : 'Stelle prüfen';
-  $('seite-speichern').textContent = words(set).save;
+  $('seite-pruefen').textContent = words(set, language).check;
+  $('seite-speichern').textContent = words(set, language).save;
   showNames();
   if (kept.pruefung) showCheck(kept.pruefung);
-  say(kept.gespeichert ? savedText(kept.gespeichert) : sourceHint(ad.quelle));
+  say(kept.gespeichert ? savedLine(kept.gespeichert) : sourceHint(ad.quelle, language));
   // The popup shows the same tab again once the app answers; the buttons keep their first listeners.
   if (!wired) connectButtons(ad, kept);
   wired = true;

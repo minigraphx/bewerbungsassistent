@@ -25,6 +25,7 @@ const NOT_FOR_THE_PERSON = new Map([
   ['Dieser Tab gehört nicht zum Eintragen im RAV.', 'only answered to the Job-Room script, which stops on it and shows nothing'],
   ['Nachricht zu gross', 'the host only logs it and ends; the extension sees a closed connection'],
   ['Nachricht muss ein Objekt sein', 'the host only logs it and ends; the extension sees a closed connection'],
+  ['unbekannter Fehler', 'a failed ad load; the app keeps it in its log and words the reason itself (missing_ads._failed, #527)'],
 ]);
 
 const SAMPLE = 'Q7'; // stands in for a value; no catalog text holds it
