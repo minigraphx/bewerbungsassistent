@@ -9,6 +9,7 @@ import anthropic
 
 from ai import connection
 from ai.errors import OFFLINE, AiError, InputRefused, LocalProblem, from_sdk
+from ui_message import T
 
 MIN_LENGTH = 20
 MAX_LENGTH = 300
@@ -16,7 +17,7 @@ KEY_SHAPE = re.compile(r"[!-~]+")  # printable ASCII without spaces: anything el
 CHECK_TIMEOUT_SECONDS = 20.0
 NOT_A_KEY = "Das sieht nicht wie ein API-Schlüssel aus. Bitte den ganzen Schlüssel aus der Anthropic Console einfügen."
 KEY_REJECTED = "Dieser Schlüssel gilt nicht. Bitte in der Anthropic Console prüfen. Gespeichert wurde nichts."
-NO_KEYCHAIN = "Der Schlüsselbund dieses Computers lässt sich gerade nicht nutzen. Bitte nochmals versuchen."
+NO_KEYCHAIN = T("Der Schlüsselbund dieses Computers lässt sich gerade nicht nutzen. Bitte nochmals versuchen.")
 
 
 def check_client(key: str) -> anthropic.Anthropic:

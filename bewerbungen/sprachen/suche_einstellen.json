@@ -94,11 +94,11 @@
   "Nischen mit Remote": {"fr": "Niches en télétravail", "en": "Remote niches"},
   "Nischen-Treffer ausserhalb der Region behalten, wenn das Inserat Remote nennt": {
     "fr": "Garder les résultats de niche hors région quand l'annonce mentionne le télétravail",
-    "en": "Keep niche hits outside the region when the ad mentions remote work"
+    "en": "Keep niche results outside the region when the ad mentions remote work"
   },
   "Gilt auch, wenn das Suchprofil Remote ausschliesst. Ist der Schalter aus, sortiert die App sie aus wie andere Treffer ausserhalb der Region.": {
     "fr": "S'applique aussi quand le profil de recherche exclut le télétravail. Désactivé, l'app les écarte comme les autres résultats hors région.",
-    "en": "Applies even when the search profile rules out remote work. When off, the app sorts them out like other hits outside the region."
+    "en": "Applies even when the search profile rules out remote work. When off, the app sorts them out like other results outside the region."
   },
   "Text an die KI": {"fr": "Texte envoyé à l'IA", "en": "Text sent to the AI"},
   "So geht der Text an die KI. Platzhalter wie {{NAME}} setzt die App erst wieder ein, wenn die Antwort zurückkommt.": {

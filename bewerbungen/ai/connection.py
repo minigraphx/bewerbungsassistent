@@ -17,6 +17,7 @@ import anthropic
 
 from ai.errors import NOT_SET_UP, AiError, LocalProblem, SetupNeeded
 from ai.usage import currency
+from ui_message import T
 
 log = logging.getLogger("bewerbungsbegleiter")
 
@@ -42,12 +43,14 @@ class Connection:
         return self.base_url is not None
 
 
-KEYCHAIN_HINT_LINUX = "Unter Linux braucht es dafür einen Schlüsselbund-Dienst wie den GNOME-Schlüsselbund oder KWallet."
+KEYCHAIN_HINT_LINUX = T(
+    "Unter Linux braucht es dafür einen Schlüsselbund-Dienst wie den GNOME-Schlüsselbund oder KWallet.")
 
 
-def keychain_problem(text: str) -> str:
-    """The message when the keychain refuses; on Linux a slim desktop may run no keychain service at all (#73)."""
-    return f"{text} {KEYCHAIN_HINT_LINUX}" if sys.platform.startswith("linux") else text
+def keychain_problem(text: T) -> T:
+    """The message when the keychain refuses; on Linux a slim desktop may run no keychain service at all (#73). Both
+    parts stay a T, so each is said in the app language (#560)."""
+    return T("{text} {hint}", text=text, hint=KEYCHAIN_HINT_LINUX) if sys.platform.startswith("linux") else text
 
 
 def _keyring():
