@@ -39,6 +39,10 @@ CHECK_FLAG = "--nach-update"
 CHECK_ONLY_ARGS = ("--args", CHECK_FLAG)  # `open` hands what follows --args to the app
 MOVE_FIRST = "Zuerst in den Ordner Programme verschieben, dann geht das Update hier in der App."
 NO_APP = "Diese Version lässt sich nicht selbst aktualisieren."
+INCOMPLETE = "Das Paket ist unvollständig; Update abgebrochen."
+SIGNATURE_UNKNOWN = "Diese Version kennt die Signatur der App nicht; bitte die neue Version von Hand laden."
+SIGNATURE_WRONG = "Die Signatur der neuen Version stimmt nicht; Update abgebrochen."
+NOT_STORED = "Die neue Version liess sich nicht ablegen. Ist genug Speicherplatz frei?"
 
 Run = Callable[..., subprocess.CompletedProcess]
 
@@ -95,11 +99,12 @@ def running_app(executable: str | None = None) -> pathlib.Path | None:
 
 def place_problem(app: pathlib.Path | None) -> str | None:
     """Why the app cannot replace itself where it is: a substitute folder of macOS or a folder it may not write."""
+    from ui_message import T  # bewerbungen is on the path wherever the app runs; a T is said in the app language (#560)
     if app is None:
         return NO_APP
-    if TRANSLOCATED in str(app):
-        return MOVE_FIRST
-    return None if os.access(app.parent, os.W_OK | os.X_OK) and os.access(app, os.W_OK) else MOVE_FIRST
+    if TRANSLOCATED in str(app) or not (os.access(app.parent, os.W_OK | os.X_OK) and os.access(app, os.W_OK)):
+        return T(MOVE_FIRST)
+    return None
 
 
 def _tool(args: list[str], run: Run, message: str) -> None:
@@ -113,17 +118,18 @@ def _tool(args: list[str], run: Run, message: str) -> None:
 
 
 def _unpack_and_verify(archive: pathlib.Path, staging: pathlib.Path, run: Run) -> None:
+    from ui_message import T  # bewerbungen is on the path wherever the app runs; a T is said in the app language (#560)
     _tool([DITTO, "-x", "-k", str(archive), str(staging)], run, "Die neue Version liess sich nicht entpacken.")
     archive.unlink()
     new = staging / NEW_APP
     if new.is_symlink() or not (new / INSIDE).is_file():
-        raise updates.UpdateError("Das Paket ist unvollständig; Update abgebrochen.")
+        raise updates.UpdateError(T(INCOMPLETE))
     try:
         requirement = signing_identity.requirement()
     except signing_identity.IdentityError as error:
-        raise updates.UpdateError("Diese Version kennt die Signatur der App nicht; bitte die neue Version von Hand laden.") from error
+        raise updates.UpdateError(T(SIGNATURE_UNKNOWN)) from error
     _tool([CODESIGN, "--verify", "--deep", "--strict", "-R", f"={requirement}", str(new)], run,
-          "Die Signatur der neuen Version stimmt nicht; Update abgebrochen.")
+          T(SIGNATURE_WRONG))
 
 
 def discard(staging: pathlib.Path) -> None:
@@ -132,6 +138,7 @@ def discard(staging: pathlib.Path) -> None:
 
 def prepare(update: updates.Update, app: pathlib.Path, fetch: updates.Fetch, run: Run = subprocess.run) -> pathlib.Path:
     """The folder next to the app with the verified new version; nothing stays behind if anything does not match."""
+    from ui_message import T  # bewerbungen is on the path wherever the app runs; a T is said in the app language (#560)
     staging = app.parent / STAGING
     ready = False
     try:
@@ -141,7 +148,7 @@ def prepare(update: updates.Update, app: pathlib.Path, fetch: updates.Fetch, run
         ready = True
         return staging
     except OSError as error:
-        raise updates.UpdateError("Die neue Version liess sich nicht ablegen. Ist genug Speicherplatz frei?") from error
+        raise updates.UpdateError(T(NOT_STORED)) from error
     finally:
         if not ready:
             discard(staging)

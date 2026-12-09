@@ -17,13 +17,14 @@ import truststore
 
 from ai.connection import KEYRING_ACCOUNT, KEYRING_SERVICE, keychain_problem
 from ai.errors import ACCESS_DENIED, OFFLINE, AiError, InputRefused, LocalProblem
+from ui_message import T
 
 TIMEOUT_SECONDS = 30
 REDEEM_PATH = "/v1/invitations/redeem"
 ACCOUNT_PATH = "/v1/account"
 CODE_INVALID = "Der Code gilt nicht (falsch, schon benutzt oder abgelaufen). Bitte um einen neuen Code."
 TOO_MANY = "Zu viele Versuche. Bitte in einer Minute nochmals."
-NO_KEYCHAIN = "Der Zugang liess sich nicht im Schlüsselbund des Systems ablegen."
+NO_KEYCHAIN = T("Der Zugang liess sich nicht im Schlüsselbund des Systems ablegen.")
 
 Opener = Callable[[urllib.request.Request], object]
 log = logging.getLogger("bewerbungsbegleiter")
