@@ -107,7 +107,7 @@
     }
     if (!before.anschreiben) return rebuild ? { text: rebuild, aktionen: [] } : null;
     const parts = [Texte.t("Das Anschreiben ist noch auf {sprache}.", { sprache: inSentence(before.anschreiben) }),
-      page.approved ? Texte.t("Die Freigabe ist damit aufgehoben.") : "", rebuild];
+      page.approved ? Texte.t("Mit dem Wechsel ist die Freigabe aufgehoben.") : "", rebuild];
     const aktionen = [
       ...(page.ai ? [{ art: "entwerfen", text: Texte.t("Auf {sprache} neu entwerfen", { sprache }) }] : []),
       { art: "aendern", text: Texte.t("Selbst ändern") },

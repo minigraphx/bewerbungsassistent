@@ -94,7 +94,7 @@ test("without the AI only «Selbst ändern»", () => {
 
 test("an approved letter and built PDFs say what the change means", () => {
   const shown = L.afterChange(state({ anschreiben: "de" }), state({ sprache: "en" }), page({ approved: true, pdfs: true }));
-  assert.equal(shown.text, "Das Anschreiben ist noch auf Deutsch. Die Freigabe ist damit aufgehoben. "
+  assert.equal(shown.text, "Das Anschreiben ist noch auf Deutsch. Mit dem Wechsel ist die Freigabe aufgehoben. "
     + "Mit «Unterlagen erstellen» entstehen Lebenslauf und Anschreiben auf Englisch.");
 });
 
@@ -108,4 +108,45 @@ test("without a letter: only the rebuild with PDFs, else nothing", () => {
   assert.deepEqual(L.afterChange(state(), state({ sprache: "fr" }), page({ pdfs: true })),
     { text: "Mit «Unterlagen erstellen» entstehen Lebenslauf und Anschreiben auf Französisch.", aktionen: [] });
   assert.equal(L.afterChange(state(), state(), page({ pdfs: true })), null);
+});
+
+// The French and English wording of the UI/UX build ruling, read from the catalog the pages get
+const fs = require("node:fs");
+const path = require("node:path");
+const NBSP = String.fromCharCode(0xa0);
+
+function inLanguage(language) {
+  const folder = path.join(__dirname, "..", "sprachen");
+  const entries = Object.assign({}, ...fs.readdirSync(folder).filter(name => name.endsWith(".json"))
+    .map(name => JSON.parse(fs.readFileSync(path.join(folder, name), "utf8"))));
+  const texte = Object.fromEntries(Object.entries(entries).map(([key, entry]) => [key, entry[language]]));
+  Texte.setzeSprache(language, { sprache: language, texte });
+}
+
+test("French names the ad's language and its own application languages, in Sie and du", () => {
+  inLanguage("fr");
+  const settings = "[Paramètres](/einstellungen#sprache)";
+  assert.equal(plain(L.groupHint(state({ inserat: "it" }), false)[1]), `L'annonce est en italien${NBSP}: cette langue `
+    + `ne fait pas partie de vos langues de candidature. Vous les modifiez dans ${settings}.`);
+  assert.equal(plain(L.groupHint(state({ inserat: "it" }), true)[1]), `L'annonce est en italien${NBSP}: cette langue `
+    + `ne fait pas partie de tes langues de candidature. Tu les modifies dans ${settings}.`);
+});
+
+test("French says «lettre de motivation» on first mention and the uploaded letter note fits du and Sie", () => {
+  inLanguage("fr");
+  assert.equal(plain(L.groupHint(state(), false)[0]), "S'applique au CV et à la lettre de motivation de cette "
+    + "candidature. L'IA rédige la lettre dans cette langue.");
+  assert.equal(L.afterChange(state({ anschreiben: "de" }), state({ sprache: "en" }), page({ approved: true, pdfs: true })).text,
+    `La lettre de motivation est encore en allemand. Avec ce changement, la validation est annulée. «${NBSP}Créer les `
+    + `documents${NBSP}» produit le CV et la lettre de motivation en anglais.`);
+  assert.equal(L.afterChange(state(), state({ sprache: "fr" }), page({ ownLetter: true })).text,
+    "La lettre de motivation téléversée reste telle quelle. La langue s'applique au CV.");
+});
+
+test("English uses curly quotes, cancels the approval and matches the ad", () => {
+  inLanguage("en");
+  assert.equal(L.afterChange(state({ anschreiben: "de" }), state({ sprache: "fr" }), page({ approved: true, pdfs: true })).text,
+    "The cover letter is still in German. The change cancels the approval. "
+    + "“Create documents” makes the CV and cover letter in French.");
+  assert.deepEqual(L.line(state({ sprache: "fr", inserat: "fr" })).teile, ["Documents in French, matching the ad"]);
 });

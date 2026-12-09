@@ -85,7 +85,7 @@ test("a click saves only the language, closes, focuses «Ändern», announces an
   assert.equal(parts.announce.textContent, "Unterlagen jetzt auf Französisch.");
   assert.equal(parts.line.textContent.startsWith("Unterlagen auf Französisch"), true);
   assert.equal(top.querySelector(".status__text").textContent,
-    "Das Anschreiben ist noch auf Deutsch. Die Freigabe ist damit aufgehoben.");
+    "Das Anschreiben ist noch auf Deutsch. Mit dem Wechsel ist die Freigabe aufgehoben.");
   const actions = top.querySelectorAll(".status__action");
   assert.deepEqual(actions.map(b => b.textContent), ["Auf Französisch neu entwerfen", "Selbst ändern"]);
   actions[1].click();
@@ -192,4 +192,11 @@ test("the same answer again, as the page looks every few seconds, keeps the butt
   assert.equal(parts.buttons.children[0], focused);
   assert.equal(doc.activeElement, focused);
   assert.equal(parts.group.hidden, false);
+});
+
+test("on the page «Ändern» is described by the language line for screen readers", () => {
+  const html = require("node:fs").readFileSync(require("node:path").join(__dirname, "..", "seiten", "bewerbung.html"), "utf8");
+  const button = html.match(/<button[^>]*id="unterlagen-sprache-aendern"[^>]*>/)[0];
+  assert.match(button, /aria-describedby="unterlagen-sprache-zeile"/);
+  assert.match(html, /id="unterlagen-sprache-zeile"/);
 });
