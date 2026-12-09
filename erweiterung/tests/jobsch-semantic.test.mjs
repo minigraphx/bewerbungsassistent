@@ -155,7 +155,8 @@ test('a run whose semantic search fails names the fallback once and keeps the cl
   const warnings = [];
   console.warn = (...args) => warnings.push(args.join(' '));
   const { summary } = await run(PLAN);
-  assert.equal(summary.problem, FALLBACK);
+  assert.deepEqual(summary.notizen, [{ code: 'rueckfall' }]); // #547: a code, worded by popup and app
+  assert.equal(summary.problem, '');
   assert.equal(summary.rueckfall, true);
   assert.equal(summary.treffer, 1);
   assert.deepEqual(summary.abfragen.map((query) => query.treffer), [1, 1]);

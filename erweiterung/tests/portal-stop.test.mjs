@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { describeRun } from '../lib/progress.js';
+import { noteSentence } from '../lib/run-notes.js';
+import { portalName } from '../lib/queries.js';
 import { runSearch, searchPortal } from '../lib/search.js';
 
 const TERMS = ['Begriff1', 'Begriff2', 'Begriff3', 'Begriff4'];
@@ -14,6 +16,8 @@ const PLAN = {
 };
 const SEARCHES = TERMS.length * PLACES.length;
 const CHANGED = 'Die Treffer haben eine unbekannte Form.';
+// #547: the run notes a portal set aside as a code; its German sentence is the text it wrote before
+const SET_ASIDE = [{ code: 'ausgesetzt' }];
 const SET_ASIDE_PROBLEM = 'jobs.ch liefert gerade für jede Suche dieselben Stellen. Die App sucht dort darum vorerst nicht; '
   + 'die anderen Portale suchen normal weiter.';
 
@@ -89,7 +93,8 @@ test('the same hits from two different searches set the portal aside after the s
   const summary = await searchPortal('jobs.ch', PLAN, deps);
   assert.equal(listsOn(browser.log, 'jobs.ch'), 2);
   // the app adds from when the next run catches up, so the sentence about it is not here
-  assert.equal(summary.problem, SET_ASIDE_PROBLEM);
+  assert.deepEqual(summary.notizen, SET_ASIDE);
+  assert.equal(noteSentence(summary.notizen[0], 'jobs.ch', 'de'), SET_ASIDE_PROBLEM);
   assert.equal(summary.ausgesetzt, true);
 });
 
@@ -99,8 +104,9 @@ test('a job-room run names Job-Room inside the sentences it composes (#513)', as
   assert.equal(changed.grund, 'seite-geaendert');
   assert.equal(changed.problem, '');
   const aside = await searchPortal('job-room', { ...PLAN, kantone: [] }, recorded(fakeBrowser((portal) => sameEverywhere(portal))).deps);
-  assert.equal(aside.problem, 'Job-Room liefert gerade für jede Suche dieselben Stellen. Die App sucht dort darum vorerst nicht; '
-    + 'die anderen Portale suchen normal weiter.');
+  assert.deepEqual(aside.notizen, SET_ASIDE);
+  assert.equal(noteSentence(aside.notizen[0], portalName('job-room'), 'de'), 'Job-Room liefert gerade für jede Suche dieselben '
+    + 'Stellen. Die App sucht dort darum vorerst nicht; die anderen Portale suchen normal weiter.');
   assert.equal(aside.ausgesetzt, true);
 });
 
@@ -117,7 +123,7 @@ test('identical hits stop only their own portal: the other portal runs every sea
   const { reports, deps } = recorded(browser);
   const result = await runSearch(deps);
   assert.equal(listsOn(browser.log, 'jobs.ch'), 2);
-  assert.equal(result.portale['jobs.ch'].problem, SET_ASIDE_PROBLEM);
+  assert.deepEqual(result.portale['jobs.ch'].notizen, SET_ASIDE);
   // job-room searches every term once in all cantons, so it has four searches in one stage
   assert.equal(listsOn(browser.log, 'job-room'), TERMS.length);
   assert.equal(result.portale['job-room'].problem, '');

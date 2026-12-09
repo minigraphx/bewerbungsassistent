@@ -4,7 +4,10 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { test } from 'node:test';
 
-import { buildQueries, JOBSCOUT24_OLDER_APP, placeOf } from '../lib/queries.js';
+import { buildQueries, placeOf } from '../lib/queries.js';
+
+// #547: the run notes an older app as a code; popup and app word it
+const OLDER_APP = [{ code: 'aeltere-app' }];
 import { searchPortal } from '../lib/search.js';
 
 const require = createRequire(import.meta.url);
@@ -96,12 +99,13 @@ test('with some postcodes unknown, the known cantons are searched and the rest i
 test('an older app that sends regions but no cantons is a problem, not a silent search of all Switzerland (#462)', async () => {
   for (const regions of [[REGIONS[0]], REGIONS]) {
     const older = olderApp({ regionen_jobscout24: regions });
-    const { problem, queries } = buildQueries('jobscout24', older);
+    const { notizen, queries } = buildQueries('jobscout24', older);
     assert.deepEqual(queries, []);
-    assert.equal(problem, JOBSCOUT24_OLDER_APP);
+    assert.deepEqual(notizen, OLDER_APP);
     const { summary, lists } = await runAlone(older);
     assert.equal(lists.length, 0, 'no list request, so no search without the chosen region');
-    assert.equal(summary.problem, JOBSCOUT24_OLDER_APP);
+    assert.deepEqual(summary.notizen, OLDER_APP);
+    assert.equal(summary.problem, '');
   }
 });
 
@@ -116,12 +120,11 @@ test('an older app without regions and postcodes searches all of Switzerland, as
 
 test('an older app that sends postcodes but no cantons is a problem, not a silent run without searches (#462)', async () => {
   const older = olderApp({ regionen_jobscout24: [] });
-  const { problem, queries } = buildQueries('jobscout24', older);
+  const { notizen, queries } = buildQueries('jobscout24', older);
   assert.equal(queries.length, 0);
-  assert.equal(problem, 'jobscout24: Die Erweiterung ist neuer als die App und sucht darum diesmal nicht auf '
-    + 'jobscout24. Nach dem nächsten Update der App geht es wieder.');
+  assert.deepEqual(notizen, OLDER_APP);
   const { summary } = await runAlone(older);
-  assert.equal(summary.problem, problem);
+  assert.deepEqual(summary.notizen, OLDER_APP);
 });
 
 test('known cantons, regions or no postcode at all give jobscout24 no problem (#462)', () => {

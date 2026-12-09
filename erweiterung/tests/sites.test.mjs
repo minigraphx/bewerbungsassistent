@@ -4,6 +4,8 @@ import { test } from 'node:test';
 
 import { describePlan } from '../lib/progress.js';
 import { runSearch } from '../lib/search.js';
+
+const codesOf = (summary) => (summary.notizen || []).map((item) => item.code); // #547: notes as codes
 import { MAX_SITE_QUERIES, MAX_SITE_TEXTS, followKey, formQueries, readOpenPage, searchSite, siteQueries } from '../lib/sites.js';
 
 const SITE = { portal: 'beispiel.ch', adresse: 'https://www.beispiel.ch/suche?q={begriff}&ort={ort}' };
@@ -84,7 +86,7 @@ test('the queries per site are limited', () => {
 test('a page is read, screened and its new ads go to the app with their text', async () => {
   const d = deps();
   const summary = await searchSite(SITE, { ...PLAN, stichworte: ['Daten'], orte: ['Bern'], nischen: [] }, d);
-  assert.deepEqual(summary, { treffer: 1, neu: 1, problem: '' });
+  assert.deepEqual(summary, { treffer: 1, neu: 1, problem: '', notizen: [] });
   const read = d.app.calls.find(([, path]) => path === '/api/suche/seite-lesen')[2];
   assert.equal(read.portal, 'beispiel.ch');
   assert.equal(read.text, 'Seitentext');
@@ -101,7 +103,7 @@ test('what the app does not want is not opened', async () => {
 test('a login or a check on the page stops the site and leaves it to the person', async () => {
   const d = deps({ browser: fakeBrowser({ page: () => ({ title: '', text: 'x', links: [], wall: 'anmeldung' }) }) });
   const summary = await searchSite(SITE, PLAN, d);
-  assert.match(summary.problem, /Anmeldung/);
+  assert.deepEqual(codesOf(summary), ['anmeldung']);
   assert.equal(d.app.calls.filter(([, path]) => path === '/api/suche/seite-lesen').length, 0);
   assert.equal(d.browser.log.filter(([what]) => what === 'read').length, 1);
 });
@@ -113,7 +115,7 @@ test('a wall while reading ads keeps what came before', async () => {
   const summary = await searchSite(SITE, { ...PLAN, stichworte: ['Daten'], orte: ['Bern'], nischen: [] }, d);
   assert.deepEqual(app.sent().map((h) => h.portal_id), ['1']);
   assert.equal(summary.neu, 1);
-  assert.match(summary.problem, /Prüfung/);
+  assert.deepEqual(codesOf(summary), ['pruefung']);
 });
 
 test('the ads of one run are limited, the rest comes next time', async () => {
@@ -122,7 +124,7 @@ test('the ads of one run are limited, the rest comes next time', async () => {
   const d = deps({ app });
   const summary = await searchSite(SITE, { ...PLAN, stichworte: ['Daten'], orte: ['Bern'], nischen: [] }, d);
   assert.equal(app.sent().length, MAX_SITE_TEXTS);
-  assert.match(summary.problem, /nächsten Suche/);
+  assert.deepEqual(summary.notizen, [{ code: 'seite-spaeter', anzahl: 3 }]);
 });
 
 test('an error of the AI ends the site with its message', async () => {
@@ -135,7 +137,7 @@ test('an error of the AI ends the site with its message', async () => {
 test('cancelling stops the site', async () => {
   const d = deps({ cancelled: () => true });
   const summary = await searchSite(SITE, PLAN, d);
-  assert.match(summary.problem, /abgebrochen/);
+  assert.deepEqual(codesOf(summary), ['abgebrochen']);
 });
 
 // #520: the raw reason stays out of the summary; the code says why, the popup and Stellen word it
@@ -166,7 +168,7 @@ test('without access the run asks once and says what is missing', async () => {
   const d = deps({ browser: fakeBrowser({ access: false }) });
   const result = await runSearch(d);
   assert.deepEqual(d.browser.log, [['ask']]);
-  assert.match(result.portale['beispiel.ch'].problem, /Zugriff/);
+  assert.deepEqual(codesOf(result.portale['beispiel.ch']), ['zugriff-fehlt']);
 });
 
 test('without further sites nothing asks for access', async () => {
@@ -314,7 +316,7 @@ test('a form that leads to another site is not used', async () => {
 test('nothing found says what the person can do', async () => {
   const d = deps({ browser: fakeBrowser({ page: pageOf(null) }), app: fakeApp({ found: () => [] }) });
   const summary = await searchSite(PLAIN, { ...PLAN, stichworte: ['Koch'], nischen: [] }, d);
-  assert.match(summary.problem, /keine Stellen gefunden/);
+  assert.deepEqual(codesOf(summary), ['nichts-gefunden']);
 });
 
 test('ads whose title fits a search term come first, so the limit takes those', async () => {
@@ -327,7 +329,7 @@ test('ads whose title fits a search term come first, so the limit takes those', 
 test('a redirect of the start page names the address to enter instead', async () => {
   const d = deps({ browser: fakeBrowser({ page: () => ({ title: '', text: 'x', links: [], wall: '', host: 'ch.anderswo.ch' }) }) });
   const summary = await searchSite(PLAIN, PLAN, d);
-  assert.match(summary.problem, /ch\.anderswo\.ch/);
+  assert.deepEqual(summary.notizen, [{ code: 'weiterleitung', host: 'ch.anderswo.ch' }]);
 });
 
 test('a link without text may use its label, and each address counts once', () => {
@@ -352,7 +354,7 @@ test('a visible check is a wall', () => {
 test('a redirect to another host ends the site: it may be a login, and its text is no ad', async () => {
   const d = deps({ browser: fakeBrowser({ page: () => ({ title: '', text: 'x', links: [], wall: '', host: 'login.anderswo.ch' }) }) });
   const summary = await searchSite(SITE, PLAN, d);
-  assert.match(summary.problem, /andere Seite/);
+  assert.deepEqual(codesOf(summary), ['weiterleitung']);
   assert.equal(d.app.calls.filter(([, path]) => path === '/api/suche/seite-lesen').length, 0);
 });
 
@@ -367,13 +369,13 @@ test('an ad that redirects away is not stored with foreign text', async () => {
   const d = deps({ browser: fakeBrowser({ page }) });
   const summary = await searchSite(SITE, { ...PLAN, stichworte: ['Daten'], orte: ['Bern'], nischen: [] }, d);
   assert.deepEqual(d.app.sent(), []);
-  assert.match(summary.problem, /andere Seite/);
+  assert.ok(codesOf(summary).includes('weiterleitung'), codesOf(summary).join());
 });
 
 test('an ad without readable text is named in the summary', async () => {
   const page = (n) => ({ title: '', text: n === 1 ? 'Liste' : '', links: [], wall: '', host: 'www.beispiel.ch' });
   const summary = await searchSite(SITE, { ...PLAN, stichworte: ['Daten'], orte: ['Bern'], nischen: [] }, deps({ browser: fakeBrowser({ page }) }));
-  assert.match(summary.problem, /ohne lesbaren Text/);
+  assert.ok(codesOf(summary).includes('ohne-text'), codesOf(summary).join());
 });
 
 test('the same term twice runs once', () => {
@@ -384,7 +386,7 @@ test('the same term twice runs once', () => {
 test('an address that needs a term, without any term, says so', async () => {
   const d = deps();
   const summary = await searchSite(SITE, { ...PLAN, stichworte: [], nischen: [] }, d);
-  assert.match(summary.problem, /Suchbegriffe/);
+  assert.deepEqual(codesOf(summary), ['ohne-begriffe']);
   assert.deepEqual(d.browser.log, []);
 });
 

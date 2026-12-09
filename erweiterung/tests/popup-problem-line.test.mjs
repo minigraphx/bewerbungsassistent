@@ -1,6 +1,6 @@
 // #513 (UI/UX 5.12.2026, from #507): the popup ends each reason of a portal's problem as a sentence before the next one,
-// and words a status «Antwort {code}» as the app does on Stellen, by the class of the code. The popup stays German, and
-// the sentences are the German texts of the app's catalog, byte for byte. What the extension stores stays as it is.
+// and words a status «Antwort {code}» as the app does on Stellen, by the class of the code. The sentences are the German
+// texts of the app's catalog, byte for byte. Since #547 a search's own reason is stored as a code; older runs keep text.
 // Invented portals' reasons only.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -31,21 +31,21 @@ test('a status is the sentence of its class, naming the portal', () => {
   assert.equal(said(418), `${head}jobscout24 hat mit Fehler 418 geantwortet.`);
 });
 
-test('a reason of its own ends with a full stop before the next sentence, without the portal again', () => {
-  assert.equal(line('jobs.ch', failed('jobs.ch: Zeitüberschreitung beim Laden', { treffer: 4, neu: 2, rueckfall: true })),
-    `jobs.ch: 4 gefunden, 2 neu – Zeitüberschreitung beim Laden. ${CATCH_UP}`);
-  assert.equal(line('jobs.ch', failed('jobs.ch: Zeitüberschreitung beim Laden')),
-    'jobs.ch: 0 gefunden, 0 neu – Zeitüberschreitung beim Laden.');
-  assert.equal(line('jobs.ch', failed('jobs.ch: Seite leer!', { rueckfall: true })),
-    `jobs.ch: 0 gefunden, 0 neu – Seite leer! ${CATCH_UP}`);
-  assert.equal(line('jobs.ch', failed('jobs.ch: Angemeldet?')), 'jobs.ch: 0 gefunden, 0 neu – Angemeldet?');
+// #547: a search's own reason is stored as a code, not as the raw text this test kept before; the line says its sentence
+const unknownQuery = (extra = {}) => ({ treffer: 0, neu: 0, problem: '', notizen: [{ code: 'unbekannt' }], ...extra });
+
+test('a reason of its own is a code and ends as a sentence before the next one, without the portal again', () => {
+  assert.equal(line('jobs.ch', unknownQuery({ treffer: 4, neu: 2, rueckfall: true })),
+    `jobs.ch: 4 gefunden, 2 neu – Eine Suche hat nicht geklappt. ${CATCH_UP}`);
+  assert.equal(line('jobs.ch', unknownQuery()), 'jobs.ch: 0 gefunden, 0 neu – Eine Suche hat nicht geklappt.');
+  assert.equal(line('jobs.ch', { ...unknownQuery(), notizen: [{ code: 'status', status: 503 }, { code: 'unbekannt' }] }),
+    'jobs.ch: 0 gefunden, 0 neu – Die Seite von jobs.ch hat gerade ein Problem (Fehler 503). Eine Suche hat nicht geklappt.');
 });
 
 test('a reason of its own never names the portal twice in one line (UI/UX on #513)', () => {
   for (const [key, name] of [['jobs.ch', 'jobs.ch'], ['jobscout24', 'jobscout24'], ['ictjobs', 'ictjobs'], ['job-room', 'Job-Room']]) {
-    const said = line(key, failed(`${key}: Zeitüberschreitung ${key}: Seite leer`, { treffer: 2, neu: 1 }));
+    const said = line(key, unknownQuery({ treffer: 2, neu: 1, notizen: [{ code: 'unbekannt' }, { code: 'abgebrochen' }] }));
     assert.equal(said.split(name).length - 1, 1, said);
-    assert.ok(!said.includes(`${key}: Zeitüberschreitung`), said);
   }
 });
 

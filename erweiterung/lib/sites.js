@@ -4,19 +4,17 @@
 // a page that asks for one ends the search on that site. The text of a page is data, nothing here acts on it.
 
 import { chunks, hitKey } from './queries.js';
-import { CANCELLED, reasonOf, screen, stopIfCancelled } from './steps.js';
+import { NOTE, note } from './run-notes.js';
+import { reasonOf, screen, stopIfCancelled } from './steps.js';
 
 export const MAX_SITE_QUERIES = 10; // pages per run on one site, the start page included
 export const MAX_SITE_TEXTS = 30;
 const SETTLE_MS = 1500; // lists of such pages often appear after the load event
 const SITE_DELAY_MS = 3000; // gentler than on the portals: nobody agreed on anything with these sites
 const SEND_SIZE = 10;
-const NOTHING_FOUND = 'Hier wurden keine Stellen gefunden. Bitte im Browser die Seite mit den offenen Stellen öffnen und deren Adresse eintragen.';
-const WALL_LOGIN = 'anmeldung';
-const WALLS = {
-  [WALL_LOGIN]: 'verlangt eine Anmeldung',
-  pruefung: 'verlangt eine Prüfung (CAPTCHA)',
-};
+// What stops a site is a note with a code (run-notes.js, #547); a sign-in or a check, by the wall the page shows
+const WALLS = Object.freeze({ anmeldung: NOTE.login, pruefung: NOTE.check });
+const MAX_HOST = 100;
 
 function searchTerms(plan) {
   return [...new Set([...(plan.stichworte || []), ...(plan.nischen || [])])];
@@ -125,11 +123,11 @@ function onSite(page, site) {
   return !page.host || page.host === site.portal || page.host.endsWith(`.${site.portal}`);
 }
 
-/** Why this page cannot be used, or '': a login, a check, or a redirect, whose text would not belong to the site. */
+/** Why this page cannot be used, or null: a login, a check, or a redirect, whose text would not belong to the site. */
 function pageProblem(page, site) {
-  if (page.wall) return `${site.portal} ${WALLS[page.wall] || WALLS[WALL_LOGIN]}. Das braucht einen eigenen Schritt: Seite selbst öffnen, danach nochmals suchen.`;
-  if (!onSite(page, site)) return `${site.portal} leitet auf eine andere Seite weiter (${String(page.host).slice(0, 100)}), zum Beispiel zu einer Anmeldung. Die Suche dort hört hier auf. Ist das die richtige Seite, bitte deren Adresse eintragen.`;
-  return '';
+  if (page.wall) return note(WALLS[page.wall] || NOTE.login);
+  if (!onSite(page, site)) return note(NOTE.redirect, { host: String(page.host).slice(0, MAX_HOST) });
+  return null;
 }
 
 /** A tab that starts on the first query's page. */
@@ -153,8 +151,8 @@ async function visit({ url, keyword, place }, site, found, pages, deps) {
   const where = place ? { ort: place } : {};
   deps.report({ portal: site.portal, phase: 'suche', stichwort: keyword || site.portal, ...where, seite: 1, gefunden: found.size });
   const page = await pages.go(url);
-  const problem = pageProblem(page, site);
-  if (problem) return { problem };
+  const stop = pageProblem(page, site);
+  if (stop) return { stop };
   try {
     const answer = await deps.app.request('POST', '/api/suche/seite-lesen', { portal: site.portal, titel: page.title, text: page.text, links: page.links });
     for (const hit of answer.treffer) found.set(hitKey(hit), hit);
@@ -166,22 +164,24 @@ async function visit({ url, keyword, place }, site, found, pages, deps) {
   return { page };
 }
 
-/** The notes of the queries; `grund` when one ended the site early. */
+/** The notes of the queries, the app's own message as `problem`; `grund` when one ended the site early. */
 async function runQueries({ queries, skipped }, site, found, pages, deps) {
-  const notes = skipped ? [`${skipped} Suchen ausgelassen (höchstens ${queries.length}).`] : [];
+  const notes = skipped ? [note(NOTE.skipped, { anzahl: skipped, hoechstens: queries.length })] : [];
   for (const query of queries) {
-    const { problem, grund } = await visit(query, site, found, pages, deps);
+    const { stop, problem, grund } = await visit(query, site, found, pages, deps);
     if (grund) return { notes, grund };
-    if (problem) return { notes: [...notes, problem] };
+    if (stop) return { notes: [...notes, stop] };
+    if (problem) return { notes, problem };
   }
   return { notes };
 }
 
 /** Only the address: the page itself, then its search form, if that stays on the site. */
 async function listFromAddress(site, plan, found, pages, deps) {
-  const { page, problem, grund } = await visit({ url: site.adresse, keyword: '' }, site, found, pages, deps);
+  const { page, stop, problem, grund } = await visit({ url: site.adresse, keyword: '' }, site, found, pages, deps);
   if (grund) return { notes: [], grund };
-  if (problem) return { notes: [problem] };
+  if (stop) return { notes: [stop] };
+  if (problem) return { notes: [], problem };
   const form = page.searchForm;
   if (!form || !onSite({ host: new URL(form.action).hostname }, site)) return { notes: [] };
   return runQueries(formQueries(form, plan), site, found, pages, deps);
@@ -191,7 +191,7 @@ async function listAll(site, plan, pages, deps) {
   const found = new Map();
   if (!hasPlaceholders(site)) return { found, ...(await listFromAddress(site, plan, found, pages, deps)) };
   const planned = siteQueries(site, plan);
-  if (!planned.queries.length) return { found, notes: ['Im Suchprofil fehlen Suchbegriffe für diese Adresse.'] };
+  if (!planned.queries.length) return { found, notes: [note(NOTE.noTerms)] };
   return { found, ...(await runQueries(planned, site, found, pages, deps)) };
 }
 
@@ -208,7 +208,7 @@ async function sendTexts(site, wanted, pages, deps) {
   let missing = 0;
   for (const part of chunks(wanted, SEND_SIZE)) {
     const full = [];
-    let stop = '';
+    let stop = null;
     for (const hit of part) {
       stopIfCancelled(deps);
       deps.report({ portal: site.portal, phase: 'texte', fertig: done, von: wanted.length });
@@ -221,28 +221,28 @@ async function sendTexts(site, wanted, pages, deps) {
       full.push({ ...hit, text: page.text || '' });
     }
     if (full.length) added += (await deps.app.request('POST', '/api/suche/treffer', { treffer: full })).neu;
-    if (stop) return { added, missing, note: stop };
+    if (stop) return { added, missing, stopped: stop };
   }
-  return { added, missing, note: '' };
+  return { added, missing, stopped: null };
 }
 
 /** Search one further site; problems end up in the summary. */
 export async function searchSite(site, plan, deps) {
   const pages = pageOpener(plan, site, deps);
   try {
-    const { found, notes, grund } = await listAll(site, plan, pages, deps);
+    const { found, notes, problem = '', grund } = await listAll(site, plan, pages, deps);
     const wanted = fittingFirst(await screen(found, deps.app), plan);
     const left = wanted.length - MAX_SITE_TEXTS;
-    const { added, missing, note } = await sendTexts(site, wanted.slice(0, MAX_SITE_TEXTS), pages, deps);
-    const later = left > 0 ? `${left} Inserate kommen bei der nächsten Suche.` : '';
-    const empty = missing ? `${missing} Inserate ohne lesbaren Text.` : '';
-    const nothing = !found.size && !notes.length && !grund ? NOTHING_FOUND : '';
-    const problem = [...notes, nothing, note, empty, later].filter(Boolean).join(' ');
-    return { treffer: found.size, neu: added, problem, ...(grund ? { grund } : {}) };
+    const { added, missing, stopped } = await sendTexts(site, wanted.slice(0, MAX_SITE_TEXTS), pages, deps);
+    const nothing = !found.size && !notes.length && !problem && !grund ? note(NOTE.nothingFound) : null;
+    const notizen = [...notes, nothing, stopped, missing ? note(NOTE.unreadable, { anzahl: missing }) : null,
+      left > 0 ? note(NOTE.siteLater, { anzahl: left }) : null].filter(Boolean);
+    return { treffer: found.size, neu: added, problem, notizen, ...(grund ? { grund } : {}) };
   } catch (error) {
-    if (error.cancelled || deps.cancelled?.()) return { treffer: 0, neu: 0, problem: `${site.portal}: ${CANCELLED}` };
-    if (error.appMessage) return { treffer: 0, neu: 0, problem: `${site.portal}: ${error.message}` };
-    return { treffer: 0, neu: 0, problem: '', grund: reasonOf(site.portal, error) };
+    if (error.cancelled || deps.cancelled?.()) return { treffer: 0, neu: 0, problem: '', notizen: [note(NOTE.cancelled)] };
+    // Only the app's own message, in the app language, stays text (#520)
+    if (error.appMessage) return { treffer: 0, neu: 0, problem: `${site.portal}: ${error.message}`, notizen: [] };
+    return { treffer: 0, neu: 0, problem: '', notizen: [], grund: reasonOf(site.portal, error) };
   } finally {
     if (pages.tab() !== null) await deps.browser.closeTab(pages.tab()).catch(() => {});
   }
@@ -252,10 +252,9 @@ export async function searchSite(site, plan, deps) {
 export async function searchSites(plan, deps) {
   const sites = plan.weitere_seiten || [];
   if (!sites.length) return {};
-  const missing = `Zugriff fehlt. Eine Seite der Erweiterung fragt danach; nach dem Erlauben nochmals suchen.`;
   if (!(await deps.browser.hasAllPages())) {
     await deps.browser.askAllPages();
-    return Object.fromEntries(sites.map((site) => [site.portal, { treffer: 0, neu: 0, problem: missing }]));
+    return Object.fromEntries(sites.map((site) => [site.portal, { treffer: 0, neu: 0, problem: '', notizen: [note(NOTE.noAccess)] }]));
   }
   const results = {};
   for (const site of sites) {

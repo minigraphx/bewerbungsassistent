@@ -128,7 +128,9 @@ async function inPage(portal, method, args) {
     if (!adapter) return { ok: false, fehler: 'Anpassung für das Portal nicht geladen' };
     return { ok: true, value: await adapter[method](...args) };
   } catch (error) {
-    return { ok: false, fehler: String((error && error.message) || error), changed: Boolean(error && error.changed) };
+    // #547: a status or a code becomes the run's note; the text goes only to the log
+    const marks = { ...(Number.isInteger(error && error.status) ? { status: error.status } : {}), ...(typeof (error && error.code) === 'string' ? { code: error.code } : {}) };
+    return { ok: false, fehler: String((error && error.message) || error), changed: Boolean(error && error.changed), ...marks };
   }
 }
 

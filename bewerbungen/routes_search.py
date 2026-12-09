@@ -27,6 +27,7 @@ from reposts import KEY as REPOSTS
 import routes_career
 import routes_missing_ads
 import routes_window
+import run_notes
 from hits import CLOSED, PORTALS_OFF, QUERIES, STATE_CHOICES, SUSPECTED, TRIAL, Hits, bounded_text, company_key, comparable_link, is_near
 from hits import key as hit_key
 from query_log import QueryLog
@@ -155,7 +156,12 @@ def _portal_summary(raw) -> dict:
     if not isinstance(problem, str):
         raise ValueError(T("problem muss Text sein"))
     reason = {REASON: raw[REASON] if raw[REASON] in REASON_CODES else UNKNOWN_REASON} if REASON in raw else {}
-    return {**counts, "problem": " ".join(problem.split())[:MAX_PROBLEM], **reason}
+    # #547: what the run noted, as codes; an older extension sends none
+    notes = raw.get(run_notes.KEY, [])
+    if not isinstance(notes, list):
+        raise ValueError(T("notizen muss eine Liste sein"))
+    kept = run_notes.checked(notes)
+    return {**counts, "problem": " ".join(problem.split())[:MAX_PROBLEM], **reason, **({run_notes.KEY: kept} if kept else {})}
 
 
 def finish(k, parameter, body):

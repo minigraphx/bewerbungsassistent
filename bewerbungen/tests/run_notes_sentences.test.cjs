@@ -1,0 +1,116 @@
+// A portal's run notes as codes (#547): the extension stores what happened in a run as `notizen`, and the page
+// Stellen turns each code into its catalog sentence in the app language. German reads word for word as the line did
+// when the extension stored German text; French and English carry no German word. Invented data only.
+"use strict";
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const texte = require("../seiten/texte.js");
+const anzeige = require("../seiten/suche-anzeige.js");
+
+const CATALOG = path.join(__dirname, "..", "sprachen");
+const SET_PREFIX = "texte:";
+const PORTAL = "jobs.ch";
+
+function catalogFor(language) {
+  const entries = Object.assign({}, ...fs.readdirSync(CATALOG).filter(name => name.endsWith(".json"))
+    .map(name => JSON.parse(fs.readFileSync(path.join(CATALOG, name), "utf8"))));
+  const texts = {};
+  const sets = {};
+  for (const [key, entry] of Object.entries(entries)) {
+    if (key.startsWith(SET_PREFIX)) sets[key.slice(SET_PREFIX.length)] = entry[language];
+    else texts[key] = entry[language];
+  }
+  return { sprache: language, texte: texts, saetze: sets };
+}
+
+function inLanguage(language, check) {
+  texte.setzeSprache(language, catalogFor(language));
+  try {
+    return check();
+  } finally {
+    texte.setzeSprache();
+  }
+}
+
+const lineOf = (language, portal, name = PORTAL, key = PORTAL, nachholen = {}) =>
+  inLanguage(language, () => anzeige.problemZeilen({ [key]: { treffer: 0, neu: 0, problem: "", ...portal } }, [], nachholen, { [key]: name }));
+
+// Each code with the line the page showed when the extension stored its German text (#462, #498, #513 and before)
+const BEFORE = [
+  [{ code: "abgebrochen" }, "jobs.ch: Suche abgebrochen."],
+  [{ code: "rueckfall" }, "jobs.ch: Die gründliche Suche ging diesmal nicht. Gefunden wurden nur Inserate, die den Suchbegriff genau so enthalten."],
+  [{ code: "beruf-unbekannt", wert: "Beruf7" }, "jobs.ch: Den Beruf „Beruf7“ kennt jobs.ch nicht unter diesem Namen."],
+  [{ code: "ort-unbekannt", wert: "Nordstadt" }, "jobs.ch: Den Ort „Nordstadt“ kennt jobs.ch nicht."],
+  [{ code: "aeltere-app" }, "jobs.ch: Die Erweiterung ist neuer als die App und sucht darum diesmal nicht auf jobscout24. Nach dem nächsten Update der App geht es wieder."],
+  [{ code: "unbekannt" }, "jobs.ch: Eine Suche hat nicht geklappt."],
+  [{ code: "status", status: 503 }, "Die Seite von jobs.ch hat gerade ein Problem (Fehler 503)."],
+  [{ code: "status", status: 429 }, "jobs.ch lässt gerade keine weiteren Anfragen zu (Fehler 429)."],
+  [{ code: "spaeter", anzahl: 3 }, "3 weitere neue Inserate kommen bei der nächsten Suche dran."],
+  [{ code: "ohne-text", anzahl: 1 }, "1 Inserate ohne lesbaren Text."],
+  [{ code: "nicht-geladen", anzahl: 2 }, "2 Inserate nicht geladen, sie kommen bei der nächsten Suche wieder."],
+  [{ code: "ausgesetzt" }, "jobs.ch liefert gerade für jede Suche dieselben Stellen. Die App sucht dort darum vorerst nicht; die anderen Portale suchen normal weiter."],
+  [{ code: "seite-spaeter", anzahl: 4 }, "4 Inserate kommen bei der nächsten Suche."],
+  [{ code: "ausgelassen", anzahl: 2, hoechstens: 10 }, "2 Suchen ausgelassen (höchstens 10)."],
+  [{ code: "nichts-gefunden" }, "Hier wurden keine Stellen gefunden. Bitte im Browser die Seite mit den offenen Stellen öffnen und deren Adresse eintragen."],
+  [{ code: "ohne-begriffe" }, "Im Suchprofil fehlen Suchbegriffe für diese Adresse."],
+  [{ code: "zugriff-fehlt" }, "Zugriff fehlt. Eine Seite der Erweiterung fragt danach; nach dem Erlauben nochmals suchen."],
+  [{ code: "anmeldung" }, "jobs.ch verlangt eine Anmeldung. Das braucht einen eigenen Schritt: Seite selbst öffnen, danach nochmals suchen."],
+  [{ code: "pruefung" }, "jobs.ch verlangt eine Prüfung (CAPTCHA). Das braucht einen eigenen Schritt: Seite selbst öffnen, danach nochmals suchen."],
+  [{ code: "weiterleitung", host: "anmelden.example" }, "jobs.ch leitet auf eine andere Seite weiter (anmelden.example), zum Beispiel zu einer Anmeldung. Die Suche dort hört hier auf. Ist das die richtige Seite, bitte deren Adresse eintragen."],
+];
+
+for (const [note, line] of BEFORE) {
+  test(`de: the code ${note.code} reads word for word as the line did before`, () => {
+    assert.deepEqual(lineOf("de", { notizen: [note] }), [line]);
+  });
+}
+
+const catalog = Object.assign({}, ...fs.readdirSync(CATALOG).filter(name => name.endsWith(".json"))
+  .map(name => JSON.parse(fs.readFileSync(path.join(CATALOG, name), "utf8"))));
+
+for (const language of ["fr", "en"]) {
+  test(`${language}: each code is its catalog sentence, filled in, with no German word`, async () => {
+    const { germanIn } = await import("../../erweiterung/tests/german-words.mjs");
+    for (const [note, german] of BEFORE) {
+      const [line] = lineOf(language, { notizen: [note] });
+      const sentence = german.replace(/^jobs\.ch: /, "");
+      const key = Object.keys(catalog).find(k => k.replace(/\{(\w+)\}/g, (all, name) => (name === "portal" ? PORTAL : String(note[name] ?? (name === "code" ? note.status : all)))) === sentence);
+      if (note.code !== "status") assert.ok(key, `${note.code}: no catalog key for ${sentence}`);
+      assert.notEqual(line, german, `${language} ${note.code}`);
+      assert.deepEqual(germanIn(line.replaceAll("Beruf7", "").replaceAll("Nordstadt", ""), language), [], `${language}: ${line}`);
+    }
+  });
+}
+
+test("the notes follow the reason sentence of a code and the app's own text, and the catch-up comes last", () => {
+  const portal = { grund: "timeout", notizen: [{ code: "ohne-text", anzahl: 3 }] };
+  assert.deepEqual(lineOf("de", portal, PORTAL, PORTAL, { [PORTAL]: "NACHHOLEN" }),
+    ["Die Seite von jobs.ch hat zu lange nicht geantwortet. 3 Inserate ohne lesbaren Text. NACHHOLEN"]);
+  assert.deepEqual(lineOf("de", { problem: "beispiel.ch: Das Guthaben reicht nicht.", notizen: [{ code: "seite-spaeter", anzahl: 2 }] }, "beispiel.ch", "beispiel.ch"),
+    ["beispiel.ch: Das Guthaben reicht nicht. 2 Inserate kommen bei der nächsten Suche."]);
+});
+
+test("Job-Room is named Job-Room in the sentences of its notes", () => {
+  assert.deepEqual(lineOf("de", { notizen: [{ code: "ausgesetzt" }] }, "Job-Room", "job-room"),
+    ["Job-Room liefert gerade für jede Suche dieselben Stellen. Die App sucht dort darum vorerst nicht; die anderen Portale suchen normal weiter."]);
+});
+
+test("a code the page does not know gets the general sentence and never shows itself", () => {
+  for (const language of ["de", "fr", "en"]) {
+    const [line] = lineOf(language, { notizen: [{ code: "ganz-neuer-code" }] });
+    assert.equal(line, lineOf(language, { notizen: [{ code: "unbekannt" }] })[0]);
+    assert.ok(!line.includes("ganz-neuer-code"), line);
+  }
+});
+
+test("jobscout24's notes still show when its problem is only the hints shown below", () => {
+  const hint = "Für die PLZ 9999 kennt die App keinen Kanton.";
+  const lines = inLanguage("de", () => anzeige.problemZeilen({ jobscout24: { treffer: 0, neu: 0, problem: hint, notizen: [{ code: "unbekannt" }] } }, [hint], {}, {}));
+  assert.deepEqual(lines, ["jobscout24: Eine Suche hat nicht geklappt."]);
+});
+
+test("a portal with neither problem, code nor notes has no line", () => {
+  assert.deepEqual(lineOf("de", { treffer: 4, neu: 1, notizen: [] }), []);
+});

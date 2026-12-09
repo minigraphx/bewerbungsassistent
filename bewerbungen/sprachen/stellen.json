@@ -149,6 +149,7 @@
   "Zusammenfassung pro Portal erwartet": {"fr": "Résumé par portail attendu", "en": "Summary per portal expected"},
   "treffer und neu müssen Zahlen sein": {"fr": "treffer et neu doivent être des nombres", "en": "treffer and neu must be numbers"},
   "problem muss Text sein": {"fr": "problem doit être du texte", "en": "problem must be text"},
+  "notizen muss eine Liste sein": {"fr": "notizen doit être une liste", "en": "notizen must be a list"},
   "portale erwartet": {"fr": "portale attendu", "en": "portale expected"},
   "ids: 1 bis {anzahl} verschiedene Treffer erwartet": {"fr": "ids\u00a0: 1 à {anzahl} résultats différents attendus", "en": "ids: 1 to {anzahl} different results expected"},
   "auto_bewerten oder zuschauen erwartet (ja oder nein)": {"fr": "auto_bewerten ou zuschauen attendu (oui ou non)", "en": "auto_bewerten or zuschauen expected (yes or no)"},
