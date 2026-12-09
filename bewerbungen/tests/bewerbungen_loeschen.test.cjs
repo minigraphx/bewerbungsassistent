@@ -521,3 +521,76 @@ test("the «×», the question and the line in French and English", async () => 
   await settle();
   assert.equal(statusLine(en).textContent, "Deleted: Stelle g1, Muster g1 AG. Undo");
 });
+
+// ---------- the line under other tabs (#545) ----------
+
+async function chooseView(p, view) {
+  p.doc.querySelector(`[data-ansicht=${view}]`).click();
+  await settle();
+}
+
+/** The id of the application row right after the open line, or null when the line is last. */
+function afterLine(p) {
+  const all = rows(p);
+  const at = all.findIndex(row => row.contains(statusLine(p)));
+  return all.slice(at + 1).map(row => row.querySelector("input[data-id]")?.dataset.id).find(Boolean) ?? null;
+}
+
+test("an open line shows only under the tabs that listed its application, at its place under «Alle» (fails on main)", async () => {
+  const p = await page();
+  await chooseView(p, "alle");
+  const allOrder = shown(p);
+  await chooseView(p, "gemerkt");
+  await confirmDelete(p, "g1");
+  await chooseView(p, "beworben");
+  assert.equal(statusLine(p), null, "not under Beworben, which never listed g1");
+  assert.deepEqual(shown(p), ["a1"]);
+  await chooseView(p, "abgeschlossen");
+  assert.equal(statusLine(p), null, "not under Abgeschlossen");
+  await chooseView(p, "alle");
+  assert.ok(statusLine(p), "under Alle, which listed g1");
+  assert.equal(afterLine(p), allOrder[allOrder.indexOf("g1") + 1] ?? null, "where g1 stood under Alle");
+  await chooseView(p, "gemerkt");
+  assert.ok(statusLine(p), "back under Gemerkt");
+  assert.equal(afterLine(p), "g3", "where g1 stood under Gemerkt");
+});
+
+test("under a tab without the line the table hides when that tab has no rows (fails on main)", async () => {
+  const rejected = job("z1", "Absage", { beworben_am: "2026-11-02", absage_am: "2026-11-20" });
+  const p = await page({ entries: [job("g1", "Gemerkt"), rejected] });
+  await chooseView(p, "gemerkt");
+  await confirmDelete(p, "g1");
+  await chooseView(p, "beworben");
+  assert.equal(statusLine(p), null);
+  assert.equal(p.$("tabelle").hidden, true, "no rows and no line of this tab: no table");
+  assert.equal(p.$("nichts-gefunden").hidden, false, "the empty view says so");
+});
+
+test("switching tabs keeps the line's timer: it closes after 8 s under another tab, without moving the focus there", async () => {
+  const p = await page();
+  await chooseView(p, "gemerkt");
+  await confirmDelete(p, "g1");
+  await chooseView(p, "beworben");
+  const tab = p.doc.querySelector("[data-ansicht=beworben]");
+  p.doc.activeElement = tab;
+  p.timers.advance(8000);
+  await settle();
+  assert.equal(p.doc.activeElement, tab, "the focus stays where the person is");
+  await chooseView(p, "gemerkt");
+  assert.equal(statusLine(p), null, "the line closed on time while another tab was shown");
+});
+
+test("«Rückgängig» still works after switching tabs while the line is open", async () => {
+  const p = await page();
+  await chooseView(p, "gemerkt");
+  await confirmDelete(p, "g1");
+  await chooseView(p, "beworben");
+  await chooseView(p, "alle");
+  called(statusLine(p), "Rückgängig").click();
+  await settle();
+  assert.deepEqual(p.app.sent.at(-1), [UNDO_ROUTE, { token: "t1" }]);
+  assert.deepEqual(p.app.store.entries, REGISTER, "the register as before");
+  assert.equal(statusLine(p), null);
+  await chooseView(p, "gemerkt");
+  assert.deepEqual(shown(p), ORDER, "g1 back in its place under Gemerkt");
+});
