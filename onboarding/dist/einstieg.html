@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-NKA8hiO5ocUFAfPHJ9pex4nNgo/eF8lM9Un0rap7xlE='; style-src 'sha256-G+bvFfrHv4rACZ4VtF7v/JVl0fYWCj1QgNW6tsup34s='; font-src 'none'; img-src 'none'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-lsufvy6KB2lDJy4SgqloLqtxd+MY3uKYUo3GxCPSr30='; style-src 'sha256-G+bvFfrHv4rACZ4VtF7v/JVl0fYWCj1QgNW6tsup34s='; font-src 'none'; img-src 'none'; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="referrer" content="no-referrer">
 
 <title>Einstieg – Bewerbungsbegleiter</title>
@@ -304,7 +304,7 @@ const TAGGED_LINE_KEYS = new Set(["text", "tags"]);
 const LEVELED_LINE_KEYS = new Set(["text", "level"]);
 const LEVELS = ["", "1", "2", "3", "4", "5", "6"];  // "" leaves a line without level (#123)
 const TOP_LEVEL_KEYS = new Set(["format", "version", "track", "data", "saved"]);
-const VALUE_LANGUAGES = ["de", "en"]; // of a two-language value, as lebenslauf/README.md writes it
+const VALUE_LANGUAGES = ["de", "en", "fr"]; // of a value in several languages, as lebenslauf/README.md writes it; fr since #98
 
 // On the page words.js comes first and T is its T; required alone (tests, tools), validate.js takes it from there and
 // stays German (#432). A var, because the pages inline every script into one, where a const would clash.
@@ -666,7 +666,8 @@ if (typeof module !== "undefined") {
 // Two-language values {de, en} (#167, G30): on the fields marked "bilingual" in form.json and as lines of highlights the
 // person edits both languages and can add them; they go out trimmed and without an empty language, and one without
 // any text counts as empty. Keywords and interests take them as lines too (#299): { de, en }, and a keyword with a
-// level { text: { de, en }, level }.
+// level { text: { de, en }, level }. Such a value may hold fr too (#98): the page shows and edits de and en and
+// sends fr back as it came (#440).
 "use strict";
 
 // On the page words.js comes first and T is its T; required alone (tests, tools), model.js takes it from there and
@@ -677,7 +678,9 @@ var T = typeof module !== "undefined" && typeof require === "function" ? require
 class BundleError extends Error {}
 
 const isPlainObject = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
-const LANGUAGES = ["de", "en"];
+// fr since #98: the page edits German and English and keeps the French as it came (#440)
+const LANGUAGES = ["de", "en", "fr"];
+const FRENCH = "fr";
 
 /** A two-language value as cv.yaml writes it: { de, en } with text in each. */
 function isBilingual(value) {
@@ -696,6 +699,29 @@ function twoLanguageText(value) {
 function bilingualOf(value) {
   if (isBilingual(value)) return value;
   return isPlainObject(value) && isBilingual(value.text) ? value.text : null;
+}
+
+/** True where the page shows an input per language: two languages, unless all it holds besides German is French. */
+function editsEnglish(value) {
+  return isBilingual(value) && ("en" in value || !(FRENCH in value));
+}
+
+/** The value with English to type, French kept: from plain text or from { de, fr }. */
+function withEnglish(value) {
+  if (!isBilingual(value)) return { de: typeof value === "string" ? value : "", en: "" };
+  const { de = "", fr } = value;
+  return fr === undefined ? { de, en: "" } : { de, en: "", fr };
+}
+
+/** The value without English: plain text, or { de, fr } where it holds French (#440). */
+function withoutEnglish(value) {
+  const german = value.de || value.en || "";
+  return value[FRENCH] === undefined ? german : { de: german, fr: value[FRENCH] };
+}
+
+/** The value with its German replaced: plain text stays plain, French stays (#440). */
+function withGerman(value, text) {
+  return isBilingual(value) ? { ...value, de: text } : text;
 }
 
 function trackApplies(item, track) {
@@ -1051,6 +1077,7 @@ function knownTags(form, state, fromApp) {
 if (typeof module !== "undefined") {
   module.exports = {
     sectionsFor, fieldsFor, shownFields, linesToList, listToLines, parseTags, tagsToText, taggedLine, lineText, knownTags, isBilingual, bilingualOf,
+    editsEnglish, withEnglish, withoutEnglish, withGerman,
     collectBundle, draftBundle, isBlankItem, stateFromBundle,
     setValue, addItem, removeItem, applySuggestions, fillFromCv, fillFromBasics, cleanSuggestions, confirmSuggestions, uncheckedSuggestions, BundleError,
   };
@@ -1255,7 +1282,7 @@ function languageRows(inputs) {
 /**
  * A text control on a value that may be in two languages (G30): a value { de, en } gets one input per language, and a
  * field marked "bilingual": true in form.json can add English to a plain text and drop it again. A field marked
- * "edit" (the name, the address) edits two languages it has but offers none.
+ * "edit" (the name, the address) edits two languages it has but offers none. French is not shown and stays (#440).
  */
 function textInput(tag, attrs, ctx, field, name) {
   let value = ctx.value;
@@ -1266,11 +1293,12 @@ function textInput(tag, attrs, ctx, field, name) {
   const redraw = (next, focus) => { change(next); draw(focus); };
 
   function draw(focus) {
-    if (!isBilingual(value)) {
-      const input = el(tag, { ...shared, value: typeof value === "string" ? value : "", oninput: (e) => change(e.target.value) });
+    if (!editsEnglish(value)) {
+      const german = isBilingual(value) ? value.de || "" : typeof value === "string" ? value : "";
+      const input = el(tag, { ...shared, value: german, oninput: (e) => change(withGerman(value, e.target.value)) });
       const add = field.bilingual === true ? el("button", {
         type: "button", className: "language-toggle", "aria-label": T("{name}: Englisch ergänzen", { name }),
-        onclick: () => redraw({ de: typeof value === "string" ? value : "", en: "" }, 1),
+        onclick: () => redraw(withEnglish(value), 1),
       }, T("+ Englisch")) : null;
       view.replaceChildren(...[input, add, list].filter(Boolean));
       if (focus !== undefined) input.focus();
@@ -1279,7 +1307,7 @@ function textInput(tag, attrs, ctx, field, name) {
     const inputs = languageInputs(tag, shared, name, value, (language, text) => change({ ...value, [language]: text }));
     const drop = el("button", {
       type: "button", className: "language-toggle", "aria-label": T("{name}: Englisch entfernen", { name }),
-      onclick: () => redraw(value.de || value.en || "", 0),
+      onclick: () => redraw(withoutEnglish(value), 0),
     }, T("Englisch entfernen"));
     view.replaceChildren(...languageRows(inputs), ...[drop, list].filter(Boolean));
     if (focus !== undefined) inputs[focus].focus();
@@ -1435,24 +1463,27 @@ function linesView(field, ctx, id, describedBy, kind) {
   const languages = field.bilingual === true;
   let firstInputs = [];
 
-  // a line in two languages (#167, G30) has an input per language; a list marked "bilingual" adds and drops English
+  // a line in two languages (#167, G30) has an input per language; a list marked "bilingual" adds and drops English;
+  // French is not shown and stays (#440)
   function row(line, index) {
     const number = index + 1;
-    const both = bilingualOf(line);
+    const languagesOf = bilingualOf(line);
+    const both = editsEnglish(languagesOf) ? languagesOf : null;
+    const textOf = (current, text) => (bilingualOf(current) ? withGerman(bilingualOf(current), text) : text);
     const attrs = { type: "text", id: index === 0 ? id : null, "aria-describedby": describedBy, onblur: () => ctx.onBlur() };
     const lineName = T("{name}, Zeile {nummer}", { name, nummer: number });
     const inputs = both
       ? languageInputs("input", attrs, lineName, both,
         (language, text) => setLine(index, { ...bilingualOf(lines[index]), [language]: text }, kind.extraOf(lines[index])))
-      : [el("input", { ...attrs, value: lineText(line), "aria-label": lineName,
-        oninput: (e) => setLine(index, e.target.value, kind.extraOf(lines[index])) })];
+      : [el("input", { ...attrs, value: languagesOf ? languagesOf.de || "" : lineText(line), "aria-label": lineName,
+        oninput: (e) => setLine(index, textOf(lines[index], e.target.value), kind.extraOf(lines[index])) })];
     const extras = kind.controls(kind.extraOf(line), number, ctx, (found) => setLine(index, valueOf(lines[index]), found), false);
     const toggle = languages ? el("button", {
       type: "button", className: "language-toggle",
       "aria-label": both ? T("Englisch aus Zeile {nummer} entfernen", { nummer: number }) : T("Zeile {nummer} auf Englisch ergänzen", { nummer: number }),
       onclick: () => {
         const current = lines[index];
-        const text = both ? both.de || both.en || "" : { de: lineText(current), en: "" };
+        const text = both ? withoutEnglish(both) : withEnglish(bilingualOf(current) || lineText(current));
         change(lines.map((l, i) => (i === index ? kind.line(text, kind.extraOf(current)) : l)), index);
       },
     }, both ? "− EN" : "+ EN") : null;

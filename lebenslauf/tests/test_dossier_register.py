@@ -51,6 +51,23 @@ def test_duration_from_the_dates_up_to_today(entry, expected):
     assert dossier_data.duration(entry, TODAY, "de") == expected
 
 
+@pytest.mark.parametrize("entry, expected", [
+    ({"startDate": "2025-12"}, "1 yr"),
+    ({"startDate": "2025-11"}, "1 yr 1 mo"),
+    ({"startDate": "2019-03"}, "7 yrs 9 mos"),
+    ({"startDate": "2026-10"}, "2 mos"),
+    ({"startDate": "2026-11"}, "1 mo"),
+])
+def test_english_durations_say_yr_and_mo_for_one(entry, expected):  # #441
+    assert dossier_data.duration(entry, TODAY, "en") == expected
+
+
+@pytest.mark.parametrize("language, expected", [
+    ("de", "1 J. 1 M."), ("fr", "1\N{NO-BREAK SPACE}an 1\N{NO-BREAK SPACE}mois")])
+def test_german_and_french_durations_for_one_stay_as_they_were(language, expected):  # #441
+    assert dossier_data.duration({"startDate": "2025-11"}, TODAY, language) == expected
+
+
 # The built files
 
 

@@ -3433,6 +3433,132 @@
         ]
       ],
       "errors": []
+    },
+    {
+      "name": "values in three languages typed anew pass (#440, G12)",
+      "base": "job",
+      "set": [
+        [
+          "data.work.0.position",
+          {
+            "de": "Software-Entwicklerin",
+            "en": "Software developer",
+            "fr": "Développeuse de logiciels"
+          }
+        ],
+        [
+          "data.work.0.highlights",
+          [
+            {
+              "de": "Plattform",
+              "en": "Platform",
+              "fr": "Plateforme"
+            },
+            {
+              "text": {
+                "de": "Schulungen",
+                "fr": "Formations"
+              },
+              "tags": [
+                "daten"
+              ]
+            }
+          ]
+        ],
+        [
+          "data.skills.0.keywords",
+          [
+            {
+              "de": "Buchhaltung",
+              "en": "Accounting",
+              "fr": "Comptabilité"
+            },
+            {
+              "text": {
+                "de": "Lohnwesen",
+                "en": "Payroll",
+                "fr": "Paie"
+              },
+              "level": "4"
+            }
+          ]
+        ],
+        [
+          "data.interests.interests",
+          [
+            {
+              "de": "Wandern",
+              "fr": "Randonnée"
+            }
+          ]
+        ],
+        [
+          "data.languages.0.fluency",
+          {
+            "de": "Muttersprache",
+            "en": "Native",
+            "fr": "Langue maternelle"
+          }
+        ]
+      ],
+      "errors": []
+    },
+    {
+      "name": "a French text with a line break (#440)",
+      "base": "job",
+      "set": [
+        [
+          "data.work.0.position",
+          {
+            "de": "Entwicklerin",
+            "fr": "Dévelop-\npeuse"
+          }
+        ]
+      ],
+      "errors": [
+        {
+          "path": "work.0.position",
+          "code": "newline"
+        }
+      ]
+    },
+    {
+      "name": "a value in three languages on a field without languages (#440)",
+      "base": "job",
+      "set": [
+        [
+          "data.person.email",
+          {
+            "de": "erika@example.ch",
+            "fr": "erika@example.ch"
+          }
+        ]
+      ],
+      "errors": [
+        {
+          "path": "person.email",
+          "code": "type"
+        }
+      ]
+    },
+    {
+      "name": "a language other than de, en and fr is no value (#440)",
+      "base": "job",
+      "set": [
+        [
+          "data.work.0.position",
+          {
+            "de": "Entwicklerin",
+            "it": "Sviluppatrice"
+          }
+        ]
+      ],
+      "errors": [
+        {
+          "path": "work.0.position",
+          "code": "type"
+        }
+      ]
     }
   ],
   "documentCases": [
