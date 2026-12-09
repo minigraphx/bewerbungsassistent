@@ -710,5 +710,49 @@
   "Der Zugang zur KI im Schlüsselbund geht, falls einer gespeichert ist. Für eine neue Einrichtung brauchst du dann wieder einen Einladungscode oder deinen eigenen API-Schlüssel.": {
     "fr": "L'accès à l'IA dans le trousseau disparaît, s'il y en a un. Pour une nouvelle configuration, il te faudra alors de nouveau un code d'invitation ou ta clé API personnelle.",
     "en": "The AI access in the keychain goes, if there is one. A new setup then needs an invitation code or your personal API key again."
+  },
+  "Der Schlüsselbund dieses Computers lässt sich gerade nicht nutzen. Bitte nochmals versuchen.": {
+    "fr": "Le trousseau de cet ordinateur n'est pas utilisable pour le moment. Merci de réessayer.",
+    "en": "The keychain on this computer cannot be used right now. Please try again."
+  },
+  "Der Zugang liess sich nicht im Schlüsselbund des Systems ablegen.": {
+    "fr": "L'accès à l'IA n'a pas pu être enregistré dans le trousseau du système.",
+    "en": "The AI access could not be stored in the system keychain."
+  },
+  "Unter Linux braucht es dafür einen Schlüsselbund-Dienst wie den GNOME-Schlüsselbund oder KWallet.": {
+    "fr": "Sous Linux, il faut pour cela un service de trousseau comme GNOME Keyring ou KWallet.",
+    "en": "On Linux, this needs a keychain service such as GNOME Keyring or KWallet."
+  },
+  "Zuerst in den Ordner Programme verschieben, dann geht das Update hier in der App.": {
+    "fr": "Déplacer d'abord l'app dans le dossier Applications\u00a0; la mise à jour se fera ensuite ici, dans l'app.",
+    "en": "Move the app to the Applications folder first; the update then runs here in the app."
+  },
+  "Diese Version kennt die Signatur der App nicht; bitte die neue Version von Hand laden.": {
+    "fr": "Cette version ne reconnaît pas la signature de l'app\u00a0; merci de télécharger la nouvelle version manuellement.",
+    "en": "This version does not recognise the app's signature; please download the new version by hand."
+  },
+  "Die Signatur der neuen Version stimmt nicht; Update abgebrochen.": {
+    "fr": "La signature de la nouvelle version ne correspond pas\u00a0; mise à jour annulée.",
+    "en": "The signature of the new version does not match; update cancelled."
+  },
+  "Das Paket ist unvollständig; Update abgebrochen.": {
+    "fr": "Le téléchargement est incomplet\u00a0; mise à jour annulée.",
+    "en": "The download is incomplete; update cancelled."
+  },
+  "Die neue Version liess sich nicht ablegen. Ist genug Speicherplatz frei?": {
+    "fr": "La nouvelle version n'a pas pu être enregistrée. Y a-t-il assez d'espace libre sur le disque\u00a0?",
+    "en": "The new version could not be saved. Is there enough free disk space?"
+  },
+  "Die Einstellungen von Claude Desktop lassen sich nicht lesen. Bitte den Eintrag selbst vornehmen, wie darunter beschrieben.": {
+    "fr": "Les paramètres de Claude Desktop ne peuvent pas être lus. Merci d'ajouter l'entrée à la main, comme décrit ci-dessous.",
+    "en": "Claude Desktop's settings cannot be read. Please add the entry by hand, as described below."
+  },
+  "Diesen Skill gibt es nicht.": {
+    "fr": "Ce skill n'existe pas.",
+    "en": "This skill does not exist."
+  },
+  "Der Zugang für Claude ist ausgeschaltet. Die Person schaltet ihn in der App ein: Einstellungen, KI, Budget und Sprache, Zugang zur KI „Eigenes Claude-Abo“.": {
+    "fr": "L'accès pour Claude est désactivé. La personne l'active dans l'app\u00a0: Paramètres, IA, budget et langue, Accès à l'IA «\u00a0Abonnement Claude personnel\u00a0».",
+    "en": "Access for Claude is turned off. The person turns it on in the app: Settings, AI, budget and language, Access to the AI “Your own Claude subscription”."
   }
 }

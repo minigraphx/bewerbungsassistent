@@ -442,6 +442,17 @@ def test_route_reports_a_failed_preparation_and_can_try_again(tmp_path):
     assert body(post["/api/app/aktualisieren"](None, {}, {}))["ok"] and started
 
 
+def test_route_passes_the_failure_on_as_a_t_so_it_is_said_in_the_app_language(tmp_path):
+    from server import message_of
+    from ui_message import T
+    _, post, _, _ = routes(tmp_path, app=fake_app(tmp_path), tools=Tools(signed=False))
+
+    with pytest.raises(ValueError) as caught:
+        post["/api/app/aktualisieren"](None, {}, {})
+
+    assert isinstance(message_of(caught.value), T)  # #560: str() would leave only the German
+
+
 def test_route_refuses_a_second_update_at_the_same_time(tmp_path):
     _, post, _, controls = routes(tmp_path, app=fake_app(tmp_path))
     controls.installing.acquire()

@@ -69,9 +69,9 @@ Claude reprend le poste dans le registre, propose une variante de CV, écrit la 
 
 | Message ou observation | Que faire |
 |---|---|
-| « Der Zugang für Claude ist ausgeschaltet. » (L'accès pour Claude est désactivé.) | Dans l'app, sous « Paramètres », « IA, budget et langue », activez « Abonnement Claude personnel ». |
+| « L'accès pour Claude est désactivé. » | Dans l'app, sous « Paramètres », « IA, budget et langue », activez « Abonnement Claude personnel ». |
 | Claude ne connaît pas les outils `bewerbungsbegleiter` | Quittez complètement Claude Desktop et rouvrez-le. Vérifiez sous Connecteurs si l'entrée apparaît. |
-| « Die Einstellungen von Claude Desktop lassen sich nicht lesen. » (Les paramètres de Claude Desktop ne peuvent pas être lus.) | Complétez le fichier vous-même. Le texte et le chemin figurent sous « Claude Code ou saisie manuelle ». |
+| « Les paramètres de Claude Desktop ne peuvent pas être lus. » | Complétez le fichier vous-même. Le texte et le chemin figurent sous « Claude Code ou saisie manuelle ». |
 | « L'app ne démarre pas. » | Ouvrez l'app à la main et réessayez. |
 | L'app a été déplacée | Dans les paramètres avancés, cliquez sur « Renouveler l'entrée dans Claude Desktop ». |
 | `save_job` indique `link_gespeichert: false` | L'adresse figure dans le mémo de la candidature. Vérifiez-la et saisissez-la vous-même sous « Lien vers l'annonce ». |

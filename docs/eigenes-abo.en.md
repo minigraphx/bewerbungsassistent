@@ -69,9 +69,9 @@ Claude takes the job into the register, suggests a CV variant, writes the cover 
 
 | Message or observation | What helps |
 |---|---|
-| “Der Zugang für Claude ist ausgeschaltet.” (Access for Claude is turned off.) | In the app under “Settings”, “AI, budget and language”, turn on “Your own Claude subscription”. |
+| “Access for Claude is turned off.” | In the app under “Settings”, “AI, budget and language”, turn on “Your own Claude subscription”. |
 | Claude does not know the tools `bewerbungsbegleiter` | Quit Claude Desktop completely and open it again. Check under Connectors whether the entry appears. |
-| “Die Einstellungen von Claude Desktop lassen sich nicht lesen.” (The settings of Claude Desktop cannot be read.) | Add the entry to the file yourself. Text and path are under “Claude Code or by hand”. |
+| “Claude Desktop's settings cannot be read.” | Add the entry to the file yourself. Text and path are under “Claude Code or by hand”. |
 | “The app does not start.” | Open the app by hand and try again. |
 | The app was moved | In the advanced settings, click “Renew the entry in Claude Desktop”. |
 | `save_job` reports `link_gespeichert: false` | The address is in the application's note. Check it and enter it yourself under “Link to the ad”. |

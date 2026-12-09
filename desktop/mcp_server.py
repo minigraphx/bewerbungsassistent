@@ -54,9 +54,18 @@ class McpServer:
         return {"protocolVersion": wanted if wanted in PROTOCOLS else PROTOCOLS[0], "capabilities": {"tools": {}},
                 "serverInfo": {"name": "bewerbungsbegleiter", "version": version.VERSION}, "instructions": INSTRUCTIONS}
 
+    def _switched_off(self) -> str:
+        """SWITCHED_OFF in the app language of the chosen data folder, German without one (#560)."""
+        folder = settings.chosen_data_dir(self.paths)
+        if folder is None:
+            return SWITCHED_OFF
+        import language_settings  # bewerbungen/, on the path wherever the app runs
+        from ui_texts import T, uebersetze
+        return uebersetze(T(SWITCHED_OFF), language_settings.app_language(folder))
+
     def _call(self, tool: mcp_tools.Tool, arguments: dict) -> dict:
         if not settings.claude_access(self.paths):
-            return _text(SWITCHED_OFF, True)
+            return _text(self._switched_off(), True)
         try:
             return _text(json.dumps(tool.run(self.send, arguments), ensure_ascii=False))
         except ValueError as error:

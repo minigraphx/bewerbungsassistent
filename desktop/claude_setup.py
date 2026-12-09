@@ -55,13 +55,14 @@ def code_line(command: list[str]) -> str:
 
 
 def _read(path: pathlib.Path) -> dict:
+    from ui_message import T  # bewerbungen is on the path wherever the app runs; a T is said in the app language (#560)
     try:
         text = path.read_text(encoding="utf-8-sig") if path.is_file() else ""  # Notepad may write a byte order mark
         content = json.loads(text) if text.strip() else {}
     except (OSError, ValueError) as error:
-        raise ValueError(UNREADABLE) from error
+        raise ValueError(T(UNREADABLE)) from error
     if not isinstance(content, dict) or not isinstance(content.get(SERVERS, {}), dict):
-        raise ValueError(UNREADABLE)
+        raise ValueError(T(UNREADABLE))
     return content
 
 
@@ -128,8 +129,9 @@ def skills_folder(bundle: pathlib.Path) -> pathlib.Path:
 
 
 def skill_zip(folder: pathlib.Path, name: str) -> bytes:
+    from ui_message import T  # bewerbungen is on the path wherever the app runs; a T is said in the app language (#560)
     if name not in SKILLS:
-        raise ValueError(UNKNOWN_SKILL)
+        raise ValueError(T(UNKNOWN_SKILL))
     buffer = io.BytesIO()
     with zipfile.ZipFile(buffer, "w") as archive:
         for path in sorted((folder / name).glob("*.md")):
