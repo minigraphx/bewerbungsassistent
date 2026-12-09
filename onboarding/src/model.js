@@ -13,7 +13,8 @@
 // Two-language values {de, en} (#167, G30): on the fields marked "bilingual" in form.json and as lines of highlights the
 // person edits both languages and can add them; they go out trimmed and without an empty language, and one without
 // any text counts as empty. Keywords and interests take them as lines too (#299): { de, en }, and a keyword with a
-// level { text: { de, en }, level }.
+// level { text: { de, en }, level }. Such a value may hold fr too (#98): the page shows and edits de and en and
+// sends fr back as it came (#440).
 "use strict";
 
 // On the page words.js comes first and T is its T; required alone (tests, tools), model.js takes it from there and
@@ -24,7 +25,9 @@ var T = typeof module !== "undefined" && typeof require === "function" ? require
 class BundleError extends Error {}
 
 const isPlainObject = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
-const LANGUAGES = ["de", "en"];
+// fr since #98: the page edits German and English and keeps the French as it came (#440)
+const LANGUAGES = ["de", "en", "fr"];
+const FRENCH = "fr";
 
 /** A two-language value as cv.yaml writes it: { de, en } with text in each. */
 function isBilingual(value) {
@@ -43,6 +46,29 @@ function twoLanguageText(value) {
 function bilingualOf(value) {
   if (isBilingual(value)) return value;
   return isPlainObject(value) && isBilingual(value.text) ? value.text : null;
+}
+
+/** True where the page shows an input per language: two languages, unless all it holds besides German is French. */
+function editsEnglish(value) {
+  return isBilingual(value) && ("en" in value || !(FRENCH in value));
+}
+
+/** The value with English to type, French kept: from plain text or from { de, fr }. */
+function withEnglish(value) {
+  if (!isBilingual(value)) return { de: typeof value === "string" ? value : "", en: "" };
+  const { de = "", fr } = value;
+  return fr === undefined ? { de, en: "" } : { de, en: "", fr };
+}
+
+/** The value without English: plain text, or { de, fr } where it holds French (#440). */
+function withoutEnglish(value) {
+  const german = value.de || value.en || "";
+  return value[FRENCH] === undefined ? german : { de: german, fr: value[FRENCH] };
+}
+
+/** The value with its German replaced: plain text stays plain, French stays (#440). */
+function withGerman(value, text) {
+  return isBilingual(value) ? { ...value, de: text } : text;
 }
 
 function trackApplies(item, track) {
@@ -398,6 +424,7 @@ function knownTags(form, state, fromApp) {
 if (typeof module !== "undefined") {
   module.exports = {
     sectionsFor, fieldsFor, shownFields, linesToList, listToLines, parseTags, tagsToText, taggedLine, lineText, knownTags, isBilingual, bilingualOf,
+    editsEnglish, withEnglish, withoutEnglish, withGerman,
     collectBundle, draftBundle, isBlankItem, stateFromBundle,
     setValue, addItem, removeItem, applySuggestions, fillFromCv, fillFromBasics, cleanSuggestions, confirmSuggestions, uncheckedSuggestions, BundleError,
   };

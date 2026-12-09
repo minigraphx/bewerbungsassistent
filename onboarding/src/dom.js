@@ -64,7 +64,7 @@ function languageRows(inputs) {
 /**
  * A text control on a value that may be in two languages (G30): a value { de, en } gets one input per language, and a
  * field marked "bilingual": true in form.json can add English to a plain text and drop it again. A field marked
- * "edit" (the name, the address) edits two languages it has but offers none.
+ * "edit" (the name, the address) edits two languages it has but offers none. French is not shown and stays (#440).
  */
 function textInput(tag, attrs, ctx, field, name) {
   let value = ctx.value;
@@ -75,11 +75,12 @@ function textInput(tag, attrs, ctx, field, name) {
   const redraw = (next, focus) => { change(next); draw(focus); };
 
   function draw(focus) {
-    if (!isBilingual(value)) {
-      const input = el(tag, { ...shared, value: typeof value === "string" ? value : "", oninput: (e) => change(e.target.value) });
+    if (!editsEnglish(value)) {
+      const german = isBilingual(value) ? value.de || "" : typeof value === "string" ? value : "";
+      const input = el(tag, { ...shared, value: german, oninput: (e) => change(withGerman(value, e.target.value)) });
       const add = field.bilingual === true ? el("button", {
         type: "button", className: "language-toggle", "aria-label": T("{name}: Englisch ergänzen", { name }),
-        onclick: () => redraw({ de: typeof value === "string" ? value : "", en: "" }, 1),
+        onclick: () => redraw(withEnglish(value), 1),
       }, T("+ Englisch")) : null;
       view.replaceChildren(...[input, add, list].filter(Boolean));
       if (focus !== undefined) input.focus();
@@ -88,7 +89,7 @@ function textInput(tag, attrs, ctx, field, name) {
     const inputs = languageInputs(tag, shared, name, value, (language, text) => change({ ...value, [language]: text }));
     const drop = el("button", {
       type: "button", className: "language-toggle", "aria-label": T("{name}: Englisch entfernen", { name }),
-      onclick: () => redraw(value.de || value.en || "", 0),
+      onclick: () => redraw(withoutEnglish(value), 0),
     }, T("Englisch entfernen"));
     view.replaceChildren(...languageRows(inputs), ...[drop, list].filter(Boolean));
     if (focus !== undefined) inputs[focus].focus();
@@ -244,24 +245,27 @@ function linesView(field, ctx, id, describedBy, kind) {
   const languages = field.bilingual === true;
   let firstInputs = [];
 
-  // a line in two languages (#167, G30) has an input per language; a list marked "bilingual" adds and drops English
+  // a line in two languages (#167, G30) has an input per language; a list marked "bilingual" adds and drops English;
+  // French is not shown and stays (#440)
   function row(line, index) {
     const number = index + 1;
-    const both = bilingualOf(line);
+    const languagesOf = bilingualOf(line);
+    const both = editsEnglish(languagesOf) ? languagesOf : null;
+    const textOf = (current, text) => (bilingualOf(current) ? withGerman(bilingualOf(current), text) : text);
     const attrs = { type: "text", id: index === 0 ? id : null, "aria-describedby": describedBy, onblur: () => ctx.onBlur() };
     const lineName = T("{name}, Zeile {nummer}", { name, nummer: number });
     const inputs = both
       ? languageInputs("input", attrs, lineName, both,
         (language, text) => setLine(index, { ...bilingualOf(lines[index]), [language]: text }, kind.extraOf(lines[index])))
-      : [el("input", { ...attrs, value: lineText(line), "aria-label": lineName,
-        oninput: (e) => setLine(index, e.target.value, kind.extraOf(lines[index])) })];
+      : [el("input", { ...attrs, value: languagesOf ? languagesOf.de || "" : lineText(line), "aria-label": lineName,
+        oninput: (e) => setLine(index, textOf(lines[index], e.target.value), kind.extraOf(lines[index])) })];
     const extras = kind.controls(kind.extraOf(line), number, ctx, (found) => setLine(index, valueOf(lines[index]), found), false);
     const toggle = languages ? el("button", {
       type: "button", className: "language-toggle",
       "aria-label": both ? T("Englisch aus Zeile {nummer} entfernen", { nummer: number }) : T("Zeile {nummer} auf Englisch ergänzen", { nummer: number }),
       onclick: () => {
         const current = lines[index];
-        const text = both ? both.de || both.en || "" : { de: lineText(current), en: "" };
+        const text = both ? withoutEnglish(both) : withEnglish(bilingualOf(current) || lineText(current));
         change(lines.map((l, i) => (i === index ? kind.line(text, kind.extraOf(current)) : l)), index);
       },
     }, both ? "− EN" : "+ EN") : null;

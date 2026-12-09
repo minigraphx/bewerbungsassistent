@@ -14,7 +14,7 @@ const TAGGED_LINE_KEYS = new Set(["text", "tags"]);
 const LEVELED_LINE_KEYS = new Set(["text", "level"]);
 const LEVELS = ["", "1", "2", "3", "4", "5", "6"];  // "" leaves a line without level (#123)
 const TOP_LEVEL_KEYS = new Set(["format", "version", "track", "data", "saved"]);
-const VALUE_LANGUAGES = ["de", "en"]; // of a two-language value, as lebenslauf/README.md writes it
+const VALUE_LANGUAGES = ["de", "en", "fr"]; // of a value in several languages, as lebenslauf/README.md writes it; fr since #98
 
 // On the page words.js comes first and T is its T; required alone (tests, tools), validate.js takes it from there and
 // stays German (#432). A var, because the pages inline every script into one, where a const would clash.
