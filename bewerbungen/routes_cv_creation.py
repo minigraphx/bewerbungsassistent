@@ -3,6 +3,7 @@
 Neither the extension nor Claude reach them (desktop/native_host.py and desktop/mcp_tools.py list what they may).
 """
 import cv_creation
+import document_language
 import routes_cv_preview
 import routes_cv_suggestions
 import unterlagen
@@ -42,13 +43,17 @@ def _write(k, entry: dict, choice: cv_creation.Choice, job: dict) -> dict:
 
 
 def _build(k, entry_id: str) -> tuple[bool, str | None]:
-    """The new CV as PDF; with a dossier chosen it is built together with the dossier, later."""
+    """The new CV as PDF; with a dossier chosen it is built together with the dossier, later. Its first build stores
+    the suggested language of the documents (#438)."""
+    if not unterlagen.wants_dossier(k.register().hole(entry_id)):
+        document_language.settle(k, k.register().hole(entry_id))
     with k.sperre:
         entry = k.register().hole(entry_id)
         if unterlagen.wants_dossier(entry):
             return False, DOSSIER_LATER
         try:
             unterlagen.build_cv(k.daten, entry, k.build)
+            document_language.mark_built(k.daten, entry)
         except ValueError as error:  # saved already; the person learns why there is no PDF yet
             return False, T("Gespeichert, aber das PDF fehlt noch: {fehler}", fehler=message_of(error))
     return True, None

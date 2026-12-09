@@ -832,6 +832,11 @@ label.check input { margin-top: 3px; }
 .application__title { display: flex; flex-direction: column; gap: var(--space-1); }
 .application__title h1 { margin: 0; font-size: 22px; line-height: 28px; }
 .application__title p { margin: 0; }
+/* #438: the language of the documents under the subtitle, «Ändern» beside it, the group opening in place */
+.documents-language { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-3); }
+.documents-language[hidden], .documents-language__group[hidden] { display: none; }
+.documents-language__group { display: flex; flex-direction: column; gap: var(--space-2); margin-top: var(--space-2); padding: var(--space-3) var(--space-4); border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface-subtle); max-width: 560px; }
+.documents-language__group .field__hint p { margin: 0 0 var(--space-1); }
 .application__marks { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: center; }
 .application__layout { display: flex; flex-wrap: wrap; gap: var(--space-5); align-items: flex-start; }
 .application__main { flex: 3 1 560px; min-width: 0; display: flex; flex-direction: column; gap: var(--space-5); }

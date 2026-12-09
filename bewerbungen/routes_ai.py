@@ -8,6 +8,7 @@ from http import HTTPStatus
 
 import yaml
 
+import document_language
 import letter_approval
 import preferences
 import unterlagen
@@ -251,18 +252,22 @@ def draft(k, parameter, body):
     if unterlagen.own_letter(k.daten, entry):
         raise ValueError(OWN_LETTER_NO_DRAFT)
     ad = _ad_text(k, entry["id"])
+    entry = document_language.settle(k, entry)  # the first draft stores the suggested language (#438)
+    chosen = entry.get("sprache")
 
     def task():
         letter = _letter(k, entry["id"])
         gateway, material = ai_gateway(k, entry, letter)
-        return tasks.draft_letter(gateway, material, entry, ad, language=letter_language(letter)), material
+        # the application's language decides; one from before #438 keeps its letter's (#98)
+        language = chosen or letter_language(letter)
+        return tasks.draft_letter(gateway, material, entry, ad, language=language), material
 
     result, material = run_ai(task)
     path = _folder(k, entry["id"]) / LETTER_FILE
 
     def write() -> None:
         # read again under the lock: changes made while the AI was writing (recipient, place) stay
-        letter = tasks.letter_file(result, material, entry, k.heute(), _letter(k, entry["id"]))
+        letter = tasks.letter_file(result, material, entry, k.heute(), _letter(k, entry["id"]), language=chosen)
         schreibe_atomar(path, yaml.safe_dump(letter, allow_unicode=True, sort_keys=False).encode("utf-8"))
 
     k.mit_entwurf(path, f"Anschreiben {entry['firma']} von der KI entworfen", write)

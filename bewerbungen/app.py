@@ -108,6 +108,8 @@ SEITEN = {
     "/naechste-bewerbung-logik.js": "naechste-bewerbung-logik.js",
     "/stand-menu.js": "stand-menu.js",
     "/stand-menu-logik.js": "stand-menu-logik.js",
+    "/unterlagen-sprache-logik.js": "unterlagen-sprache-logik.js",
+    "/unterlagen-sprache.js": "unterlagen-sprache.js",
     "/stand-menu.css": "stand-menu.css",
     "/portal-status.js": "portal-status.js",
     "/jobroom-panel.js": "jobroom-panel.js",

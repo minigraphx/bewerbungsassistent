@@ -245,10 +245,11 @@ def suggest_from_documents(gateway: Gateway, prompt: str, field_guide: str, mode
 
 
 def letter_file(draft: dict, material: Material, entry: dict, today: datetime.date,
-                existing: dict | None = None) -> dict:
+                existing: dict | None = None, language: str | None = None) -> dict:
     """Content of anschreiben.yaml from a draft. Everything else in an existing file stays (sender,
-    signature, language, recipient, place); only date, subject, salutation, text and closing are new."""
-    old = dict(existing or {})
+    signature, recipient, place); only date, subject, salutation, text and closing are new, and the language when
+    the application has one (#438)."""
+    old = {**(existing or {}), **({"sprache": language} if language else {})}
     basics = material.cv.get("basics") if isinstance(material.cv.get("basics"), dict) else {}
     location = basics.get("location") if isinstance(basics.get("location"), dict) else {}
     recipient = old.get("empfaenger") or [line for line in (entry.get("firma"), entry.get("kontaktperson")) if line]

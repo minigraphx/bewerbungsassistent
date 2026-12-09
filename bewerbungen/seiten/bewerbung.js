@@ -37,8 +37,7 @@
   let pdfStand = "";
   let befunde = null;        // null until checked
   let satz = "stelle-sie";
-  let rav = false;
-  let kiBereit = false;
+  let rav = false, kiBereit = false;
   let answerTimer = null;
   let versandDatumGesetzt = false;
   let zertifikateDa = [];    // the certificates offered, for the line under «Beilagen ändern»
@@ -46,6 +45,7 @@
   const t = (schluessel, werte) => textAus(schluessel, satz, werte);
   const meldung = (text, stufe = "") => zeile($("status"), text, stufe);
   const meldungOben = (text, stufe = "") => zeile($("status-oben"), text, stufe);
+  window.UnterlagenSprache.attach({ document, el, senden, reload: laden, du: () => satz !== "stelle-sie", ai: () => kiBereit, go: id => zuAbschnitt(id)(), failed: f => meldungOben(speichernFehlgeschlagen(f), "fehler") });  // #438
   const loeschen = window.BewerbungLoeschen.connect({ el, document, senden, part: $("loeschen-teil"), box: $("beenden-teil"), failed: f => meldungOben(f.message, "danger") });
   const pruefbar = d => d.pdfs.lebenslauf || d.pdfs.anschreiben;
   const meldeGeladen = d => document.dispatchEvent(new CustomEvent("bewerbung-geladen", { detail: d }));

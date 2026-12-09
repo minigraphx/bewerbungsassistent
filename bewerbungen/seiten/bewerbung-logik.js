@@ -67,6 +67,7 @@
   /** Both files are built and, with a dossier chosen (G40), the dossier too. */
   function gebaut(daten) {
     const pdfs = daten.pdfs || {};
+    if (daten.unterlagen_sprache?.veraltet) return false;  // built in another language than chosen since (#438)
     return Boolean(pdfs.lebenslauf && pdfs.anschreiben && (daten.bewerbung.unterlagen !== "dossier" || pdfs.dossier));
   }
 
