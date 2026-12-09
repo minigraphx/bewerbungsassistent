@@ -364,14 +364,14 @@
           wieder.marke(treffer)]))));
     knopf.addEventListener("click", () => {
       gewaehlt = treffer.id;
-      zeigeListe();
+      zeigeListe({ focusRow: true });  // #537: also when the click did not focus the row, as Safari does with the mouse
       $("detail").scrollTop = 0;  // the next hit starts at its top, not where the last one was left
       if (window.matchMedia("(max-width: 900px)").matches) $("detail").scrollIntoView({ behavior: "smooth", block: "start" });
     });
     return knopf;
   }
 
-  function zeigeListe() {
+  function zeigeListe({ focusRow = false } = {}) {
     $("art").hidden = !logik.beideArten(alle);
     const art = $("art").hidden ? "" : $("art").value;
     const beleg = window.SuchbegriffeStart.ids();  // the hits behind a piece of evidence, in any state (#210)
@@ -395,11 +395,13 @@
     meldeNeueZahl();
     if (!sichtbar.some(x => x.id === gewaehlt)) gewaehlt = sichtbar[0]?.id ?? null;
     $("liste").classList.toggle("search__list--two", lehrstelle);  // two grades: the same width for every row
+    const rowFocus = focusRow || document.activeElement?.classList.contains("hit");  // #537: the render removes the focused row
     $("liste").replaceChildren(...(groups ? E.mitTiteln(groups, el, t => trefferZeile(t, true)) : sichtbar.map(t => trefferZeile(t, false))));
     $("liste").hidden = sichtbar.length === 0;
     const detail = sichtbar.find(x => x.id === gewaehlt);
     zeigeDetail(detail);
     $("detail").hidden = !detail;
+    if (rowFocus) $("liste").querySelector('button.hit[aria-current="true"]')?.focus({ preventScroll: true });
     wieder.fokus($("liste"), zustand);  // #484: after link F, on the row of the old hit
     // with every hit of the tab finished, the footer still offers them (#373)
     $("ergebnisse").hidden = sichtbar.length === 0 && fertig.length === 0;
@@ -409,9 +411,7 @@
     $("leer-titel").textContent = leer.titel;
     $("leer-text").textContent = leer.text;
     $("leer-einstellen").hidden = zustand !== "neu";
-    $("reiter-erklaerung").hidden = Boolean(beleg) || zustand !== "uebernommen";
-    $("reiter-erklaerung-nicht-jetzt").hidden = Boolean(beleg) || zustand !== "archiviert";
-    $("reiter-erklaerung-passt-nicht").hidden = Boolean(beleg) || zustand !== "verworfen";
+    for (const [id, tab] of [["reiter-erklaerung", "uebernommen"], ["reiter-erklaerung-nicht-jetzt", "archiviert"], ["reiter-erklaerung-passt-nicht", "verworfen"]]) $(id).hidden = Boolean(beleg) || zustand !== tab;
     zeigeBewerten();
   }
 
