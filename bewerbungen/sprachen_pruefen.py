@@ -132,9 +132,11 @@ def app_sources() -> tuple[pathlib.Path, ...]:
     """The pages, scripts and modules of bewerbungen, the routes the desktop app adds to them (#417), the folder
     check and system dialogs whose texts the setup routes pass on (#418), and the form and scripts Meine Angaben is
     built from (#431), with the modules behind its routes (#433), and the letter checks (#453) and the checks of
-    the photo crop and the headings (#455) of lebenslauf."""
+    the photo crop and the headings (#455) of lebenslauf, and the desktop modules whose messages reach the person as
+    a T: the macOS update, Claude Desktop and the MCP server (#560)."""
     patterns = ((BASE, "seiten/*.html"), (BASE, "seiten/*.js"), (BASE, "*.py"), (BASE, "ai/*.py"),
                 (DESKTOP, "routes_*.py"), (DESKTOP, "setup.py"), (DESKTOP, "dialogs.py"),
+                (DESKTOP, "updates_macos.py"), (DESKTOP, "claude_setup.py"), (DESKTOP, "mcp_server.py"),
                 (ONBOARDING, "form.json"), (ONBOARDING, "src/*.js"), (ONBOARDING, "*.py"),
                 (LEBENSLAUF, "anschreiben.py"), (LEBENSLAUF, "fotoausschnitt.py"), (LEBENSLAUF, "build.py"))
     return tuple(path for folder, pattern in patterns for path in sorted(folder.glob(pattern)))

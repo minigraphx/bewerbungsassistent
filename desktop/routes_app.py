@@ -174,7 +174,7 @@ def _offer(controls: Controls, found: updates.Update | None) -> dict | None:
 
 
 def make_routes(controls: Controls) -> tuple[dict, dict]:
-    from server import StatusError, json_antwort
+    from server import StatusError, json_antwort, message_of
     from ui_texts import T
 
     def version(k, parameter, body):
@@ -203,7 +203,7 @@ def make_routes(controls: Controls) -> tuple[dict, dict]:
             (_install_macos if controls.platform == "darwin" else _install_windows)(controls, found)
         except updates.UpdateError as error:
             controls.installing.release()
-            raise ValueError(str(error)) from error
+            raise ValueError(message_of(error)) from error  # keeps a T, said in the app language (#560)
         except Exception:
             controls.installing.release()  # otherwise every retry would say the update is still running
             raise
