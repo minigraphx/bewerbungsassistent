@@ -15,6 +15,7 @@ import created_look
 import cuts
 import cv_cuts
 import cv_design
+import document_language
 import dossier as dossier_modul
 import refusal_messages
 from dateien import im_ordner
@@ -156,22 +157,23 @@ def tailored_cv(daten: pathlib.Path, bewerbung: dict, with_cuts: bool = True) ->
             return {}
         # like the build: without a variant the whole CV in German (build.py), else as the variant says
         job = yaml.safe_load(im_ordner(daten, variante["quelle"]).read_text(encoding="utf-8")) if variante.get("quelle") else None
-        tailored = lebenslauf_modul.waehle_sprache(tailor(cv, job), variante.get("sprache") or "de")
+        tailored = lebenslauf_modul.waehle_sprache(tailor(cv, job), document_language.build_language(daten, bewerbung))
     except (OSError, yaml.YAMLError, KeyError, ValueError, TypeError, AttributeError):
         return {}
     stored = cv_cuts.load(daten, bewerbung["id"]) if with_cuts else {}
     return cuts.apply(tailored, stored) if stored else tailored
 
 
-def _baue_ganzen_lebenslauf(daten: pathlib.Path, design: list[str], options: list[str], build: pathlib.Path,
-                            ziel: pathlib.Path) -> None:
+def _baue_ganzen_lebenslauf(daten: pathlib.Path, lang: str, design: list[str], options: list[str],
+                            build: pathlib.Path, ziel: pathlib.Path) -> None:
     """Variants come from Claude or „Lebenslauf erstellen“ (G17); without any the whole CV is built. With variants, the person chooses."""
     if Varianten(daten).alle():
         raise ValueError(CHOOSE_VARIANT)
     if not (daten / "cv.yaml").is_file():
         raise ValueError(NO_CV)
     with refusal_messages.in_app_language():
-        lebenslauf_modul.main([str(daten / "cv.yaml"), *design, *options, "--build-dir", str(build), "-o", str(ziel)])
+        lebenslauf_modul.main([str(daten / "cv.yaml"), "--lang", lang, *design, *options, "--build-dir", str(build),
+                               "-o", str(ziel)])
 
 
 def _build_tailored(daten: pathlib.Path, bewerbung: dict, job: pathlib.Path, lang: str, design: list[str],
@@ -186,11 +188,12 @@ def _build_tailored(daten: pathlib.Path, bewerbung: dict, job: pathlib.Path, lan
 
 def _baue_lebenslauf(daten: pathlib.Path, bewerbung: dict, build: pathlib.Path, ziel: pathlib.Path) -> None:
     design = cv_design.theme_arguments(cv_design.for_application(daten, bewerbung))  # G61, resolved at each build
+    lang = document_language.build_language(daten, bewerbung)  # the application's language (#438)
     if not bewerbung.get("variante"):
-        return _baue_ganzen_lebenslauf(daten, design, _cv_options(daten, bewerbung), build, ziel)
+        return _baue_ganzen_lebenslauf(daten, lang, design, _cv_options(daten, bewerbung), build, ziel)
     variante = Varianten(daten).hole(bewerbung["variante"])
     if variante.get("quelle"):
-        _build_tailored(daten, bewerbung, im_ordner(daten, variante["quelle"]), variante["sprache"], design, build, ziel)
+        _build_tailored(daten, bewerbung, im_ordner(daten, variante["quelle"]), lang, design, build, ziel)
     elif variante.get("datei"):
         shutil.copyfile(im_ordner(daten, variante["datei"]), ziel)
     elif not ziel.is_file():
@@ -215,7 +218,8 @@ def build_cv_preview(daten: pathlib.Path, bewerbung: dict, job: pathlib.Path, de
     daten = daten.resolve()
     if not (daten / "cv.yaml").is_file():
         raise ValueError(NO_CV)
-    _build_tailored(daten, bewerbung, job, "de", cv_design.theme_arguments(design), build, ziel)
+    _build_tailored(daten, bewerbung, job, document_language.build_language(daten, bewerbung),
+                    cv_design.theme_arguments(design), build, ziel)
 
 
 def _cv_arguments(daten: pathlib.Path, bewerbung: dict) -> tuple[list[str], created_look.Look | None]:
@@ -226,7 +230,7 @@ def _cv_arguments(daten: pathlib.Path, bewerbung: dict) -> tuple[list[str], crea
         raise ValueError(DOSSIER_OWN_FILE)
     if not (daten / "cv.yaml").is_file():
         raise ValueError(NO_CV)
-    arguments = ["--cv", str(daten / "cv.yaml")]
+    arguments = ["--cv", str(daten / "cv.yaml"), "--lang", document_language.build_language(daten, bewerbung)]
     if not bewerbung.get("variante"):
         if Varianten(daten).alle():
             raise ValueError(CHOOSE_VARIANT)
@@ -235,7 +239,7 @@ def _cv_arguments(daten: pathlib.Path, bewerbung: dict) -> tuple[list[str], crea
     if not variante.get("quelle"):
         raise ValueError(DOSSIER_OWN_FILE)
     job = im_ordner(daten, variante["quelle"])
-    return [*arguments, "--job", str(job), "--lang", variante["sprache"]], created_look.of_file(job)
+    return [*arguments, "--job", str(job)], created_look.of_file(job)
 
 
 def _baue_dossier(daten: pathlib.Path, bewerbung: dict, build: pathlib.Path) -> dict[str, pathlib.Path]:

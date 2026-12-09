@@ -23,6 +23,9 @@
     <div class="application__title">
       <h1 id="titel">Bewerbung</h1>
       <p id="untertitel"></p>
+      <p class="documents-language" id="unterlagen-sprache" hidden><span id="unterlagen-sprache-zeile"></span> <button type="button" class="btn btn--quiet btn--sm" id="unterlagen-sprache-aendern" aria-describedby="unterlagen-sprache-zeile" aria-expanded="false" aria-controls="unterlagen-sprache-gruppe" hidden>Ändern</button><a class="link" id="unterlagen-sprache-einstellungen" href="/einstellungen#sprache" hidden>Bewerbungssprachen ändern</a></p>
+      <div class="documents-language__group" id="unterlagen-sprache-gruppe" role="group" hidden><div class="btn-row" id="unterlagen-sprache-knoepfe"></div><div class="field__hint" id="unterlagen-sprache-hinweis"></div></div>
+      <p class="visually-hidden" id="unterlagen-sprache-ansage" role="status" aria-live="polite"></p>
     </div>
     <div class="application__marks"><span class="stage-mount" id="kopf-stand"></span><span class="stage-undo" id="kopf-rueckgaengig" hidden></span><span class="stage-jobroom" id="kopf-jobroom" hidden></span><span id="kopf-note"></span></div>
   </header>
@@ -46,6 +49,7 @@
 
       <section class="card" id="s-lebenslauf" aria-labelledby="lebenslauf-titel">
         <h2 id="lebenslauf-titel" tabindex="-1">Lebenslauf</h2>
+        <p class="field__hint" id="cv-sprache-hinweis" hidden></p>
         <p class="field__hint" id="eigener-cv" hidden>Als Lebenslauf gilt die Datei aus <a href="/dateien">Lebenslauf und Dateien</a>, so wie sie ist. Eine gewählte Variante geht vor.</p>
         <div class="field">
           <label class="field__label" for="f-variante">Lebenslauf-Variante</label>
@@ -444,6 +448,8 @@
 <script src="/bewerbung-stand.js"></script>
 <script src="/loeschen-logik.js"></script>
 <script src="/bewerbung-loeschen.js"></script>
+<script src="/unterlagen-sprache-logik.js"></script>
+<script src="/unterlagen-sprache.js"></script>
 <script src="/bewerbung.js"></script>
 <script src="/naechste-bewerbung-logik.js"></script>
 <script src="/naechste-bewerbung.js"></script>

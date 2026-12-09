@@ -127,7 +127,8 @@ const certificates = async pfad => {
 };
 // The page loads its words before its main script, as bewerbung.html does.
 const APPLICATION_SCRIPTS = ["bewerbung-texte.js", "portal-status.js", "jobroom-panel.js", "stand-menu-logik.js", "stand-menu.js",
-  "bewerbung-stand.js", "loeschen-logik.js", "bewerbung-loeschen.js", "bewerbung.js"];
+  "bewerbung-stand.js", "loeschen-logik.js", "bewerbung-loeschen.js", "unterlagen-sprache-logik.js",
+  "unterlagen-sprache.js", "bewerbung.js"];
 
 async function applicationPage(data, options = {}) {
   return run(APPLICATION_SCRIPTS, {

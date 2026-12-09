@@ -8,6 +8,7 @@ from collections.abc import Callable
 
 import cut_choice
 import cv_cuts
+import document_language
 import unterlagen
 from server import json_antwort, message_of, pflicht
 
@@ -33,6 +34,7 @@ def _store_and_build(k, entry_id: str, change: Callable[[dict], dict]):
     with k.sperre:
         try:
             unterlagen.baue(k.daten, entry, k.build)
+            document_language.mark_built(k.daten, entry)
             built, problem = True, None
         except ValueError as error:  # stored all the same; the message says what keeps the build back
             built, problem = False, message_of(error)

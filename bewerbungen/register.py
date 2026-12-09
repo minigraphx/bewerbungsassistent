@@ -26,6 +26,7 @@ DOCUMENT_CHOICES = ("einzeln", "dossier")  # G40: cover letter and CV as two fil
 DOSSIER_DESIGNS = ("siegel", "raster", "register")  # G39, the designs in lebenslauf/themes/dossier-<name>
 DESIGN_PAGES = ("deckblatt", "anschreiben", "lebenslauf", "weitere")  # pages with a design of their own (G41)
 CV_DESIGNS = ("zweispaltig", "einspaltig")  # G61, the themes in lebenslauf/themes that build a CV alone; preset first
+DOCUMENT_LANGUAGES = ("de", "fr", "en")  # #438: the language of CV, letter and AI draft of this application
 TEXTFELDER = ("art", "formular_link", "firma_schluessel", "firma", "stelle", "ort", "pensum", "vermittler", "portal", "link", "notiz", "variante",
               "adresse", "kontaktperson", "kontakt")
 STAGE_CHANGED = "stand_geaendert_am"  # G135: set by the app on every real change of stage, never by a form
@@ -116,7 +117,8 @@ def pruefe_bewerbung(b: dict) -> dict:
         raise ValueError("Bewerbung muss eine Zuordnung sein")
     b = _uebernimm_jobroom(b)
     bekannt = {"id", "status", "versand", "passung", "rav_zuweisung", "zertifikate", "ausfuellen", "unterlagen",
-               "dossier_design", "dossier_seiten", "lebenslauf_design", reposts.KEY, *TEXTFELDER, *DATUMSFELDER}
+               "dossier_design", "dossier_seiten", "lebenslauf_design", "sprache", reposts.KEY, *TEXTFELDER,
+               *DATUMSFELDER}
     unbekannt = set(b) - bekannt
     if unbekannt:
         raise ValueError(T("Unbekannte Felder: {felder}", felder=sorted(unbekannt)))
@@ -143,6 +145,10 @@ def pruefe_bewerbung(b: dict) -> dict:
     if cv_design is not None and cv_design not in CV_DESIGNS:
         raise ValueError(T("lebenslauf_design muss eines von {designs} sein, nicht {design}", designs=", ".join(CV_DESIGNS),
                            design=repr(cv_design)))
+    language = b.get("sprache") or None
+    if language is not None and language not in DOCUMENT_LANGUAGES:
+        raise ValueError(T("sprache muss eine von {sprachen} sein, nicht {wert}", sprachen=", ".join(DOCUMENT_LANGUAGES),
+                           wert=repr(language)))
     neu = {"id": b["id"], "status": status}
     if "zertifikate" in b:
         if not isinstance(b["zertifikate"], list) or not all(isinstance(p, str) for p in b["zertifikate"]):
@@ -158,6 +164,8 @@ def pruefe_bewerbung(b: dict) -> dict:
         neu["dossier_seiten"] = pages
     if cv_design:
         neu["lebenslauf_design"] = cv_design
+    if language:
+        neu["sprache"] = language
     for key in TEXTFELDER:
         if b.get(key) not in (None, ""):
             neu[key] = str(b[key]).strip()
