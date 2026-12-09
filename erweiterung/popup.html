@@ -67,14 +67,14 @@
       <p id="seite-firma-text" class="line"></p>
       <button id="seite-korrigieren" type="button" class="link">Angaben korrigieren</button>
       <div id="seite-felder" hidden>
-        <label>Stelle <input id="seite-stelle" type="text" maxlength="200"></label>
-        <label>Firma <input id="seite-firma" type="text" maxlength="200"></label>
+        <label><span id="seite-stelle-name">Stelle</span> <input id="seite-stelle" type="text" maxlength="200"></label>
+        <label><span id="seite-firma-name">Firma</span> <input id="seite-firma" type="text" maxlength="200"></label>
       </div>
       <div id="seite-ergebnis" class="rating" hidden>
         <div id="seite-noten"></div>
         <p id="seite-text"></p>
         <ul id="seite-zeilen" class="klein"></ul>
-        <p class="rating__foot">Einschätzung der KI, kann sich irren</p>
+        <p id="seite-fuss" class="rating__foot">Einschätzung der KI, kann sich irren</p>
       </div>
       <button id="seite-pruefen" type="button">Stelle prüfen</button>
       <button id="seite-speichern" type="button" class="zweitrangig">Stelle speichern</button>

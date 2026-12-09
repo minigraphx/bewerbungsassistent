@@ -32,7 +32,7 @@ function fakeDocument() {
   for (const [, tag] of HTML.matchAll(/<[a-z0-9]+\s([^>]*\bid="[^"]+"[^>]*)>/g)) {
     elements.set(tag.match(/\bid="([^"]+)"/)[1], fakeElement(/\bhidden\b/.test(tag)));
   }
-  return { elements, getElementById: (id) => elements.get(id), createElement: () => fakeElement() };
+  return { elements, documentElement: { lang: 'de' }, getElementById: (id) => elements.get(id), createElement: () => fakeElement() };
 }
 
 /** A browser whose worker runs a search at SEARCHING; later steps arrive through storage.onChanged. */

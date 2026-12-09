@@ -23,7 +23,8 @@ export const STATUS_SENTENCES = Object.freeze({
 
 const fill = (text, portal, code) => text.replaceAll('{portal}', portal).replaceAll('{code}', String(code));
 
-function classOf(code) {
+/** The class of a status code: server, tooMany, refused, notFound or other. */
+export function statusClass(code) {
   if (code >= SERVER_ERRORS[0] && code <= SERVER_ERRORS[1]) return 'server';
   if (code === TOO_MANY_REQUESTS) return 'tooMany';
   if (REFUSED.includes(code)) return 'refused';
@@ -33,7 +34,7 @@ function classOf(code) {
 
 /** The sentence for a portal's status code, by its class. */
 export function statusSentence(portal, code) {
-  return fill(STATUS_SENTENCES[classOf(code)], portal, code);
+  return fill(STATUS_SENTENCES[statusClass(code)], portal, code);
 }
 
 // French puts a no-break space before «;», as the app's catalog does; a char code, so no file holds the raw character

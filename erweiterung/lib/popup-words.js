@@ -1,7 +1,7 @@
 // The popup's words (#547): the search part, its last line and progress, the plan, the open page and its rating, in
 // the popup's language (start-words.popupLanguage). These are the German ones, word for word as before; French and
-// English in popup-words-fr.js and popup-words-en.js. The words of «App öffnen» stay in start-words.js and a portal's
-// run line in run-words.js. No DOM; tested in tests/popup-languages.test.mjs.
+// English in popup-words-fr.js and popup-words-en.js. The words of «App öffnen» stay in start-words.js, a portal's
+// run line in run-words.js and run-notes.js. No DOM; tested in tests/popup-languages.test.mjs.
 
 import { ENGLISH } from './popup-words-en.js';
 import { FRENCH } from './popup-words-fr.js';
@@ -53,8 +53,8 @@ const GERMAN = Object.freeze({
   reading: (n, of) => `lese Inserat ${n} von ${of}`,
   starting: 'Suche startet …',
   failed: 'Die Suche ist abgebrochen.',
-  stoppedAt: (n) => `Abgebrochen: ${newHits(n).replace('neuer', 'neue')} bis dahin.`,
-  done: (n) => `Fertig: ${newHits(n).replace('neuer', 'neue')}.`,
+  stoppedAt: (n) => `Abgebrochen: ${n} neue Treffer bis dahin.`,
+  done: (n) => `Fertig: ${n} neue Treffer.`,
   // the plan before a search
   offers: Object.freeze({
     lehrstelle: 'Lehrstellen suchen', schnupperlehre: 'Schnupperlehren suchen',

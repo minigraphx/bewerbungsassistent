@@ -1,6 +1,9 @@
 // The ad on the open page (MIN-345): readPage runs in the tab after a click, the rest here works on what it returned.
 // All of it is data from a foreign page: it is shown with textContent and goes to the app as text.
 import { linkedinAdText } from './linkedin-ad.js';
+import { popupWords } from './popup-words.js';
+
+const NBSP = String.fromCharCode(0xa0); // a char code, so no file holds the raw character
 
 export const MAX_TEXT = 30000;
 const MIN_SELECTION = 100;
@@ -197,33 +200,40 @@ export function canCheck(url, appUrl) {
   return !(appUrl && new URL(url).origin === new URL(appUrl).origin);
 }
 
-function listLine(label, items) {
-  return Array.isArray(items) && items.length ? [{ text: `${label}: ${items.join('; ')}` }] : [];
+function listLine(label, items, said) {
+  const colon = said.language === 'fr' ? `${NBSP}:` : ':';
+  return Array.isArray(items) && items.length ? [{ text: `${label}${colon} ${items.join('; ')}` }] : [];
 }
 
-/** The answer of a check as title and lines for the popup. */
-export function describeCheck({ bewertung, vorhanden, hinweis }) {
-  const known = vorhanden ? [{ text: `Schon im Register: ${vorhanden.firma} – ${vorhanden.stelle} (${vorhanden.status})`, problem: true }] : [];
+/**
+ * The answer of a check as title and lines for the popup, in the popup's language (#547). What the AI and the app
+ * wrote (summary, items, hint) comes in the app's language already.
+ * @param {{bewertung: object, vorhanden?: object, hinweis?: string}} answer
+ * @param {string} [language]  the popup's language; German without one
+ */
+export function describeCheck({ bewertung, vorhanden, hinweis }, language) {
+  const said = popupWords(language);
+  const known = vorhanden ? [{ text: said.inRegister(vorhanden.firma, vorhanden.stelle, vorhanden.status), problem: true }] : [];
   return {
-    titel: `Note ${bewertung.note}`,
+    titel: said.noteTitle(bewertung.note),
     zeilen: [
       ...known,
       ...(bewertung.zusammenfassung ? [{ text: bewertung.zusammenfassung }] : []),
-      ...listLine('Passt', bewertung.passt),
-      ...listLine('Haken', bewertung.haken),
-      ...listLine('Neue Lücken', bewertung.neue_luecken),
-      ...(bewertung.unsicher ? [{ text: `Note unsicher: ${bewertung.unsicher}` }] : []),
+      ...listLine(said.fits, bewertung.passt, said),
+      ...listLine(said.catches, bewertung.haken, said),
+      ...listLine(said.newGaps, bewertung.neue_luecken, said),
+      ...(bewertung.unsicher ? [{ text: said.unsure(bewertung.unsicher) }] : []),
       ...(hinweis ? [{ text: hinweis }] : []),
-      ...(bewertung.auffaellig && bewertung.auffaellig.length
-        ? [{ text: `Auffällig im Inserat, von der KI nicht befolgt: ${bewertung.auffaellig.join('; ')}`, problem: true }] : []),
+      ...(bewertung.auffaellig && bewertung.auffaellig.length ? [{ text: said.odd(bewertung.auffaellig.join('; ')), problem: true }] : []),
     ],
   };
 }
 
 /** What is still needed before asking the app; saving makes a register entry, so it needs a company. */
-export function missingField(ad, saving) {
-  if (!ad.stelle.trim()) return 'Bitte die Stelle eintragen.';
-  return saving && !ad.firma.trim() ? 'Bitte die Firma eintragen.' : '';
+export function missingField(ad, saving, language) {
+  const said = popupWords(language);
+  if (!ad.stelle.trim()) return said.enterJob;
+  return saving && !ad.firma.trim() ? said.enterCompany : '';
 }
 
 /** Results belong to one ad: several ads can share an address. Corrected title or company do not change it. */
@@ -234,6 +244,6 @@ export function adKey(ad) {
 }
 
 /** Said when the whole page was read, because more than the ad may then reach the AI. */
-export function sourceHint(source) {
-  return source === 'seite' ? 'Gelesen wurde der Text der ganzen Seite. Genauer wird es, wenn nur der Inseratstext markiert ist.' : '';
+export function sourceHint(source, language) {
+  return source === 'seite' ? popupWords(language).wholePage : '';
 }

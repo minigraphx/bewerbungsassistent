@@ -63,7 +63,7 @@ test('de: the popup keeps its words, also for an unknown language', () => {
   for (const language of ['de', undefined, 'it']) {
     assert.equal(lastSearch(finished(true), NOW, language).text, 'Letzte Suche heute, 08:12 (abgebrochen) · 3 neue Treffer');
     assert.equal(stepText(STEPS[0], language), 'suche „Analyst“ in Basel, Seite 2 (7 bisher) · Suche 3 von 12, Etappe 1 von 2');
-    assert.equal(describePlan(PLAN, language).text, 'Sucht auf jobs.ch und ictjobs.ch nach dem Suchprofil. Die Treffer gehen in die App.');
+    assert.equal(describePlan(PLAN, language).text, 'Sucht auf jobs.ch und ictjobs nach dem Suchprofil. Die Treffer gehen in die App.');
     assert.equal(describeRun(finished(true), language).step, 'Abgebrochen: 3 neue Treffer bis dahin.');
     assert.equal(ratingView(CHECK.bewertung, true, language).notes[0].label, 'Beruf: Note 5 von 6, passt gut');
     assert.equal(missingField({ stelle: '', firma: '' }, true, language), 'Bitte die Stelle eintragen.');
@@ -75,7 +75,7 @@ test('fr: the popup speaks French with the app catalog\'s terms', () => {
   assert.equal(lastSearch(finished(false), NOW, 'fr').text, 'Dernière recherche aujourd\'hui, 08:12 · 3 nouveaux résultats');
   assert.equal(lastSearch(finished(true, '2026-12-06T08:12:00'), NOW, 'fr').text, 'Dernière recherche hier, 08:12 (annulée) · 3 nouveaux résultats');
   assert.equal(stepText(STEPS[0], 'fr'), `recherche «${NBSP}Analyst${NBSP}» à Basel, page 2 (7 jusqu'ici) · Recherche 3 sur 12, étape 1 sur 2`);
-  assert.equal(describePlan(PLAN, 'fr').text, 'Cherche sur jobs.ch et ictjobs.ch selon le profil de recherche. Les résultats vont dans l\'app.');
+  assert.equal(describePlan(PLAN, 'fr').text, 'Cherche sur jobs.ch et ictjobs selon le profil de recherche. Les résultats vont dans l\'app.');
   assert.equal(describePlan(APPRENTICESHIP, 'fr').button, "Chercher des places d'apprentissage et des stages d'orientation");
   assert.equal(describeRun(finished(false), 'fr').step, `Terminé${NBSP}: 3 nouveaux résultats.`);
   assert.equal(ratingView(CHECK.bewertung, true, 'fr').notes[0].label, `Métier${NBSP}: note 5 sur 6, correspond bien`);

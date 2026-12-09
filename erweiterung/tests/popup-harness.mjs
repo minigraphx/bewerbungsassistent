@@ -28,7 +28,7 @@ export function fakeElement(hidden = false, document = null) {
 
 export function fakeDocument() {
   const elements = new Map();
-  const document = { elements, activeElement: null, getElementById: (id) => elements.get(id), createElement: () => fakeElement() };
+  const document = { elements, activeElement: null, documentElement: { lang: 'de' }, getElementById: (id) => elements.get(id), createElement: () => fakeElement() };
   for (const [, tag] of HTML.matchAll(/<[a-z0-9]+\s([^>]*\bid="[^"]+"[^>]*)>/g)) {
     elements.set(tag.match(/\bid="([^"]+)"/)[1], fakeElement(/(^|\s)hidden(\s|$)/.test(tag), document));
   }

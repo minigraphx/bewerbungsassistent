@@ -208,7 +208,7 @@ test('no sentence or popup line says no hits were read, in any language or for a
   }
 });
 
-// M2 (WCAG 3.1.2): popup.html stays lang="de" until #547, so a portal line in French or English names its language
+// M2 (WCAG 3.1.2): since #547 the whole popup speaks its language and says so on <html lang>, so no line needs its own
 const POPUP_PLAN = { art: 'stelle', portale: ['job-room', 'jobs.ch', 'ictjobs'] };
 function finishedPopup(sprache) {
   const portale = {
@@ -223,14 +223,12 @@ function finishedPopup(sprache) {
 }
 
 for (const language of ['fr', 'en']) {
-  test(`${language}: every portal line in #hinweise carries lang="${language}", the app's own notes none`, async () => {
+  test(`${language}: the popup page says lang="${language}" and no line in #hinweise needs its own`, async () => {
     const popup = await finishedPopup(language);
+    assert.equal(popup.document.documentElement.lang, language);
     const items = popup.$('hinweise').children;
-    // #528: a portal line has its colour as a class (`hinweis` here, both searched), the app's own note none
-    const portals = items.filter((item) => item.className !== '');
-    assert.equal(portals.length, 2, items.map((item) => item.textContent).join(' | '));
-    for (const item of portals) assert.equal(item.getAttribute('lang'), language, item.textContent);
-    for (const item of items.filter((item) => item.className === '')) assert.equal(item.getAttribute('lang'), null, item.textContent);
+    assert.equal(items.length, 3, items.map((item) => item.textContent).join(' | '));
+    for (const item of items) assert.equal(item.getAttribute('lang'), null, item.textContent);
   });
 }
 
