@@ -273,3 +273,64 @@ def test_an_outdated_order_is_refused_and_changes_nothing(job_seeker):
 @pytest.mark.parametrize("body", [{}, {"berufe": "Python"}, {"berufe": [1, 2]}, {"berufe": ["x" * 500]}, []])
 def test_the_order_wants_a_list_of_terms(job_seeker, body):
     assert post(job_seeker, "/api/beruf/reihenfolge", body)[0] == 400
+
+
+# #539: with free groups and no saved order, a new term still shows last (G87, UI/UX review of #494, S1)
+
+GROUPS = ("# Suchprofil\n\n## Region\n- Wohnort: Bern\n\n## Keywords\n- Kernliste: Daten, Python\n"
+          "- Ergänzend: Empfang, Logistik\n")
+
+
+def test_a_new_term_comes_after_the_free_groups_without_a_saved_order():
+    changed = search_terms.added(GROUPS, "Buchhaltung")
+
+    assert search_terms.current(changed) == ("Daten", "Python", "Empfang", "Logistik", "Buchhaltung")
+    assert search_plan.parse(changed).keywords == ("Daten", "Python", "Empfang", "Logistik", "Buchhaltung")
+    assert "- Kernliste: Daten, Python, Buchhaltung\n- Ergänzend: Empfang, Logistik\n" in changed
+
+
+def test_a_new_term_after_a_limited_line_comes_last_too():
+    limited = GROUPS.replace("- Ergänzend:", "- Nur jobs.ch:")
+
+    assert search_terms.current(search_terms.added(limited, "Buchhaltung"))[-1] == "Buchhaltung"
+
+
+def test_without_other_lines_a_new_term_is_last_already_and_writes_no_order():
+    changed = search_terms.added(KERN, "Logistik")
+
+    assert search_terms.current(changed)[-1] == "Logistik"
+    assert search_plan.ORDER_SECTION not in changed
+
+
+GROUP_LINE = "- Ergänzend: Lernbegleiter"
+
+
+@pytest.fixture
+def with_group(job_seeker):
+    path = job_seeker.kontext.daten / search_plan.PROFILE
+    text = path.read_text(encoding="utf-8")
+    core = next(line for line in text.split("\n") if line.startswith("- Kernliste:"))
+    path.write_text(text.replace(core, f"{core}\n{GROUP_LINE}"), encoding="utf-8")
+    return job_seeker
+
+
+def shown_terms(s) -> list[str]:
+    return json.loads(get(s, "/api/suche/liste")[2])["gesuchte_berufe"]  # what Suche einstellen shows
+
+
+def test_a_term_added_on_the_page_with_a_free_group_comes_last(with_group):
+    status, answer = post(with_group, "/api/beruf/aufnehmen", {"beruf": "Projektleitung Bau"})
+
+    assert status == 200 and answer["berufe"][-2:] == ["Lernbegleiter", "Projektleitung Bau"]
+    assert shown_terms(with_group)[-1] == "Projektleitung Bau"
+
+
+def test_a_term_adopted_from_a_note_with_a_free_group_comes_last(with_group):
+    note = "- später: Projektleiter Digitalisierung"
+    path = with_group.kontext.daten / search_plan.PROFILE
+    path.write_text(path.read_text(encoding="utf-8").replace(GROUP_LINE, f"{GROUP_LINE}\n{note}"), encoding="utf-8")
+
+    status, answer = post(with_group, "/api/beruf/notiz-uebernehmen", {"zeile": note})
+
+    assert status == 200 and answer["berufe"][-2:] == ["Lernbegleiter", "Projektleiter Digitalisierung"]
+    assert shown_terms(with_group)[-1] == "Projektleiter Digitalisierung"
