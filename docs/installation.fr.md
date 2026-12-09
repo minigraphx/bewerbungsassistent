@@ -43,7 +43,7 @@ Tu cherches une place d'apprentissage ? L'app est configurée pour toi par une p
 
 Voici comment passer de l'installation à la première candidature. Chaque étape renvoie aux détails plus bas.
 
-1. **Installer et configurer l'app.** Téléchargez l'app sur la page [Télécharger l'app](laden.html) et lancez-la. La page **Configuration** demande ce que vous cherchez et si vous êtes inscrit·e à l'ORP. L'IA n'est pas une étape de la configuration : avec **Configurer l'IA**, vous utilisez votre code d'invitation pour l'IA, si vous en avez un, avec un budget de CHF 5 par mois. Vous pouvez aussi le faire plus tard, quand vous en avez besoin. Plus d'informations sous [Installer l'app](#installer-lapp) et [Configurer l'app](#configurer-lapp).
+1. **Installer et configurer l'app.** Téléchargez l'app sur la page [Télécharger l'app](laden.html) et lancez-la. La page **Configuration** demande ce que vous cherchez et si vous avez une inscription à l'ORP. L'IA n'est pas une étape de la configuration : avec **Configurer l'IA**, vous utilisez votre code d'invitation pour l'IA, si vous en avez un, avec un budget de CHF 5 par mois. Vous pouvez aussi le faire plus tard, quand vous en avez besoin. Plus d'informations sous [Installer l'app](#installer-lapp) et [Configurer l'app](#configurer-lapp).
 
    ![Page Configuration avec les deux étapes Je cherche et Extension, le choix entre Poste et Place d'apprentissage, le lien Configurer l'IA et la ligne du dossier de données ; à gauche, la barre latérale de l'app ; en haut à droite, le choix de la langue Deutsch, Français, English](bilder/einrichtung-start.jpg)
 
@@ -114,7 +114,7 @@ La configuration comprend deux courtes étapes et dure environ trois minutes en 
 
 ![Page Configuration avec les deux étapes Je cherche et Extension, le choix entre Poste et Place d'apprentissage, le lien Configurer l'IA et la ligne du dossier de données ; à gauche, la barre latérale de l'app ; en haut à droite, le choix de la langue Deutsch, Français, English](bilder/einrichtung-start.jpg)
 
-Choisissez **Un poste** ou **Une place d'apprentissage**, la façon dont l'app doit s'adresser à vous et si vous êtes inscrit·e à l'ORP. **Non** est présélectionné ; avec **Oui**, l'app aide à saisir les recherches d'emploi dans Job-Room.
+Choisissez **Un poste** ou **Une place d'apprentissage**, la façon dont l'app doit s'adresser à vous et si vous avez une inscription à l'ORP. **Non** est présélectionné ; avec **Oui**, l'app aide à saisir les recherches d'emploi dans Job-Room.
 
 En bas figure l'emplacement de vos documents : le dossier de données avec votre CV, vos lettres de motivation et vos candidatures. La proposition sous « Documents » convient la plupart du temps. Vous choisissez un autre dossier avec **Modifier** et **Choisir un dossier…**. Cliquez ensuite sur **Continuer** ; l'app crée le dossier.
 
@@ -237,7 +237,7 @@ Une candidature est toujours envoyée par vous-même.
 
 **Changer le statut :** en haut à droite de la page d'une candidature figure son statut, par exemple **Envoyée**, avec une petite flèche vers le bas. Un clic dessus ouvre la liste de tous les statuts ; le statut actuel porte une coche. Avec les touches fléchées, vous en choisissez un autre, Esc ferme la liste. Un clic sur un statut l'enregistre tout de suite, sans que la page se recharge, et la carte **Prochaine étape** et **Mettre fin à la candidature** le suivent. Pour **Entretien**, l'app demande le jour de l'entretien ; **Enregistrer** le retient. **Retirée** et **Écartée** demandent deux clics : après le premier figure par exemple **Vraiment retirer ? Cliquer encore une fois**. Si une candidature est terminée, la carte indique par exemple **Terminée : refus le 06.12.2026.**, et **Reprendre** la rouvre.
 
-Tant que vous attendez une réponse, la carte propose **Entretien**, **Refus** et **Réponse positive** ; la réponse de l'entreprise est ainsi consignée d'un clic. Si l'entretien est passé, la carte demande **Comment s'est passé l'entretien ?** avec **Pas encore de réponse**, **Autre entretien**, **Réponse positive** et **Refus**, comme sur **Aujourd'hui**. Après chaque changement de statut, que ce soit dans la liste ou avec un bouton de la carte, **Annuler** figure pendant 8 secondes à côté du statut ; un clic rétablit le statut précédent, avec ses données. Vous ne changez le statut qu'ici en haut ; dans la fenêtre **Modifier les informations**, il n'y figure pas. Si vous êtes inscrit·e à l'ORP, **Job-Room : pas encore saisie** figure après l'envoi à côté du statut, avec le bouton **Marquer comme saisie** ; dans une fenêtre étroite, le bouton figure en dessous. Cliquez dessus quand vous avez saisi la candidature dans le Job-Room ; ensuite figure là par exemple **Job-Room : saisie le 06.12.2026**, et **Annuler** le retire pendant 8 secondes.
+Tant que vous attendez une réponse, la carte propose **Entretien**, **Refus** et **Réponse positive** ; la réponse de l'entreprise est ainsi consignée d'un clic. Si l'entretien est passé, la carte demande **Comment s'est passé l'entretien ?** avec **Pas encore de réponse**, **Autre entretien**, **Réponse positive** et **Refus**, comme sur **Aujourd'hui**. Après chaque changement de statut, que ce soit dans la liste ou avec un bouton de la carte, **Annuler** figure pendant 8 secondes à côté du statut ; un clic rétablit le statut précédent, avec ses données. Vous ne changez le statut qu'ici en haut ; dans la fenêtre **Modifier les informations**, il n'y figure pas. Si vous avez une inscription à l'ORP, **Job-Room : pas encore saisie** figure après l'envoi à côté du statut, avec le bouton **Marquer comme saisie** ; dans une fenêtre étroite, le bouton figure en dessous. Cliquez dessus quand vous avez saisi la candidature dans le Job-Room ; ensuite figure là par exemple **Job-Room : saisie le 06.12.2026**, et **Annuler** le retire pendant 8 secondes.
 
 ![Partie supérieure de la page d'une candidature de Business Analyst chez Muster Bank AG, à gauche la barre latérale : en haut à droite le statut Envoyée avec une flèche vers le bas, ouverte la liste Mise de côté, À postuler, Envoyée avec une coche, Entretien, Refus, Réponse positive, Écartée et Retirée, à côté Job-Room : saisie le 27.11.2026 ; en dessous la carte Prochaine étape : attendre la réponse, « Sans réponse d'ici le 10.12.2026, relancez l'entreprise. », avec les boutons Entretien, Refus et Réponse positive et le lien Vers les candidatures](bilder/bewerbung-stand.jpg)
 
@@ -305,7 +305,7 @@ Chaque proposition indique l'exclusion, l'endroit où elle va (**Dans le titre**
 
 ### Exclure un point de l'évaluation
 
-Dans l'**Évaluation de l'IA**, sous chaque point de **Ce qui manque ou est incertain**, figure le bouton **Ne plus afficher**. Un clic montre, directement au niveau du point, ce que l'app inscrit sur **Régler la recherche** sous **Ce que vous ne voulez pas voir** : si un mot du point apparaît dans le titre de l'offre, par exemple « Pikettdienst », elle propose ce mot **Dans le titre** ; sinon le point jusqu'à la première virgule ou au premier point-virgule **Dans l'annonce**. L'app choisit cela elle-même, sans IA et sans frais. Vous choisissez l'endroit, modifiez l'entrée et cliquez sur **Ajouter** ; avec **Annuler** ou la touche Esc, tout reste comme avant. **Dans le titre** vaut dès la prochaine recherche, **Dans l'annonce**, l'IA le lit à chaque évaluation suivante comme une exclusion ; l'offre continue toutefois d'apparaître dans la liste. Si quelque chose ne fonctionne pas, la raison figure dans le formulaire au-dessus des boutons. **Annuler** dans la confirmation qui remplace le formulaire retire exactement cette entrée ; l'état précédent est en outre conservé comme brouillon. Si un point est déjà exclu, **Exclu** remplace le bouton. Cela n'existe que pour la recherche de postes.
+Dans l'**Évaluation de l'IA**, sous chaque point de **Ce qui manque ou est incertain**, figure le bouton **Ne plus afficher**. Un clic montre, directement au niveau du point, ce que l'app inscrit sur **Régler la recherche** sous **Ce que vous ne voulez pas voir** : si un mot du point apparaît dans le titre de l'offre, par exemple « Pikettdienst » (service de piquet), elle propose ce mot **Dans le titre** ; sinon le point jusqu'à la première virgule ou au premier point-virgule **Dans l'annonce**. L'app choisit cela elle-même, sans IA et sans frais. Vous choisissez l'endroit, modifiez l'entrée et cliquez sur **Ajouter** ; avec **Annuler** ou la touche Esc, tout reste comme avant. **Dans le titre** vaut dès la prochaine recherche, **Dans l'annonce**, l'IA le lit à chaque évaluation suivante comme une exclusion ; l'offre continue toutefois d'apparaître dans la liste. Si quelque chose ne fonctionne pas, la raison figure dans le formulaire au-dessus des boutons. **Annuler** dans la confirmation qui remplace le formulaire retire exactement cette entrée ; l'état précédent est en outre conservé comme brouillon. Si un point est déjà exclu, **Exclu** remplace le bouton. Cela n'existe que pour la recherche de postes.
 
 ![Évaluation de l'IA sur la page Offres avec le formulaire ouvert sous le point du service de piquet toutes les quatre semaines : Où l'ajouter ? avec Dans le titre et Dans l'annonce, le champ Ce qui ne doit pas apparaître avec la proposition « Pikettdienst » et les boutons Ajouter et Annuler](bilder/ausschluss-uebernehmen.jpg)
 
@@ -313,7 +313,7 @@ Dans l'**Évaluation de l'IA**, sous chaque point de **Ce qui manque ou est ince
 
 Sur **Offres**, dans l'onglet **Entreprises** à côté de **Nouvelles**, **Dans les candidatures**, **Pas maintenant** et **Ne convient pas**, figure chaque entreprise de vos résultats et candidatures, avec ce que kununu en dit. Pour la recherche de places d'apprentissage, l'onglet s'appelle **Entreprises formatrices**.
 
-Sur kununu, le personnel actuel et ancien évalue son entreprise, et, pour les entreprises formatrices, les apprenti·e·s aussi. 5 est la meilleure valeur, 1 la plus mauvaise. Les valeurs viennent de ce personnel, pas de l'app. Avec moins de 10 avis, une valeur dit peu, et l'app écrit alors « peu significatif ». Après 90 jours, elle est considérée comme périmée, et l'app propose **Revérifier**. La note de l'app est autre chose : elle dit dans quelle mesure une offre correspond à vos informations.
+Sur kununu, le personnel actuel et ancien évalue son entreprise, et, pour les entreprises formatrices, les personnes en apprentissage aussi. 5 est la meilleure valeur, 1 la plus mauvaise. Les valeurs viennent de ce personnel, pas de l'app. Avec moins de 10 avis, une valeur dit peu, et l'app écrit alors « peu significatif ». Après 90 jours, elle est considérée comme périmée, et l'app propose **Revérifier**. La note de l'app est autre chose : elle dit dans quelle mesure une offre correspond à vos informations.
 
 L'app n'interroge kununu que si vous cliquez sur **Vérifier**, jamais d'elle-même. Seul le nom de l'entreprise est transmis à kununu ; vos informations restent sur cet ordinateur. Avec l'extension, l'app lit la valeur et le nombre d'avis dans un onglet et les saisit. Sans l'extension, **Vérifier** ouvre l'entreprise sur kununu dans un nouvel onglet, et vous lisez la valeur vous-même sur place.
 
@@ -330,7 +330,7 @@ Sous **À clarifier**, l'onglet montre les entreprises pour lesquelles un choix 
 
 ### Utiliser des fichiers prêts
 
-Si vous avez déjà votre CV, vos certificats de travail ou une lettre de motivation sous forme de fichier prêt, l'app les utilise tels quels. Ouvrez ci-dessous la partie qui vous convient.
+Si vous avez déjà votre CV, vos certificats de travail ou bulletins, ou une lettre de motivation sous forme de fichier prêt, l'app les utilise tels quels. Ouvrez ci-dessous la partie qui vous convient.
 
 <details>
 <summary>CV et certificats : si vous les avez déjà en PDF</summary>
@@ -451,7 +451,7 @@ Le support est garanti pour l'Ubuntu LTS actuel. Linux Mint repose dessus et est
 
 1. Télécharger le fichier AppImage et le placer dans un dossier fixe, par exemple « Applications » dans votre dossier d'utilisateur. Le fichier doit y rester : au démarrage, l'app s'enregistre sous ce chemin, pour le lien d'invitation et l'extension.
 2. Rendre le fichier exécutable : dans le gestionnaire de fichiers, sous **Propriétés**, autoriser « Exécuter comme un programme », ou dans le terminal avec `chmod +x` et le nom du fichier.
-3. Double-cliquer sur le fichier. Ensuite, le Bewerbungsbegleiter apparaît aussi dans le menu des applications.
+3. Double-cliquer sur le fichier. Ensuite, Bewerbungsbegleiter apparaît aussi dans le menu des applications.
 
 L'app s'ouvre dans votre navigateur avec la page « Configuration ». Pour l'extension, il faut Chrome ou Edge sous forme de paquet du site du fabricant, pas en Snap ni en Flatpak (plus d'informations sous [Erreurs qui ne surviennent que sous Linux](#erreurs-qui-ne-surviennent-que-sous-linux)).
 
@@ -465,7 +465,7 @@ Sous Linux, l'app ne s'installe pas d'elle-même : cliquer sur **Télécharger l
 |---|---|
 | L'AppImage ne démarre pas, et une indication mentionne FUSE | Sous Ubuntu et Mint `sudo apt install fuse3`, sous Arch `sudo pacman -S fuse3`, sous Fedora `sudo dnf install fuse3`. Ensuite, rouvrir le fichier. |
 | L'extension ne trouve pas l'app | Chrome ou Edge tournent probablement en Snap ou en Flatpak, comme le Chromium d'Ubuntu. De tels navigateurs n'ont pas le droit de lancer des programmes à l'extérieur. Installez Chrome ou Edge comme paquet `.deb` du site de Google ou de Microsoft, puis redémarrez l'app une fois. |
-| « L'accès n'a pas pu être enregistré dans le trousseau du système » | L'app n'enregistre l'accès à l'IA que sous forme chiffrée, dans le trousseau du système. Ubuntu et Mint en ont un. Sur les bureaux allégés, il manque parfois : installer le trousseau GNOME (`gnome-keyring`) ou KWallet, se reconnecter et rouvrir le lien d'invitation. |
+| « Der Zugang liess sich nicht im Schlüsselbund des Systems ablegen » (L'accès n'a pas pu être enregistré dans le trousseau du système) | L'app n'enregistre l'accès à l'IA que sous forme chiffrée, dans le trousseau du système. Ubuntu et Mint en ont un. Sur les bureaux allégés, il manque parfois : installer le trousseau GNOME (`gnome-keyring`) ou KWallet, se reconnecter et rouvrir le lien d'invitation. |
 | « Il manque zenity ou kdialog pour la fenêtre de sélection » | Saisir le chemin dans le champ en dessous, ou installer `zenity` (`sudo apt install zenity`). |
 
 ### Pour les utilisateurs avancés
@@ -592,7 +592,7 @@ Tout ce que vous saisissez dans l'app se trouve sous forme de fichier ordinaire 
 
 - `dokumente/` – vos originaux, inchangés :
   - `dokumente/lebenslauf.pdf` – votre CV terminé, téléversé sous **CV et fichiers** avec **J'utilise mon propre PDF**.
-  - `dokumente/zeugnisse/` et `dokumente/zertifikate/` – certificats de travail et certificats de **Mes informations** et de **CV et fichiers**. Les diplômes se trouvent avec les certificats.
+  - `dokumente/zeugnisse/` et `dokumente/zertifikate/` – certificats de travail ou bulletins et certificats de **Mes informations** et de **CV et fichiers**. Les diplômes se trouvent avec les certificats.
   - `dokumente/arten.yaml` – quels fichiers parmi les certificats sont des diplômes, comme vous l'avez réglé sur **CV et fichiers**.
   - `dokumente/lebenslauf-bisher/` et `dokumente/anschreiben-bisher/` – d'anciens CV et d'anciennes lettres de motivation que vous avez téléversés sous **Mes informations**. L'IA y lit des propositions.
   - `dokumente/angaben-stand.json` – votre état intermédiaire sous **Mes informations**, jusqu'à ce que vous repreniez les informations.
@@ -641,12 +641,12 @@ Les **Niches** sous `## Keywords` (`- Nischen (ohne Ort suchen): …`) suivent l
 
 | Message ou problème | Ce qui aide |
 |---|---|
-| « Cette page ne s'ouvre que depuis l'app » | Vous avez ouvert l'adresse à la main ou dans un autre navigateur. Ouvrez le Bewerbungsbegleiter par son icône de programme, même s'il est déjà lancé. Les autres comptes du même ordinateur n'atteignent ainsi pas vos données. |
-| Windows bloque le fichier, et **Exécuter quand même** manque | Probablement [Smart App Control](https://support.microsoft.com/de-de/windows/smart-app-control-frequently-asked-questions-285ea03d-fa88-4d56-882e-6698afdb7003) est actif. Il bloque les programmes non signés, et selon Microsoft il n'y a pas d'exception pour un programme en particulier. L'app ne fonctionne alors que si vous le désactivez dans la sécurité de Windows. Cela vaut pour tous les programmes ; décidez-le consciemment, pour les jeunes en tant que parent ou représentant légal. |
+| « Cette page ne s'ouvre que depuis l'app » | Vous avez ouvert l'adresse à la main ou dans un autre navigateur. Ouvrez Bewerbungsbegleiter par son icône de programme, même s'il est déjà lancé. Les autres comptes du même ordinateur n'atteignent ainsi pas vos données. |
+| Windows bloque le fichier, et **Exécuter quand même** manque | Probablement [Smart App Control](https://support.microsoft.com/fr-ch/windows/smart-app-control-frequently-asked-questions-285ea03d-fa88-4d56-882e-6698afdb7003) est actif. Il bloque les programmes non signés, et selon Microsoft il n'y a pas d'exception pour un programme en particulier. L'app ne fonctionne alors que si vous le désactivez dans la sécurité de Windows. Cela vaut pour tous les programmes ; décidez-le consciemment, pour les jeunes en tant que parent ou représentant légal. |
 | macOS n'ouvre pas l'app la première fois | L'app porte la signature propre du projet, pas une signature d'Apple. Ouvrez **Réglages Système → Confidentialité et sécurité** et cliquez sur **Ouvrir quand même** pour l'app. Cela n'est nécessaire qu'une fois. |
-| « La signature de la nouvelle version ne correspond pas ; mise à jour annulée. » (macOS) | La mise à jour ne porte pas la signature du projet, c'est pourquoi l'app ne l'installe pas. Votre version continue de fonctionner comme avant. Réessayez plus tard ; si le message revient, téléchargez la nouvelle version sur la page [Télécharger l'app](laden.html) et signalez-le sous [Aide](#aide). |
-| « Cette version ne connaît pas la signature de l'app ; merci de télécharger la nouvelle version à la main. » (macOS) | Votre version est plus ancienne que la première avec la signature du projet. Téléchargez une fois la nouvelle version sur la page [Télécharger l'app](laden.html) et installez-la comme sous [Installer l'app](#installer-lapp). Ensuite, cela marche de nouveau tout seul. |
-| « Déplacer d'abord dans le dossier Applications » (macOS) | Quittez l'app, faites-la glisser dans le dossier « Applications » et lancez-la de là. |
+| « Die Signatur der neuen Version stimmt nicht; Update abgebrochen. » (La signature de la nouvelle version ne correspond pas ; mise à jour annulée.) (macOS) | La mise à jour ne porte pas la signature du projet, c'est pourquoi l'app ne l'installe pas. Votre version continue de fonctionner comme avant. Réessayez plus tard ; si le message revient, téléchargez la nouvelle version sur la page [Télécharger l'app](laden.html) et signalez-le sous [Aide](#aide). |
+| « Diese Version kennt die Signatur der App nicht; bitte die neue Version von Hand laden. » (Cette version ne connaît pas la signature de l'app ; merci de télécharger la nouvelle version à la main.) (macOS) | Votre version est plus ancienne que la première avec la signature du projet. Téléchargez une fois la nouvelle version sur la page [Télécharger l'app](laden.html) et installez-la comme sous [Installer l'app](#installer-lapp). Ensuite, cela marche de nouveau tout seul. |
+| « Zuerst in den Ordner Programme verschieben » (Déplacer d'abord dans le dossier Applications) (macOS) | Quittez l'app, faites-la glisser dans le dossier « Applications » et lancez-la de là. |
 | « Le dossier de données … est introuvable » | S'il se trouve sur une clé USB, branchez-la et rechargez la page. Ou choisissez un autre dossier. |
 | La page de l'app ne réagit plus | Redémarrez l'app. Vos données sont conservées. |
 
@@ -670,14 +670,14 @@ Les **Niches** sous `## Keywords` (`- Nischen (ohne Ort suchen): …`) suivent l
 |---|---|
 | « La recherche a besoin de l'extension du navigateur. » | L'extension n'est pas ajoutée ou est désactivée. Allez à [Ajouter l'extension du navigateur](#ajouter-lextension-du-navigateur), ou activez-la sur la page des extensions. |
 | « L'extension ne répond pas. Merci de recharger la page. » | Rechargez la page de l'app. Cela arrive quand l'extension a été rechargée ou mise à jour. Si cela n'aide pas, vérifiez sur la page des extensions qu'elle est activée. |
-| « L'extension n'a aucune recherche en cours. Cliquer à nouveau sur « Rechercher maintenant », sinon recharger la page. » | La recherche a été interrompue, et la page ne l'attend plus. Ce qui est déjà arrivé dans l'app reste. Cliquez de nouveau sur **Rechercher maintenant** ; si cela n'aide pas, rechargez la page. |
+| “L'extension n'a aucune recherche en cours. Cliquer à nouveau sur « Rechercher maintenant », sinon recharger la page.” | La recherche a été interrompue, et la page ne l'attend plus. Ce qui est déjà arrivé dans l'app reste. Cliquez de nouveau sur **Rechercher maintenant** ; si cela n'aide pas, rechargez la page. |
 
 #### En postulant
 
 | Message ou problème | Ce qui aide |
 |---|---|
-| « Merci de regarder d'abord sous « Créer et vérifier les documents » et de confirmer avec « Laisser ainsi ». » | La vérification a trouvé quelque chose dans la mise en page d'un PDF ; avant, il est indiqué quoi et sur quelle page. Ouvrez la candidature et regardez sous **Créer et vérifier les documents** le document nommé avec **Ouvrir en PDF**. Si cela convient ainsi, cliquez sur **Laisser ainsi** près du constat. Sinon, modifiez le texte et cliquez de nouveau sur **Créer les documents** ; l'app vérifie de nouveau les nouveaux PDF. |
-| « Merci de raccourcir d'abord sous « Créer et vérifier les documents » ou d'autoriser trois pages. » | Le CV est plus long que permis, même composé le plus serré possible. Ouvrez la candidature, cochez sous **Créer et vérifier les documents**, près du constat, ce qui doit disparaître pour cette candidature, et cliquez sur **Recréer en version raccourcie**, ou cliquez sur **Autoriser trois pages**. |
+| “Merci de regarder d'abord sous « Créer et vérifier les documents » et de confirmer avec « Laisser ainsi ».” | La vérification a trouvé quelque chose dans la mise en page d'un PDF ; avant, il est indiqué quoi et sur quelle page. Ouvrez la candidature et regardez sous **Créer et vérifier les documents** le document nommé avec **Ouvrir en PDF**. Si cela convient ainsi, cliquez sur **Laisser ainsi** près du constat. Sinon, modifiez le texte et cliquez de nouveau sur **Créer les documents** ; l'app vérifie de nouveau les nouveaux PDF. |
+| “Merci de raccourcir d'abord sous « Créer et vérifier les documents » ou d'autoriser trois pages.” | Le CV est plus long que permis, même composé le plus serré possible. Ouvrez la candidature, cochez sous **Créer et vérifier les documents**, près du constat, ce qui doit disparaître pour cette candidature, et cliquez sur **Recréer en version raccourcie**, ou cliquez sur **Autoriser trois pages**. |
 
 ### Aide
 

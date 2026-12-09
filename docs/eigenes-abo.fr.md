@@ -1,6 +1,6 @@
 # Travailler avec votre propre abonnement Claude
 
-Qui a un abonnement chez Anthropic peut utiliser le Bewerbungsbegleiter avec Claude, sans invitation et sans clé API. Claude cherche, évalue et prépare des brouillons ; l'app tient le registre, les documents et les brouillons.
+Qui a un abonnement chez Anthropic peut utiliser Bewerbungsbegleiter avec Claude, sans invitation et sans clé API. Claude cherche, évalue et prépare des brouillons ; l'app tient le registre, les documents et les brouillons.
 
 ## Comment ça marche
 
@@ -31,7 +31,7 @@ Envoyer, « Enregistrer l'envoi », les connexions et tout ce qui touche à l'OR
 Il vous faut un abonnement payant, car [Claude in Chrome](https://support.claude.com/en/articles/12012173-get-started-with-claude-in-chrome) ne fonctionne qu'avec.
 
 1. **Télécharger et lancer l'app**, comme décrit dans le [guide](installation.fr.md). Vous pouvez sauter l'invitation. Il vous faut l'[extension de navigateur du Bewerbungsbegleiter](installation.fr.md#ajouter-lextension-du-navigateur) pour lire les annonces de LinkedIn et d'autres sites.
-2. **Importer les skills :** Dans l'app, sous « Paramètres », « IA, budget et langue », choisissez « Abonnement Claude personnel » à « Accès à l'IA » et téléchargez dans la section « Claude avec un abonnement personnel » `einstieg.zip`, `jobsuche.zip` et `bewerbung.zip`. Dans Claude : [Personnaliser, Skills, « + », Importer un skill](https://support.claude.com/en/articles/12512180-use-skills-in-claude). Une fois par fichier ; il n'est pas nécessaire de décompresser.
+2. **Importer les skills :** Dans l'app, sous « Paramètres », « IA, budget et langue », choisissez « Abonnement Claude personnel » à « Accès à l'IA » et téléchargez dans la section « Claude avec un abonnement personnel » `einstieg.zip`, `jobsuche.zip` et `bewerbung.zip`. Dans Claude : [Personnaliser, Compétences, « + », Importer une compétence](https://support.claude.com/en/articles/12512180-use-skills-in-claude). Une fois par fichier ; il n'est pas nécessaire de décompresser.
 3. **Activer l'accès :** Dans la même section. Lire les remarques, cocher la case, « Activer l'accès ».
 
    ![Section « Claude avec un abonnement personnel » sous Paramètres, IA, budget et langue, avec les trois skills à télécharger, les remarques avant l'activation et le bouton « Activer l'accès »](bilder/einstellungen-claude.jpg)
@@ -69,9 +69,9 @@ Claude reprend le poste dans le registre, propose une variante de CV, écrit la 
 
 | Message ou observation | Que faire |
 |---|---|
-| « L'accès pour Claude est désactivé. » | Dans l'app, sous « Paramètres », « IA, budget et langue », activez « Abonnement Claude personnel ». |
+| « Der Zugang für Claude ist ausgeschaltet. » (L'accès pour Claude est désactivé.) | Dans l'app, sous « Paramètres », « IA, budget et langue », activez « Abonnement Claude personnel ». |
 | Claude ne connaît pas les outils `bewerbungsbegleiter` | Quittez complètement Claude Desktop et rouvrez-le. Vérifiez sous Connecteurs si l'entrée apparaît. |
-| « Les paramètres de Claude Desktop ne peuvent pas être lus. » | Complétez le fichier vous-même. Le texte et le chemin figurent sous « Claude Code ou saisie manuelle ». |
+| « Die Einstellungen von Claude Desktop lassen sich nicht lesen. » (Les paramètres de Claude Desktop ne peuvent pas être lus.) | Complétez le fichier vous-même. Le texte et le chemin figurent sous « Claude Code ou saisie manuelle ». |
 | « L'app ne démarre pas. » | Ouvrez l'app à la main et réessayez. |
 | L'app a été déplacée | Dans les paramètres avancés, cliquez sur « Renouveler l'entrée dans Claude Desktop ». |
 | `save_job` indique `link_gespeichert: false` | L'adresse figure dans le mémo de la candidature. Vérifiez-la et saisissez-la vous-même sous « Lien vers l'annonce ». |
@@ -79,4 +79,4 @@ Claude reprend le poste dans le registre, propose une variante de CV, écrit la 
 
 ## Désactiver à nouveau
 
-« Désactiver l'accès » bloque immédiatement tous les outils. « Retirer de Claude Desktop » supprime l'entrée. Vous retirez les skills dans Claude sous Personnaliser, Skills.
+« Désactiver l'accès » bloque immédiatement tous les outils. « Retirer de Claude Desktop » supprime l'entrée. Vous retirez les skills dans Claude sous Personnaliser, Compétences.

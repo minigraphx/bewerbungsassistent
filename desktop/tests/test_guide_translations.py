@@ -2,7 +2,8 @@
 
 The website maps a German heading to its counterpart by position, so every translation has the same headings at every
 level in the same order (the summaries of <details> count as headings), the same pictures with translated alt texts and
-the same links. A link to a heading points at the heading in the same position of the page in the same language.
+the same links. A link to a heading points at the heading in the same position of the page in the same language, and
+a link to Microsoft's help at the page in that language.
 """
 import pathlib
 import re
@@ -13,6 +14,9 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 DOCS = ROOT / "docs"
 PAGES = ("installation", "fragen", "eigenes-abo")
 LANGUAGES = ("fr", "en")
+# Microsoft's help pages exist per language; each page links the one in its own (UI/UX ruling on #100)
+MICROSOFT_LOCALES = {None: "de-de", "fr": "fr-ch", "en": "en-gb"}
+MICROSOFT = re.compile(r"^https://support\.microsoft\.com/(?P<locale>[a-z]{2}-[a-z]{2})/")
 ALLOWED_HTML = re.compile(r"^(<details>|<summary>[^<>]+</summary>|</details>)$")
 # A heading, a summary, a picture (with the link around it, if any) or a link, in the order they stand
 PART = re.compile(r"^(?P<level>#{1,6}) (?P<heading>.+)$"
@@ -43,6 +47,9 @@ def headings(page, language=None):
 
 def link_target(target, page, language):
     """A link as it should compare across languages: a heading by its position, a page by its name, the rest as is."""
+    microsoft = MICROSOFT.match(target)
+    if microsoft and microsoft["locale"] == MICROSOFT_LOCALES[language]:
+        return ("url", MICROSOFT.sub("https://support.microsoft.com/{locale}/", target))
     match = re.fullmatch(r"(?:(?P<page>[\w-]+?)(?:\.(?P<language>fr|en))?\.md)?(?:#(?P<anchor>.+))?", target)
     if not match or not (match["page"] or match["anchor"]):
         return ("url", target)
@@ -120,6 +127,14 @@ def test_the_shape_notices_a_missing_heading_picture_alt_text_or_link(tmp_path, 
         (tmp_path / "fragen.en.md").write_text(text, encoding="utf-8")
         assert shape("fragen", "en")[0] != shape("fragen")[0], kind
 
+    microsoft = "[Hilfe](https://support.microsoft.com/de-de/windows/x)\n"
+    (tmp_path / "fragen.md").write_text(german + microsoft, encoding="utf-8")
+    (tmp_path / "fragen.en.md").write_text(german + microsoft, encoding="utf-8")
+    assert shape("fragen", "en")[0] != shape("fragen")[0], "microsoft in German"
+    (tmp_path / "fragen.en.md").write_text(german + microsoft.replace("de-de", "en-gb"), encoding="utf-8")
+    assert shape("fragen", "en")[0] == shape("fragen")[0]
+
+    (tmp_path / "fragen.md").write_text(german, encoding="utf-8")
     (tmp_path / "fragen.en.md").write_text(german, encoding="utf-8")
     assert shape("fragen", "en")[0] == shape("fragen")[0]
     assert shape("fragen", "en")[1] == shape("fragen")[1]  # the alt text test refuses this one

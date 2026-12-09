@@ -18,7 +18,7 @@ Here you will find exactly what the app replaces before sending to the AI, where
 
 Before a text goes to the AI, the app replaces your personal details with placeholders. “Léa Müller-Brändli, 079 123 45 67” becomes “{{NAME}}, {{PHONE}}”. In the answer, the app puts your details back in. So the AI learns what you can do, but not who you are.
 
-This applies to every call to the AI, for example when rating the hits, when drafting and checking the cover letter, when helping in application forms and when reading your details from a file. If the AI suggests reasons on **Set up search** from the jobs under **Does not fit**, it only gets the title, company, place and workload of those jobs, nothing about you. It does not get the jobs under **Not now**. If it suggests stages and a short profile for a job under **Create CV**, it only gets the job text, the chosen stages with their dates, company or school and their bullet points, and the sentences of your short profile, with placeholders as everywhere.
+This applies to every call to the AI, for example when rating the results, when drafting and checking the cover letter, when helping in application forms and when reading your details from a file. If the AI suggests reasons on **Set up search** from the jobs under **Does not fit**, it only gets the title, company, place and workload of those jobs, nothing about you. It does not get the jobs under **Not now**. If it suggests stages and a short profile for a job under **Create CV**, it only gets the job text, the chosen stages with their dates, company or school and their bullet points, and the sentences of your short profile, with placeholders as everywhere.
 
 ## What does the app replace?
 
@@ -80,7 +80,7 @@ In the brackets is the kind of detail that was found, never the value itself. Re
 
 ## Does this also apply with your own key or your own Claude subscription?
 
-With your own key from Anthropic, the app replaces exactly as it does through the intermediary service.
+With your own key from Anthropic, the app replaces exactly as it does through the app's AI service.
 
 With your own Claude subscription, Claude itself works with your files and reads them in plain text; there are no placeholders on this route. More on this in the [guide to your own subscription](eigenes-abo.en.md).
 

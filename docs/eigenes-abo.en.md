@@ -1,6 +1,6 @@
 # Working with your own Claude subscription
 
-If you have a subscription with Anthropic, you can use the Bewerbungsbegleiter with Claude, without an invitation and without an API key. Claude searches, rates and drafts; the app keeps the register, documents and drafts.
+If you have a subscription with Anthropic, you can use Bewerbungsbegleiter with Claude, without an invitation and without an API key. Claude searches, rates and drafts; the app keeps the register, documents and drafts.
 
 ## How it works
 
@@ -24,7 +24,7 @@ Sending, “Record as sent”, sign-ins and everything to do with the RAV stay w
 
 **Claude in Chrome:** The limits above apply to the connection to the app. Claude in Chrome operates the browser and is not bound by them: it could also click in the app, for example on “Record as sent”. The skills tell Claude not to operate the app's pages. That is an instruction, not a technical block. So do not drag the app's tab into [Claude's tab group](https://support.claude.com/en/articles/12012173-get-started-with-claude-in-chrome), do not start Claude in Chrome in that tab, and decline if Claude wants to do something there. If you want to approve every action yourself, set that in the [permissions of Claude in Chrome](https://support.claude.com/en/articles/12902446-claude-in-chrome-permissions-guide).
 
-**Going back:** Changes to your texts and to the register are saved by the app as a draft; under “Drafts and versions” you can go back. Not included are the list of hits on the “Jobs” page and newly built PDFs, which can be built again from the texts.
+**Going back:** Changes to your texts and to the register are saved by the app as a draft; under “Drafts and versions” you can go back. Not included are the list of results on the “Jobs” page and newly built PDFs, which can be built again from the texts.
 
 ## Set up
 
@@ -53,7 +53,7 @@ Claude asks about what is missing and saves CV, search profile, style and buildi
 
 > Search for new jobs according to my search profile and rate them.
 
-Claude gets the search plan in the app, reads the chosen portals in Chrome, hands the ads to the app and rates them. The hits are then in the app under “Jobs”, with a grade and reasons. If a portal asks for a sign-in or a CAPTCHA, that is your task.
+Claude gets the search plan in the app, reads the chosen portals in Chrome, hands the ads to the app and rates them. The results are then in the app under “Jobs”, with a grade and reasons. If a portal asks for a sign-in or a CAPTCHA, that is your task.
 
 **Read in an ad.** For LinkedIn and any other page: open the ad yourself, click the extension's icon, check job and company and click **Save job**. This needs no AI. The job is then in the app under “Applications”, and Claude finds it there:
 
@@ -69,13 +69,13 @@ Claude takes the job into the register, suggests a CV variant, writes the cover 
 
 | Message or observation | What helps |
 |---|---|
-| “Access for Claude is turned off.” | In the app under “Settings”, “AI, budget and language”, turn on “Your own Claude subscription”. |
+| “Der Zugang für Claude ist ausgeschaltet.” (Access for Claude is turned off.) | In the app under “Settings”, “AI, budget and language”, turn on “Your own Claude subscription”. |
 | Claude does not know the tools `bewerbungsbegleiter` | Quit Claude Desktop completely and open it again. Check under Connectors whether the entry appears. |
-| “The settings of Claude Desktop cannot be read.” | Add the entry to the file yourself. Text and path are under “Claude Code or by hand”. |
+| “Die Einstellungen von Claude Desktop lassen sich nicht lesen.” (The settings of Claude Desktop cannot be read.) | Add the entry to the file yourself. Text and path are under “Claude Code or by hand”. |
 | “The app does not start.” | Open the app by hand and try again. |
 | The app was moved | In the advanced settings, click “Renew the entry in Claude Desktop”. |
 | `save_job` reports `link_gespeichert: false` | The address is in the application's note. Check it and enter it yourself under “Link to the ad”. |
-| “Rate” in the app or “Rate job” in the extension reports that the AI is not set up | On this route Claude rates: “Rate the new hits in the app.” In the extension you use “Save job”. |
+| “Rate” in the app or “Rate job” in the extension reports that the AI is not set up | On this route Claude rates: “Rate the new results in the app.” In the extension you use “Save job”. |
 
 ## Turn it off again
 
