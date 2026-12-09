@@ -81,10 +81,11 @@
 
   /**
    * Show `inhalt` (text, node or a list of both) in `element`. `stufe`: ok/success, hinweis/warning, fehler/danger
-   * or empty. `aktion`: {text, ausfuehren} for a button that does something and then clears the message. `input`:
-   * the field or fields the message is about, or an element around them; the message then is an input error.
+   * or empty. `aktion`: {text, ausfuehren} for a button that does something and then clears the message; `aktionen`
+   * a list of them (#438). `input`: the field or fields the message is about, or an element around them; the message
+   * then is an input error.
    */
-  function zeige(element, inhalt, stufe = "", { aktion = null, input = null } = {}) {
+  function zeige(element, inhalt, stufe = "", { aktion = null, aktionen = [], input = null } = {}) {
     leere(element);
     const teile = (Array.isArray(inhalt) ? inhalt : [inhalt]).filter(t => t !== null && t !== undefined && t !== "");
     if (!teile.length) return;
@@ -94,8 +95,9 @@
     text.append(...teile.map(t => (typeof t === "object" ? t : String(t))));
     element.append(text);
     setzeStufe(element, level);
-    const bleibt = BLEIBEN.has(level) || Boolean(aktion);
-    if (aktion) element.append(knopf(element, aktion.text, () => { leere(element); aktion.ausfuehren(); }));
+    const knoepfe = [aktion, ...aktionen].filter(Boolean);
+    const bleibt = BLEIBEN.has(level) || knoepfe.length > 0;
+    knoepfe.forEach(a => element.append(knopf(element, a.text, () => { leere(element); a.ausfuehren(); })));
     if (bleibt) {
       element.classList.add("status--closable");
       element.append(knopf(element, "×", () => leere(element), schliessenText()));

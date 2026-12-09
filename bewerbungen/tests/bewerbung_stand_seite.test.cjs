@@ -24,7 +24,8 @@ const UNDO_ROUTE = "/api/bewerbung/stand/rueckgaengig";
 const NOW = new Date(2026, 11, 6, 10, 0, 0).getTime();
 // The scripts bewerbung.html loads that these tests need, in its order; one a branch lacks is left out.
 const SCRIPTS = ["texte.js", "dot-line.js", "uebersicht-logik.js", "formular-logik.js", "bewerbung-logik.js", "bewerbung-texte.js",
-  "stand-menu-logik.js", "stand-menu.js", "bewerbung-stand.js", "loeschen-logik.js", "bewerbung-loeschen.js", "bewerbung.js"];
+  "stand-menu-logik.js", "stand-menu.js", "bewerbung-stand.js", "loeschen-logik.js", "bewerbung-loeschen.js", "unterlagen-sprache-logik.js",
+  "unterlagen-sprache.js", "bewerbung.js"];
 
 function catalogFor(language) {
   const files = fs.readdirSync(CATALOG).filter(name => name.endsWith(".json"));

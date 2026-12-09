@@ -9,6 +9,7 @@ import yaml
 import pfade  # noqa: F401  (makes the module lebenslauf importable)
 import anschreiben
 import cut_choice
+import document_language
 import layout_confirmed
 import letter_approval
 import letter_edit
@@ -81,6 +82,7 @@ def details(k, parameter, body):
         "varianten": k.varianten().alle(),
         "status": list(STATUS),
         "portal_namen": search_plan.PORTAL_NAMES,  # «Job-Room» as Stellen names it (#524)
+        "unterlagen_sprache": document_language.state(k.daten, b).as_dict(),  # #438
     })
 
 
@@ -116,9 +118,11 @@ def speichern(k, parameter, body):
         # Versand, Zertifikate, Stand des Formulars und Eintrag im RAV setzen eigene Routen, nie das Formular.
         # Fields not named stay: the page and Claude write side by side (MIN-377), each only sends what it changes.
         alt = register.hole(body["id"])
-        return register.speichere({**alt, **{key: v for key, v in body.items() if key not in EIGENE_ROUTEN}})
+        return alt, register.speichere({**alt, **{key: v for key, v in body.items() if key not in EIGENE_ROUTEN}})
 
-    gespeichert = k.mit_entwurf(register.pfad, f"Bewerbung {body['id']} geändert", schreiben)
+    alt, gespeichert = k.mit_entwurf(register.pfad, f"Bewerbung {body['id']} geändert", schreiben)
+    if "sprache" in body:
+        document_language.follow_change(k, alt, gespeichert)  # #438: letter and built PDFs follow
     return json_antwort(gespeichert)
 
 
@@ -204,11 +208,15 @@ def varianten_vorschlag(k, parameter, body):
 
 def unterlagen_bauen(k, parameter, body):
     wanted = pflicht(parameter, "id")
+    entry = k.register().hole(wanted)
+    if not entry.get("versand"):
+        document_language.settle(k, entry)  # the first build stores the suggested language (#438)
     with k.sperre:
         b = k.register().hole(wanted)
         if b.get("versand"):  # a letter built now would look like the one that went out
             raise ValueError(unterlagen.SENT_STAYS)
         gebaut = unterlagen.baue(k.daten, b, k.build)
+        document_language.mark_built(k.daten, b)
     return json_antwort({"gebaut": sorted(gebaut)})
 
 

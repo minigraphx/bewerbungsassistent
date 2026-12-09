@@ -20,7 +20,8 @@ const DELETE_ROUTE = "/api/bewerbung/loeschen";
 const PENDING = "bewerbungen.geloescht";
 const NOW = new Date(2026, 11, 6, 10, 0, 0).getTime();
 const SCRIPTS = ["texte.js", "dot-line.js", "uebersicht-logik.js", "formular-logik.js", "bewerbung-logik.js", "bewerbung-texte.js",
-  "stand-menu-logik.js", "stand-menu.js", "bewerbung-stand.js", "loeschen-logik.js", "bewerbung-loeschen.js", "bewerbung.js"];
+  "stand-menu-logik.js", "stand-menu.js", "bewerbung-stand.js", "loeschen-logik.js", "bewerbung-loeschen.js", "unterlagen-sprache-logik.js",
+  "unterlagen-sprache.js", "bewerbung.js"];
 const REASON = "Verschickte Bewerbungen lassen sich nicht löschen, sie zählen als Arbeitsbemühung.";
 const WITHDRAW = "Mit „Zurückziehen“ beenden Sie sie.";
 

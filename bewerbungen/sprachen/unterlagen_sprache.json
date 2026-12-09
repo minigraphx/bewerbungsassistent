@@ -1,0 +1,50 @@
+{
+  "Italienisch": {"fr": "Italien", "en": "Italian"},
+  "Unterlagen auf {sprache}": {"fr": "Documents en {sprache}", "en": "Documents in {sprache}"},
+  "Unterlagen auf {sprache}, wie das Inserat": {
+    "fr": "Documents en {sprache}, comme l'annonce",
+    "en": "Documents in {sprache}, matching the ad"
+  },
+  "Inserat auf {sprache}": {"fr": "Annonce en {sprache}", "en": "Ad in {sprache}"},
+  "Sprache der Unterlagen": {"fr": "Langue des documents", "en": "Language of the documents"},
+  "Bewerbungssprachen ändern": {"fr": "Modifier les langues de candidature", "en": "Change application languages"},
+  "Gilt für Lebenslauf und Anschreiben dieser Bewerbung. Die KI entwirft das Anschreiben in dieser Sprache.": {
+    "fr": "S'applique au CV et à la lettre de motivation de cette candidature. L'IA rédige la lettre dans cette langue.",
+    "en": "Applies to the CV and cover letter of this application. The AI drafts the cover letter in this language."
+  },
+  "{sprache} ist keine Ihrer Bewerbungssprachen. Sie ändern sie unter {einstellungen}.": {
+    "fr": "L'annonce est en {sprache}\u00a0: cette langue ne fait pas partie de vos langues de candidature. Vous les modifiez dans {einstellungen}.",
+    "en": "{sprache} is not one of your application languages. You change them under {einstellungen}."
+  },
+  "{sprache} ist keine deiner Bewerbungssprachen. Du änderst sie unter {einstellungen}.": {
+    "fr": "L'annonce est en {sprache}\u00a0: cette langue ne fait pas partie de tes langues de candidature. Tu les modifies dans {einstellungen}.",
+    "en": "{sprache} is not one of your application languages. You change them under {einstellungen}."
+  },
+  "Ihre Angaben gibt es noch nicht auf {sprache}. Überschriften und Datum stehen auf {sprache}, Ihre Texte bleiben, wie sie sind.": {
+    "fr": "Vos informations n'existent pas encore en {sprache}. Les titres et la date sont en {sprache}, vos textes restent tels quels.",
+    "en": "Your details are not in {sprache} yet. Headings and date are in {sprache}, your texts stay as they are."
+  },
+  "Deine Angaben gibt es noch nicht auf {sprache}. Überschriften und Datum stehen auf {sprache}, deine Texte bleiben, wie sie sind.": {
+    "fr": "Tes informations n'existent pas encore en {sprache}. Les titres et la date sont en {sprache}, tes textes restent tels quels.",
+    "en": "Your details are not in {sprache} yet. Headings and date are in {sprache}, your texts stay as they are."
+  },
+  "Unterlagen jetzt auf {sprache}.": {"fr": "Documents désormais en {sprache}.", "en": "Documents now in {sprache}."},
+  "Mit «Unterlagen erstellen» entstehen Lebenslauf und Anschreiben auf {sprache}.": {
+    "fr": "«\u00a0Créer les documents\u00a0» produit le CV et la lettre de motivation en {sprache}.",
+    "en": "“Create documents” makes the CV and cover letter in {sprache}."
+  },
+  "Das eigene Anschreiben bleibt, wie es ist. Die Sprache gilt für den Lebenslauf.": {
+    "fr": "La lettre de motivation téléversée reste telle quelle. La langue s'applique au CV.",
+    "en": "Your own cover letter stays as it is. The language applies to the CV."
+  },
+  "Das Anschreiben ist noch auf {sprache}.": {
+    "fr": "La lettre de motivation est encore en {sprache}.",
+    "en": "The cover letter is still in {sprache}."
+  },
+  "Auf {sprache} neu entwerfen": {"fr": "Rédiger à nouveau en {sprache}", "en": "Draft again in {sprache}"},
+  "Selbst ändern": {"fr": "Modifier moi-même", "en": "Change it myself"},
+  "Mit dem Wechsel ist die Freigabe aufgehoben.": {
+    "fr": "Avec ce changement, la validation est annulée.",
+    "en": "The change cancels the approval."
+  }
+}
