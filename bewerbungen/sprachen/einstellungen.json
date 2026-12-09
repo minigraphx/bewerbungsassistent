@@ -509,5 +509,206 @@
   "bewerben oder verwerfen": {"fr": "postuler ou écarter", "en": "apply or discard"},
   "Antwort abwarten": {"fr": "Attendre la réponse", "en": "Wait for the reply"},
   "nachfragen ab {datum}": {"fr": "relancer dès le {datum}", "en": "follow up from {datum}"},
-  "bis {datum}": {"fr": "jusqu'au {datum}", "en": "by {datum}"}
+  "bis {datum}": {"fr": "jusqu'au {datum}", "en": "by {datum}"},
+
+  "App entfernen": {
+    "fr": "Retirer l'app",
+    "en": "Remove the app"
+  },
+  "App entfernen …": {
+    "fr": "Retirer l'app…",
+    "en": "Remove the app…"
+  },
+  "Entfernt, was die App ausserhalb des Datenordners auf diesem Computer angelegt hat: Einstellungen und Protokoll, den Zugang zur KI im Schlüsselbund, die Verbindung zur Browser-Erweiterung, das Öffnen von Einladungslinks und den Eintrag in Claude Desktop.": {
+    "fr": "Retire ce que l'app a créé sur cet ordinateur en dehors du dossier de données\u00a0: paramètres et journal, l'accès à l'IA dans le trousseau, la connexion à l'extension du navigateur, l'ouverture des liens d'invitation et l'entrée dans Claude Desktop.",
+    "en": "Removes what the app created on this computer outside the data folder: settings and log, the AI access in the keychain, the connection to the browser extension, the opening of invitation links and the entry in Claude Desktop."
+  },
+  "Entfernt, was die App ausserhalb des Datenordners auf diesem Computer angelegt hat: Einstellungen und Protokoll, den Zugang zur KI im Schlüsselbund, die Verbindung zur Browser-Erweiterung, das Öffnen von Einladungslinks und den Eintrag in Claude Desktop, unter Linux auch den Eintrag im Menü.": {
+    "fr": "Retire ce que l'app a créé sur cet ordinateur en dehors du dossier de données\u00a0: paramètres et journal, l'accès à l'IA dans le trousseau, la connexion à l'extension du navigateur, l'ouverture des liens d'invitation et l'entrée dans Claude Desktop, sous Linux aussi l'entrée dans le menu.",
+    "en": "Removes what the app created on this computer outside the data folder: settings and log, the AI access in the keychain, the connection to the browser extension, the opening of invitation links and the entry in Claude Desktop, on Linux also the menu entry."
+  },
+  "Der Datenordner mit Ihren Angaben und Bewerbungen bleibt. Danach schliesst sich die App, und Sie löschen sie selbst.": {
+    "fr": "Le dossier de données avec vos informations et candidatures reste. Ensuite, l'app se ferme et vous la supprimez vous-même.",
+    "en": "The data folder with your details and applications stays. The app then closes, and you delete it yourself."
+  },
+  "Der Datenordner mit deinen Angaben und Bewerbungen bleibt. Danach schliesst sich die App, und du löschst sie selbst.": {
+    "fr": "Le dossier de données avec tes informations et candidatures reste. Ensuite, l'app se ferme et tu la supprimes toi-même.",
+    "en": "The data folder with your details and applications stays. The app then closes, and you delete it yourself."
+  },
+  "Für ein Update oder eine neue Einrichtung braucht es das nicht.": {
+    "fr": "Pour une mise à jour ou une nouvelle configuration, ce n'est pas nécessaire.",
+    "en": "You don't need this for an update or a new setup."
+  },
+  "App von diesem Computer entfernen?": {
+    "fr": "Retirer l'app de cet ordinateur\u00a0?",
+    "en": "Remove the app from this computer?"
+  },
+  "Das lässt sich nicht rückgängig machen:": {
+    "fr": "Cela ne peut pas être annulé\u00a0:",
+    "en": "This cannot be undone:"
+  },
+  "Der Zugang zur KI geht. Für eine neue Einrichtung brauchen Sie wieder einen Einladungscode.": {
+    "fr": "L'accès à l'IA disparaît. Pour une nouvelle configuration, il vous faudra de nouveau un code d'invitation.",
+    "en": "The AI access goes. A new setup needs an invitation code again."
+  },
+  "Der Zugang zur KI geht. Für eine neue Einrichtung brauchst du wieder einen Einladungscode.": {
+    "fr": "L'accès à l'IA disparaît. Pour une nouvelle configuration, il te faudra de nouveau un code d'invitation.",
+    "en": "The AI access goes. A new setup needs an invitation code again."
+  },
+  "Ihr eigener API-Schlüssel wird aus dem Schlüsselbund gelöscht. Für eine neue Einrichtung geben Sie ihn wieder ein.": {
+    "fr": "Votre clé API personnelle est supprimée du trousseau. Pour une nouvelle configuration, vous la saisirez de nouveau.",
+    "en": "Your personal API key is deleted from the keychain. For a new setup you enter it again."
+  },
+  "Dein eigener API-Schlüssel wird aus dem Schlüsselbund gelöscht. Für eine neue Einrichtung gibst du ihn wieder ein.": {
+    "fr": "Ta clé API personnelle est supprimée du trousseau. Pour une nouvelle configuration, tu la saisiras de nouveau.",
+    "en": "Your personal API key is deleted from the keychain. For a new setup you enter it again."
+  },
+  "Claude Desktop: Der Eintrag der App geht, Ihre übrigen Einstellungen dort bleiben. Die Sicherung, die die App vor ihrem ersten Eintrag angelegt hat, wird gelöscht und lässt sich nicht zurückholen.": {
+    "fr": "Claude Desktop\u00a0: l'entrée de l'app disparaît, vos autres paramètres y restent. La sauvegarde que l'app a faite avant sa première entrée est supprimée et ne peut pas être récupérée.",
+    "en": "Claude Desktop: the app's entry goes, your other settings there stay. The backup the app made before its first entry is deleted and cannot be restored."
+  },
+  "Claude Desktop: Der Eintrag der App geht, deine übrigen Einstellungen dort bleiben. Die Sicherung, die die App vor ihrem ersten Eintrag angelegt hat, wird gelöscht und lässt sich nicht zurückholen.": {
+    "fr": "Claude Desktop\u00a0: l'entrée de l'app disparaît, tes autres paramètres y restent. La sauvegarde que l'app a faite avant sa première entrée est supprimée et ne peut pas être récupérée.",
+    "en": "Claude Desktop: the app's entry goes, your other settings there stay. The backup the app made before its first entry is deleted and cannot be restored."
+  },
+  "Einstellungen, Protokoll, die Verbindung zur Browser-Erweiterung und das Öffnen von Einladungslinks gehen auch.": {
+    "fr": "Les paramètres, le journal, la connexion à l'extension du navigateur et l'ouverture des liens d'invitation disparaissent aussi.",
+    "en": "Settings, log, the connection to the browser extension and the opening of invitation links go too."
+  },
+  "Einstellungen, Protokoll, die Verbindung zur Browser-Erweiterung und das Öffnen von Einladungslinks gehen auch, unter Linux der Eintrag im Menü.": {
+    "fr": "Les paramètres, le journal, la connexion à l'extension du navigateur et l'ouverture des liens d'invitation disparaissent aussi, sous Linux l'entrée dans le menu.",
+    "en": "Settings, log, the connection to the browser extension and the opening of invitation links go too, on Linux the menu entry."
+  },
+  "Ihr Datenordner mit Angaben und Bewerbungen bleibt. Danach schliesst sich die App.": {
+    "fr": "Votre dossier de données avec les informations et candidatures reste. Ensuite, l'app se ferme.",
+    "en": "Your data folder with details and applications stays. The app then closes."
+  },
+  "Dein Datenordner mit Angaben und Bewerbungen bleibt. Danach schliesst sich die App.": {
+    "fr": "Ton dossier de données avec les informations et candidatures reste. Ensuite, l'app se ferme.",
+    "en": "Your data folder with details and applications stays. The app then closes."
+  },
+  "Wird entfernt …": {
+    "fr": "Retrait en cours…",
+    "en": "Removing…"
+  },
+  "Die App ist von diesem Computer entfernt.": {
+    "fr": "L'app est retirée de cet ordinateur.",
+    "en": "The app is removed from this computer."
+  },
+  "Die App ist entfernt, bis auf einen Teil.": {
+    "fr": "L'app est retirée, sauf une partie.",
+    "en": "The app is removed, except for one part."
+  },
+  "Die App ist entfernt, bis auf {anzahl} Teile.": {
+    "fr": "L'app est retirée, sauf {anzahl} parties.",
+    "en": "The app is removed, except for {anzahl} parts."
+  },
+  "Entfernt": {
+    "fr": "Retiré",
+    "en": "Removed"
+  },
+  "Nicht entfernt": {
+    "fr": "Non retiré",
+    "en": "Not removed"
+  },
+  "Einstellungen und Protokoll": {
+    "fr": "Paramètres et journal",
+    "en": "Settings and log"
+  },
+  "Zugang zur KI im Schlüsselbund": {
+    "fr": "Accès à l'IA dans le trousseau",
+    "en": "AI access in the keychain"
+  },
+  "Eintrag in Claude Desktop und seine Sicherung": {
+    "fr": "Entrée dans Claude Desktop et sa sauvegarde",
+    "en": "Entry in Claude Desktop and its backup"
+  },
+  "Verbindung zur Browser-Erweiterung": {
+    "fr": "Connexion à l'extension du navigateur",
+    "en": "Connection to the browser extension"
+  },
+  "Öffnen von Einladungslinks": {
+    "fr": "Ouverture des liens d'invitation",
+    "en": "Opening of invitation links"
+  },
+  "Eintrag im Menü": {
+    "fr": "Entrée dans le menu",
+    "en": "Menu entry"
+  },
+  "Zugang zur KI im Schlüsselbund: Der Schlüsselbund ist gesperrt. Entsperren Sie ihn. Dann die App starten, in der Einrichtung den Datenordner wieder wählen und unter Einstellungen › Erweitert nochmals «App entfernen» wählen.": {
+    "fr": "Accès à l'IA dans le trousseau\u00a0: le trousseau est verrouillé. Déverrouillez-le. Puis lancer l'app, choisir de nouveau le dossier de données dans la configuration et choisir encore une fois «\u00a0Retirer l'app\u00a0» sous Paramètres › Avancé.",
+    "en": "AI access in the keychain: the keychain is locked. Unlock it. Then start the app, choose the data folder again in the setup and choose “Remove the app” once more under Settings › Advanced."
+  },
+  "Zugang zur KI im Schlüsselbund: Der Schlüsselbund ist gesperrt. Entsperre ihn. Dann die App starten, in der Einrichtung den Datenordner wieder wählen und unter Einstellungen › Erweitert nochmals «App entfernen» wählen.": {
+    "fr": "Accès à l'IA dans le trousseau\u00a0: le trousseau est verrouillé. Déverrouille-le. Puis lancer l'app, choisir de nouveau le dossier de données dans la configuration et choisir encore une fois «\u00a0Retirer l'app\u00a0» sous Paramètres › Avancé.",
+    "en": "AI access in the keychain: the keychain is locked. Unlock it. Then start the app, choose the data folder again in the setup and choose “Remove the app” once more under Settings › Advanced."
+  },
+  "Einstellungen und Protokoll: Eine Datei war noch offen. Löschen Sie den Ordner {pfad} selbst.": {
+    "fr": "Paramètres et journal\u00a0: un fichier était encore ouvert. Supprimez vous-même le dossier {pfad}.",
+    "en": "Settings and log: a file was still open. Delete the folder {pfad} yourself."
+  },
+  "Einstellungen und Protokoll: Eine Datei war noch offen. Lösche den Ordner {pfad} selbst.": {
+    "fr": "Paramètres et journal\u00a0: un fichier était encore ouvert. Supprime toi-même le dossier {pfad}.",
+    "en": "Settings and log: a file was still open. Delete the folder {pfad} yourself."
+  },
+  "{teil}: Das ging nicht. Die App nochmals starten, in der Einrichtung den Datenordner wieder wählen und unter Einstellungen › Erweitert nochmals «App entfernen» wählen.": {
+    "fr": "{teil}\u00a0: cela n'a pas fonctionné. Relancer l'app, choisir de nouveau le dossier de données dans la configuration et choisir encore une fois «\u00a0Retirer l'app\u00a0» sous Paramètres › Avancé.",
+    "en": "{teil}: that did not work. Start the app again, choose the data folder again in the setup and choose “Remove the app” once more under Settings › Advanced."
+  },
+  "Zum Schluss": {
+    "fr": "Pour finir",
+    "en": "To finish"
+  },
+  "Die Browser-Erweiterung entfernen Sie in Chrome oder Edge unter Erweiterungen.": {
+    "fr": "Retirez l'extension dans Chrome ou Edge, sous Extensions.",
+    "en": "Remove the browser extension in Chrome or Edge under Extensions."
+  },
+  "Die Browser-Erweiterung entfernst du in Chrome oder Edge unter Erweiterungen.": {
+    "fr": "Retire l'extension dans Chrome ou Edge, sous Extensions.",
+    "en": "Remove the browser extension in Chrome or Edge under Extensions."
+  },
+  "Die App selbst: Im Startmenü mit der rechten Maustaste auf Bewerbungsbegleiter klicken und «Deinstallieren» wählen.": {
+    "fr": "L'app elle-même\u00a0: dans le menu Démarrer, cliquer avec le bouton droit sur Bewerbungsbegleiter et choisir «\u00a0Désinstaller\u00a0».",
+    "en": "The app itself: in the Start menu, right-click Bewerbungsbegleiter and choose “Uninstall”."
+  },
+  "Die App selbst: Bewerbungsbegleiter aus dem Ordner Programme in den Papierkorb ziehen.": {
+    "fr": "L'app elle-même\u00a0: faire glisser Bewerbungsbegleiter du dossier Applications vers la Corbeille.",
+    "en": "The app itself: drag Bewerbungsbegleiter from the Applications folder to the Bin."
+  },
+  "Die App selbst: die Datei {appimage} löschen, mit der Sie die App starten.": {
+    "fr": "L'app elle-même\u00a0: supprimer le fichier {appimage} avec lequel vous lancez l'app.",
+    "en": "The app itself: delete the file {appimage} you start the app with."
+  },
+  "Die App selbst: die Datei {appimage} löschen, mit der du die App startest.": {
+    "fr": "L'app elle-même\u00a0: supprimer le fichier {appimage} avec lequel tu lances l'app.",
+    "en": "The app itself: delete the file {appimage} you start the app with."
+  },
+  "Ihr Datenordner bleibt unter {pfad}. Brauchen Sie ihn nicht mehr, löschen Sie ihn selbst; eine neue Einrichtung übernimmt ihn sonst.": {
+    "fr": "Votre dossier de données reste sous {pfad}. Si vous n'en avez plus besoin, supprimez-le vous-même\u00a0; sinon, une nouvelle configuration le reprend.",
+    "en": "Your data folder stays at {pfad}. If you no longer need it, delete it yourself; otherwise a new setup takes it over."
+  },
+  "Dein Datenordner bleibt unter {pfad}. Brauchst du ihn nicht mehr, lösche ihn selbst; eine neue Einrichtung übernimmt ihn sonst.": {
+    "fr": "Ton dossier de données reste sous {pfad}. Si tu n'en as plus besoin, supprime-le toi-même\u00a0; sinon, une nouvelle configuration le reprend.",
+    "en": "Your data folder stays at {pfad}. If you no longer need it, delete it yourself; otherwise a new setup takes it over."
+  },
+  "Die App ist geschlossen. Dieses Fenster können Sie jetzt schliessen.": {
+    "fr": "L'app est fermée. Vous pouvez maintenant fermer cette fenêtre.",
+    "en": "The app is closed. You can close this window now."
+  },
+  "Die App ist geschlossen. Dieses Fenster kannst du jetzt schliessen.": {
+    "fr": "L'app est fermée. Tu peux maintenant fermer cette fenêtre.",
+    "en": "The app is closed. You can close this window now."
+  },
+  "Pfad kopieren": {
+    "fr": "Copier le chemin",
+    "en": "Copy path"
+  },
+  "Der Zugang zur KI im Schlüsselbund geht, falls einer gespeichert ist. Für eine neue Einrichtung brauchen Sie dann wieder einen Einladungscode oder Ihren eigenen API-Schlüssel.": {
+    "fr": "L'accès à l'IA dans le trousseau disparaît, s'il y en a un. Pour une nouvelle configuration, il vous faudra alors de nouveau un code d'invitation ou votre clé API personnelle.",
+    "en": "The AI access in the keychain goes, if there is one. A new setup then needs an invitation code or your personal API key again."
+  },
+  "Der Zugang zur KI im Schlüsselbund geht, falls einer gespeichert ist. Für eine neue Einrichtung brauchst du dann wieder einen Einladungscode oder deinen eigenen API-Schlüssel.": {
+    "fr": "L'accès à l'IA dans le trousseau disparaît, s'il y en a un. Pour une nouvelle configuration, il te faudra alors de nouveau un code d'invitation ou ta clé API personnelle.",
+    "en": "The AI access in the keychain goes, if there is one. A new setup then needs an invitation code or your personal API key again."
+  }
 }

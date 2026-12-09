@@ -57,7 +57,7 @@ def launcher(paths: Paths, platform: str, source_dir: pathlib.Path, python: path
     return script
 
 
-def _manifest_dirs(platform: str, home: pathlib.Path) -> list[pathlib.Path]:
+def manifest_dirs(platform: str, home: pathlib.Path) -> list[pathlib.Path]:
     """Folders of installed browsers; a browser installed later is found on the next start."""
     if platform == "darwin":
         base = home / "Library" / "Application Support"
@@ -89,10 +89,22 @@ def forget_old_host(platform: str = sys.platform, home: pathlib.Path | None = No
             for key in WINDOWS_KEYS:
                 delete_registry(key)
             return
-        for folder in _manifest_dirs(platform, home or pathlib.Path.home()):
+        for folder in manifest_dirs(platform, home or pathlib.Path.home()):
             (folder / f"{OLD_HOST_NAME}.json").unlink(missing_ok=True)
     except OSError as error:
         log.warning("Native Messaging: alter Eintrag nicht entfernt (%s)", error)
+
+
+def unregister(platform: str, home: pathlib.Path, delete_registry_tree: Callable[[str], bool]) -> bool:
+    """Remove the host under its new and old name from every browser (#359); True if there was one."""
+    names = (HOST_NAME, OLD_HOST_NAME)
+    if platform == "win32":
+        return any([delete_registry_tree(rf"{key}\{name}") for key in WINDOWS_KEYS for name in names])
+    found = [folder / f"{name}.json" for folder in manifest_dirs(platform, home) for name in names]
+    found = [path for path in found if path.is_file()]
+    for path in found:
+        path.unlink()
+    return bool(found)
 
 
 def register(paths: Paths, executable: pathlib.PurePath, platform: str = sys.platform, home: pathlib.Path | None = None,
@@ -107,7 +119,7 @@ def register(paths: Paths, executable: pathlib.PurePath, platform: str = sys.pla
             set_registry(key, str(target))
         return list(WINDOWS_KEYS)
     written = []
-    for folder in _manifest_dirs(platform, home or pathlib.Path.home()):
+    for folder in manifest_dirs(platform, home or pathlib.Path.home()):
         try:
             folder.mkdir(exist_ok=True)
             (folder / MANIFEST_FILE).write_text(text, encoding="utf-8")

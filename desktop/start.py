@@ -25,6 +25,7 @@ import native_messaging
 import ports
 import presence
 import redirect_page
+import removal
 import rename_migration
 import settings
 import setup
@@ -173,6 +174,8 @@ def main(argv: list[str] | None = None) -> int:
         paths = settings.Paths(settings.app_dir())
         _setup_logging(paths)
         return mcp_server.main(paths)
+    if removal.invoked(raw):
+        return removal.run_switch()
     args = parse(argv)
     if args.selbsttest:
         import selftest
@@ -317,6 +320,7 @@ def serve(paths: settings.Paths, code: str | None, open_browser: bool = True,
     import routes_angaben
     import routes_browser
     import routes_claude
+    import routes_removal
     import routes_setup
     data = start_folder(paths)
     holder: dict = {}
@@ -332,10 +336,12 @@ def serve(paths: settings.Paths, code: str | None, open_browser: bool = True,
     claude_get, claude_post = routes_claude.make_routes(claude_routes(paths))
     entry = lambda page: f"{holder['server'].url}{page}?t={holder['server'].token}"
     browser_get, browser_post = routes_browser.make_routes(routes_browser.BrowserRoutes(paths=paths, entry=entry))
+    removal_get, removal_post = routes_removal.make_routes(
+        routes_removal.RemovalRoutes(paths=paths, stop_soon=controls.stop_soon))
     pages = presence.Presence()
     pages_get, pages_post = presence.make_routes(pages)
-    get = {**app_get, **setup_get, **angaben_get, **claude_get, **browser_get, **pages_get}
-    post = {**app_post, **setup_post, **angaben_post, **claude_post, **browser_post, **pages_post}
+    get = {**app_get, **setup_get, **angaben_get, **claude_get, **browser_get, **removal_get, **pages_get}
+    post = {**app_post, **setup_post, **angaben_post, **claude_post, **browser_post, **removal_post, **pages_post}
     try:
         context = app.erstelle_kontext(data)
         access = ExtensionAccess(paths.extensions, native_messaging.EXTENSION_IDS, version.VERSION)
