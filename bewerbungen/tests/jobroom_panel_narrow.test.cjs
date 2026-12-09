@@ -251,8 +251,6 @@ for (const language of LANGUAGES) {
           assert.ok(row.buttonBox.left >= row.valueBox.right - SUB_PIXEL, `«${row.label}»: Copy is right of the value box`);
           assert.ok(row.buttonBox.top < row.valueBox.bottom && row.buttonBox.bottom > row.valueBox.top, `«${row.label}»: Copy is beside the value box`);
           assert.ok(Math.abs(row.buttonBox.right - panel.right) <= SUB_PIXEL, `«${row.label}»: Copy ends at the panel's right edge`);
-        } else {
-          assert.ok(Math.abs(row.valueBox.right - panel.right) <= SUB_PIXEL, `«${row.label}»: without Copy the value box takes the whole width`);
         }
         assertWordsWhole(row);
       }
@@ -279,6 +277,27 @@ for (const language of LANGUAGES) {
         "the address breaks after the comma, postcode and town together");
       assertCopies(rows);
     });
+}
+
+/** The box of a missing value is exactly as wide as the filled ones, and nothing stands in its Copy column (#530). */
+function assertMissingLinesUp(rows) {
+  const filled = rows.find(row => row.buttonBox);
+  const missing = rows.filter(row => row.missing);
+  assert.equal(missing.length, 1, "the contact person is missing");
+  for (const row of missing) {
+    assert.ok(Math.abs(row.valueBox.left - filled.valueBox.left) <= SUB_PIXEL, `«${row.label}»: «${row.value}» starts with the filled boxes`);
+    assert.ok(Math.abs(row.valueBox.width - filled.valueBox.width) <= SUB_PIXEL,
+      `«${row.label}»: «${row.value}» is ${row.valueBox.width} px wide, as the filled boxes (${filled.valueBox.width} px)`);
+    assert.ok(row.valueBox.right <= filled.buttonBox.left + SUB_PIXEL, `«${row.label}»: its Copy column stays empty`);
+  }
+}
+
+for (const language of LANGUAGES) {
+  for (const width of [NARROW_PX, WIDE_PX]) {
+    test(`in ${language} at ${width} px the missing value is as wide as the filled ones, its Copy column empty`, { skip: SKIP }, () => {
+      assertMissingLinesUp(measure(language, width).rows);
+    });
+  }
 }
 
 for (const language of ["de", "en"]) {

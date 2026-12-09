@@ -75,12 +75,14 @@
       <option value="Lehrstelle">Nur Lehrstellen</option>
       <option value="Schnupperlehre">Nur Schnupperlehren</option>
     </select>
-    <label class="search__order" id="sortierung-titel" for="sortierung">Reihenfolge</label>
-    <select class="input search__kind" id="sortierung">
-      <option value="note">Nach Note der KI</option>
-      <option value="eigene">Nach eigener Bewertung</option>
-      <option value="datum">Nach Datum</option>
-    </select>
+    <div class="search__sort">
+      <label class="search__order" id="sortierung-titel" for="sortierung">Reihenfolge</label>
+      <select class="input search__kind" id="sortierung">
+        <option value="note">Nach Note der KI</option>
+        <option value="eigene">Nach eigener Bewertung</option>
+        <option value="datum">Nach Datum</option>
+      </select>
+    </div>
     <details class="grade-help search__help"><summary data-text="suche.notenhilfe-titel">Wie lese ich die Note?</summary><p data-text="suche.notenhilfe">Schweizer Noten: 6 ist die beste, 1 die schlechteste Note, halbe Noten sind möglich. Ab 4 passt die Stelle genügend. Die Note ist eine Einschätzung der KI und kann falsch sein.</p></details>
   </div>
 

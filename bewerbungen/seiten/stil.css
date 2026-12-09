@@ -636,8 +636,10 @@ th[aria-sort="descending"] .table__sort::after { content: "↓"; }
 .claim[data-evidence="gap"] .claim__source { color: var(--warning); font-weight: 500; }
 
 /* ---------- CopyField ---------- */
-.copy-list { display: grid; gap: var(--space-2); margin: 0; }
-.copy-row { display: grid; grid-template-columns: minmax(120px, 180px) 1fr auto; gap: var(--space-2) var(--space-3); align-items: center; }
+/* #530: the rows share the list's columns (subgrid), so a missing value is as wide as the filled ones and its Copy
+   column stays empty instead of each row sizing its own */
+.copy-list { display: grid; grid-template-columns: minmax(120px, 180px) 1fr auto; gap: var(--space-2) var(--space-3); margin: 0; }
+.copy-row { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; row-gap: var(--space-2); align-items: center; }
 .copy-row dt { font: 500 14px/20px var(--font-sans); color: var(--text-strong); }
 .copy-row dd { display: contents; }
 .copy-row__value { padding: 6px var(--space-2); border-radius: var(--radius-sm); background: var(--surface-subtle); overflow-wrap: anywhere; }
@@ -874,8 +876,8 @@ label.check input { margin-top: 3px; }
 .copy-row__whole { display: inline-block; max-width: 100%; overflow-wrap: anywhere; }
 @media (max-width: 559px) {
   /* the row gap beside Copy too: with Kopieren at 380 px it leaves a domain like beispiel-energie.example whole */
-  .copy-list .copy-row { grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--space-2); }
-  .copy-list .copy-row dt, .copy-list .copy-row__value--missing { grid-column: 1 / -1; }
+  .copy-list { grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--space-2); }
+  .copy-list .copy-row dt { grid-column: 1 / -1; }
 }
 .facts { display: grid; grid-template-columns: auto 1fr; gap: 4px var(--space-3); margin: 0; font-size: 14px; line-height: 20px; }
 .facts dt { color: var(--text-muted); }
@@ -919,7 +921,10 @@ label.check input { margin-top: 3px; }
 .search__professions { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); align-items: center; }
 .search__professions h2 { margin: 0; padding: 0; border: 0; font: 500 14px/20px var(--font-sans); color: var(--text-strong); }
 .search__professions .field__hint, .search__professions .sterne-liste { margin: 0; }
-.search__bar { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: center; }
+/* #531: the sort moves to its own line as a whole when the tabs need the room, and keeps 24 px from them either way */
+.search__bar { display: flex; flex-wrap: wrap; gap: var(--space-5); align-items: center; }
+.search__sort { display: flex; align-items: center; gap: var(--space-3); }
+.search__sort:not(:has(> :not([hidden]))) { display: none; }
 .search__bar .btn-row:empty { display: none; }
 .search__help { margin-left: auto; }
 .search__companies { font-size: 14px; line-height: 20px; }
