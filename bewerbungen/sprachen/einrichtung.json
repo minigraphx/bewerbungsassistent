@@ -38,11 +38,11 @@
     "fr": "Comment l'app doit-elle s'adresser à vous\u00a0?",
     "en": "How should the app address you?"
   },
-  "Mit Sie (Vorgabe)": {"fr": "Vous (par défaut)", "en": "Formal (default)"},
-  "Mit du": {"fr": "Tu", "en": "Informal"},
+  "Mit Sie (Vorgabe)": {"fr": "Vous (par défaut)", "en": "Formal: “Sie” in German, “vous” in French (default)"},
+  "Mit du": {"fr": "Tu", "en": "Informal: “du” in German, “tu” in French"},
   "Bei Lehrstellen spricht die App mit du.": {
     "fr": "Pour les places d'apprentissage, l'app tutoie.",
-    "en": "For apprenticeships, the app is always informal."
+    "en": "For apprenticeships, the app's texts are addressed to the young person (“du” in German, “tu” in French)."
   },
   "Beim RAV gemeldet?": {"fr": "Inscription à l'ORP\u00a0?", "en": "Registered with the RAV?"},
   "Ja": {"fr": "Oui", "en": "Yes"},
