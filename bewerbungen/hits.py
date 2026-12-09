@@ -764,10 +764,10 @@ class Hits:
     def save_run(self, summary: dict, today: datetime.date) -> dict:
         """The run as the page shows it; each portal without a problem also counts as its last success (G32).
 
-        A reason code alone (`grund`, #520) is a problem too: the portal's run ended early.
+        A reason code alone (`grund`, #520) is a problem too: the portal's run ended early; so are notes (#547).
         """
         succeeded = {name: today.isoformat() for name, portal in summary.get("portale", {}).items()
-                     if not (portal.get("problem") or portal.get("grund"))}
+                     if not (portal.get("problem") or portal.get("grund") or portal.get("notizen"))}
         run = {"datum": today.isoformat(), **summary, LAST_SUCCESS: {**self.last_success(), **succeeded}}
         schreibe_yaml(self.folder / RUN_FILE, run)
         return run

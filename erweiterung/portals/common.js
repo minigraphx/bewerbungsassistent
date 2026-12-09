@@ -69,9 +69,14 @@
     return `${low}–${high} %`;
   }
 
+  /** A portal's HTTP status: the text for the log and the missing ads (#527), the number for the run's note (#547). */
+  function statusError(status) {
+    return Object.assign(new Error(`Antwort ${status}`), { status });
+  }
+
   async function fetchJson(url, options = {}) {
     const response = await fetch(url, { credentials: 'include', ...options });
-    if (!response.ok) throw new Error(`Antwort ${response.status}`);
+    if (!response.ok) throw statusError(response.status);
     try {
       return await response.json();
     } catch (error) {
@@ -81,7 +86,7 @@
 
   async function fetchPage(url) {
     const response = await fetch(url, { credentials: 'include' });
-    if (!response.ok) throw new Error(`Antwort ${response.status}`);
+    if (!response.ok) throw statusError(response.status);
     return new DOMParser().parseFromString(await response.text(), 'text/html');
   }
 

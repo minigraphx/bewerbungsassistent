@@ -113,9 +113,9 @@
 
   async function list(query, page) {
     const job = common.bestProfession(query.keyword, await professionList(), (option) => option.label);
-    if (!job) throw new Error(`Den Beruf „${query.keyword}“ kennt yousty nicht unter diesem Namen.`);
+    if (!job) throw Object.assign(new Error(`Den Beruf „${query.keyword}“ kennt yousty nicht unter diesem Namen.`), { code: 'beruf-unbekannt' });
     if (query.place && page === 1 && !(await knownPlace(query.place))) {
-      throw new Error(`Den Ort „${query.place}“ kennt yousty nicht.`);
+      throw Object.assign(new Error(`Den Ort „${query.place}“ kennt yousty nicht.`), { code: 'ort-unbekannt' });
     }
     return parseList(await common.fetchPage(searchUrl(query, job.id, page)), query, page);
   }

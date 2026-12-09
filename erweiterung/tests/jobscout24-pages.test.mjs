@@ -230,5 +230,5 @@ test('an ad without readable text is sent once, so the app keeps it and later ru
   const plan = { portale: ['jobscout24'], stichworte: ['Kursplanerin'], nischen: [], kantone_jobscout24: ['BE'], max_seiten: 1 };
   const summary = await searchPortal('jobscout24', plan, { app, browser, report: () => {}, sleep: async () => {} });
   assert.deepEqual(sent.map((h) => [h.portal_id, h.text]), [['a1', '']]);
-  assert.equal(summary.problem, '1 Inserate ohne lesbaren Text.');
+  assert.deepEqual(summary.notizen, [{ code: 'ohne-text', anzahl: 1 }]);
 });

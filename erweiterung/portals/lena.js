@@ -96,11 +96,11 @@
   async function searchUrl(query) {
     const profession = await suggestion(PROFESSION_FIELD, searchTerms(query.keyword),
       (found) => common.bestProfession(query.keyword, found, (option) => option.label));
-    if (!profession) throw new Error(`Den Beruf „${query.keyword}“ kennt LENA nicht unter diesem Namen.`);
+    if (!profession) throw Object.assign(new Error(`Den Beruf „${query.keyword}“ kennt LENA nicht unter diesem Namen.`), { code: 'beruf-unbekannt' });
     const params = new URLSearchParams();
     if (query.place) {
       const place = await suggestion(PLACE_FIELD, [query.place], pickPlace);
-      if (!place) throw new Error(`Den Ort „${query.place}“ kennt LENA nicht.`);
+      if (!place) throw Object.assign(new Error(`Den Ort „${query.place}“ kennt LENA nicht.`), { code: 'ort-unbekannt' });
       params.set('mode', 'city');
       params.set('location', place.value);
       params.set('radius', String(query.radius));

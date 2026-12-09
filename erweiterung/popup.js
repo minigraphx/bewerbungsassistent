@@ -3,6 +3,7 @@
 // «App öffnen» follow the app's language (start-words.js, #409).
 import { describePlan, describeRun } from './lib/progress.js';
 import { lastSearch, portalRows, textSet, words } from './lib/popup-view.js';
+import { popupWords } from './lib/popup-words.js';
 import { START_KEY, openLink, startView } from './lib/app-start.js';
 import { browserName } from './lib/local-app.js';
 import { LINK_SYSTEMS, newLinkCode } from './lib/link-pairing.js';
@@ -30,7 +31,22 @@ let spoken = 'de';
 
 function wordsFor(answer) {
   spoken = popupLanguage(answer && answer.sprache, browserLanguage());
+  showFixedWords();
   return startWords(spoken, (answer && answer.browser) || link.browser);
+}
+
+/** The words popup.html holds in German, in the popup's language (#547); the page says which (WCAG 3.1.1). */
+function showFixedWords() {
+  const said = popupWords(spoken);
+  document.documentElement.lang = spoken;
+  $('abbrechen').textContent = said.searchAbort;
+  $('suchen').textContent = said.searchStart;
+  $('seite-h').textContent = said.thisPage;
+  $('seite-korrigieren').textContent = said.correct;
+  $('seite-stelle-name').textContent = said.jobLabel;
+  $('seite-firma-name').textContent = said.companyLabel;
+  $('seite-fuss').textContent = said.ratingFoot;
+  $('oeffnen').textContent = said.openHits;
 }
 
 async function system() {
@@ -54,9 +70,9 @@ function setConnection(state, text) {
 }
 
 function showLine(run) {
-  const last = lastSearch(run);
+  const last = lastSearch(run, new Date(), spoken);
   // Without the app nothing is known of the plan, and the notice above says what to do (#409)
-  const line = last.text || (appRunning ? describePlan(plan).text : '');
+  const line = last.text || (appRunning ? describePlan(plan, spoken).text : '');
   $('suche-zeile').textContent = line;
   $('suche-zeile').classList.toggle('fehler', last.problem);
 }
@@ -68,7 +84,7 @@ function showRun(run) {
   $('suchen').hidden = running;
   $('suche-zeile').hidden = running;
   if (running) {
-    const rows = portalRows(plan, run);
+    const rows = portalRows(plan, run, spoken);
     $('balken').replaceChildren(...rows.map((row) => {
       const part = el('span');
       part.dataset.state = row.state;
@@ -80,7 +96,7 @@ function showRun(run) {
       item.append(el('span', '', row.name), el('span', 'portal__state', row.text));
       return item;
     }));
-    $('lauf-hinweis').textContent = rows.length ? words(set).keepBrowsing : describeRun(run, spoken).step;
+    $('lauf-hinweis').textContent = rows.length ? words(set, spoken).keepBrowsing : describeRun(run, spoken).step;
     return;
   }
   showLine(run);
@@ -168,7 +184,7 @@ async function showClosed(answer) {
   $('suche').hidden = false;
   $('suchen').disabled = true;
   showRun(answer.lauf || null);
-  await showOpenPage(null, textSet(plan), { locked: true });
+  await showOpenPage(null, textSet(plan), { locked: true, spoken });
 }
 
 async function connect() {
@@ -191,12 +207,12 @@ async function connect() {
   $('code').hidden = true;
   $('fuss').hidden = false;
   $('suche').hidden = false;
-  $('suche-titel').textContent = plan && plan.art === 'lehrstelle' ? describePlan(plan).button : words(set).title;
+  $('suche-titel').textContent = plan && plan.art === 'lehrstelle' ? describePlan(plan, spoken).button : words(set, spoken).title;
   // Not storage.session: a worker the browser stopped leaves „laeuft“ there; status() says what the page sees (#148).
   const run = answer.lauf || null;
   $('suchen').disabled = Boolean(run && run.zustand === 'laeuft');
   showRun(run);
-  await showOpenPage(answer.app, set);
+  await showOpenPage(answer.app, set, { spoken });
 }
 
 $('suchen').addEventListener('click', async () => {
@@ -211,7 +227,7 @@ $('suchen').addEventListener('click', async () => {
 
 $('abbrechen').addEventListener('click', async () => {
   $('abbrechen').disabled = true;
-  $('lauf-hinweis').textContent = 'Die Suche hört nach dem laufenden Schritt auf.';
+  $('lauf-hinweis').textContent = popupWords(spoken).stopping;
   await chrome.runtime.sendMessage({ art: 'suche-stoppen' }).catch(() => null);
 });
 

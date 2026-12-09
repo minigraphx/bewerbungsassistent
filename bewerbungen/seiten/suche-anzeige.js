@@ -150,17 +150,20 @@
       const rest = hinweise.reduce((text, h) => text.split(h).join(""), problem).trim();
       return !rest || (problem.endsWith(rest) && hinweise.some(h => h.startsWith(rest)));
     };
+    const gezeigt = (name, p) => (p.problem && !(name === "jobscout24" && nurHinweise(p.problem)) ? p.problem : "");
+    const hatNotizen = p => Array.isArray(p.notizen) && p.notizen.length > 0;
     return Object.entries(portale || {})
-      .filter(([name, p]) => p.grund || (p.problem && !(name === "jobscout24" && nurHinweise(p.problem))))
-      .map(([name, p]) => portalZeile(name, p, nachholen[name], namen[name] || name));
+      .filter(([name, p]) => p.grund || gezeigt(name, p) || hatNotizen(p))
+      .map(([name, p]) => portalZeile(name, { ...p, problem: gezeigt(name, p) }, nachholen[name], namen[name] || name));
   }
 
-  /** A portal's line: with a reason code (#520) its catalog sentence first, then the run's other notes. */
+  /** A portal's line: with a reason code (#520) its catalog sentence first, then the app's own text, then the run's
+   * notes as codes (#547), each in the app language; the catch-up last. */
   function portalZeile(portal, summary, nachholen, name) {
-    if (!summary.grund) return problemZeile(summary.problem, nachholen, portal, name);
     const Status = portalStatus();
-    const notes = summary.problem ? Status.problem(portal, summary.problem, name) : "";
-    const line = [Status.reasonSentence(name, summary.grund), notes].filter(Boolean).join(" ");
+    const text = summary.problem ? Status.problem(portal, summary.problem, name) : "";
+    const line = [summary.grund ? Status.reasonSentence(name, summary.grund) : "", text, ...Status.notes(summary.notizen, name)]
+      .filter(Boolean).join(" ");
     return nachholen ? `${line} ${nachholen}` : line;
   }
 
