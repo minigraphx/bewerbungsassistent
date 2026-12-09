@@ -13,7 +13,8 @@ What the person types or changes keeps to the rules. Since G30 (#181) those rule
 the fields of the CV sections have no limit of length or count (`field_rules`, `entry_limit`; the limits in form.json
 still bound suggestions from documents, prefill.py), a field marked "bilingual" takes {de, en} with each language
 checked as its text, and dates may be full (2024-08-15). Tags keep their rules (G24). Keywords and interests take
-{de, en} as lines since #299, a keyword with a level as {text: {de, en}, level}.
+{de, en} as lines since #299, a keyword with a level as {text: {de, en}, level}. Such a value may hold fr too
+(#98): the page edits de and en and sends fr back as it came (#440).
 """
 import dataclasses
 import json
@@ -32,7 +33,7 @@ TAGGED_LINE_KEYS = frozenset({"text", "tags"})
 LEVELED_LINE_KEYS = frozenset({"text", "level"})
 LEVELS = ("", "1", "2", "3", "4", "5", "6")  # "" leaves a line without level (#123)
 TOP_LEVEL_KEYS = frozenset({"format", "version", "track", "data", "saved"})
-LANGUAGES = ("de", "en")  # of a two-language value, as lebenslauf/README.md writes it
+LANGUAGES = ("de", "en", "fr")  # of a value in several languages, as lebenslauf/README.md writes it; fr since #98
 UNBOUNDED = {"max": math.inf, "maxItems": math.inf}
 
 
