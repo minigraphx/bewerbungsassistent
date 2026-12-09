@@ -1,5 +1,6 @@
 // The browser asks for the access only after a click on a page of the extension (MIN-346); design MIN-369.
-// The words follow the setup of the app, which the service worker remembers when it reads the plan.
+// The words follow the setup of the app, which the service worker remembers when it reads the plan, and the app's
+// language (#96), which it remembers when the app greets it.
 import { permissionText } from './lib/permission-text.js';
 
 const $ = (id) => document.getElementById(id);
@@ -14,8 +15,14 @@ function list(id, lines) {
   }));
 }
 
-const { textsatz } = await chrome.storage.local.get('textsatz').catch(() => ({}));
-const words = permissionText(forSearch ? 'suche' : 'formulare', textsatz);
+const { textsatz, sprache } = await chrome.storage.local.get(['textsatz', 'sprache']).catch(() => ({}));
+const words = permissionText(forSearch ? 'suche' : 'formulare', textsatz, sprache);
+document.documentElement.lang = words.page.sprache;
+document.title = words.page.title;
+$('tut-h').textContent = words.page.doesTitle;
+$('nie-h').textContent = words.page.neverTitle;
+$('erlauben').textContent = words.page.allow;
+$('ablehnen').textContent = words.page.refuse;
 $('frage').textContent = words.question;
 $('text').textContent = words.text;
 list('tut', words.does);
@@ -32,7 +39,7 @@ $('erlauben').addEventListener('click', async () => {
       return;
     }
     if (forSearch) {
-      say('Erlaubt. Die weiteren Seiten kommen bei der nächsten Suche dazu.');
+      say(words.page.allowedSearch);
       return;
     }
     const answer = await chrome.runtime.sendMessage({ art: 'bewerben-weiter' });
@@ -42,6 +49,6 @@ $('erlauben').addEventListener('click', async () => {
     }
     window.close();
   } catch (error) {
-    say(`Das hat nicht geklappt: ${error.message}`);
+    say(words.page.failed(error.message));
   }
 });

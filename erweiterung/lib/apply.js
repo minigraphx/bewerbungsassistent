@@ -1,7 +1,7 @@
 // Forms in tabs (MIN-346): the extension opens what the person chose in the app, fills it, reports the state and
 // records a dispatch only after the person pressed the button. Tab, app and storage come from outside, for the tests.
 
-import { aiLimit, filledTitle, folderText, loginBar, newAddressBar, noFormBar, sentBar, stoppedBar, yoursToSend } from './bar-text.js';
+import { barText } from './bar-text.js';
 
 export const ALL_PAGES = { origins: ['<all_urls>'] };
 const FOLLOW_WAIT_MS = 1500;
@@ -38,10 +38,11 @@ export function mergeReports(frames) {
 }
 
 /** The bar after a report: „5 Felder ausgefüllt, davon 1 Entwurf der KI. 3 offen, …“ and whose the sending is (MIN-369). */
-export function describeReport(merged, set) {
-  if (merged.anmeldung) return { ...loginBar(set), aufmerksamkeit: true, knoepfe: ['stoppen'] };
-  if (!merged.felder) return { ...noFormBar(set), aufmerksamkeit: true, knoepfe: ['abgeschickt', 'ordner', 'stoppen'] };
-  return { titel: filledTitle(merged), text: yoursToSend(set), hinweise: merged.hinweise, farben: true,
+export function describeReport(merged, set, language) {
+  const words = barText(language);
+  if (merged.anmeldung) return { ...words.loginBar(set), aufmerksamkeit: true, knoepfe: ['stoppen'] };
+  if (!merged.felder) return { ...words.noFormBar(set), aufmerksamkeit: true, knoepfe: ['abgeschickt', 'ordner', 'stoppen'] };
+  return { titel: words.filledTitle(merged), text: words.yoursToSend(set), hinweise: merged.hinweise, farben: true,
            knoepfe: ['abgeschickt', 'ordner', 'stoppen'] };
 }
 
@@ -72,9 +73,10 @@ export class ApplyRun {
    * @param {{get: () => Promise<object|null>, set: (request: object|null) => Promise<void>}} deps.pending  a run waiting for the access
    * @param {() => Promise<boolean>} deps.hasPermission
    * @param {(ms: number) => Promise<void>} deps.sleep
+   * @param {() => Promise<string|null>} [deps.language]  the app's language for the bars (#96); German without one
    */
-  constructor({ ask, tabs, store, pending, hasPermission, sleep }) {
-    Object.assign(this, { ask, tabs, store, pending, hasPermission, sleep });
+  constructor({ ask, tabs, store, pending, hasPermission, sleep, language = async () => null }) {
+    Object.assign(this, { ask, tabs, store, pending, hasPermission, sleep, language });
     this.queue = Promise.resolve();
     this.starting = false;
   }
@@ -171,7 +173,8 @@ export class ApplyRun {
     if (!entry) return;
     try {
       const documents = await this.tabs.inject(tabId);
-      if (entry.fremd) await this.tabs.bar(tabId, { ...newAddressBar(entry.textsatz, entry, host), knoepfe: ['hier', 'nicht_hier', 'abgeschickt'] });
+      const words = barText(await this.language());
+      if (entry.fremd) await this.tabs.bar(tabId, { ...words.newAddressBar(entry.textsatz, entry, host), knoepfe: ['hier', 'nicht_hier', 'abgeschickt'] });
       else await this.fill(tabId, entry, documents, true);
     } catch (error) {
       await this.reportFailure(tabId, host, error);
@@ -253,9 +256,11 @@ export class ApplyRun {
       const reached = await this.ask('POST', '/api/bewerben/stand', { id: entry.id, stand: 'ausgefuellt' }).then(() => true, () => false);
       if (reached) await this.updateTab(tabId, (current) => ({ ...current, ausgefuellt: true }));
     }
-    const view = describeReport(merged, entry.textsatz);
+    const language = await this.language();
+    const view = describeReport(merged, entry.textsatz, language);
     const notes = [...new Set([...(view.hinweise || []), ...(entry.ordnerHinweise || [])])];
-    await this.tabs.bar(tabId, { ...view, ...(notes.length ? { hinweise: notes } : {}), ...(entry.ordner ? { pfad: entry.ordner, pfadText: folderText(entry.textsatz) } : {}) });
+    const folder = entry.ordner ? { pfad: entry.ordner, pfadText: barText(language).folderText(entry.textsatz) } : {};
+    await this.tabs.bar(tabId, { ...view, ...(notes.length ? { hinweise: notes } : {}), ...folder });
   }
 
   /** A file of the application of this tab, whole: the extension asks for it in parts below the host's limit. */
@@ -304,7 +309,7 @@ export class ApplyRun {
     const notes = entry.kiHinweise || []; // a warning about the page stays true after a reload
     const fresh = felder.filter((field) => !Object.hasOwn(known, fieldKey(field)));
     if (!fresh.length) return { ...forKeptFields(felder, known), hinweise: notes };
-    if (!(await this.reserveAiRound(tabId))) return { ...forKeptFields(felder, known), hinweise: [...notes, aiLimit(entry.textsatz)] };
+    if (!(await this.reserveAiRound(tabId))) return { ...forKeptFields(felder, known), hinweise: [...notes, barText(await this.language()).aiLimit(entry.textsatz)] };
     const learned = await this.learnFields(tabId, entry, fresh);
     return { ...forKeptFields(felder, learned.kept), hinweise: [...new Set([...learned.known, ...learned.notes])] };
   }
@@ -328,14 +333,15 @@ export class ApplyRun {
     try {
       const answer = await this.ask('POST', '/api/bewerben/abgeschickt', { id: entry.id });
       await this.removeTab(tabId);
-      await this.tabs.end(tabId, sentBar(entry.textsatz, entry.rav !== false, new Date(), answer.hinweise || []));
+      const words = barText(await this.language());
+      await this.tabs.end(tabId, words.sentBar(entry.textsatz, entry.rav !== false, new Date(), answer.hinweise || []));
     } catch (error) {
       await this.showError(tabId, error);
     }
   }
 
   async stop(tabId) {
-    if (await this.removeTab(tabId)) await this.tabs.end(tabId, stoppedBar());
+    if (await this.removeTab(tabId)) await this.tabs.end(tabId, barText(await this.language()).stoppedBar());
   }
 
   async closed(tabId) {

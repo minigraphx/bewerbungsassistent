@@ -1,7 +1,11 @@
 // Words of the bar in a tab (design: Erweiterung-Leisten, MIN-369): a bold first line (titel) and a second line (text),
 // with Sie or du as in the app. No DOM; used by lib/apply.js, lib/rav.js and the service worker, tested in the tests of those.
+// These are the German words; barText gives those of the app's language (#96), French and English in their own files.
 
-const isDu = (set) => set === 'stelle-du' || set === 'lehrstelle-du';
+import { dayOf, isDu } from './text-set.js';
+import { FRENCH } from './bar-text-fr.js';
+import { ENGLISH } from './bar-text-en.js';
+
 const pick = (set, sie, du) => (isDu(set) ? du : sie);
 
 function plural(count, one, many) {
@@ -47,10 +51,6 @@ export function folderText(set) {
   return pick(set, 'Den Dateidialog öffnet der Browser. Wählen Sie dort diesen Ordner:', 'Den Dateidialog öffnet der Browser. Wähle dort diesen Ordner:');
 }
 
-function dayOf(date) {
-  return date.toLocaleDateString('de-CH', { day: '2-digit', month: '2-digit', year: 'numeric' });
-}
-
 /** After „Abgeschickt? Ja“: what is recorded and the next step, the Job-Room only with RAV. */
 export function sentBar(set, rav, now = new Date(), notes = []) {
   const next = rav ? 'Nächster Schritt: im Job-Room eintragen.'
@@ -83,4 +83,48 @@ export function watchingBar(set, portal) {
     text: pick(set, 'Dieser Tab gehört gerade der Suche. Bitte nichts anklicken und nicht schliessen, sonst endet sie. Sie können in einem anderen Tab weiterarbeiten.',
       'Dieser Tab gehört gerade der Suche. Bitte nichts anklicken und nicht schliessen, sonst endet sie. Du kannst in einem anderen Tab weiterarbeiten.'),
   };
+}
+
+/** The words of the bar's own buttons and lines (form/bar.js keeps them as its German fallback, word for word). */
+const UI = Object.freeze({
+  sprache: 'de',
+  knoepfe: Object.freeze({
+    hier: 'Hier ausfüllen', nicht_hier: 'Nicht hier', ordner: 'Dateien im Ordner zeigen', abgeschickt: 'Abgeschickt? Ja',
+    stoppen: 'Nicht mehr ausfüllen', suche_abbrechen: 'Suche abbrechen', rav_ja: 'Eingetragen? Ja', rav_ueberspringen: 'Überspringen',
+    rav_stoppen: 'Beenden', rav_formular: 'Zum Formular',
+  }),
+  legende: Object.freeze(['ausgefüllt', 'offen', 'selbst bestätigen', 'Entwurf der KI, bitte prüfen']),
+  kopieren: 'Ordnerpfad kopieren',
+  kopiert: 'Kopiert',
+  vonHand: 'Bitte von Hand markieren',
+  pfadText: 'Den Dateidialog öffnet der Browser. Dort diesen Ordner wählen:',
+  imDialog: 'Oder die Dateien von dort ins Formular ziehen. Im Dateidialog hilft auch: Mac ⇧⌘G und Pfad einfügen, Windows Pfad ins Feld „Dateiname“.',
+  nachOben: 'Leiste nach oben',
+  nachUnten: 'Leiste nach unten',
+  schliessen: 'Leiste schliessen',
+});
+
+/** The run that enters applications in Job-Room (lib/rav.js). */
+const RAV = Object.freeze({
+  waiting: 'Warte auf das Formular der Arbeitsbemühungen …',
+  noFormTitle: 'Kein Formular für die Arbeitsbemühungen.',
+  noForm: 'Bitte bei Job-Room anmelden, falls nötig, und danach „Zum Formular“ drücken. Erscheint es auch dann nicht, hat sich der Job-Room geändert: bitte von Hand eintragen.',
+  changed: 'Das Formular im Job-Room sieht anders aus als erwartet, darum wurde nichts ausgefüllt. Bitte von Hand eintragen und selbst speichern, oder überspringen.',
+  notRecorded: 'Der Eintrag ist im Job-Room gespeichert, aber in der App nicht vermerkt:',
+  failed: (firma, reason) => `${firma}: ${reason}`,
+  noted: (firma) => `Vermerkt: ${firma}.`,
+  skipped: (firma) => `Übersprungen: ${firma}.`,
+  next: (firma) => `Weiter mit ${firma} …`,
+  done: (entered, skipped) => ({ titel: `Fertig: ${entered} eingetragen, ${skipped} übersprungen.`, text: 'Die Übersicht in der App zeigt es.' }),
+});
+
+const GERMAN = Object.freeze({
+  yoursToSend, filledTitle, loginBar, noFormBar, newAddressBar, folderText, sentBar, stoppedBar, aiLimit, ravEntryBar,
+  watchingBar, ui: UI, rav: RAV,
+});
+const LANGUAGES = Object.freeze({ de: GERMAN, fr: FRENCH, en: ENGLISH });
+
+/** The words of the bars in the app's language; German for any other or none. */
+export function barText(language) {
+  return Object.hasOwn(LANGUAGES, language || '') ? LANGUAGES[language] : GERMAN;
 }

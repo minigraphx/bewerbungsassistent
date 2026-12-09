@@ -14,7 +14,13 @@
   if (!chrome.runtime.getManifest().update_url) document.documentElement.dataset.bewerbungsbegleiterEntpackt = 'true';
   toPage({ art: 'da' });
 
-  const NOT_REACHED = 'Die Erweiterung antwortet nicht. Bitte die Seite neu laden.';
+  // In the language of the app's page, which its <html lang> names when the message is due (#96)
+  const NOT_REACHED = {
+    de: 'Die Erweiterung antwortet nicht. Bitte die Seite neu laden.',
+    fr: "L'extension ne répond pas. Merci de recharger la page.",
+    en: 'The extension is not responding. Please reload the page.',
+  };
+  const notReached = () => NOT_REACHED[String(document.documentElement.lang || '').slice(0, 2).toLowerCase()] || NOT_REACHED.de;
 
   // The browser stops an idle service worker and with it this port; a new worker knows only ports made after it
   // started. So the port is made again before the next message, and the worker sends the current run on connect.
@@ -38,8 +44,8 @@
     connect();
     Promise.resolve()
       .then(() => chrome.runtime.sendMessage(message))
-      .catch(() => ({ fehler: NOT_REACHED }))
-      .then((answer) => toPage({ art: 'antwort', frage: message.art, antwort: answer || { fehler: NOT_REACHED } }));
+      .catch(() => ({ fehler: notReached() }))
+      .then((answer) => toPage({ art: 'antwort', frage: message.art, antwort: answer || { fehler: notReached() } }));
   }
 
   window.addEventListener('message', (event) => {

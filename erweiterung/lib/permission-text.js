@@ -1,5 +1,9 @@
 // Words of the page that asks for access to all pages (design: Erweiterung-Erlauben, MIN-369), for forms and for
-// further sites of the search, with Sie or du. No DOM; tested in tests/popup.test.mjs.
+// further sites of the search, with Sie or du, in the app's language (#96): German here, French and English in
+// permission-text-fr-en.js. No DOM; tested in tests/popup.test.mjs and tests/permission-languages.test.mjs.
+
+import { isDu } from './text-set.js';
+import { ENGLISH, FRENCH } from './permission-text-fr-en.js';
 
 const FORMS = {
   sie: {
@@ -37,18 +41,38 @@ const SEARCH = {
 
 const NEVER = ['etwas abschicken', 'Einwilligungen bestätigen', 'sich anmelden oder Passwörter lesen'];
 
+// The page's own lines, as erlauben.html has them
+const PAGE = {
+  sprache: 'de',
+  title: 'Bewerbungsbegleiter: Erlaubnis',
+  doesTitle: 'Was sie dort tut',
+  neverTitle: 'Was sie nie tut',
+  allow: 'Erlaubnis geben',
+  refuse: 'Nicht erlauben',
+  allowedSearch: 'Erlaubt. Die weiteren Seiten kommen bei der nächsten Suche dazu.',
+  failed: (reason) => `Das hat nicht geklappt: ${reason}`,
+};
+
+/** A job with du searches Stellen, not Lehrstellen. */
+function forJob(du) {
+  return {
+    ...du,
+    text: du.text.replace('Lehrstellen finden', 'Stellen finden'),
+    does: du.does.map((line) => line.replace('Lehrstellen auf', 'Stellenanzeigen auf')),
+  };
+}
+
+const GERMAN = { forms: FORMS, search: { ...SEARCH, duJob: forJob(SEARCH.du) }, never: NEVER, page: PAGE };
+const LANGUAGES = { de: GERMAN, fr: FRENCH, en: ENGLISH };
+
 /**
  * @param {'formulare'|'suche'} purpose
  * @param {string} set  text set from popup-view.textSet; a job with du searches Stellen, not Lehrstellen
+ * @param {string|null} [language]  the app's language; German for any other or none
  */
-export function permissionText(purpose, set) {
-  const address = set === 'stelle-du' || set === 'lehrstelle-du' ? 'du' : 'sie';
-  const base = (purpose === 'suche' ? SEARCH : FORMS)[address];
-  const forJob = purpose === 'suche' && set === 'stelle-du';
-  return {
-    ...base,
-    text: forJob ? base.text.replace('Lehrstellen finden', 'Stellen finden') : base.text,
-    does: forJob ? base.does.map((line) => line.replace('Lehrstellen auf', 'Stellenanzeigen auf')) : base.does,
-    never: NEVER,
-  };
+export function permissionText(purpose, set, language) {
+  const words = Object.hasOwn(LANGUAGES, language || '') ? LANGUAGES[language] : GERMAN;
+  const table = purpose === 'suche' ? words.search : words.forms;
+  const base = purpose === 'suche' && set === 'stelle-du' ? table.duJob : table[isDu(set) ? 'du' : 'sie'];
+  return { ...base, never: words.never, page: words.page };
 }
