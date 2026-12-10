@@ -489,9 +489,7 @@
     // the note follows the summary, so it starts with a space
     if (answer.fehler) return ` ${Texte.t("Die Inserate liessen sich nicht holen: {fehler}", { fehler: answer.fehler })}`;
     if (!answer.fehlgeschlagen) return "";
-    const nichtGeladen = answer.fehlgeschlagen === 1 ? Texte.t("1 Inserate liessen sich nicht laden.")
-      : Texte.t("{anzahl} Inserate liessen sich nicht laden.", { anzahl: answer.fehlgeschlagen });
-    return ` ${nichtGeladen}`;
+    return ` ${logik.nichtGeladenText(answer.fehlgeschlagen)}`;
   }
 
   /** „Alle prüfen“ after the person confirmed: missing texts first, then every hit without a grade. */

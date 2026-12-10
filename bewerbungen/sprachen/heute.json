@@ -285,8 +285,8 @@
   "Frist morgen, {datum}": {"fr": "Délai : demain, {datum}", "en": "Due tomorrow, {datum}"},
   "Frist war am {datum}": {"fr": "Délai dépassé depuis le {datum}", "en": "Was due on {datum}"},
   "Suche vom {datum}": {"fr": "Recherche du {datum}", "en": "Search on {datum}"},
-  "1 neue Treffer ansehen": {"fr": "Voir 1 nouveau résultat", "en": "View 1 new result"},
-  "{anzahl} neue Treffer ansehen": {"fr": "Voir {anzahl} nouveaux résultats", "en": "View {anzahl} new results"},
+  "1\u00a0neuen Treffer ansehen": {"fr": "Voir 1 nouveau résultat", "en": "View 1 new result"},
+  "{anzahl}\u00a0neue Treffer ansehen": {"fr": "Voir {anzahl} nouveaux résultats", "en": "View {anzahl} new results"},
   "Treffer ansehen": {"fr": "Voir les résultats", "en": "View results"},
   "texte:uebersicht.leer.titel": {
     "fr": {"sie": "Commencer à chercher des offres", "du": "Commencer à chercher des offres", "lehrstelle": "Commencer à chercher des places d'apprentissage"},

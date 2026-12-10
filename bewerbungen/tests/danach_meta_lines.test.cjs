@@ -167,7 +167,7 @@ function rowsOf(language) {
         schritt: { art: "abschicken" } })) },
     ];
     const rows = toDos.map((eintrag) => ({ title: title(eintrag), ...under(eintrag, t) }));
-    const hits = { title: texte.t("{anzahl} neue Treffer ansehen", { anzahl: 7 }), parts: [texte.t("Suche vom {datum}", { datum: "16.11.2026" })], job: "" };
+    const hits = { title: texte.t("{anzahl}\u00a0neue Treffer ansehen", { anzahl: 7 }), parts: [texte.t("Suche vom {datum}", { datum: "16.11.2026" })], job: "" };
     return [...rows, hits].map((row) => ({ ...row, language, sentences: row.parts.filter(isSentence) }));
   });
 }
