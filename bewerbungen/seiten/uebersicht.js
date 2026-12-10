@@ -197,7 +197,7 @@
   function trefferZeile() {
     const { anzahl, letzte } = neueTreffer;
     const unter = letzte ? [Texte.t("Suche vom {datum}", { datum: L.datum(letzte.slice(0, 10)) })] : [];
-    const titel = anzahl === 1 ? Texte.t("1 neue Treffer ansehen") : Texte.t("{anzahl} neue Treffer ansehen", { anzahl });
+    const titel = L.neueTrefferTitel(anzahl);
     return DanachRows.row(titel, { parts: unter, job: "" }, el("a", { class: "btn", href: "/treffer" }, Texte.t("Treffer ansehen")), el);
   }
 

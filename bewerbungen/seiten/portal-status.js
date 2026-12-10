@@ -62,14 +62,14 @@
   /** The sentence of a note about the ads of a run. */
   function adNote(note, values) {
     switch (note.code) {
-      case "spaeter": return counted(values.anzahl, () => Texte.t("1 weitere neue Inserate kommen bei der nächsten Suche dran."),
-        () => Texte.t("{anzahl} weitere neue Inserate kommen bei der nächsten Suche dran.", values));
-      case "ohne-text": return counted(values.anzahl, () => Texte.t("1 Inserat ohne lesbaren Text."),
-        () => Texte.t("{anzahl} Inserate ohne lesbaren Text.", values));
-      case "nicht-geladen": return counted(values.anzahl, () => Texte.t("1 Inserate nicht geladen, sie kommen bei der nächsten Suche wieder."),
-        () => Texte.t("{anzahl} Inserate nicht geladen, sie kommen bei der nächsten Suche wieder.", values));
-      case "seite-spaeter": return counted(values.anzahl, () => Texte.t("1 Inserate kommen bei der nächsten Suche."),
-        () => Texte.t("{anzahl} Inserate kommen bei der nächsten Suche.", values));
+      case "spaeter": return counted(values.anzahl, () => Texte.t("1\u00a0weiteres neues Inserat kommt bei der nächsten Suche dran."),
+        () => Texte.t("{anzahl}\u00a0weitere neue Inserate kommen bei der nächsten Suche dran.", values));
+      case "ohne-text": return counted(values.anzahl, () => Texte.t("1\u00a0Inserat ohne lesbaren Text."),
+        () => Texte.t("{anzahl}\u00a0Inserate ohne lesbaren Text.", values));
+      case "nicht-geladen": return counted(values.anzahl, () => Texte.t("1\u00a0Inserat nicht geladen, es kommt bei der nächsten Suche wieder."),
+        () => Texte.t("{anzahl}\u00a0Inserate nicht geladen, sie kommen bei der nächsten Suche wieder.", values));
+      case "seite-spaeter": return counted(values.anzahl, () => Texte.t("1\u00a0Inserat kommt bei der nächsten Suche dran."),
+        () => Texte.t("{anzahl}\u00a0Inserate kommen bei der nächsten Suche dran.", values));
       default: return siteNote(note, values);
     }
   }
@@ -78,8 +78,8 @@
   function siteNote(note, values) {
     switch (note.code) {
       case "ausgesetzt": return Texte.t("{portal} liefert gerade für jede Suche dieselben Stellen. Die App sucht dort darum vorerst nicht; die anderen Portale suchen normal weiter.", values);
-      case "ausgelassen": return counted(values.anzahl, () => Texte.t("1 Suchen ausgelassen (höchstens {hoechstens}).", values),
-        () => Texte.t("{anzahl} Suchen ausgelassen (höchstens {hoechstens}).", values));
+      case "ausgelassen": return counted(values.anzahl, () => Texte.t("1\u00a0Suche ausgelassen (höchstens {hoechstens}).", values),
+        () => Texte.t("{anzahl}\u00a0Suchen ausgelassen (höchstens {hoechstens}).", values));
       case "nichts-gefunden": return Texte.t("Hier wurden keine Stellen gefunden. Bitte im Browser die Seite mit den offenen Stellen öffnen und deren Adresse eintragen.");
       case "ohne-begriffe": return Texte.t("Im Suchprofil fehlen Suchbegriffe für diese Adresse.");
       case "zugriff-fehlt": return Texte.t("Zugriff fehlt. Eine Seite der Erweiterung fragt danach; nach dem Erlauben nochmals suchen.");

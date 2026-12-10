@@ -242,6 +242,11 @@
     const Texte = texts();
     return anzahl === 1 ? Texte.t("{anzahl} Absage", { anzahl }) : Texte.t("{anzahl} Absagen", { anzahl });
   }
+  /** The title of the row for new hits on Heute, one in the singular (#557). */
+  function neueTrefferTitel(anzahl) {
+    const Texte = texts();
+    return anzahl === 1 ? Texte.t("1\u00a0neuen Treffer ansehen") : Texte.t("{anzahl}\u00a0neue Treffer ansehen", { anzahl });
+  }
   // German says „1 verworfen“ and „3 verworfen“ alike; French agrees in number, so one gets its own text (#417).
   function verworfen(anzahl) {
     const Texte = texts();
@@ -503,7 +508,7 @@
       : Texte.t("{bewerbungen} auf „{stand}“ gesetzt. Sie stehen jetzt unter „{ansicht}“.", moved);
   }
 
-  const logik = { ANSICHTEN, STANDARD_ANSICHT, NACHFRAGEN_NACH_TAGEN, ABGESCHLOSSEN, ABGESCHLOSSEN_WORT, datum, plusTage, naechsterSchritt, afterSending,
+  const logik = { neueTrefferTitel, ANSICHTEN, STANDARD_ANSICHT, NACHFRAGEN_NACH_TAGEN, ABGESCHLOSSEN, ABGESCHLOSSEN_WORT, datum, plusTage, naechsterSchritt, afterSending,
                   mitSchritten, grundSchritte, gefiltert, ansichtenZaehlen, gueltigeAnsicht, sortiert, naechsteSortierung, gueltigeSortierung,
                   abgeschlossenZaehlen, abgeschlossenTeil, stehtAn,
                   toggleOne, toggleAll, selectionState, selectedIds, keepKnown, showBulkBar, selectionLabel, stageQuestion, viewOfStage, viewLabel,
