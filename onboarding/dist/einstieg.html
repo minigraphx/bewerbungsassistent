@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-RTtvniDQglSoSIl3l0Kwmowjfgez+hIrtDo1DZ+CG/o='; style-src 'sha256-G+bvFfrHv4rACZ4VtF7v/JVl0fYWCj1QgNW6tsup34s='; font-src 'none'; img-src 'none'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-cze5kKDjWsC0qoyl6X+tLIS/t4rTomOQyfBUvCuyzkE='; style-src 'sha256-nTaBv+vHQPA2T2oZNDJ/BwaXzhvyNH+k/6vxd/snt90='; font-src 'none'; img-src 'none'; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="referrer" content="no-referrer">
 
 <title>Einstieg – Bewerbungsbegleiter</title>
@@ -106,7 +106,7 @@ a:hover { color: var(--accent); }
 #main > section:not(.start--app) {
   background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 24px;
 }
-.group > .hint { margin-bottom: 16px; }
+.group > .hint, #french-note { margin-bottom: 16px; }
 .part + .part { margin-top: 32px; padding-top: 24px; border-top: 1px solid var(--line); }
 .field { margin: 16px 0; }
 label, legend { display: block; font-weight: 500; font-size: 14px; line-height: 20px; margin-bottom: 4px; color: var(--text-strong); }
@@ -2306,6 +2306,7 @@ let existingBasics = []; // in the app: files in the data folder a take-over wou
 let replaceChoices = {}; // in the app: per existing Markdown file "keep" or "replace" (G26)
 let uploadTurn = Promise.resolve(); // in the app: uploads and removals wait for each other
 let appProblem = null; // in the app: why the data folder cannot be used, shown on the first page
+let frenchInCv = false; // in the app: cv.yaml holds French texts the page does not show (#564)
 let uploadsUnderway = 0; // in the app: choices of files not yet in the data folder
 let prefillRun = { running: false, problem: null, report: null }; // in the app: suggestions from documents
 let prefillTurn = 0; // a run that was overtaken by discarding or loading other answers no longer counts
@@ -2347,6 +2348,7 @@ async function loadStored() {
       existingBasics = overview.vorhanden;
       folderTags = Array.isArray(overview.tags) ? overview.tags : [];
       cvAnswers = overview.lebenslauf || null;
+      frenchInCv = overview.franzoesisch === true;
       return;
     }
     const raw = window.localStorage.getItem(STORAGE_KEY);
@@ -2365,7 +2367,10 @@ function takeBasics(basics) {
 
 async function readBasicsAgain() {
   try {
-    takeBasics((await backend.overview()).grundlagen);
+    const overview = await backend.overview();
+    takeBasics(overview.grundlagen);
+    frenchInCv = overview.franzoesisch === true;
+    showFrenchNote();
   } catch (error) {
     setStatus(T("Suchprofil, Stilprofil und Bausteine liessen sich nicht neu lesen: {fehler}", { fehler: error.message }));
     takeBasics(null); // without what is in the files, the next take-over asks per file again (G26)
@@ -2481,8 +2486,32 @@ function render() {
   renderNav(all);
   const main = document.getElementById("main");
   const current = all[step];
-  main.replaceChildren(viewFor(current), navButtons(all));
+  main.replaceChildren(...[frenchNote(), viewFor(current), navButtons(all)].filter(Boolean));
   refreshErrors();
+}
+
+const FRENCH_NOTE_ID = "french-note";
+
+/** The text set of the setup (MIN-369) for a sentence of texte.js: an apprenticeship speaks du. */
+function textSet() {
+  if (!choice) return "stelle-sie";
+  if (choice.track === "apprenticeship") return "lehrstelle-du";
+  return choice.anrede === "du" ? "stelle-du" : "stelle-sie";
+}
+
+/**
+ * One quiet line above every step while cv.yaml holds French texts (#564): the page does not show them yet, and they
+ * stay as they are. Text, not a control: no focus stop, no announcement. Goes once Meine Angaben shows the French.
+ */
+function frenchNote() {
+  if (!backend || !frenchInCv || typeof Texte === "undefined") return null;
+  return el("p", { className: "hint", id: FRENCH_NOTE_ID }, Texte.text("angaben.franzoesisch", textSet()));
+}
+
+/** After a take-over the state is read again: a take-over that left no French takes the line away at once. */
+function showFrenchNote() {
+  const shown = document.getElementById(FRENCH_NOTE_ID);
+  if (shown) shown.hidden = !frenchInCv;
 }
 
 /** Presets (#218) for the sections of the step shown; the last step fills every section before taking over. */

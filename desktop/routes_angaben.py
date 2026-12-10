@@ -131,7 +131,8 @@ def make_routes(state: Setup) -> tuple[dict, dict, dict]:
         return json_antwort({"stand": _read_state(folder), "unterlagen": import_documents.pending_documents(folder),
                              "vorhanden": _existing_basics(folder), "wahl": choice, "lebenslauf": cv_answers,
                              "grundlagen": basics_read.read_back(form, folder, choice["track"], cv_answers),
-                             "tags": known_tags.known_tags(folder, form)})
+                             "tags": known_tags.known_tags(folder, form),
+                             "franzoesisch": cv_read.folder_holds_french(folder)})
 
     def not_taken_over(k, parameter, body):
         stored = _read_state(ready_data_dir(state, k))

@@ -610,5 +610,10 @@
   "Ein Dateiname in der ZIP-Datei ist ungültig.": {"fr": "Un nom de fichier dans le fichier ZIP n'est pas valable.", "en": "A file name in the ZIP file is invalid."},
   "Die Datei ist beschädigt (Eintrag nicht gefunden).": {"fr": "Le fichier est endommagé (entrée introuvable).", "en": "The file is damaged (entry not found)."},
   "Die Datei ist beschädigt (Eintrag abgeschnitten).": {"fr": "Le fichier est endommagé (entrée tronquée).", "en": "The file is damaged (entry cut off)."},
-  "Diese Art der Komprimierung geht nicht ({name}).": {"fr": "Ce type de compression n'est pas accepté ({name}).", "en": "This kind of compression is not supported ({name})."}
+  "Diese Art der Komprimierung geht nicht ({name}).": {"fr": "Ce type de compression n'est pas accepté ({name}).", "en": "This kind of compression is not supported ({name})."},
+
+  "texte:angaben.franzoesisch": {
+    "fr": {"sie": "Certaines informations existent aussi en français. L'app ne les affiche pas encore ici\u00a0; si vous modifiez le texte allemand, le texte français reste tel quel.", "du": "Certaines informations existent aussi en français. L'app ne les affiche pas encore ici\u00a0; si tu modifies le texte allemand, le texte français reste tel quel."},
+    "en": {"sie": "Some of your details also exist in French. The app does not show them here yet; if you change the German text, the French stays as it is."}
+  }
 }

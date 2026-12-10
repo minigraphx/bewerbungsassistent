@@ -19,7 +19,7 @@ from limits import ParallelLimiter, RateLimiter
 from policy import Policy, PolicyError
 from pricing import cost_usd
 from store import Access, Store, StoreError
-from upstream import JSON_TYPE, Upstream, error_body
+from upstream import JSON_TYPE, Reply, Upstream, error_body
 
 MAX_BODY = 2 * 1024 * 1024
 MAX_LOGGED_REASON = 200
@@ -136,19 +136,29 @@ class Handler(http.server.BaseHTTPRequestHandler):
         with self.mediation.upstream.send(payload) as reply:
             headers = {key: value for key, value in (("request-id", reply.request_id),
                                                      ("retry-after", reply.retry_after)) if value}
-            try:
-                if reply.content_type.startswith("text/event-stream"):
+            if reply.content_type.startswith("text/event-stream"):
+                # the usage is complete only after the last event; the app's stream ends when the connection closes,
+                # after this booking
+                try:
                     self._send_stream(reply.status, reply.content_type, reply.chunks, headers)
-                else:
-                    body = b"".join(reply.chunks)
-                    if reply.status >= 400:
-                        log.warning("upstream answered %s %s, request %s", reply.status, _error_type(body), reply.request_id)
-                    self._send(reply.status, body, reply.content_type, headers)
+                finally:
+                    self._book(access, payload, reply)
+                return
+            # booked before the answer goes out, so neither the app nor its next call, past the budget check, can come
+            # before the cost (#565)
+            try:
+                body = b"".join(reply.chunks)
             finally:
-                if reply.status < 400 or reply.usage.output_tokens:
-                    self.mediation.store.record_usage(access, payload["model"], reply.usage,
-                                                      cost_usd(payload["model"], reply.usage), reply.status,
-                                                      reply.request_id, self.mediation.now())
+                self._book(access, payload, reply)
+            if reply.status >= 400:
+                log.warning("upstream answered %s %s, request %s", reply.status, _error_type(body), reply.request_id)
+            self._send(reply.status, body, reply.content_type, headers)
+
+    def _book(self, access: Access, payload: dict, reply: Reply) -> None:
+        if reply.status < 400 or reply.usage.output_tokens:
+            self.mediation.store.record_usage(access, payload["model"], reply.usage,
+                                              cost_usd(payload["model"], reply.usage), reply.status,
+                                              reply.request_id, self.mediation.now())
 
     def _access(self) -> Access:
         token = self.headers.get("x-api-key") or ""

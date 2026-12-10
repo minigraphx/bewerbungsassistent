@@ -5,6 +5,7 @@ import pathlib
 import sqlite3
 import sys
 import threading
+import time
 
 import anthropic
 import httpx2
@@ -177,6 +178,28 @@ def test_app_sdk_works_through_the_mediation_and_costs_are_logged_without_conten
     assert setup["store"].spent("T01", "2026-11") == pytest.approx((1000 * 2 + 200 * 10) / 1_000_000)
     setup["store"]._db.commit()
     assert SECRET_TEXT.encode() not in setup["db"].read_bytes() and b"Kontext" not in setup["db"].read_bytes()
+
+
+def test_the_cost_is_booked_before_the_app_has_its_answer(setup, monkeypatch):
+    """#565: the cost was booked after the answer went out, so the app (or its next call, past the budget check) could
+    come before it. A slow booking makes that race certain."""
+    book = setup["store"].record_usage
+
+    def slow_booking(*args, **kwargs):
+        time.sleep(0.3)
+        book(*args, **kwargs)
+
+    monkeypatch.setattr(setup["store"], "record_usage", slow_booking)
+    client = app_client(setup, access_for(setup))
+
+    ask(client)
+
+    assert setup["store"].spent("T01", "2026-11") == pytest.approx((1000 * 2 + 200 * 10) / 1_000_000)
+
+    with client.messages.stream(model=MODEL, max_tokens=100, messages=[{"role": "user", "content": "x"}]) as stream:
+        stream.get_final_message()
+
+    assert setup["store"].spent("T01", "2026-11") == pytest.approx((1000 * 2 + 200 * 10 + 100 * 2 + 50 * 10) / 1_000_000)
 
 
 def test_streaming_passes_through_and_counts_usage(setup):
