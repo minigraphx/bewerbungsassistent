@@ -40,7 +40,8 @@ def test_the_catalog_of_the_app_is_consistent_and_has_no_orphans():
     sets = language_sources.text_sets()
 
     assert sprachen_pruefen.catalog_problems(catalog, sets) == ()
-    assert sprachen_pruefen.orphans(catalog, language_sources.items(sprachen_pruefen.app_sources()), sets) == ()
+    assert sprachen_pruefen.orphans(catalog, language_sources.items(sprachen_pruefen.app_sources()), sets,
+                                    sprachen_pruefen.MIRRORS) == ()
 
 
 def test_every_file_in_fertig_has_each_text_in_french_and_english():
@@ -390,3 +391,17 @@ def test_a_catalog_entry_no_source_uses_is_an_orphan(tmp_path):
                                        language_sources.items(COMPLETE_FIXTURES), language_sources.text_sets())
 
     assert orphans == ("Nirgends verwendet",)
+
+
+def test_a_catalog_entry_only_a_mirror_quotes_is_used_and_any_other_stays_an_orphan(tmp_path):
+    # #578: the popup's copies of the catalog count, but only a key quoted exactly
+    write_catalog(tmp_path, "a.json", {"{portal} zeigt nur das Popup.": {"fr": "Popup", "en": "Popup"},
+                                       "Nirgends verwendet": {"fr": "Nulle part", "en": "Nowhere"},
+                                       "Nur halb": {"fr": "Moitié", "en": "Half"}})
+    mirror = tmp_path / "mirror.js"
+    mirror.write_text("const SENTENCE = '{portal} zeigt nur das Popup.';\n// Nur halb erwähnt\n", encoding="utf-8")
+
+    orphans = sprachen_pruefen.orphans(translation_catalog.load(tmp_path), language_sources.items(COMPLETE_FIXTURES),
+                                       language_sources.text_sets(), (mirror,))
+
+    assert orphans == ("Nirgends verwendet", "Nur halb")

@@ -37,35 +37,35 @@ function inLanguage(language, check) {
 const lineOf = (language, portal, name = PORTAL, key = PORTAL, nachholen = {}) =>
   inLanguage(language, () => anzeige.problemZeilen({ [key]: { treffer: 0, neu: 0, problem: "", ...portal } }, [], nachholen, { [key]: name }));
 
-// Each code with the line the page showed when the extension stored its German text (#462, #498, #513 and before);
-// a line of counted notes alone names its portal first since #556 (UI/UX on #547), its sentence word for word, and
-// one ad without readable text is «1 Inserat» (UI/UX on #556); since #557 a no-break space keeps a count with its word
+// Each code with its line on Stellen: since #578 (UI/UX 10.12.2026) every line starts with its portal and no sentence
+// names it again, «die Seite» stands in for it; the counted notes keep their words from #556, and since #557 a
+// no-break space keeps a count with its word
 const NB = String.fromCharCode(0xa0);
 const BEFORE = [
   [{ code: "abgebrochen" }, "jobs.ch: Suche abgebrochen."],
   [{ code: "rueckfall" }, "jobs.ch: Die gründliche Suche ging diesmal nicht. Gefunden wurden nur Inserate, die den Suchbegriff genau so enthalten."],
-  [{ code: "beruf-unbekannt", wert: "Beruf7" }, "jobs.ch: Den Beruf „Beruf7“ kennt jobs.ch nicht unter diesem Namen."],
-  [{ code: "ort-unbekannt", wert: "Nordstadt" }, "jobs.ch: Den Ort „Nordstadt“ kennt jobs.ch nicht."],
+  [{ code: "beruf-unbekannt", wert: "Beruf7" }, "jobs.ch: Den Beruf „Beruf7“ kennt die Seite nicht unter diesem Namen."],
+  [{ code: "ort-unbekannt", wert: "Nordstadt" }, "jobs.ch: Den Ort „Nordstadt“ kennt die Seite nicht."],
   [{ code: "aeltere-app" }, "jobs.ch: Die Erweiterung ist neuer als die App und sucht darum diesmal nicht auf jobscout24. Nach dem nächsten Update der App geht es wieder."],
   [{ code: "unbekannt" }, "jobs.ch: Eine Suche hat nicht geklappt."],
-  [{ code: "status", status: 503 }, "Die Seite von jobs.ch hat gerade ein Problem (Fehler 503)."],
-  [{ code: "status", status: 429 }, "jobs.ch lässt gerade keine weiteren Anfragen zu (Fehler 429)."],
+  [{ code: "status", status: 503 }, "jobs.ch: Die Seite hat gerade ein Problem (Fehler 503)."],
+  [{ code: "status", status: 429 }, "jobs.ch: Die Seite lässt gerade keine weiteren Anfragen zu (Fehler 429)."],
   [{ code: "spaeter", anzahl: 3 }, `jobs.ch: 3${NB}weitere neue Inserate kommen bei der nächsten Suche dran.`],
   [{ code: "ohne-text", anzahl: 1 }, `jobs.ch: 1${NB}Inserat ohne lesbaren Text.`],
   [{ code: "nicht-geladen", anzahl: 2 }, `jobs.ch: 2${NB}Inserate nicht geladen, sie kommen bei der nächsten Suche wieder.`],
-  [{ code: "ausgesetzt" }, "jobs.ch liefert gerade für jede Suche dieselben Stellen. Die App sucht dort darum vorerst nicht; die anderen Portale suchen normal weiter."],
+  [{ code: "ausgesetzt" }, "jobs.ch: Die Seite liefert gerade für jede Suche dieselben Stellen. Die App sucht dort darum vorerst nicht; die anderen Portale suchen normal weiter."],
   [{ code: "seite-spaeter", anzahl: 4 }, `jobs.ch: 4${NB}Inserate kommen bei der nächsten Suche dran.`],
   [{ code: "ausgelassen", anzahl: 2, hoechstens: 10 }, `jobs.ch: 2${NB}Suchen ausgelassen (höchstens 10).`],
-  [{ code: "nichts-gefunden" }, "Hier wurden keine Stellen gefunden. Bitte im Browser die Seite mit den offenen Stellen öffnen und deren Adresse eintragen."],
-  [{ code: "ohne-begriffe" }, "Im Suchprofil fehlen Suchbegriffe für diese Adresse."],
-  [{ code: "zugriff-fehlt" }, "Zugriff fehlt. Eine Seite der Erweiterung fragt danach; nach dem Erlauben nochmals suchen."],
-  [{ code: "anmeldung" }, "jobs.ch verlangt eine Anmeldung. Das braucht einen eigenen Schritt: Seite selbst öffnen, danach nochmals suchen."],
-  [{ code: "pruefung" }, "jobs.ch verlangt eine Prüfung (CAPTCHA). Das braucht einen eigenen Schritt: Seite selbst öffnen, danach nochmals suchen."],
-  [{ code: "weiterleitung", host: "anmelden.example" }, "jobs.ch leitet auf eine andere Seite weiter (anmelden.example), zum Beispiel zu einer Anmeldung. Die Suche dort hört hier auf. Ist das die richtige Seite, bitte deren Adresse eintragen."],
+  [{ code: "nichts-gefunden" }, "jobs.ch: Hier wurden keine Stellen gefunden. Bitte im Browser die Seite mit den offenen Stellen öffnen und deren Adresse eintragen."],
+  [{ code: "ohne-begriffe" }, "jobs.ch: Im Suchprofil fehlen Suchbegriffe für diese Adresse."],
+  [{ code: "zugriff-fehlt" }, "jobs.ch: Zugriff fehlt. Eine Seite der Erweiterung fragt danach; nach dem Erlauben nochmals suchen."],
+  [{ code: "anmeldung" }, "jobs.ch: Die Seite verlangt eine Anmeldung. Das braucht einen eigenen Schritt: Seite selbst öffnen, danach nochmals suchen."],
+  [{ code: "pruefung" }, "jobs.ch: Die Seite verlangt eine Prüfung (CAPTCHA). Das braucht einen eigenen Schritt: Seite selbst öffnen, danach nochmals suchen."],
+  [{ code: "weiterleitung", host: "anmelden.example" }, "jobs.ch: Die Seite leitet auf eine andere Seite weiter (anmelden.example), zum Beispiel zu einer Anmeldung. Die Suche dort hört hier auf. Ist das die richtige Seite, bitte deren Adresse eintragen."],
 ];
 
 for (const [note, line] of BEFORE) {
-  test(`de: the code ${note.code} reads word for word as the line did before`, () => {
+  test(`de: the code ${note.code} reads word for word as ruled, its portal named once in front`, () => {
     assert.deepEqual(lineOf("de", { notizen: [note] }), [line]);
   });
 }
@@ -88,16 +88,16 @@ for (const language of ["fr", "en"]) {
 }
 
 test("the notes follow the reason sentence of a code and the app's own text, and the catch-up comes last", () => {
-  const portal = { grund: "timeout", notizen: [{ code: "ohne-text", anzahl: 3 }] };
+  const portal = { grund: "timeout", notizen: [{ code: "ohne-text", anzahl: 3 }], nicht_gesucht: true };
   assert.deepEqual(lineOf("de", portal, PORTAL, PORTAL, { [PORTAL]: "NACHHOLEN" }),
-    [`Die Seite von jobs.ch hat zu lange nicht geantwortet. 3${NB}Inserate ohne lesbaren Text. NACHHOLEN`]);
+    [`jobs.ch: nicht durchsucht. Die Seite hat zu lange nicht geantwortet. 3${NB}Inserate ohne lesbaren Text. NACHHOLEN`]);
   assert.deepEqual(lineOf("de", { problem: "beispiel.ch: Das Guthaben reicht nicht.", notizen: [{ code: "seite-spaeter", anzahl: 2 }] }, "beispiel.ch", "beispiel.ch"),
     [`beispiel.ch: Das Guthaben reicht nicht. 2${NB}Inserate kommen bei der nächsten Suche dran.`]);
 });
 
-test("Job-Room is named Job-Room in the sentences of its notes", () => {
+test("Job-Room is named Job-Room in front of the sentences of its notes", () => {
   assert.deepEqual(lineOf("de", { notizen: [{ code: "ausgesetzt" }] }, "Job-Room", "job-room"),
-    ["Job-Room liefert gerade für jede Suche dieselben Stellen. Die App sucht dort darum vorerst nicht; die anderen Portale suchen normal weiter."]);
+    ["Job-Room: Die Seite liefert gerade für jede Suche dieselben Stellen. Die App sucht dort darum vorerst nicht; die anderen Portale suchen normal weiter."]);
 });
 
 test("a code the page does not know gets the general sentence and never shows itself", () => {

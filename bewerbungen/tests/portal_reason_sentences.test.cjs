@@ -16,24 +16,33 @@ const NBSP = String.fromCharCode(0xa0);
 const PORTAL = "jobs.ch";
 const UNKNOWN = "ganz-neuer-grund";
 
-// The criterion's sentences, word for word; French keeps its no-break space before the semicolon.
-const SENTENCES = {
+// The sentences of the UI/UX ruling of 10.12.2026 (#578), word for word: «die Seite» stands in for the portal, which
+// the line names once in front. French keeps its no-break space before the semicolon and lowers only the first part.
+const REASONS = {
   de: {
-    timeout: "Die Seite von jobs.ch hat zu lange nicht geantwortet.",
-    "seite-geaendert": "Die Seite von jobs.ch hat sich verändert; die App konnte dort nicht fertig suchen.",
-    unknown: "Die Suche auf jobs.ch hat nicht geklappt.",
+    timeout: "Die Seite hat zu lange nicht geantwortet.",
+    "seite-geaendert": "Die Seite hat sich verändert; die App konnte dort nicht fertig suchen.",
+    unknown: "Die Suche hat nicht geklappt.",
   },
   fr: {
-    timeout: "Le site de jobs.ch a mis trop de temps à répondre.",
-    "seite-geaendert": `Le site de jobs.ch a changé${NBSP}; l'app n'a pas pu y terminer la recherche.`,
-    unknown: "La recherche sur jobs.ch n'a pas abouti.",
+    timeout: "Le site a mis trop de temps à répondre.",
+    "seite-geaendert": `Le site a changé${NBSP}; l'app n'a pas pu y terminer la recherche.`,
+    unknown: "La recherche n'a pas abouti.",
   },
   en: {
-    timeout: "jobs.ch took too long to respond.",
-    "seite-geaendert": "The jobs.ch site has changed; the app could not finish searching there.",
-    unknown: "The search on jobs.ch didn't work.",
+    timeout: "The site took too long to respond.",
+    "seite-geaendert": "The site has changed; the app could not finish searching there.",
+    unknown: "The search didn't work.",
   },
 };
+const COLON = { de: ":", fr: `${NBSP}:`, en: ":" };
+/** The line of `portal` with the reason as its first part, as Stellen shows it. */
+const lineOf = (language, kind, portal = PORTAL) => {
+  const reason = REASONS[language][kind];
+  return `${portal}${COLON[language]} ${language === "fr" ? reason[0].toLowerCase() + reason.slice(1) : reason}`;
+};
+const SENTENCES = Object.fromEntries(Object.keys(REASONS).map(language =>
+  [language, Object.fromEntries(Object.keys(REASONS[language]).map(kind => [kind, lineOf(language, kind)]))]));
 const CODES = { timeout: "timeout", "seite-geaendert": "seite-geaendert", unknown: UNKNOWN };
 // German words of a reason that must never reach a French or English line
 const GERMAN = ["Seite", "Suche", "Treffer", "verändert", "geklappt", "geantwortet", "gefunden", "nicht", "lädt"];
@@ -63,15 +72,18 @@ const failed = (grund, extra = {}) => ({ treffer: 0, neu: 0, problem: "", grund,
 
 for (const language of ["de", "fr", "en"]) {
   for (const [kind, code] of Object.entries(CODES)) {
-    test(`${language}: the code for ${kind} is its catalog sentence, naming the portal`, () => {
-      assert.equal(inLanguage(language, () => status.reasonSentence(PORTAL, code)), SENTENCES[language][kind]);
+    test(`${language}: the code for ${kind} is its catalog sentence, without the portal`, () => {
+      assert.equal(inLanguage(language, () => status.reasonSentence(code)), REASONS[language][kind]);
     });
 
-    test(`${language}: Stellen shows the sentence for ${kind} as the portal's problem line, the catch-up after it`, () => {
+    test(`${language}: Stellen shows the sentence for ${kind} as the portal's problem line, the catch-up only when not searched`, () => {
       const lines = inLanguage(language, () => anzeige.problemZeilen({ [PORTAL]: failed(code) }, [], {}, { [PORTAL]: PORTAL }));
       assert.deepEqual(lines, [SENTENCES[language][kind]]);
-      const later = inLanguage(language, () => anzeige.problemZeilen({ [PORTAL]: failed(code) }, [], { [PORTAL]: "NACHHOLEN" }, {}));
-      assert.deepEqual(later, [`${SENTENCES[language][kind]} NACHHOLEN`]);
+      const warning = inLanguage(language, () => anzeige.problemZeilen({ [PORTAL]: failed(code) }, [], { [PORTAL]: "NACHHOLEN" }, {}));
+      assert.deepEqual(warning, [SENTENCES[language][kind]]);
+      const error = inLanguage(language, () => anzeige.problemZeilen({ [PORTAL]: failed(code, { nicht_gesucht: true }) }, [],
+        { [PORTAL]: "NACHHOLEN" }, {}));
+      assert.ok(error[0].endsWith(` ${REASONS[language][kind]} NACHHOLEN`), error[0]);
     });
   }
 }
@@ -81,14 +93,14 @@ test("a further site gets the same sentence under its own name, in every languag
   for (const language of ["de", "fr", "en"]) {
     for (const [kind, code] of Object.entries(CODES)) {
       const lines = inLanguage(language, () => anzeige.problemZeilen({ [site]: failed(code) }, [], {}, {}));
-      assert.deepEqual(lines, [SENTENCES[language][kind].replace(PORTAL, site)]);
+      assert.deepEqual(lines, [lineOf(language, kind, site)]);
     }
   }
 });
 
-test("Job-Room is named Job-Room in the sentence", () => {
+test("Job-Room is named Job-Room in front of the sentence", () => {
   const lines = inLanguage("de", () => anzeige.problemZeilen({ "job-room": failed("timeout") }, [], {}, { "job-room": "Job-Room" }));
-  assert.deepEqual(lines, ["Die Seite von Job-Room hat zu lange nicht geantwortet."]);
+  assert.deepEqual(lines, ["Job-Room: Die Seite hat zu lange nicht geantwortet."]);
 });
 
 test("in French and English no German word of a reason stands in the line, for each code and an unknown one", () => {
@@ -116,6 +128,6 @@ test("other notes of the run stay after the reason sentence, as before", () => {
 
 test("a portal without code keeps the line it had", () => {
   const lines = inLanguage("de", () => anzeige.problemZeilen({ [PORTAL]: { treffer: 1, neu: 0, problem: "jobs.ch: Antwort 503" } }, [], {}, {}));
-  assert.deepEqual(lines, ["Die Seite von jobs.ch hat gerade ein Problem (Fehler 503)."]);
+  assert.deepEqual(lines, ["jobs.ch: Die Seite hat gerade ein Problem (Fehler 503)."]);
   assert.deepEqual(anzeige.problemZeilen({ [PORTAL]: { treffer: 4, neu: 1, problem: "" } }, [], {}, {}), []);
 });

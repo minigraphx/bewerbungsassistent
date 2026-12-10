@@ -335,8 +335,9 @@ test("a portal stored as job-room is named Job-Room in the problem lines, as the
     portal_namen: { "job-room": "Job-Room" },
   };
   const shown = await inAll(async () => textOf({ children: (await page({ liste })).$("probleme").children }));
-  assert.equal(shown.de, "Die Seite von Job-Room hat gerade ein Problem (Fehler 500).jobs.ch: Seite nicht geladen.");
-  assert.equal(shown.fr, `Le site de Job-Room a un problème en ce moment (erreur 500).jobs.ch${NBSP}: Seite nicht geladen.`);
+  // #578: every line starts with its portal, «die Seite» stands in for it in the sentence
+  assert.equal(shown.de, "Job-Room: Die Seite hat gerade ein Problem (Fehler 500).jobs.ch: Seite nicht geladen.");
+  assert.equal(shown.fr, `Job-Room${NBSP}: le site a un problème en ce moment (erreur 500).jobs.ch${NBSP}: Seite nicht geladen.`);
   const freeReason = { ...liste, letzte_suche: { datum: "2026-11-02", portale: {
     "job-room": { treffer: 0, neu: 0, problem: "job-room: Seite nicht geladen" } } } };
   assert.equal(await inLanguage("fr", async () => textOf({ children: (await page({ liste: freeReason })).$("probleme").children })),

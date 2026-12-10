@@ -74,9 +74,10 @@ def test_a_portal_with_notes_alone_is_no_success(search):  # noqa: F811
     assert "jobs.ch" not in Hits(search.kontext.daten).last_success()
 
 
-def test_a_portal_with_notes_alone_says_when_it_catches_up():
+def test_a_portal_not_searched_with_notes_alone_says_when_it_catches_up():
+    # #578: only a portal the run did not search says this in its line
     portals = {"job-room": {"treffer": 5, "neu": 2, "problem": ""},
-               "jobs.ch": {"treffer": 0, "neu": 0, "problem": "", NOTES: [{"code": "unbekannt"}]}}
+               "jobs.ch": {"treffer": 0, "neu": 0, "problem": "", NOTES: [{"code": "unbekannt"}], "nicht_gesucht": True}}
     last = {"datum": "2026-11-09", "portale": portals, "erfolgreich_am": {"job-room": "2026-11-09", "jobs.ch": "2026-11-06"}}
 
     shown = search_window.display(search_plan.KIND_JOB, 21, ("job-room", "jobs.ch"), last, datetime.date(2026, 11, 10))
@@ -97,7 +98,8 @@ def test_a_run_without_notes_stays_as_it_was(search):  # noqa: F811
 def test_counted_notes_alone_promise_no_catch_up(notes):
     # #556: no search failed, so «Sobald die Suche dort wieder geht …» would claim a failure that did not happen
     portals = {"job-room": {"treffer": 5, "neu": 2, "problem": "", NOTES: notes},
-               "jobs.ch": {"treffer": 0, "neu": 0, "problem": "", NOTES: [*notes, {"code": "status", "status": 503}]}}
+               "jobs.ch": {"treffer": 0, "neu": 0, "problem": "", NOTES: [*notes, {"code": "status", "status": 503}],
+                           "nicht_gesucht": True}}
     last = {"datum": "2026-11-09", "portale": portals, "erfolgreich_am": {"job-room": "2026-11-06", "jobs.ch": "2026-11-06"}}
 
     shown = search_window.display(search_plan.KIND_JOB, 21, ("job-room", "jobs.ch"), last, datetime.date(2026, 11, 10))
