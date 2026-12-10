@@ -27,11 +27,11 @@ NBSP = chr(0xA0)
 SETUP_FR = ("<title>Configuration</title>", "<h1>Configuration</h1>", f"Que faut-il chercher{NBSP}?", "Un poste",
             "Une place d'apprentissage", f"Inscription à l'ORP{NBSP}?", "Informations depuis un fichier",
             "Charger l'extension de navigateur", "Presque terminé", "Saisir mes informations", "Passer",
-            "Configurer plus tard", f"Ça ne marche pas{NBSP}?", "Guide illustré (en allemand)",
+            "Configurer plus tard", f"Ça ne marche pas{NBSP}?", ">Guide illustré</a>",
             "Si oui, l'app aide à saisir les recherches d'emploi dans Job-Room.")
 SETUP_EN = ("<title>Setup</title>", "<h1>Setup</h1>", "What are you looking for?", "A job", "An apprenticeship",
             "Registered with the RAV?", "Details from a file", "Load the browser extension", "Almost done",
-            "Illustrated guide (in German)", "If yes, the app helps you log your job search efforts in Job-Room.",
+            ">Illustrated guide</a>", "If yes, the app helps you log your job search efforts in Job-Room.",
             "For apprenticeships, the app's texts are addressed to the young person (“du” in German, “tu” in French).",
             "Informal: “du” in German, “tu” in French", "Setup is only available in the installed app.")
 SETUP_DE = ("<h1>Einrichtung</h1>", "Was wird gesucht?", "Eine Lehrstelle", "Beim RAV gemeldet?",

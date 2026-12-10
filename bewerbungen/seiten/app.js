@@ -551,9 +551,9 @@ window.App = (() => {
   }
   sicherungHinweis();
 
-  /** A link to one question of the FAQ; `anker` is the GitHub id of its heading. */
+  /** A link to one question of the FAQ in the app language (#580); `anker` is the GitHub id of its German heading. */
   function fragenLink(anker, text) {
-    return el("a", { href: `${FRAGEN_URL}#${anker}`, target: "_blank", rel: "noopener" }, text);
+    return el("a", { href: window.Texte.link(`${FRAGEN_URL}#${anker}`), target: "_blank", rel: "noopener" }, text);
   }
 
   return { url, holen, senden, el, status, alsBase64, datum, zeitpunkt, bestaetigen, pdfAdresse, letzteEntwuerfe, beobachten,

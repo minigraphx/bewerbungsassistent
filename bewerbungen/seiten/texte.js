@@ -834,6 +834,15 @@
     return fuelle(typeof uebersetzt === "string" && uebersetzt !== "" ? uebersetzt : deutsch, werte);
   }
 
+  /**
+   * A German address of the docs (guide, FAQ, own subscription) in the app language (#580): the catalog brings the
+   * map from docs_links.py, so pages and scripts share one source. Any other address stays as it is.
+   */
+  function link(deutsch) {
+    const gefunden = eigener(katalog()?.links, deutsch);
+    return typeof gefunden === "string" && gefunden !== "" ? gefunden : deutsch;
+  }
+
   /** The text of a key in a set and the app language, with {name} filled from `werte`. An unknown key is a programming error. */
   function text(schluessel, satz, werte = {}) {
     const eintrag = TEXTE[schluessel];
@@ -951,7 +960,7 @@
     return ` ${t("KI-Budget {wann}: {verbraucht}", { wann, verbraucht: used })}${again}`;
   }
 
-  const texte = { SAETZE, VORGABE, TEXTE, CODE_REQUEST_URL, satzOder, text, t, setzeSprache, sprache: aktuelleSprache, anwenden, statusName,
+  const texte = { SAETZE, VORGABE, TEXTE, CODE_REQUEST_URL, satzOder, text, t, link, setzeSprache, sprache: aktuelleSprache, anwenden, statusName,
                   notenText, withCodeRequestLink, monthName, budgetMonth, dayAndMonth, budgetPart };
   if (typeof module !== "undefined") module.exports = texte;
   else global.Texte = texte;

@@ -90,7 +90,7 @@
     "fr": {"sie": "C'est vous qui envoyez chaque candidature.", "du": "C'est toi qui envoies chaque candidature."},
     "en": {"sie": "You send every application yourself."}
   },
-  "Anleitung mit Bildern öffnen": {"fr": "Ouvrir le guide illustré (en allemand)", "en": "Open the illustrated guide (in German)"},
+  "Anleitung mit Bildern öffnen": {"fr": "Ouvrir le guide illustré", "en": "Open the illustrated guide"},
 
   "Das steht heute an": {"fr": "Au programme aujourd'hui", "en": "What's on today"},
   "Danach": {"fr": "Ensuite", "en": "After that"},
