@@ -7,6 +7,7 @@ with drafts (Entwürfe).
 """
 import threading
 
+import application_ads
 import excluded_companies
 import missing_ads
 import niche_region
@@ -428,9 +429,10 @@ def _saved_with_link(register: list[dict], hit: dict) -> dict | None:
     """The entry for the same ad, e.g. saved by the skill jobsuche under a shorter title (#197), an open one first.
 
     A closed entry counts too (#517, G140): the ad stays known, so the hit is tied to it and the entry keeps its stage.
+    The links of an entry's reposts are its ads as well (#549), as in `application_ads.owners`.
     """
     links = {comparable_link(link, any_fragment=True) for link in (hit["link"], *(o["link"] for o in hit.get("weitere", [])))}
-    same = [entry for entry in register if entry.get("link") and comparable_link(entry["link"], any_fragment=True) in links]
+    same = [entry for entry in register if links & application_ads.links_of(entry)]
     return next((entry for entry in same if entry.get("status") not in CLOSED), next(iter(same), None))
 
 

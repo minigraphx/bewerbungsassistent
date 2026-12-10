@@ -161,7 +161,7 @@ test("the facts in the side column are named in the app language, their values s
   assert.deepEqual(shown.de, ["Firma", "Muster AG", "Ort", "Zürich", "Pensum", "80-100%", "Kontakt", "Erika Beispiel",
     "Gefunden", "jobs.ch, 01.11.2026", "Lebenslauf", "ganzer Lebenslauf", "Frist", "30.11.2026", "RAV", "keine Zuweisung"]);
   assert.deepEqual(shown.fr.filter((_, i) => i % 2 === 0).slice(1),
-    ["Lieu", "Taux d'activité", "Contact", "Trouvé", "CV", "Échéance", "ORP"]);
+    ["Lieu", "Taux d'activité", "Contact", "Source", "CV", "Échéance", "ORP"]);
   assert.deepEqual([shown.fr[11], shown.fr[15]], ["CV complet", "pas d'assignation"]);
   assert.deepEqual(shown.en.filter((_, i) => i % 2 === 0).slice(1),
     ["Location", "Workload", "Contact", "Found", "CV", "Deadline", "RAV"]);
@@ -179,6 +179,18 @@ test("an application found on job-room names Job-Room where it was found and han
   for (const language of ["de", "fr", "en"]) {
     assert.equal(shown[language].found, "Job-Room, 01.11.2026", language);
     assert.deepEqual(shown[language].notices.at(-1), { "job-room": "Job-Room" }, `${language}: the repost notice`);
+  }
+});
+
+// French names where an ad was found with a noun of no gender, so a job and an apprenticeship read alike (#550)
+
+test("the found label reads Source in French for a job and an apprenticeship alike (#550)", async () => {
+  for (const satz of ["stelle-sie", "stelle-du", "lehrstelle-du"]) {
+    const label = await inAll(async () => {
+      const facts = (await applicationPage(NEW_ONE, { satz })).$("fakten").children.map(textOf);
+      return facts[facts.indexOf("jobs.ch, 01.11.2026") - 1];
+    });
+    assert.deepEqual(label, { de: "Gefunden", fr: "Source", en: "Found" }, satz);
   }
 });
 

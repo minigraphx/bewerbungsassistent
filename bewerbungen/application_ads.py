@@ -19,10 +19,14 @@ NEW, TAKEN_OVER = "neu", "uebernommen"
 APPLICATION = "bewerbung_id"
 
 
+def links_of(entry: dict) -> set[str]:
+    """The comparable links of an application's ads: its own link and those of its reposts."""
+    return {hits.comparable_link(link, any_fragment=True) for link in (entry.get("link"), *reposts.links(entry)) if link}
+
+
 def owners(register: list[dict]) -> dict[str, str]:
     """Comparable link → id of the application, open or closed, whose ad it is: its own link and those of its reposts."""
-    return {hits.comparable_link(link, any_fragment=True): entry["id"]
-            for entry in register for link in (entry.get("link"), *reposts.links(entry)) if link}
+    return {link: entry["id"] for entry in register for link in links_of(entry)}
 
 
 def _belonging(hit: dict, owner: str, today: datetime.date) -> dict:
