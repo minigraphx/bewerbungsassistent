@@ -137,9 +137,11 @@ async function stagePause(portal, stage, stages, seconds, deps) {
   }
 }
 
-/** Every query of the portal (G43), never all at once: stages of at most the plan's size, a longer pause between them. */
-async function listAll(portal, plan, tab, deps, log) {
-  const found = new Map();
+/**
+ * Every query of the portal (G43), never all at once: stages of at most the plan's size, a longer pause between them.
+ * Each hit goes into `found` as it comes, so a portal that stops later still counts what it found (#555).
+ */
+async function listAll(portal, plan, tab, deps, log, found) {
   const { queries, problem: unsearched, notizen: notSearchable } = buildQueries(portal, plan);
   // #462: what the portal cannot search makes the run no success, even when no query runs at all
   const notes = [...(notSearchable || [])];
@@ -157,15 +159,15 @@ async function listAll(portal, plan, tab, deps, log) {
   }
   // The same problem on every query, like a fallback for the whole run, is said once.
   const said = distinct(notes.filter(Boolean));
-  return { found, problem: unsearched || '', notizen: said, fellBack: said.some((item) => item.code === NOTE.fallback) };
+  return { problem: unsearched || '', notizen: said, fellBack: said.some((item) => item.code === NOTE.fallback) };
 }
 
 /**
  * Full texts, then the hits to the app. An ad that did not load (e.g. too many requests) is not sent, so the
- * next search tries again; an ad whose page has no readable text is sent without text.
+ * next search tries again; an ad whose page has no readable text is sent without text. `taken` grows with each
+ * answer of the app, so a portal that stops while reading still says how many it sent and the app took as new (#555).
  */
-async function sendWithTexts(portal, hits, tab, deps) {
-  let added = 0;
+async function sendWithTexts(portal, hits, tab, deps, taken) {
   let missing = 0;
   let failed = 0;
   let done = 0;
@@ -187,16 +189,19 @@ async function sendWithTexts(portal, hits, tab, deps) {
     }
     if (full.length) {
       const answer = await deps.app.request('POST', '/api/suche/treffer', { treffer: full });
-      added += answer.neu;
+      taken.sent += full.length;
+      taken.neu += answer.neu;
     }
   }
-  return { added, missing, failed };
+  return { missing, failed };
 }
 
 /** Search one portal; problems end up in the summary instead of stopping the run. */
 export async function searchPortal(portal, plan, deps) {
   // The queries that ran stay in the summary also when the portal stops later on (G103).
   const log = [];
+  const found = new Map();
+  const taken = { sent: 0, neu: 0 };
   const summary = { treffer: 0, neu: 0, problem: '', notizen: [], abfragen: log };
   const adapter = ADAPTERS[portal];
   if (!adapter) return { ...summary, grund: REASONS.unknown };
@@ -204,22 +209,26 @@ export async function searchPortal(portal, plan, deps) {
   try {
     tab = await deps.browser.openTab(adapter.start, Boolean(plan.zuschauen));
     await loadPortal(portal, plan, tab, deps);
-    const { found, problem, notizen, fellBack } = await listAll(portal, plan, tab, deps, log);
+    const { problem, notizen, fellBack } = await listAll(portal, plan, tab, deps, log, found);
     const wanted = await screen(found, deps.app);
     const limit = plan.max_texte || wanted.length;
     const later = Math.max(0, wanted.length - limit);
-    const { added, missing, failed } = await sendWithTexts(portal, wanted.slice(0, limit), tab, deps);
+    const { missing, failed } = await sendWithTexts(portal, wanted.slice(0, limit), tab, deps, taken);
     const counted = [[NOTE.later, later], [NOTE.unreadable, missing], [NOTE.notLoaded, failed]]
       .filter(([, anzahl]) => anzahl).map(([code, anzahl]) => note(code, { anzahl }));
     // `rueckfall` lets the popup say that the next run catches up; the app keeps counts, problem and notes.
     const fallback = fellBack ? { rueckfall: true } : {};
-    return { ...summary, ...fallback, treffer: found.size, neu: added, problem, notizen: [...notizen, ...counted] };
+    return { ...summary, ...fallback, treffer: found.size, neu: taken.neu, problem, notizen: [...notizen, ...counted] };
   } catch (error) {
+    // #555: a stop keeps what the portal found so far and what the app took as new, never «0 gefunden»; hits found
+    // but never sent are `nicht_uebernommen`, so the popup does not say «0 neu» as if the app knew them all
+    const dropped = found.size > 0 && taken.sent === 0 ? { nicht_uebernommen: true } : {};
+    const sofar = { ...summary, treffer: found.size, neu: taken.neu, ...dropped };
     // Closing the tab is a way to cancel too: then the error is only about the tab being gone.
-    if (error.cancelled || deps.cancelled?.()) return { ...summary, notizen: [note(NOTE.cancelled)] };
+    if (error.cancelled || deps.cancelled?.()) return { ...sofar, notizen: [note(NOTE.cancelled)] };
     // `ausgesetzt` lets the popup word it as a portal set aside; the app gets the note (#498)
-    if (error.repeated) return { ...summary, ausgesetzt: true, notizen: [note(NOTE.setAside)] };
-    return { ...summary, grund: reasonOf(portal, error) };
+    if (error.repeated) return { ...sofar, ausgesetzt: true, notizen: [note(NOTE.setAside)] };
+    return { ...sofar, grund: reasonOf(portal, error) };
   } finally {
     if (tab !== null) await deps.browser.closeTab(tab).catch(() => {});
   }

@@ -51,19 +51,24 @@ function notesText(key, portal, language) {
   return [text, ...noteSentences(portal.notizen, name, language)].filter(Boolean).join(' ');
 }
 
+// #555 (UI/UX ruling): hits dropped by a stop come back in the next run, so the line says so, once, as after a fallback
+const catchesUp = (portal) => Boolean(portal.rueckfall || dropped(portal));
+
 function problemText(key, portal, words, language) {
   const text = notesText(key, portal, language);
-  return portal.rueckfall ? `${text} ${words.catchUp}` : text;
+  return catchesUp(portal) ? `${text} ${words.catchUp}` : text;
 }
 
 // #520: the sentence for the reason code first, then the run's other notes, then the catch-up sentence
 function reasonText(key, portal, words, language) {
   const name = portalName(key);
-  return [reasonSentence(name, portal.grund, language), notesText(key, portal, language), portal.rueckfall ? words.catchUp : '']
+  return [reasonSentence(name, portal.grund, language), notesText(key, portal, language), catchesUp(portal) ? words.catchUp : '']
     .filter(Boolean).join(' ');
 }
 
 const hasNotes = (portal) => Array.isArray(portal.notizen) && portal.notizen.length > 0;
+// #555: stopped with hits that never reached the app; «0 neu» would read as if the app knew them all
+const dropped = (portal) => Boolean(portal.nicht_uebernommen) && portal.treffer > 0;
 const hasProblem = (portal) => Boolean(portal.problem || portal.grund || hasNotes(portal));
 
 /**
@@ -82,7 +87,8 @@ function portalLine(key, portal, language) {
   const words = runWords(language);
   // #498: a portal set aside for answering every search alike has no counts worth showing; the next run tries again
   if (portal.ausgesetzt) return `${name}${words.colon} ${setAsideWords(language)}`;
-  const counts = notSearched(portal) ? words.notSearched : words.counts(portal.treffer, portal.neu);
+  const counts = notSearched(portal) ? words.notSearched
+    : dropped(portal) ? words.dropped(portal.treffer) : words.counts(portal.treffer, portal.neu);
   const head = `${name}${words.colon} ${counts}`;
   // #520: «{portal}: {n} gefunden, {m} neu. {Satz}»
   if (portal.grund) return `${head}. ${reasonText(key, portal, words, language)}`;
