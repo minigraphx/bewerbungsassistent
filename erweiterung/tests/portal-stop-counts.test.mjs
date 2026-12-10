@@ -31,10 +31,14 @@ function ownHits([query]) {
   return { ok: true, value: { hits: Array.from({ length: PAGE_SIZE }, (_, i) => hit(`${prefix}-${i}`)), more: false } };
 }
 
-/** The app wants every hit with its text and takes NEW_PER_PART of each part as new. */
-function fakeApp() {
+/**
+ * The app wants every hit with its text and takes NEW_PER_PART of each part as new. Since #576 a stop still sends the
+ * hits found, so only an app that cannot be reached (`down`) leaves them «nicht übernommen».
+ */
+function fakeApp({ down = false } = {}) {
   return {
     async request(method, path, data) {
+      if (down) throw new Error('Die App antwortet nicht.');
       if (path === '/api/suche/sichten') return { holen: data.treffer.map((h) => `${h.portal}:${h.portal_id}`), nah: [] };
       if (path === '/api/suche/treffer') return { neu: Math.min(NEW_PER_PART, data.treffer.length) };
       return {};
@@ -58,6 +62,7 @@ function fakeBrowser({ list, details = () => ({ ok: true, value: { text: 'Insera
 }
 
 const deps = (browser, more = {}) => ({ app: fakeApp(), browser, report() {}, sleep: async () => {}, ...more });
+const unreachable = (browser, more = {}) => deps(browser, { app: fakeApp({ down: true }), ...more });
 const lineOf = (summary, language) => describeRun({ zustand: 'fertig', ergebnis: { portale: { [PORTAL]: summary } } }, language).portals[0];
 
 test('a page that changes on the third search keeps the hits of the first two', async () => {
@@ -65,7 +70,16 @@ test('a page that changes on the third search keeps the hits of the first two', 
   const summary = await searchPortal(PORTAL, PLAN, deps(browser));
   assert.equal(summary.grund, 'seite-geaendert');
   assert.equal(summary.abfragen.length, 2);
-  // the hits were never sent, so none is new yet, and the popup must not say «0 neu» about them
+  // #576: the hits still go to the app after the stop
+  assert.equal(summary.treffer, 2 * PAGE_SIZE);
+  assert.equal(summary.neu, NEW_PER_PART);
+  assert.equal(summary.nicht_uebernommen, undefined);
+});
+
+test('a page that changes on the third search with the app unreachable: the hits stay «nicht übernommen»', async () => {
+  const browser = fakeBrowser({ list: (n, args) => (n === 3 ? CHANGED : ownHits(args)) });
+  const summary = await searchPortal(PORTAL, PLAN, unreachable(browser));
+  // the hits never reached the app, so none is new yet, and the popup must not say «0 neu» about them
   assert.equal(summary.treffer, 2 * PAGE_SIZE);
   assert.equal(summary.neu, 0);
   assert.equal(summary.nicht_uebernommen, true);
@@ -76,7 +90,8 @@ test('a page that changes while reading texts keeps what the app already took as
   const summary = await searchPortal(PORTAL, PLAN, deps(browser));
   assert.equal(summary.grund, 'seite-geaendert');
   assert.equal(summary.treffer, 4 * PAGE_SIZE);
-  assert.equal(summary.neu, NEW_PER_PART);
+  // #576: the unread second part goes to the app without text after the stop
+  assert.equal(summary.neu, 2 * NEW_PER_PART);
   assert.equal(summary.nicht_uebernommen, undefined);
 });
 
@@ -85,8 +100,8 @@ test('a cancel after a search with hits keeps its counts', async () => {
   const browser = fakeBrowser({ list: (n, args) => { searches = n; return ownHits(args); } });
   const summary = await searchPortal(PORTAL, PLAN, deps(browser, { cancelled: () => searches >= 2 }));
   assert.equal(summary.treffer, 2 * PAGE_SIZE);
-  assert.equal(summary.neu, 0);
-  assert.equal(summary.nicht_uebernommen, true);
+  assert.equal(summary.neu, NEW_PER_PART);
+  assert.equal(summary.nicht_uebernommen, undefined);
 });
 
 test('«nicht übernommen» in each language, with the singular for one hit', () => {
@@ -103,11 +118,11 @@ for (const language of ['de', 'fr', 'en']) {
 
   test(`${language}: stopped after hits that never reached the app: «nicht übernommen», the reason, then the catch-up once`, async () => {
     const browser = fakeBrowser({ list: (n, args) => (n === 3 ? CHANGED : ownHits(args)) });
-    const line = lineOf(await searchPortal(PORTAL, PLAN, deps(browser)), language);
+    const line = lineOf(await searchPortal(PORTAL, PLAN, unreachable(browser)), language);
     assert.equal(line.text, `${PORTAL}${words.colon} ${words.dropped(2 * PAGE_SIZE)}. ${reason} ${words.catchUp}`);
     assert.equal(line.level, 'hinweis');
     // after a fallback as well, the catch-up sentence comes once
-    const fellBack = lineOf({ ...(await searchPortal(PORTAL, PLAN, deps(fakeBrowser({ list: (n, args) => (n === 3 ? CHANGED : ownHits(args)) })))),
+    const fellBack = lineOf({ ...(await searchPortal(PORTAL, PLAN, unreachable(fakeBrowser({ list: (n, args) => (n === 3 ? CHANGED : ownHits(args)) })))),
       rueckfall: true }, language);
     assert.equal(fellBack.text.split(words.catchUp).length, 2);
   });
@@ -115,7 +130,7 @@ for (const language of ['de', 'fr', 'en']) {
   test(`${language}: cancelled after hits that never reached the app: «nicht übernommen» and the catch-up`, async () => {
     let searches = 0;
     const browser = fakeBrowser({ list: (n, args) => { searches = n; return ownHits(args); } });
-    const line = lineOf(await searchPortal(PORTAL, PLAN, deps(browser, { cancelled: () => searches >= 2 })), language);
+    const line = lineOf(await searchPortal(PORTAL, PLAN, unreachable(browser, { cancelled: () => searches >= 2 })), language);
     assert.ok(line.text.startsWith(`${PORTAL}${words.colon} ${words.dropped(2 * PAGE_SIZE)} – `), line.text);
     assert.ok(line.text.endsWith(` ${words.catchUp}`), line.text);
   });
@@ -130,7 +145,7 @@ for (const language of ['de', 'fr', 'en']) {
   test(`${language}: stopped after the app took some hits keeps «… gefunden, … neu»`, async () => {
     const browser = fakeBrowser({ list: (n, args) => ownHits(args), details: (n) => (n > SEND_SIZE ? CHANGED : { ok: true, value: { text: 'Inseratstext' } }) });
     const line = lineOf(await searchPortal(PORTAL, PLAN, deps(browser)), language);
-    assert.equal(line.text, `${PORTAL}${words.colon} ${words.counts(4 * PAGE_SIZE, NEW_PER_PART)}. ${reason}`);
+    assert.equal(line.text, `${PORTAL}${words.colon} ${words.counts(4 * PAGE_SIZE, 2 * NEW_PER_PART)}. ${reason}`);
   });
 
   // 20 hits go to the app in two parts of SEND_SIZE, each with NEW_PER_PART new

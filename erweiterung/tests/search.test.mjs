@@ -410,7 +410,10 @@ test('cancelling stops before the next request, ends the run and still closes th
   assert.deepEqual(result.portale['job-room'].notizen, [{ code: 'abgebrochen' }]);
   assert.equal(browser.log.filter((e) => e[0] === 'close').length, 1);
   assert.equal(app.calls.filter((c) => c[1] === '/api/suche/abschluss').length, 1, 'the summary is still written');
-  assert.equal(app.calls.filter((c) => c[1] === '/api/suche/treffer').length, 0);
+  // #576: the hit its first search found still reaches the app, without text, and no ad page is opened for it
+  const sent = app.calls.filter((c) => c[1] === '/api/suche/treffer').flatMap((c) => c[2].treffer);
+  assert.deepEqual(sent.map((h) => [h.portal_id, h.text]), [['1', '']]);
+  assert.equal(browser.log.filter((e) => e[0] === 'details').length, 0);
 });
 
 test('a tab closed by the person counts as cancelling, not as a problem of the portal', async () => {
