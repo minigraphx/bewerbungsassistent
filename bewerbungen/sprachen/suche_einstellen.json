@@ -324,6 +324,28 @@
   "ohne „: “ nach der Bezeichnung": {"fr": "sans «\u00a0:\u00a0» après le nom", "en": "no “: ” after the name"},
   "In die Kernliste übernehmen": {"fr": "Ajouter à la liste principale", "en": "Add to the core list"},
   "In die Kernliste übernehmen: {zeile}": {"fr": "Ajouter à la liste principale\u00a0: {zeile}", "en": "Add to the core list: {zeile}"},
+  "Als Suchrichtungen übernehmen": {"fr": "Ajouter comme orientations de recherche", "en": "Add as search directions"},
+  "Als Suchrichtungen übernehmen: {zeile}": {
+    "fr": "Ajouter comme orientations de recherche\u00a0: {zeile}", "en": "Add as search directions: {zeile}"
+  },
+  "In „{gruppe}“ übernehmen": {"fr": "Ajouter à «\u00a0{gruppe}\u00a0»", "en": "Add to “{gruppe}”"},
+  "In „{gruppe}“ übernehmen: {zeile}": {"fr": "Ajouter à «\u00a0{gruppe}\u00a0»\u00a0: {zeile}", "en": "Add to “{gruppe}”: {zeile}"},
+  "1 Begriff als Suchrichtung übernommen. Die Zeile bleibt als Notiz stehen.": {
+    "fr": "1 terme ajouté comme orientation de recherche. La ligne reste comme note.",
+    "en": "1 term added as a search direction. The line stays as a note."
+  },
+  "{anzahl} Begriffe als Suchrichtungen übernommen. Die Zeile bleibt als Notiz stehen.": {
+    "fr": "{anzahl} termes ajoutés comme orientations de recherche. La ligne reste comme note.",
+    "en": "{anzahl} terms added as search directions. The line stays as a note."
+  },
+  "1 Begriff in „{gruppe}“ übernommen. Die Zeile bleibt als Notiz stehen.": {
+    "fr": "1 terme ajouté à «\u00a0{gruppe}\u00a0». La ligne reste comme note.",
+    "en": "1 term added to “{gruppe}”. The line stays as a note."
+  },
+  "{anzahl} Begriffe in „{gruppe}“ übernommen. Die Zeile bleibt als Notiz stehen.": {
+    "fr": "{anzahl} termes ajoutés à «\u00a0{gruppe}\u00a0». La ligne reste comme note.",
+    "en": "{anzahl} terms added to “{gruppe}”. The line stays as a note."
+  },
   "schon alle gesucht": {"fr": "déjà tous recherchés", "en": "all already searched"},
   "1 Begriff in die Kernliste übernommen. Die Zeile bleibt als Notiz stehen.": {
     "fr": "1 terme ajouté à la liste principale. La ligne reste comme note.", "en": "1 term added to the core list. The line stays as a note."
