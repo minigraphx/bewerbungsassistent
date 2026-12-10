@@ -18,8 +18,9 @@ MIN_TICK_GAP = 3
 APPLICATION_AS = {"de": "Bewerbung als", "en": "Application as", "fr": "Candidature au poste de"}
 # The line above the position where it stands on its own (design Siegel); French says it differently
 POSITION_INTRO = {**APPLICATION_AS, "fr": "Poste visé"}
-# French elides "de" before a vowel or a mute h: «Candidature au poste d’Informaticienne»
-ELIDING_INITIALS = frozenset("aeiouyh")
+# French elides "de" before a vowel or a mute h: «Candidature au poste d’Informaticienne»; the ligature œ is a vowel
+# that NFD does not take apart (#566)
+ELIDING_INITIALS = frozenset("aeiouyh\N{LATIN SMALL LIGATURE OE}")
 ELIDED_DE = "d\N{RIGHT SINGLE QUOTATION MARK}"
 DOSSIER_FIELDS = {"lebenslauf", "anschreiben", "gruss", "dank", "kennzahlen", "anlagen"}
 # The initials as written under basics, quoted or not; for files from before #248, where NO was read as False
