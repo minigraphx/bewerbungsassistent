@@ -147,10 +147,10 @@
     return problemStufen(portale, hinweise, nachholen, namen).map(({ text }) => text);
   }
 
-  /** The problem lines with their level (UI/UX on #556): counted notes alone are a warning, as in the popup since
-   * #528; a line where a search failed stays an error. */
+  /** The problem lines with their level, as in the popup since #528 (#558): only a portal that was not searched is an
+   * error, as the app stored it (run_notes.not_searched); a run stored before that has no mark, so its lines are
+   * warnings until the next run. */
   function problemStufen(portale, hinweise, nachholen = {}, namen = {}) {
-    const Status = portalStatus();
     // The app keeps a run's problem to a length (routes_search.MAX_PROBLEM), so the last hint may be cut off at the end.
     const nurHinweise = problem => {
       if (!hinweise.some(h => problem.includes(h))) return false;
@@ -159,11 +159,10 @@
     };
     const gezeigt = (name, p) => (p.problem && !(name === "jobscout24" && nurHinweise(p.problem)) ? p.problem : "");
     const hatNotizen = p => Array.isArray(p.notizen) && p.notizen.length > 0;
-    const nurGezaehlt = (name, p) => !p.grund && !gezeigt(name, p) && Status.onlyCounted(p.notizen);
     return Object.entries(portale || {})
       .filter(([name, p]) => p.grund || gezeigt(name, p) || hatNotizen(p))
       .map(([name, p]) => ({ text: portalZeile(name, { ...p, problem: gezeigt(name, p) }, nachholen[name], namen[name] || name),
-        stufe: nurGezaehlt(name, p) ? "hinweis" : "fehler" }));
+        stufe: p.nicht_gesucht === true ? "fehler" : "hinweis" }));
   }
 
   /** A portal's line: with a reason code (#520) its catalog sentence first, then the app's own text, then the run's
@@ -173,6 +172,10 @@
     const text = summary.problem ? Status.problem(portal, summary.problem, name) : "";
     const said = [summary.grund ? Status.reasonSentence(name, summary.grund) : "", text, ...Status.notes(summary.notizen, name)]
       .filter(Boolean).join(" ");
+    // #558 (WCAG 1.4.1): a portal not searched says so in words, the popup's (run-words.js), not by its colour alone
+    if (summary.nicht_gesucht === true) {
+      return [Status.named(name, `${Texte.t("nicht durchsucht")}.`), said, nachholen].filter(Boolean).join(" ");
+    }
     // #556: counted notes alone do not name the portal, so the line does
     const line = !summary.grund && !text && Status.onlyCounted(summary.notizen) ? Status.named(name, said) : said;
     return nachholen ? `${line} ${nachholen}` : line;

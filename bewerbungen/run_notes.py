@@ -56,6 +56,21 @@ def search_failed(portal: Mapping) -> bool:
                 or any(not isinstance(item, dict) or item.get("code") not in COUNTED for item in noted))
 
 
+NOT_SEARCHED = "nicht_gesucht"
+SET_ASIDE = "ausgesetzt"
+QUERIES = "abfragen"
+
+
+def not_searched(raw: Mapping) -> bool:
+    """Whether the extension's summary of a portal says it was not searched, by the popup's rule (#558, as levelOf in
+    erweiterung/lib/progress.js, #528): a problem, no hit and no search that ran to its end. A portal set aside stopped
+    on purpose; an older extension sends no list of searches, so nothing tells."""
+    notes = raw.get(KEY)
+    problem = bool(raw.get("problem") or raw.get("grund") or (isinstance(notes, list) and notes))
+    queries = raw.get(QUERIES)
+    return problem and not raw.get(SET_ASIDE) and not raw.get("treffer") and isinstance(queries, list) and not queries
+
+
 def checked(raw: list) -> list[dict]:
     """The notes to store, each once, in the order they came, at most MAX_NOTES."""
     notes: list[dict] = []
