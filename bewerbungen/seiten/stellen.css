@@ -9,6 +9,26 @@
 .tabs__tab[aria-current="page"] { color: var(--text-strong); font-weight: 700; border-bottom-color: var(--accent); }
 .tabs__tab .num { color: var(--text-muted); font-weight: 400; font-variant-numeric: tabular-nums; }
 .tabs__tab .num:empty { display: none; }
+/* The tabs of Stellen and Firmen keep one row and scroll sideways inside it (#568, UI/UX ruling 10.12.2026): a thin
+   visible scrollbar below the labels, the underline drawn inside each tab, room for the focus ring, and a 24 px fade on
+   the side that data-more (tab-row.js) names. The bottom band with the scrollbar never fades. */
+#reiter { flex-wrap: nowrap; max-width: 100%; overflow-x: auto; overflow-y: hidden; padding: 4px 4px var(--space-1);
+  scroll-padding-inline: 28px; }
+/* Chrome and Safari draw this bar at all times; scrollbar-width would switch them back to the overlay bar of macOS,
+   which shows only while scrolling, so it is left to the browsers without ::-webkit-scrollbar. */
+#reiter::-webkit-scrollbar { height: 4px; }
+#reiter::-webkit-scrollbar-track { background: transparent; }
+#reiter::-webkit-scrollbar-thumb { background: var(--line-strong); border-radius: 2px; }
+@supports not selector(::-webkit-scrollbar) { #reiter { scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; } }
+#reiter .tabs__tab { flex: 0 0 auto; white-space: nowrap; }
+#reiter[data-more] { -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; -webkit-mask-size: 100% calc(100% - 12px), 100% 12px;
+  mask-size: 100% calc(100% - 12px), 100% 12px; -webkit-mask-position: top, bottom; mask-position: top, bottom; }
+#reiter[data-more="end"] { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent), linear-gradient(#000, #000);
+  mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent), linear-gradient(#000, #000); }
+#reiter[data-more="start"] { -webkit-mask-image: linear-gradient(to right, transparent, #000 24px), linear-gradient(#000, #000);
+  mask-image: linear-gradient(to right, transparent, #000 24px), linear-gradient(#000, #000); }
+#reiter[data-more="both"] { -webkit-mask-image: linear-gradient(to right, transparent, #000 24px, #000 calc(100% - 24px), transparent), linear-gradient(#000, #000);
+  mask-image: linear-gradient(to right, transparent, #000 24px, #000 calc(100% - 24px), transparent), linear-gradient(#000, #000); }
 .search__order { margin: 0; font-size: 14px; line-height: 20px; color: var(--text-muted); }
 
 /* The column with the list: hits without a grade first */

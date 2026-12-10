@@ -396,6 +396,7 @@
       else reiter.removeAttribute("aria-current");
     }
     for (const name of ["neu", "uebernommen", "archiviert", "verworfen"]) document.querySelector(`[data-zahl=${name}]`).textContent = String(logik.reiterZahl(alle, name));
+    window.TabRow?.showActive($("reiter"));  // #568: the active tab in view, with its count
     zeigeZahlen();
     meldeNeueZahl();
     if (!sichtbar.some(x => x.id === gewaehlt)) gewaehlt = sichtbar[0]?.id ?? null;

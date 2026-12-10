@@ -172,6 +172,7 @@ SEITEN = {
     "/haken-ausschluss-logik.js": "haken-ausschluss-logik.js",
     "/haken-ausschluss.js": "haken-ausschluss.js",
     "/stellen-reiter.js": "stellen-reiter.js",
+    "/tab-row.js": "tab-row.js",
     "/heute.css": "heute.css",
     "/formular-logik.js": "formular-logik.js",
     "/beruf-vorschlag.js": "beruf-vorschlag.js",
