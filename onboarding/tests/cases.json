@@ -3523,6 +3523,39 @@
       ]
     },
     {
+      "name": "a value with its German and English emptied holds nothing, its French neither (#563)",
+      "base": "job",
+      "set": [
+        [
+          "data.work.0.position",
+          {
+            "de": "",
+            "en": " ",
+            "fr": "Développeuse"
+          }
+        ]
+      ],
+      "errors": [
+        {
+          "path": "work.0.position",
+          "code": "required"
+        }
+      ]
+    },
+    {
+      "name": "a value in French alone, as the file holds it, counts as given (#563)",
+      "base": "job",
+      "set": [
+        [
+          "data.work.0.position",
+          {
+            "fr": "Développeuse"
+          }
+        ]
+      ],
+      "errors": []
+    },
+    {
       "name": "a value in three languages on a field without languages (#440)",
       "base": "job",
       "set": [

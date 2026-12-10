@@ -64,14 +64,22 @@ function languageRows(inputs) {
 /**
  * A text control on a value that may be in two languages (G30): a value { de, en } gets one input per language, and a
  * field marked "bilingual": true in form.json can add English to a plain text and drop it again. A field marked
- * "edit" (the name, the address) edits two languages it has but offers none. French is not shown and stays (#440).
+ * "edit" (the name, the address) edits two languages it has but offers none. French is not shown and stays (#440),
+ * until the person leaves the field with German and English empty: then it goes too (#563).
  */
 function textInput(tag, attrs, ctx, field, name) {
   let value = ctx.value;
+  let shown = [];
   const view = el("div", { className: "text-control" });
   const list = field.suggestions ? el("datalist", { id: nextId("suggest") }, field.suggestions.map((s) => el("option", { value: s }))) : null;
-  const shared = { ...attrs, list: list ? list.id : null };
   const change = (next) => { value = next; ctx.onChange(next); };
+  // moving from the German to the English input is still inside the field: clearing to retype keeps the French
+  const leave = (e) => {
+    const next = leftEmptied(value);
+    if (next !== value && !shown.includes(e && e.relatedTarget)) change(next);
+    if (attrs.onblur) attrs.onblur(e);
+  };
+  const shared = { ...attrs, list: list ? list.id : null, onblur: leave };
   const redraw = (next, focus) => { change(next); draw(focus); };
 
   function draw(focus) {
@@ -82,6 +90,7 @@ function textInput(tag, attrs, ctx, field, name) {
         type: "button", className: "language-toggle", "aria-label": T("{name}: Englisch ergänzen", { name }),
         onclick: () => redraw(withEnglish(value), 1),
       }, T("+ Englisch")) : null;
+      shown = [input];
       view.replaceChildren(...[input, add, list].filter(Boolean));
       if (focus !== undefined) input.focus();
       return;
@@ -91,6 +100,7 @@ function textInput(tag, attrs, ctx, field, name) {
       type: "button", className: "language-toggle", "aria-label": T("{name}: Englisch entfernen", { name }),
       onclick: () => redraw(withoutEnglish(value), 0),
     }, T("Englisch entfernen"));
+    shown = inputs;
     view.replaceChildren(...languageRows(inputs), ...[drop, list].filter(Boolean));
     if (focus !== undefined) inputs[focus].focus();
   }
@@ -246,13 +256,20 @@ function linesView(field, ctx, id, describedBy, kind) {
   let firstInputs = [];
 
   // a line in two languages (#167, G30) has an input per language; a list marked "bilingual" adds and drops English;
-  // French is not shown and stays (#440)
+  // French is not shown and stays (#440), until the person leaves the line with German and English empty (#563)
   function row(line, index) {
     const number = index + 1;
     const languagesOf = bilingualOf(line);
     const both = editsEnglish(languagesOf) ? languagesOf : null;
     const textOf = (current, text) => (bilingualOf(current) ? withGerman(bilingualOf(current), text) : text);
-    const attrs = { type: "text", id: index === 0 ? id : null, "aria-describedby": describedBy, onblur: () => ctx.onBlur() };
+    const leave = (e) => {
+      const current = lines[index];
+      const now = bilingualOf(current);
+      const next = now ? leftEmptied(now) : now;
+      if (next !== now && !inputs.includes(e && e.relatedTarget)) setLine(index, next, kind.extraOf(current));
+      ctx.onBlur();
+    };
+    const attrs = { type: "text", id: index === 0 ? id : null, "aria-describedby": describedBy, onblur: leave };
     const lineName = T("{name}, Zeile {nummer}", { name, nummer: number });
     const inputs = both
       ? languageInputs("input", attrs, lineName, both,

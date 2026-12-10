@@ -49,15 +49,24 @@ function isTwoLanguage(value) {
   return keys.length > 0 && keys.every((k) => VALUE_LANGUAGES.includes(k) && typeof value[k] === "string");
 }
 
-/** A two-language value trimmed, in the order de, en, without an empty language; null if it holds no text. */
+/** True for a value whose German and English were emptied: its French goes with them (#563); French alone stays. */
+function emptiedValue(value) {
+  const edited = ["de", "en"].filter((k) => k in value);
+  return edited.length > 0 && edited.every((k) => typeof value[k] !== "string" || !value[k].trim());
+}
+
+/** A two-language value trimmed, in the order de, en, without an empty language; null if it holds no text or was
+ * emptied in German and English (#563). */
 function twoLanguageValue(value) {
-  if (!isTwoLanguage(value)) return null;
+  if (!isTwoLanguage(value) || emptiedValue(value)) return null;
   const texts = VALUE_LANGUAGES.filter((k) => typeof value[k] === "string" && value[k].trim()).map((k) => [k, value[k].trim()]);
   return texts.length ? Object.fromEntries(texts) : null;
 }
 
-/** The texts of a value that hold something: the text itself, or each language of a two-language value. */
+/** The texts of a value that hold something: the text itself, or each language of a two-language value; none of one
+ * whose German and English were emptied (#563). */
 function valueTexts(value) {
+  if (isTwoLanguage(value) && emptiedValue(value)) return [];
   const texts = isTwoLanguage(value) ? Object.values(value) : typeof value === "string" ? [value] : [];
   return texts.filter((text) => text.trim());
 }
