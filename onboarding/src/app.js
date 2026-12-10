@@ -66,6 +66,7 @@ let existingBasics = []; // in the app: files in the data folder a take-over wou
 let replaceChoices = {}; // in the app: per existing Markdown file "keep" or "replace" (G26)
 let uploadTurn = Promise.resolve(); // in the app: uploads and removals wait for each other
 let appProblem = null; // in the app: why the data folder cannot be used, shown on the first page
+let frenchInCv = false; // in the app: cv.yaml holds French texts the page does not show (#564)
 let uploadsUnderway = 0; // in the app: choices of files not yet in the data folder
 let prefillRun = { running: false, problem: null, report: null }; // in the app: suggestions from documents
 let prefillTurn = 0; // a run that was overtaken by discarding or loading other answers no longer counts
@@ -107,6 +108,7 @@ async function loadStored() {
       existingBasics = overview.vorhanden;
       folderTags = Array.isArray(overview.tags) ? overview.tags : [];
       cvAnswers = overview.lebenslauf || null;
+      frenchInCv = overview.franzoesisch === true;
       return;
     }
     const raw = window.localStorage.getItem(STORAGE_KEY);
@@ -125,7 +127,10 @@ function takeBasics(basics) {
 
 async function readBasicsAgain() {
   try {
-    takeBasics((await backend.overview()).grundlagen);
+    const overview = await backend.overview();
+    takeBasics(overview.grundlagen);
+    frenchInCv = overview.franzoesisch === true;
+    showFrenchNote();
   } catch (error) {
     setStatus(T("Suchprofil, Stilprofil und Bausteine liessen sich nicht neu lesen: {fehler}", { fehler: error.message }));
     takeBasics(null); // without what is in the files, the next take-over asks per file again (G26)
@@ -241,8 +246,32 @@ function render() {
   renderNav(all);
   const main = document.getElementById("main");
   const current = all[step];
-  main.replaceChildren(viewFor(current), navButtons(all));
+  main.replaceChildren(...[frenchNote(), viewFor(current), navButtons(all)].filter(Boolean));
   refreshErrors();
+}
+
+const FRENCH_NOTE_ID = "french-note";
+
+/** The text set of the setup (MIN-369) for a sentence of texte.js: an apprenticeship speaks du. */
+function textSet() {
+  if (!choice) return "stelle-sie";
+  if (choice.track === "apprenticeship") return "lehrstelle-du";
+  return choice.anrede === "du" ? "stelle-du" : "stelle-sie";
+}
+
+/**
+ * One quiet line above every step while cv.yaml holds French texts (#564): the page does not show them yet, and they
+ * stay as they are. Text, not a control: no focus stop, no announcement. Goes once Meine Angaben shows the French.
+ */
+function frenchNote() {
+  if (!backend || !frenchInCv || typeof Texte === "undefined") return null;
+  return el("p", { className: "hint", id: FRENCH_NOTE_ID }, Texte.text("angaben.franzoesisch", textSet()));
+}
+
+/** After a take-over the state is read again: a take-over that left no French takes the line away at once. */
+function showFrenchNote() {
+  const shown = document.getElementById(FRENCH_NOTE_ID);
+  if (shown) shown.hidden = !frenchInCv;
 }
 
 /** Presets (#218) for the sections of the step shown; the last step fills every section before taking over. */
