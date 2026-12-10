@@ -39,7 +39,8 @@ const lineOf = (language, portal, name = PORTAL, key = PORTAL, nachholen = {}) =
 
 // Each code with the line the page showed when the extension stored its German text (#462, #498, #513 and before);
 // a line of counted notes alone names its portal first since #556 (UI/UX on #547), its sentence word for word, and
-// one ad without readable text is «1 Inserat» (UI/UX on #556)
+// one ad without readable text is «1 Inserat» (UI/UX on #556); since #557 a no-break space keeps a count with its word
+const NB = String.fromCharCode(0xa0);
 const BEFORE = [
   [{ code: "abgebrochen" }, "jobs.ch: Suche abgebrochen."],
   [{ code: "rueckfall" }, "jobs.ch: Die gründliche Suche ging diesmal nicht. Gefunden wurden nur Inserate, die den Suchbegriff genau so enthalten."],
@@ -49,12 +50,12 @@ const BEFORE = [
   [{ code: "unbekannt" }, "jobs.ch: Eine Suche hat nicht geklappt."],
   [{ code: "status", status: 503 }, "Die Seite von jobs.ch hat gerade ein Problem (Fehler 503)."],
   [{ code: "status", status: 429 }, "jobs.ch lässt gerade keine weiteren Anfragen zu (Fehler 429)."],
-  [{ code: "spaeter", anzahl: 3 }, "jobs.ch: 3 weitere neue Inserate kommen bei der nächsten Suche dran."],
-  [{ code: "ohne-text", anzahl: 1 }, "jobs.ch: 1 Inserat ohne lesbaren Text."],
-  [{ code: "nicht-geladen", anzahl: 2 }, "jobs.ch: 2 Inserate nicht geladen, sie kommen bei der nächsten Suche wieder."],
+  [{ code: "spaeter", anzahl: 3 }, `jobs.ch: 3${NB}weitere neue Inserate kommen bei der nächsten Suche dran.`],
+  [{ code: "ohne-text", anzahl: 1 }, `jobs.ch: 1${NB}Inserat ohne lesbaren Text.`],
+  [{ code: "nicht-geladen", anzahl: 2 }, `jobs.ch: 2${NB}Inserate nicht geladen, sie kommen bei der nächsten Suche wieder.`],
   [{ code: "ausgesetzt" }, "jobs.ch liefert gerade für jede Suche dieselben Stellen. Die App sucht dort darum vorerst nicht; die anderen Portale suchen normal weiter."],
-  [{ code: "seite-spaeter", anzahl: 4 }, "jobs.ch: 4 Inserate kommen bei der nächsten Suche."],
-  [{ code: "ausgelassen", anzahl: 2, hoechstens: 10 }, "jobs.ch: 2 Suchen ausgelassen (höchstens 10)."],
+  [{ code: "seite-spaeter", anzahl: 4 }, `jobs.ch: 4${NB}Inserate kommen bei der nächsten Suche dran.`],
+  [{ code: "ausgelassen", anzahl: 2, hoechstens: 10 }, `jobs.ch: 2${NB}Suchen ausgelassen (höchstens 10).`],
   [{ code: "nichts-gefunden" }, "Hier wurden keine Stellen gefunden. Bitte im Browser die Seite mit den offenen Stellen öffnen und deren Adresse eintragen."],
   [{ code: "ohne-begriffe" }, "Im Suchprofil fehlen Suchbegriffe für diese Adresse."],
   [{ code: "zugriff-fehlt" }, "Zugriff fehlt. Eine Seite der Erweiterung fragt danach; nach dem Erlauben nochmals suchen."],
@@ -89,9 +90,9 @@ for (const language of ["fr", "en"]) {
 test("the notes follow the reason sentence of a code and the app's own text, and the catch-up comes last", () => {
   const portal = { grund: "timeout", notizen: [{ code: "ohne-text", anzahl: 3 }] };
   assert.deepEqual(lineOf("de", portal, PORTAL, PORTAL, { [PORTAL]: "NACHHOLEN" }),
-    ["Die Seite von jobs.ch hat zu lange nicht geantwortet. 3 Inserate ohne lesbaren Text. NACHHOLEN"]);
+    [`Die Seite von jobs.ch hat zu lange nicht geantwortet. 3${NB}Inserate ohne lesbaren Text. NACHHOLEN`]);
   assert.deepEqual(lineOf("de", { problem: "beispiel.ch: Das Guthaben reicht nicht.", notizen: [{ code: "seite-spaeter", anzahl: 2 }] }, "beispiel.ch", "beispiel.ch"),
-    ["beispiel.ch: Das Guthaben reicht nicht. 2 Inserate kommen bei der nächsten Suche."]);
+    [`beispiel.ch: Das Guthaben reicht nicht. 2${NB}Inserate kommen bei der nächsten Suche dran.`]);
 });
 
 test("Job-Room is named Job-Room in the sentences of its notes", () => {

@@ -70,10 +70,10 @@ for (const language of ['fr', 'en']) {
 
 test('de: the popup keeps its words, also for an unknown language', () => {
   for (const language of ['de', undefined, 'it']) {
-    assert.equal(lastSearch(finished(true), NOW, language).text, 'Letzte Suche heute, 08:12 (abgebrochen) · 3 neue Treffer');
+    assert.equal(lastSearch(finished(true), NOW, language).text, `Letzte Suche heute, 08:12 (abgebrochen) · 3${NBSP}neue Treffer`);
     assert.equal(stepText(STEPS[0], language), 'suche „Analyst“ in Basel, Seite 2 (7 bisher) · Suche 3 von 12, Etappe 1 von 2');
     assert.equal(describePlan(PLAN, language).text, 'Sucht auf jobs.ch und ictjobs nach dem Suchprofil. Die Treffer gehen in die App.');
-    assert.equal(describeRun(finished(true), language).step, 'Abgebrochen: 3 neue Treffer bis dahin.');
+    assert.equal(describeRun(finished(true), language).step, `Abgebrochen: 3${NBSP}neue Treffer bis dahin.`);
     assert.equal(ratingView(CHECK.bewertung, true, language).notes[0].label, 'Beruf: Note 5 von 6, passt gut');
     assert.equal(missingField({ stelle: '', firma: '' }, true, language), 'Bitte die Stelle eintragen.');
   }

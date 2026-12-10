@@ -19,6 +19,6 @@ for (const language of ['de', 'fr', 'en']) {
 }
 
 test('de: one ad without readable text is «1 Inserat», two are «2 Inserate»', () => {
-  assert.equal(noteSentence({ code: 'ohne-text', anzahl: 1 }, 'jobs.ch', 'de'), '1 Inserat ohne lesbaren Text.');
-  assert.equal(noteSentence({ code: 'ohne-text', anzahl: 2 }, 'jobs.ch', 'de'), '2 Inserate ohne lesbaren Text.');
+  assert.equal(noteSentence({ code: 'ohne-text', anzahl: 1 }, 'jobs.ch', 'de'), `1${String.fromCharCode(0xa0)}Inserat ohne lesbaren Text.`);
+  assert.equal(noteSentence({ code: 'ohne-text', anzahl: 2 }, 'jobs.ch', 'de'), `2${String.fromCharCode(0xa0)}Inserate ohne lesbaren Text.`);
 });

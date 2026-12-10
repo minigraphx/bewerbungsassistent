@@ -7,7 +7,7 @@ import { ENGLISH } from './popup-words-en.js';
 import { FRENCH } from './popup-words-fr.js';
 
 const NBSP = String.fromCharCode(0xa0); // number and unit never part (#339); a char code, so no file holds the raw character
-const newHits = (n) => (n === 1 ? '1 neuer Treffer' : `${n} neue Treffer`);
+const newHits = (n) => (n === 1 ? `1${NBSP}neuer Treffer` : `${n}${NBSP}neue Treffer`);
 const KEEP_DU = 'Du kannst den Browser weiter benutzen. Der Tab der Suche bleibt offen.';
 
 const GERMAN = Object.freeze({
@@ -53,8 +53,8 @@ const GERMAN = Object.freeze({
   reading: (n, of) => `lese Inserat ${n} von ${of}`,
   starting: 'Suche startet …',
   failed: 'Die Suche ist abgebrochen.',
-  stoppedAt: (n) => `Abgebrochen: ${n} neue Treffer bis dahin.`,
-  done: (n) => `Fertig: ${n} neue Treffer.`,
+  stoppedAt: (n) => `Abgebrochen: ${newHits(n)} bis dahin.`,
+  done: (n) => `Fertig: ${newHits(n)}.`,
   // the plan before a search
   offers: Object.freeze({
     lehrstelle: 'Lehrstellen suchen', schnupperlehre: 'Schnupperlehren suchen',

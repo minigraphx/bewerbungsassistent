@@ -4,6 +4,8 @@ import assert from 'node:assert/strict';
 import { lastSearch, noteWord, portalRows, ratingView, textSet, words } from '../lib/popup-view.js';
 import { permissionText } from '../lib/permission-text.js';
 
+const NBSP = String.fromCharCode(0xa0); // a count keeps its noun (#557)
+
 const PLAN = { art: 'stelle', portale: ['jobs.ch', 'job-room', 'jobscout24'], weitere_seiten: [{ portal: 'karriere.muster-ag.ch' }] };
 
 test('the text set follows the choice of the setup', () => {
@@ -20,9 +22,9 @@ test('the last search says when and how many new hits', () => {
   const now = new Date(2026, 10, 6, 14, 0);
   const run = { zustand: 'fertig', ende: new Date(2026, 10, 6, 8, 12).toISOString(),
     ergebnis: { portale: { 'jobs.ch': { neu: 8 }, 'job-room': { neu: 4 } } } };
-  assert.deepEqual(lastSearch(run, now), { text: 'Letzte Suche heute, 08:12 · 12 neue Treffer', problem: false });
+  assert.deepEqual(lastSearch(run, now), { text: `Letzte Suche heute, 08:12 · 12${NBSP}neue Treffer`, problem: false });
   const yesterday = { ...run, ende: new Date(2026, 10, 5, 17, 3).toISOString(), ergebnis: { portale: { a: { neu: 1 } }, abgebrochen: true } };
-  assert.equal(lastSearch(yesterday, now).text, 'Letzte Suche gestern, 17:03 (abgebrochen) · 1 neuer Treffer');
+  assert.equal(lastSearch(yesterday, now).text, `Letzte Suche gestern, 17:03 (abgebrochen) · 1${NBSP}neuer Treffer`);
   assert.match(lastSearch({ ...run, ende: new Date(2026, 9, 30, 9, 0).toISOString() }, now).text, /^Letzte Suche am 30\.10\.2026, 09:00/);
   assert.deepEqual(lastSearch({ zustand: 'fehler', fehler: 'App fehlt' }, now), { text: 'App fehlt', problem: true });
   assert.equal(lastSearch({ zustand: 'laeuft' }, now).text, '');
