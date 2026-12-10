@@ -137,6 +137,7 @@ function element(tag = "div", attrs = {}, children = []) {
     addEventListener() {}, setAttribute(key, value) { this.attributes[key] = value; },
     removeAttribute(key) { delete this.attributes[key]; }, replaceChildren(...items) { this.children = items; },
     querySelector(selector) { return nodes({ children: this.children }).find(node => matches(node, selector)) ?? null; },
+    contains(node) { return nodes(this).includes(node); },
     scrollIntoView(options) { this.scrolled = options ?? {}; }, focus() { focused.element = this; },
     showModal() {}, close() {}, classList: { toggle() {}, add() {}, remove() {}, contains: name => String(attrs.class || "").split(" ").includes(name) },
   };
