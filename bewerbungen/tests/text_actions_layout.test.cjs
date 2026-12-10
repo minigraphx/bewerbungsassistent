@@ -81,7 +81,7 @@ const SETUP = {
     for (const line of ${JSON.stringify(data.rateAgain)}) {
       detail.append(el("div", { class: "ai-result", lang: line.language },
         el("p", { class: "ai-result__foot" }, line.sentence, " ",
-          el("button", { type: "button", class: "btn btn--quiet btn--sm", "data-measure": line.language }, line.text))));
+          el("button", { type: "button", class: "link", "data-measure": line.language }, line.text))));
     }
     const foot = document.getElementById("liste-fuss");
     foot.hidden = false;
@@ -222,8 +222,10 @@ test("the actions measured here are built like the page scripts build them", () 
   assert.match(read("haken-ausschluss.js"), /aktion: el\("div", \{ class: "exclusion-point__action" \}, knopf\)/);
   assert.match(read("bewerbungen.js"), /el\("button", \{ type: "button", class: "link", onclick: \(\) => waehleAnsicht\("abgeschlossen"\) \}, Texte\.t\("Anzeigen"\)\)/);
   assert.match(read("firmen.js"), /el\("button", \{ type: "button", class: "btn btn--sm btn--quiet", onclick: \(\) => schliesseAus\(firma\) \}/);
-  assert.match(read("treffer.js"), /el\("button", \{ type: "button", class: "btn btn--quiet btn--sm", disabled: bewertungslauf !== null \},\s*treffer\.bewertung \? Texte\.t\("Neu bewerten"\)/);
-  assert.match(read("treffer.js"), /el\("p", \{ class: "ai-result__foot" \}, Texte\.t\("Eine Einschätzung, kein Urteil\. Die KI kann sich irren\."\), " ", bewertenKnopf\(treffer\)\)/);
+  // #551: in the sentence under the rating «Neu bewerten» is button.link
+  assert.match(read("treffer.js"), /const RATE_CLASS = \{ sentence: "link", alone: "btn btn--quiet btn--sm" \};/);
+  assert.match(read("treffer.js"), /el\("button", \{ type: "button", class: RATE_CLASS\[where\], disabled: bewertungslauf !== null \},\s*treffer\.bewertung \? Texte\.t\("Neu bewerten"\)/);
+  assert.match(read("treffer.js"), /el\("p", \{ class: "ai-result__foot" \}, Texte\.t\("Eine Einschätzung, kein Urteil\. Die KI kann sich irren\."\), " ",\s*bewertenKnopf\(treffer, "sentence"\)\)/);
 });
 
 test("no style puts space before a text action at the start of its row", () => {
