@@ -81,17 +81,58 @@
     }
   }
 
+  // #573: what the detail shows after a decision; the line says what happened, above the next hit's heading
+  let shownIds = [];
+  const decisionLine = el("p", { class: "status-line search__decision-line", role: "status" });
+  let decisionTicket = 0;  // a render or a newer decision makes the pending words of the line void
+
+  /** A render takes the line away; inside the detail the render already removed it, above #leer it stays until here. */
+  function clearDecisionLine() {
+    decisionTicket += 1;
+    if (decisionLine.isConnected) decisionLine.remove();
+  }
+
+  /** Where focus goes after a decision: the next hit's heading, the title of the empty tab, or the active tab. */
+  function decisionFocus() {
+    if (!$("detail").hidden) return $("detail").querySelector("#detail-titel");
+    if (!$("leer").hidden) return $("leer-titel");
+    return $("reiter").querySelector('[aria-current="page"]');
+  }
+
+  /**
+   * #573: the decided hit `changed` is drawn in its new state with `nextId` in the detail. Focus moves first, then the
+   * line stands empty above the heading (or the empty tab) and gets its words a moment later, more than a frame, so a
+   * screen reader hears them (as Meldungen.ansagen, #570; a timer, since a frame never comes in a hidden tab). It does
+   * not fade and has no ×, so one Shift+Tab from the heading reaches its link; the next render takes it away.
+   */
+  function afterDecision(changed, target, nextId, extra = null) {
+    if (nextId) gewaehlt = nextId;
+    anzeigen(changed);
+    const ziel = decisionFocus();
+    ziel?.focus({ preventScroll: true });
+    window.Meldungen.leere(decisionLine);  // the words of an earlier decision must not show again
+    if (!$("detail").hidden) $("detail").prepend(decisionLine);
+    else ($("leer").hidden ? $("ergebnisse") : $("leer")).before(decisionLine);
+    decisionLine.scrollIntoView({ block: "nearest" });
+    const ticket = decisionTicket;
+    const { text, stufe } = logik.decisionWords(changed, target);
+    setTimeout(() => {
+      if (ticket !== decisionTicket) return;
+      zeile(decisionLine, extra ? [`${text} `, extra] : text, stufe, { bleiben: true, schliessbar: false });
+    }, logik.DECISION_WORDS_MS);
+  }
+
   async function uebernimm(t, knopf) {
-    knopf.disabled = true;
+    if (knopf.getAttribute("aria-disabled") === "true") return;
+    const nextId = logik.nextHitId(shownIds, t.id);
+    knopf.setAttribute("aria-disabled", "true");  // #573: disabled would drop focus to the body while it waits
     try {
       const neu = await senden("/api/suche/uebernehmen", {}, { id: t.id });
-      anzeigen(neu);
       const ziel = "/bewerbung?" + new URLSearchParams({ id: neu.bewerbung_id });
-      meldung([`${Texte.t("Gemerkt. Die Bewerbung steht jetzt unter Bewerbungen.")} `,
-        el("a", { href: ziel }, Texte.t("Bewerbung öffnen"))], "ok");
+      afterDecision(neu, "uebernommen", nextId, el("a", { href: ziel }, Texte.t("Bewerbung öffnen")));
     } catch (fehler) {
       meldung(fehler.message, "fehler");
-      knopf.disabled = false;
+      knopf.removeAttribute("aria-disabled");
       lade();
     }
   }
@@ -110,10 +151,11 @@
     }
   }
 
-  /** Moves a hit at once to „neu“, „archiviert“ (Nicht jetzt) or „verworfen“ (Passt nicht), without a message (#483). */
+  /** Moves a hit at once to „neu“, „archiviert“ (Nicht jetzt) or „verworfen“ (Passt nicht); the line says so (#573). */
   async function verschiebe(t, nach) {
+    const nextId = logik.nextHitId(shownIds, t.id);
     try {
-      anzeigen(await senden("/api/suche/verwerfen", { nach }, { id: t.id }));
+      afterDecision(await senden("/api/suche/verwerfen", { nach }, { id: t.id }), nach, nextId);
     } catch (fehler) {
       meldung(fehler.message, "fehler");
     }
@@ -392,6 +434,7 @@
   }
 
   function zeigeListe({ focusRow = false } = {}) {
+    clearDecisionLine();
     $("art").hidden = !logik.beideArten(alle);
     const art = $("art").hidden ? "" : $("art").value;
     const beleg = window.SuchbegriffeStart.ids();  // the hits behind a piece of evidence, in any state (#210)
@@ -414,6 +457,7 @@
     window.TabRow?.showActive($("reiter"));  // #568: the active tab in view, with its count
     zeigeZahlen();
     meldeNeueZahl();
+    shownIds = sichtbar.map(x => x.id);
     if (!sichtbar.some(x => x.id === gewaehlt)) gewaehlt = sichtbar[0]?.id ?? null;
     $("liste").classList.toggle("search__list--two", lehrstelle);  // two grades: the same width for every row
     const rowFocus = focusRow || document.activeElement?.classList.contains("hit");  // #537: the render removes the focused row

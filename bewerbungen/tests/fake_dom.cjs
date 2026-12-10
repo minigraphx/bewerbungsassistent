@@ -38,7 +38,7 @@ function createDocument() {
       this.dataset = {};
       this.listeners = {};
       this.hidden = false;
-      this.disabled = false;
+      this.isDisabled = false;
       this.value = "";
       this.checked = false;
       this.open = false;
@@ -50,6 +50,12 @@ function createDocument() {
     set id(value) { this.setAttribute("id", value); }
     get className() { return this.attrs.get("class") || ""; }
     set className(value) { this.attrs.set("class", String(value)); }
+    // As Chrome does (focus fixup, #573): a control disabled while it has focus loses it to the body.
+    get disabled() { return this.isDisabled; }
+    set disabled(value) {
+      this.isDisabled = Boolean(value);
+      if (this.isDisabled && doc.activeElement === this) doc.activeElement = doc.body;
+    }
     get type() { return this.attrs.get("type") || ""; }
     set type(value) { this.attrs.set("type", String(value)); }
 
@@ -148,6 +154,21 @@ function createDocument() {
       parent.append(...nodes);
       parent.children.push(...tail);
     }
+
+    before(...nodes) {
+      const parent = this.parentElement;
+      const tail = parent.children.splice(parent.children.indexOf(this));
+      parent.append(...nodes);
+      parent.children.push(...tail);
+    }
+
+    prepend(...nodes) {
+      const tail = this.children.splice(0);
+      this.append(...nodes);
+      this.children.push(...tail);
+    }
+
+    get firstElementChild() { return this.children.find(child => typeof child === "object") || null; }
 
     contains(node) {
       for (let at = node; at; at = at.parentElement) if (at === this) return true;
