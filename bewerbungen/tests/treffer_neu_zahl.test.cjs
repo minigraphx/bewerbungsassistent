@@ -29,6 +29,8 @@ function element(tag = "div", attrs = {}, children = []) {
     fire(type) { return handlers[type]({ target: { checked: false } }); },
     setAttribute(key, value) { this.attributes[key] = value; },
     removeAttribute(key) { delete this.attributes[key]; },
+    getAttribute(key) { return this.attributes[key] ?? null; },
+    prepend(...items) { this.children = [...items, ...(this.children || [])]; }, before() {},
     replaceChildren(...items) { this.children = items; },
     scrollIntoView() {}, focus() {},
     classList: { toggle() {}, add() {}, remove() {} },
