@@ -47,6 +47,7 @@ Die Übersetzungen liegen in `bewerbungen/sprachen/`, eine JSON-Datei pro Gruppe
 - Auf Deutsch bleibt die Seite Byte für Byte, wie sie ist.
 - Auf Französisch oder Englisch setzt sie `<html lang="fr">` bzw. `"en"`, übersetzt Textknoten ausserhalb von `script` und `style` und die Attribute `aria-label`, `placeholder`, `title` und `alt`, in doppelten wie in einfachen Anführungszeichen. Ein Element mit `data-text` bekommt die Sie-Form seines Textsatzes; `Texte.anwenden` setzt danach die passende Form.
 - Der Inhalt eines `<textarea>` ist Text der Person und bleibt, wie er ist; nur die Attribute des Felds werden übersetzt.
+- Ein Link in die Anleitung, die Fragen oder die Seite zum eigenen Abo (`href` auf `docs/<seite>.md` auf GitHub) führt auf `docs/<seite>.fr.md` bzw. `.en.md`, ein Anker auf die Überschrift dort (#580). Die Tabelle steht nur in `docs_links.py`; Skripte bekommen sie mit `Uebersetzung.links` und nehmen sie mit `Texte.link(url)`. Ein Anker, der in der Tabelle fehlt, bleibt deutsch; `tests/test_docs_links.py` verlangt jeden Anker, den die App nutzt, und prüft ihn gegen die Überschriften jeder Sprache.
 - Vor das erste `<script>` kommt `<script src="/uebersetzung.js?sprache=fr">`. Es setzt `Uebersetzung` mit den Texten dieser Sprache. Das Skript kommt von der App selbst (`script-src 'self'`); Skripte und Stile der Seite bleiben unberührt, darum gelten auch die Hashes von „Meine Angaben“ weiter.
 - Ist der Katalog kaputt, bleibt die Seite deutsch, und die Konsole nennt die Datei.
 

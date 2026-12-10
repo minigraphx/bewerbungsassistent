@@ -13,9 +13,9 @@
     return [
       { value: "einladung", title: Texte.t("Einladungscode"), text: Texte.t("Kostenlos im Pilot, mit einem Budget von CHF 5 pro Monat.") },
       { value: "abo", title: Texte.t("Eigenes Claude-Abo"), text: Texte.t("Die Arbeit läuft in Claude, die App liefert die Werkzeuge."),
-        link: { href: `${GUIDE}/eigenes-abo.md`, text: Texte.t("Anleitung") } },
+        link: { href: Texte.link(`${GUIDE}/eigenes-abo.md`), text: Texte.t("Anleitung") } },
       { value: "schluessel", title: Texte.t("Eigener Schlüssel von Anthropic"), text: Texte.t("Für Geübte. Anthropic rechnet die KI direkt ab."),
-        link: { href: `${GUIDE}/installation.md#eigener-api-schlüssel-freiwillig`, text: Texte.t("Woher der Schlüssel kommt und was er kostet") } },
+        link: { href: Texte.link(`${GUIDE}/installation.md#eigener-api-schlüssel-freiwillig`), text: Texte.t("Woher der Schlüssel kommt und was er kostet") } },
     ];
   }
 

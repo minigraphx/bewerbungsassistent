@@ -32,12 +32,12 @@ REGISTER = """\
 # Headings, card titles, empty states and buttons of the page as text nodes.
 TODAY_FR = ("<title>Aujourd'hui</title>", "<h1>Bienvenue</h1>", "Au programme aujourd'hui", "<h2 id=\"danach-titel\">Ensuite</h2>",
             "Rendez-vous et délais", "Aucun rendez-vous ces prochains jours.", f"Pour l'ORP{NBSP}:", "Bon à savoir",
-            "Rien ne part automatiquement.", "Ouvrir le guide illustré (en allemand)", "Prochaine étape",
+            "Rien ne part automatiquement.", ">Ouvrir le guide illustré</a>", "Prochaine étape",
             "Saisir mes informations", "Mises de côté", "Envoyées", "Terminées", "Terminer le tri", "Écarter", "Postuler",
             "Ouvrir quand même", "Votre chemin vers la première candidature")
 TODAY_EN = ("<title>Today</title>", "<h1>Welcome</h1>", "What's on today", "Dates and deadlines",
             "No dates in the next few days.", "For the RAV:", "Good to know", "Nothing goes out automatically.",
-            "Open the illustrated guide (in German)", "Next step", "Enter my details", "Saved", "Applied", "Closed",
+            ">Open the illustrated guide</a>", "Next step", "Enter my details", "Saved", "Applied", "Closed",
             "End review", "Discard", "Apply", "Open anyway", "Your path to your first application")
 TODAY_DE = ("<h1>Willkommen</h1>", "Das steht heute an", "Termine und Fristen", "Gut zu wissen", "Durchgang beenden",
             "Keine Termine in den nächsten Tagen.", "Trotzdem öffnen")

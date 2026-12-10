@@ -13,6 +13,8 @@ import pathlib
 import types
 from typing import Any, Mapping
 
+import docs_links
+
 CATALOG_DIR = pathlib.Path(__file__).resolve().parent / "sprachen"
 LANGUAGES = ("fr", "en")
 SET_PREFIX = "texte:"
@@ -43,12 +45,13 @@ class Catalog:
         return found if isinstance(found, str) else None
 
     def for_page(self, language: str) -> dict:
-        """What /uebersetzung.js hands the scripts of a page: plain texts and text sets of one language."""
+        """What /uebersetzung.js hands the scripts of a page: plain texts and text sets of one language, and the
+        addresses of the docs in that language for Texte.link (#580)."""
         texts = {key: self.text(key, language) for key in self.entries if not key.startswith(SET_PREFIX)}
         sets = {key[len(SET_PREFIX):]: _forms(entry, language) for key, entry in self.entries.items()
                 if key.startswith(SET_PREFIX)}
         return {"sprache": language, "texte": {key: value for key, value in texts.items() if value},
-                "saetze": {key: value for key, value in sets.items() if value}}
+                "saetze": {key: value for key, value in sets.items() if value}, "links": docs_links.table(language)}
 
 
 def _forms(entry: Any, language: str) -> dict:

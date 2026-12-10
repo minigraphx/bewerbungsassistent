@@ -2,8 +2,9 @@
 
 `Server._seite` hands every page through `translate`. In German the page stays byte for byte as it is. In French or
 English `<html lang>` names the language, text nodes outside script and style and the attributes aria-label,
-placeholder, title and alt come from the catalog, and `/uebersetzung.js` goes before the first script, so texte.js
-finds the catalog for `Texte.t`. A text without an entry stays German. Scripts and styles are never touched, so the
+placeholder, title and alt come from the catalog, a link into the docs goes to the doc of that language (#580,
+docs_links), and `/uebersetzung.js` goes before the first script, so texte.js finds the catalog for `Texte.t`. A text
+without an entry stays German. Scripts and styles are never touched, so the
 hashes of a page with its own policy (Meine Angaben) still hold, and the catalog script comes from 'self'.
 """
 import dataclasses
@@ -12,6 +13,7 @@ import logging
 import re
 from typing import Iterator
 
+import docs_links
 import translation_catalog
 
 SCRIPT_PATH = "/uebersetzung.js"
@@ -22,6 +24,7 @@ TOKEN = re.compile(r"<!--.*?-->|<(script|style)\b[^>]*>.*?</\1\s*>|(<textarea\b[
                    re.S | re.I)
 # Attribute values in double or single quotes (#415); html.escape with quote=True is safe inside either.
 ATTRIBUTE = re.compile(r"""(\s(?:aria-label|placeholder|title|alt)=(["']))(.*?)(\2)""", re.S)
+HREF = re.compile(r"""(\shref=(["']))(.*?)(\2)""", re.S)
 TEXT_SET = re.compile(r"""\sdata-text=(["'])(.+?)\1""")
 HTML_TAG = re.compile(r"<html\b", re.I)
 LANG = re.compile(r"""(\slang=(["']))[^"']*(\2)""")
@@ -102,7 +105,12 @@ def _tag(tag: str, catalog: translation_catalog.Catalog, language: str) -> str:
         translation = catalog.text(key_of(found[3]), language)
         return found[1] + html_text.escape(translation, quote=True) + found[4] if translation else found[0]
 
-    translated = ATTRIBUTE.sub(attribute, tag)
+    def link(found: re.Match) -> str:
+        german = html_text.unescape(found[3])
+        target = docs_links.localized(german, language)
+        return found[1] + html_text.escape(target, quote=True) + found[4] if target != german else found[0]
+
+    translated = HREF.sub(link, ATTRIBUTE.sub(attribute, tag))
     if not HTML_TAG.match(translated):
         return translated
     if LANG.search(translated):
