@@ -13,8 +13,9 @@ const { COLUMN_CAP_PX } = require("../seiten/table-cards.js");
 const SUB_PIXEL = 0.5;
 const CARDS = "table-wrap--cards";
 // Window widths: the default; two whose frame (the window less the sidebar) lay between the 760 px card breakpoint and
-// the table's width in fr before #544; and 1280 px at 400 % zoom
-const WIDTHS = [1280, 1180, 1100, 320];
+// the table's width in fr before #544; 900 px, where wide cards lay their fields in columns (#575); and 1280 px at
+// 400 % zoom
+const WIDTHS = [1280, 1180, 1100, 900, 320];
 const NARROWEST = 320;
 // A window whose frame is about 880 px, between the 760 px card breakpoint and the table's width with these rows
 const FRAME_880 = 1160;
@@ -319,6 +320,139 @@ test(`Bewerbungen: a word just under the ${COLUMN_CAP_PX} px cap counts whole, o
   assert.ok(over.column > COLUMN_CAP_PX && over.column < COLUMN_CAP_PX + 15, `the column is just over the cap (${over.column} px)`);
   assert.deepEqual(over.capped, [true, false], "cards 5 px under the width with the column at the cap, a table 5 px over it");
   assert.equal(over.whole[0], false, "a table although the frame is narrower than the word kept whole would need");
+});
+
+// The cards as laid out now (#575): per card its height, the left edges of its labelled fields, the cells that are cut
+// off or overlap (the «×» included), the labels that leave their value's cell, and whether its controls in Tab order
+// also read in that order; then the same at the narrowest grid (a 560 px card) and with every card forced to one column
+const CARD_COLUMNS = (rows) => `
+(async () => {${drawn(rows)}
+  const GRID_PX = 560;
+  const labelled = (row) => [...row.children].filter((cell) => cell.getAttribute("data-label") && cell.getBoundingClientRect().height > 1);
+  // a labelled field as its whole box, a cell without a label (pick, title, delete, actions) as its content, since the
+  // full-width cells hold the corner of the «×»
+  const area = (cell) => {
+    if (cell.getAttribute("data-label")) return cell.getBoundingClientRect();
+    const content = document.createRange();
+    content.selectNodeContents(cell);
+    return content.getBoundingClientRect();
+  };
+  const overlapping = (p, q) => p.left < q.right - 0.5 && q.left < p.right - 0.5 && p.top < q.bottom - 0.5 && q.top < p.bottom - 0.5;
+  const name = (cell) => cell.getAttribute("data-label") || cell.className || "title";
+  // the label is shown as the cell's own first line, and the value lies inside the cell below it
+  const holdsItsLabel = (cell) => {
+    const box = cell.getBoundingClientRect();
+    const value = document.createRange();
+    value.selectNodeContents(cell);
+    const shown = value.getBoundingClientRect();
+    const label = getComputedStyle(cell, "::before");
+    return label.display === "block" && label.content !== "none" && shown.top >= box.top + parseFloat(label.lineHeight) - 0.5
+      && shown.bottom <= box.bottom + 0.5 && shown.left >= box.left - 0.5 && shown.right <= box.right + 0.5;
+  };
+  const card = (row) => {
+    const boxes = [...row.children].map((cell) => [name(cell), area(cell)]).filter(([, b]) => b.width > 1 && b.height > 1);
+    const controls = [...row.querySelectorAll("a[href], button, input, select")].filter((node) => !node.closest(".table__delete")
+      && node.getBoundingClientRect().height > 1);
+    const place = (node) => { const cell = node.closest("td").getBoundingClientRect(); const box = node.getBoundingClientRect();
+      return [Math.round(cell.top), Math.round(box.top), box.left]; };
+    const read = [...controls].sort((a, b) => { const p = place(a), q = place(b);
+      return p[0] - q[0] || p[1] - q[1] || p[2] - q[2]; });
+    return {
+      height: row.getBoundingClientRect().height,
+      lefts: [...new Set(labelled(row).map((cell) => Math.round(cell.getBoundingClientRect().left)))],
+      overlaps: boxes.flatMap(([a, p], i) => boxes.slice(i + 1).filter(([, q]) => overlapping(p, q)).map(([b]) => a + " / " + b)),
+      cut: labelled(row).filter((cell) => cell.scrollWidth > cell.clientWidth + 1).map(name),
+      loose: labelled(row).filter((cell) => !holdsItsLabel(cell)).map(name),
+      readsInTabOrder: read.every((node, i) => node === controls[i]),
+      tabOrder: controls.map((node) => node.tagName + ":" + (node.textContent.trim() || node.getAttribute("aria-label") || "")),
+      notFull: [...row.children].filter((cell) => !cell.getAttribute("data-label") && !cell.classList.contains("table__delete")
+        && cell.getBoundingClientRect().height > 1 && cell.getBoundingClientRect().width < inner(row) - 1).map(name),
+    };
+  };
+  // the width a cell spanning the whole card has: the row less its own padding
+  const inner = (row) => { const style = getComputedStyle(row);
+    return row.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight); };
+  const cards = () => [...wrap.querySelectorAll("tbody tr")].map(card);
+  const grid = cards();
+  const frame = wrap.clientWidth;
+  wrap.style.width = GRID_PX + "px";
+  wrap.style.width = (2 * GRID_PX - wrap.clientWidth) + "px";
+  const narrowest = cards();
+  wrap.style.width = "";
+  const single = document.createElement("style");
+  single.textContent = ".table-wrap--cards .table tbody tr { display: block !important; }";
+  document.head.append(single);
+  const singleCards = cards();
+  single.remove();
+  // the delete question replaces the cells after the title with one cell spanning the row (colspan)
+  let asked = null;
+  const remove = wrap.querySelector("tbody .row-delete");
+  if (remove) {
+    remove.click();
+    await pause();
+    const question = wrap.querySelector("tbody td.row-ask");
+    asked = question && { ...card(question.closest("tr")), spans: question.hasAttribute("colspan") };
+  }
+  report({ cards: wrap.classList.contains("${CARDS}"), frame, grid, narrowest, single: singleCards, asked });
+})();`;
+// Columns of labelled fields in a wide card (UI/UX ruling of 10.12.2026), and the share of its one-column height a card
+// may keep in them (UI/UX review of #544, C1)
+const GRID_COLUMNS = { Bewerbungen: 2, Firmen: 3 };
+const MAX_SHARE = { Bewerbungen: 0.75, Firmen: 0.8 };
+const GRID_PX = 560;
+const CARD_WIDTHS = [900, NARROWEST];
+
+/** Every card of `cards` with nothing cut off, nothing overlapping and each label in its value's cell. */
+function assertCardsClean(cards, where) {
+  cards.forEach((card, row) => {
+    assert.deepEqual(card.overlaps, [], `${where}: no two cells of card ${row + 1} share any area, the «×» included`);
+    assert.deepEqual(card.cut, [], `${where}: no field of card ${row + 1} is cut off`);
+    assert.deepEqual(card.loose, [], `${where}: every label of card ${row + 1} stands in its value's cell`);
+    assert.deepEqual(card.notFull, [], `${where}: the cells of card ${row + 1} without a label span the whole card`);
+  });
+}
+
+/** The columns of labelled fields: `count` of them, at the same places in every card, with or without «×». */
+function assertColumns(cards, count, where) {
+  const lefts = [...new Set(cards.flatMap((card) => card.lefts))].sort((a, b) => a - b);
+  assert.equal(lefts.length, count, `${where}: the fields stand in ${count} column(s) that line up across the cards (${lefts})`);
+}
+
+for (const [name, setup] of Object.entries(PAGES)) {
+  for (const language of LANGUAGES) {
+    test(`${name}, ${language}: wide cards lay their fields side by side and are clearly lower, narrow ones keep one column`,
+      { skip: SKIP }, () => {
+      const [wide, narrow] = measureWidths({ ...setup, language, widths: CARD_WIDTHS, script: CARD_COLUMNS(setup.rows) });
+      assert.ok(wide.cards && wide.frame > GRID_PX, `cards in a frame wider than ${GRID_PX} px at 900 px (${wide.frame} px)`);
+      for (const [where, cards] of [["at 900 px", wide.grid], [`in a ${GRID_PX} px card`, wide.narrowest]]) {
+        assertColumns(cards, GRID_COLUMNS[name], where);
+        assertCardsClean(cards, where);
+      }
+      wide.grid.forEach((card, row) => {
+        const one = wide.single[row];
+        assert.ok(card.height / one.height <= MAX_SHARE[name], `card ${row + 1} is at most ${MAX_SHARE[name]} of its one-column `
+          + `height (${card.height} of ${one.height} px)`);
+        assert.deepEqual(card.tabOrder, one.tabOrder, `card ${row + 1} has the same Tab order in the grid as in one column`);
+        assert.ok(card.readsInTabOrder && one.readsInTabOrder, `the controls of card ${row + 1} read in their Tab order`);
+      });
+      if (name === "Bewerbungen") {
+        assert.ok(wide.asked?.spans, "the delete question stands in one cell spanning the row");
+        assertCardsClean([wide.asked], "with the delete question at 900 px");
+      }
+      assert.ok(narrow.cards && narrow.frame < GRID_PX, `cards in a frame narrower than ${GRID_PX} px at ${NARROWEST} px`);
+      assertColumns(narrow.grid, 1, `at ${NARROWEST} px`);
+      assertCardsClean(narrow.grid, `at ${NARROWEST} px`);
+    });
+  }
+}
+
+test("Bewerbungen: in a wide card a long title never runs under the «×»", { skip: SKIP }, () => {
+  const long = LONG_PAGES.Bewerbungen;
+  const [measured] = measureWidths({ ...long, language: "de", widths: [900], script: CARD_COLUMNS(long.rows) });
+  for (const [where, cards] of [["at 900 px", measured.grid], [`in a ${GRID_PX} px card`, measured.narrowest]]) {
+    assertColumns(cards, GRID_COLUMNS.Bewerbungen, where);
+    assertCardsClean(cards, where);
+  }
 });
 
 test("Bewerbungen: a ticked row shows as one tinted card", { skip: SKIP }, () => {
