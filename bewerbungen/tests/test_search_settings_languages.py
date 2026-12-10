@@ -355,11 +355,11 @@ def test_the_grammar_of_the_profile_stays_german_in_french_and_english(started, 
     assert listed["portal_hinweise"] == [
         f"La ligne «{NBSP}Nur beispielportal.ch: …{NBSP}» nomme un portail que l'app ne connaît pas. "
         "Elle cherche donc ses termes sur tous les portails.",
-        f"«{NBSP}Datenpfleger{NBSP}» n'est recherché que sur job-room, et job-room est désactivé. "
+        f"«{NBSP}Datenpfleger{NBSP}» n'est recherché que sur Job-Room, et Job-Room est désactivé. "
         "Le terme ne figure donc dans aucune recherche."]
     assert english == ["The line “Nur beispielportal.ch: …” names a portal the app does not know. "
                        "So it searches its terms on all portals.",
-                       "“Datenpfleger” is searched only on job-room, and job-room is switched off. So the term runs in no search."]
+                       "“Datenpfleger” is searched only on Job-Room, and Job-Room is switched off. So the term runs in no search."]
     assert {"begriff": "Berufsbildner", "woerter": ["Informatik", "ICT"]} in listed["begriff_pflicht"]
     assert frame["werte"]["titel_ausschluss"] == ["Praktikum", "Sales (ganzes Wort)"]
     assert {"portal": "jobscout24", "vorsatz": "Régions", "orte": [region]} in frame["orte_pro_portal"]

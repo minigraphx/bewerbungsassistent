@@ -5,6 +5,7 @@ Every text is a T (#425), so the page says it in the app language; terms and lin
 Each wording is its own template, since a place («bei den Nischen») and a source of removal differ in French."""
 import functools
 
+import search_plan
 from ui_message import T, listing
 
 CORE, NICHE, GROUP, LIMIT = "kernliste", "nischen", "gruppe", "nur"
@@ -12,6 +13,11 @@ KEEP = T("Beide behalten")
 KEPT = T("Beide bleiben. Die App fragt bei diesem Paar nicht wieder.")
 
 Line = tuple[str, str, tuple[str, ...]]
+
+
+def _label(kind: str, label: str) -> str:
+    """A «Nur» line as the page names it (#553), «Nur jobs.ch, Job-Room»; the German word stays, as in the profile."""
+    return search_plan.shown_limit_label(label) if kind == LIMIT else label
 
 
 def searches_word(count: int) -> str:
@@ -23,7 +29,7 @@ def _place(kind: str, label: str) -> str:
         return T("in der Kernliste")
     if kind == NICHE:
         return T("bei den Nischen")
-    return T("in der Zeile „{label}“", label=label)
+    return T("in der Zeile „{label}“", label=_label(kind, label))
 
 
 def _place_first(kind: str, label: str) -> str:
@@ -32,15 +38,15 @@ def _place_first(kind: str, label: str) -> str:
         return T("In der Kernliste")
     if kind == NICHE:
         return T("Bei den Nischen")
-    return T("In der Zeile „{label}“", label=label)
+    return T("In der Zeile „{label}“", label=_label(kind, label))
 
 
 def _subject(kind: str, label: str) -> str:
-    return T("die Kernliste") if kind == CORE else T("die Zeile „{label}“", label=label)
+    return T("die Kernliste") if kind == CORE else T("die Zeile „{label}“", label=_label(kind, label))
 
 
 def _named(portals: tuple[str, ...]) -> str:
-    return listing(list(portals))
+    return listing([search_plan.portal_name(portal) for portal in portals])
 
 
 def _searched_once(a: Line, b: Line) -> bool:
@@ -144,7 +150,7 @@ def button(term: str, kind: str | None, label: str) -> str:
         return T("Aus der Kernliste entfernen")
     if kind == NICHE:
         return T("Bei den Nischen entfernen")
-    return T("Aus der Zeile „{label}“ entfernen", label=label)
+    return T("Aus der Zeile „{label}“ entfernen", label=_label(kind, label))
 
 
 def button_name(term: str, kind: str | None, label: str) -> str:
@@ -166,7 +172,7 @@ def _done(term: str, kind: str | None, label: str) -> str:
         return T("„{begriff}“ aus der Kernliste entfernt.", begriff=term)
     if kind == NICHE:
         return T("„{begriff}“ bei den Nischen entfernt.", begriff=term)
-    return T("„{begriff}“ aus der Zeile „{label}“ entfernt.", begriff=term, label=label)
+    return T("„{begriff}“ aus der Zeile „{label}“ entfernt.", begriff=term, label=_label(kind, label))
 
 
 def _next_run(saved: int, lost: tuple[str, ...]) -> str:

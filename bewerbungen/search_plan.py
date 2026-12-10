@@ -38,6 +38,18 @@ PORTAL_NAMES = {"job-room": "Job-Room"}
 
 def portal_name(portal: str) -> str:
     return PORTAL_NAMES.get(portal, portal)
+
+
+def shown_limit_label(label: str) -> str:
+    """A «Nur» line's label as a page shows it (#553): each portal with a name of its own by that name, in the order
+    written; the word «Nur» and every other name as written. Matching and writing keep the label itself."""
+    if not limit_portals(label):
+        return label
+    match = LIMIT_LABEL.match(label)
+    known = {portal.casefold(): portal for portal in PORTALS}
+    names = [name.strip() for name in match.group(1).split(",")]
+    shown = [PORTAL_NAMES.get(known[name.casefold()], name) for name in names]
+    return label[:match.start(1)] + ", ".join(shown)
 SPECIALIST_PORTAL = "ictjobs"
 # Word starts alone match too much (#107): Administration, Datenschutz, Systemgastronomie, Testfahrer.
 COMPUTING = re.compile(r"informati|software|entwickl|developer|programm|devops|cloud|netzwerk|cyber|security"
