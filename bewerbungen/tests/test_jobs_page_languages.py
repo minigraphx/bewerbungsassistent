@@ -187,7 +187,9 @@ def test_a_window_of_one_day_is_said_in_the_singular():
 
 
 def test_a_portal_with_a_problem_catches_up_one_day_in_the_singular():
-    run = {"datum": "2026-11-20", "portale": {"jobs.ch": {"treffer": 0, "neu": 0, "problem": "jobs.ch: Antwort 500"}}}
+    # #578: the catch-up sentence is only for a portal the run did not search
+    run = {"datum": "2026-11-20",
+           "portale": {"jobs.ch": {"treffer": 0, "neu": 0, "problem": "jobs.ch: Antwort 500", "nicht_gesucht": True}}}
 
     def after_problem(window: int) -> str:
         return search_window.display(search_plan.KIND_JOB, window, ("jobs.ch",), run, TODAY)["nachholen"]["jobs.ch"]
@@ -231,7 +233,8 @@ def test_portals_that_search_for_the_first_time_over_several_days_cover_them_in_
 
 
 def test_no_sentence_of_a_one_day_window_says_letzten_1_tage():
-    problem = {"datum": "2026-11-20", "portale": {"jobs.ch": {"treffer": 0, "neu": 0, "problem": "jobs.ch: Antwort 500"}}}
+    problem = {"datum": "2026-11-20",
+               "portale": {"jobs.ch": {"treffer": 0, "neu": 0, "problem": "jobs.ch: Antwort 500", "nicht_gesucht": True}}}
     shown = [
         search_window.display(search_plan.KIND_JOB, 1, ("jobs.ch",), None, TODAY)["zeile"],
         search_window.display(search_plan.KIND_JOB, 1, ("jobs.ch",), {"datum": "2026-11-10"}, TODAY)["zeile"],

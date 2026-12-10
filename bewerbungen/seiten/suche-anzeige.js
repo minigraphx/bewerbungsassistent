@@ -132,11 +132,12 @@
   const portalStatus = () => (typeof module !== "undefined" ? require("./portal-status.js") : global.PortalStatus);
 
   /** A problem line; a portal that will catch up says from when (#208), the app words the sentence. With the portal
-   * named, its status reads as a sentence in the app language, and the line ends as a sentence either way (#507);
-   * `name` is how the sentence names it (portal_namen of /api/suche/liste), the stored key when the app gives none. */
+   * named, the line starts with it and its status reads as a sentence in the app language (#507, #578), and the line
+   * ends as a sentence either way; `name` is how the line names it (portal_namen of /api/suche/liste), the stored key
+   * when the app gives none. */
   function problemZeile(problem, nachholen = "", portal = "", name = portal) {
     const Status = portalStatus();
-    const grund = portal ? Status.problem(portal, problem, name) : Status.asSentence(String(problem).trim());
+    const grund = portal ? Status.line(name, Status.problemParts(portal, problem)) : Status.asSentence(String(problem).trim());
     return nachholen ? `${grund} ${nachholen}` : grund;
   }
 
@@ -165,20 +166,25 @@
         stufe: p.nicht_gesucht === true ? "fehler" : "hinweis" }));
   }
 
-  /** A portal's line: with a reason code (#520) its catalog sentence first, then the app's own text, then the run's
-   * notes as codes (#547), each in the app language; the catch-up last. */
+  /**
+   * A portal's line (#578, UI/UX 10.12.2026): «{name}: » + the first part + the rest. The first part is «nicht
+   * durchsucht.» for a portal not searched (#558, WCAG 1.4.1: the level is said, not only coloured), the count for a
+   * portal a reason code stopped after hits, otherwise the first reason. Then the reason code's sentence (#520), the
+   * app's own text and the run's notes as codes (#547), each in the app language. Only a portal not searched promises
+   * to catch up; one that searched catches up anyway, and the line under the title says from when.
+   */
   function portalZeile(portal, summary, nachholen, name) {
     const Status = portalStatus();
-    const text = summary.problem ? Status.problem(portal, summary.problem, name) : "";
-    const said = [summary.grund ? Status.reasonSentence(name, summary.grund) : "", text, ...Status.notes(summary.notizen, name)]
-      .filter(Boolean).join(" ");
-    // #558 (WCAG 1.4.1): a portal not searched says so in words, the popup's (run-words.js), not by its colour alone
-    if (summary.nicht_gesucht === true) {
-      return [Status.named(name, `${Texte.t("nicht durchsucht")}.`), said, nachholen].filter(Boolean).join(" ");
-    }
-    // #556: counted notes alone do not name the portal, so the line does
-    const line = !summary.grund && !text && Status.onlyCounted(summary.notizen) ? Status.named(name, said) : said;
-    return nachholen ? `${line} ${nachholen}` : line;
+    const notSearched = summary.nicht_gesucht === true;
+    const hits = Number.isInteger(summary.treffer) ? summary.treffer : 0;
+    const stopped = !notSearched && summary.grund && hits > 0;
+    const first = notSearched ? `${Texte.t("nicht durchsucht")}.` : stopped ? Status.stoppedAfter(summary.grund, hits) : "";
+    const reason = summary.grund && !stopped ? Status.reasonSentence(summary.grund) : "";
+    const parts = [first, reason].map(Status.catalogPart)
+      .concat(summary.problem ? Status.problemParts(portal, summary.problem) : [])
+      .concat(Status.notes(summary.notizen).map(Status.catalogPart));
+    const line = Status.line(name, parts);
+    return notSearched && nachholen ? `${line} ${nachholen}` : line;
   }
 
   const WAHL_TAGE = [7, 14, 21, 30, 45, 60];

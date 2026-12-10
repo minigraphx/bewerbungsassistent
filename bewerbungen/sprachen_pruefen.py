@@ -24,6 +24,9 @@ DESKTOP = BASE.parent / "desktop"
 ROOT = BASE.parent
 ONBOARDING = ROOT / "onboarding"
 LEBENSLAUF = ROOT / "lebenslauf"
+EXTENSION = ROOT / "erweiterung"
+# The popup copies these catalog sentences byte for byte and the extension's tests pin them, so they count as used (#578)
+MIRRORS = (EXTENSION / "lib" / "portal-status.js", EXTENSION / "lib" / "run-notes.js")
 LEFTOVER = "Texte.t"
 PYTHON_LEFTOVER = "T"
 REQUIRED_FORMS = {"fr": ("sie", "du"), "en": ("sie",)}
@@ -121,11 +124,18 @@ def catalog_problems(catalog: translation_catalog.Catalog, sets: Mapping[str, Ma
                                  else _text_problems(key, entry)))
 
 
+def mirrored(keys: Iterable[str], mirrors: Iterable[pathlib.Path]) -> set[str]:
+    """Keys a mirror holds as an exact quoted string, as the extension copies the catalog byte for byte."""
+    texts = [path.read_text(encoding="utf-8") for path in mirrors]
+    return {key for key in keys if any(f"'{key}'" in text for text in texts)}
+
+
 def orphans(catalog: translation_catalog.Catalog, items: Iterable[language_sources.Item],
-            sets: Mapping[str, Mapping[str, str]]) -> tuple[str, ...]:
-    """Plain entries no source shows; a text set is checked against texte.js in catalog_problems."""
-    used = {item.text for item in items if item.kind != "set"}
-    return tuple(key for key in catalog.entries if not key.startswith(SET_PREFIX) and key not in used)
+            sets: Mapping[str, Mapping[str, str]], mirrors: Iterable[pathlib.Path] = ()) -> tuple[str, ...]:
+    """Plain entries no source shows and no mirror holds; a text set is checked against texte.js in catalog_problems."""
+    plain = [key for key in catalog.entries if not key.startswith(SET_PREFIX)]
+    used = {item.text for item in items if item.kind != "set"} | mirrored(plain, mirrors)
+    return tuple(key for key in plain if key not in used)
 
 
 def app_sources() -> tuple[pathlib.Path, ...]:

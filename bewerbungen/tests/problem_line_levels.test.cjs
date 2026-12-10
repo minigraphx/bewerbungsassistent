@@ -78,9 +78,9 @@ for (const language of ["de", "fr", "en"]) {
   });
 }
 
-test("the reason follows the words, as it read before", () => {
+test("the reason follows the words, without naming the portal again (#578)", () => {
   const [line] = inLanguage("de", () => anzeige.problemStufen({ "jobs.ch": STATES["not-searched"][0] }, [], {}, {}));
-  assert.equal(line.text, "jobs.ch: nicht durchsucht. Die Seite von jobs.ch hat zu lange nicht geantwortet.");
+  assert.equal(line.text, "jobs.ch: nicht durchsucht. Die Seite hat zu lange nicht geantwortet.");
 });
 
 test("the app's words for a portal not searched are the popup's, in each language", async () => {
