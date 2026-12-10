@@ -33,13 +33,13 @@ REGISTER = """\
 # Title, views, the search, column heads, the bulk bar, the dialog to enter a job and the pass, as the server sends them.
 APPLICATIONS_FR = ("<title>Candidatures</title>", '<h1 id="titel">Candidatures</h1>', "Mises de côté", "Envoyées",
                    "Terminées", "Toutes", "Rechercher", "Saisir une offre manuellement",
-                   "Aucune candidature ne correspond à cette recherche.", "Tout sélectionner dans cette vue", "Statut",
+                   "Aucune candidature ne correspond à cette recherche.", ">Tout sélectionner<", ">Trier par<", "Statut",
                    "Échéance", "Ajoutée", "Écarter les cochées", "Cocher d'abord des candidatures.", "Autre statut…",
                    "Définir le statut", "Créer", "Annuler", "Terminer le tri", "Postuler",
                    "Trier les candidatures mises de côté")
 APPLICATIONS_EN = ("<title>Applications</title>", '<h1 id="titel">Applications</h1>', "Saved", "Applied", "Closed",
                    "All", "Search", "Add a job by hand", "No application matches this search.",
-                   "Select all in this view", "Status", "Due", "Added", "Discard ticked", "Tick applications first.",
+                   ">Select all<", ">Sort by<", "Status", "Due", "Added", "Discard ticked", "Tick applications first.",
                    "Other status…", "Set status", "Create", "Cancel", "End review", "Apply",
                    "Review saved applications")
 APPLICATIONS_DE = ("Angehakte verwerfen", "Zuerst Bewerbungen anhaken.", "Bis wann", "Erfasst", "Stand setzen",

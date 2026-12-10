@@ -116,6 +116,18 @@ def _new_term_line(lines: list[str]) -> int | None:
     return next((i for i in range(start + 1, end) if CORE_LIST.match(lines[i].strip())), None)
 
 
+def new_term_target(text: str) -> dict:
+    """Where `added` puts a new term (#543), so a page can name it: the core list (also one it makes because only
+    «Nur» lines exist), the search directions, or the first other group by its label."""
+    lines = text.split("\n")
+    target = _new_term_line(lines)
+    if target is None:
+        return {"art": "kernliste"} if APPRENTICESHIP_MARK in text or _group_lines(lines) else {"art": "suchrichtungen"}
+    if CORE_LIST.match(lines[target].strip()):
+        return {"art": "kernliste"}
+    return {"art": "gruppe", "gruppe": search_plan.PAIR.match(lines[target].strip())[1].strip()}
+
+
 def _appended(line: str, term: str) -> str:
     kept = line.rstrip(" ,")
     return f"{kept} {term}" if kept.endswith(":") else f"{kept}, {term}"

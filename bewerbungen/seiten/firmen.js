@@ -213,6 +213,7 @@
     $("nichts").hidden = firmen.length === 0 || sichtbar.length > 0;
     $("tabelle").hidden = sichtbar.length === 0;
     $("liste").replaceChildren(...sichtbar.flatMap(f => (offen === f.schluessel ? [zeile(f), wahlZeile(f)] : [zeile(f)])));
+    window.TableCards.update($("tabelle"));  // cards whenever the rows as drawn do not fit (#544)
     if (fokus) fokusAuf(fokus);
   }
 
@@ -325,4 +326,5 @@
     document.title = text("firmen.titel");
     return laden();
   }).catch(fehler => meldung(fehler.message, "warning"));
+  window.TableCards.watch($("tabelle"));  // last: the page is set up even if watching the frame fails
 })();

@@ -500,12 +500,14 @@ textarea.input { min-height: 120px; resize: vertical; }
 /* ---------- DataTable ---------- */
 .table-wrap { container-type: inline-size; border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--surface); overflow: hidden; }
 .table { width: 100%; border-collapse: collapse; font-size: 14px; line-height: 20px; }
-.table th { padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--line); text-align: left; font: 500 13px/18px var(--font-sans); color: var(--text-muted); }
+/* Headers wrap between words, never inside one, and sit on the bottom (#544, option A); the sort arrow stays on the last word */
+.table th { padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--line); text-align: left; vertical-align: bottom; font: 500 13px/18px var(--font-sans); color: var(--text-muted); }
 .table td { padding: var(--space-3); border-bottom: 1px solid var(--line); vertical-align: top; }
 .table tbody tr:last-child td { border-bottom: 0; }
 .table tbody tr:hover { background: var(--surface-subtle); }
 .table tbody tr[aria-selected="true"] { background: var(--accent-subtle); }
-.table__sort { display: inline; min-height: 0; border: 0; background: none; padding: 0; color: inherit; font: inherit; text-align: inherit; cursor: pointer; white-space: nowrap; }
+.table__sort { display: inline; min-height: 0; border: 0; background: none; padding: 0; color: inherit; font: inherit; text-align: inherit; cursor: pointer; white-space: normal; overflow-wrap: normal; hyphens: manual; }
+.table th.table__pick, .table th.table__delete { white-space: nowrap; }
 .table__sort:hover { background: none; color: var(--accent); }
 .table__sort::after { content: "↕"; margin-left: var(--space-1); color: var(--text-muted); opacity: .55; }
 th[aria-sort] .table__sort { color: var(--text-strong); }
@@ -517,17 +519,35 @@ th[aria-sort="descending"] .table__sort::after { content: "↓"; }
 .table__next { color: var(--text-strong); }
 .table__next .btn { margin-top: var(--space-1); }
 .table td.num, .table th.num { text-align: right; }
-@container (max-width: 760px) {
-  .table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-  .table, .table tbody, .table tr, .table td { display: block; width: 100%; }
-  .table tr { padding: var(--space-3); border-bottom: 1px solid var(--line); }
-  .table tbody tr:last-child { border-bottom: 0; }
-  .table td { padding: var(--space-1) 0; border: 0; }
-  .table td.num { text-align: left; }
-  .table td[data-label]::before { content: attr(data-label); display: block; font: 500 13px/18px var(--font-sans); color: var(--text-muted); }
-  .table td[data-label=""]::before { display: none; }
-  .table td:empty { display: none; }
-}
+/* Cards whenever the table does not fit its frame (#544, option C): table-cards.js sets the class when the frame is at
+   most 760 px or narrower than the table needs, and measures that width with .table-wrap--measuring. These are the
+   only card styles. Until the script has decided, the frame is not shown, so it never flashes the wrong layout. */
+.table-wrap:not([data-layout]) { visibility: hidden; }
+/* Text that may hold one long word (an address, a long company name) breaks inside it, so one row never turns every
+   row into a card (review of the build, M1); dates, grade and status do not */
+.table__main, .table__sub, .table td.table__next, .table td.table__due { overflow-wrap: anywhere; }
+.table-wrap--measuring .table .table__main, .table-wrap--measuring .table .table__sub,
+.table-wrap--measuring .table td.table__next, .table-wrap--measuring .table td.table__due { overflow-wrap: normal; }
+/* The labels of the header row above the cards, never in a table's header (review of the build, S2) */
+.table__head-label { display: none; }
+.table-wrap--cards .table__head-label { display: inline; }
+.table-wrap--cards .table th.table__pick { display: inline-flex; align-items: center; gap: var(--space-2); }
+.table-wrap--cards .table__head-label--sort { margin-right: var(--space-2); }
+.table-wrap--measuring .table { width: min-content; }
+.table-wrap--cards .table, .table-wrap--cards .table thead, .table-wrap--cards .table tbody,
+.table-wrap--cards .table tbody tr, .table-wrap--cards .table tbody td { display: block; width: 100%; }
+/* The headers as a visible row above the cards: what takes the focus is never clipped away (WCAG 2.4.7, 2.4.11) */
+.table-wrap--cards .table thead tr { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); align-items: center;
+  padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--line); }
+.table-wrap--cards .table thead th { width: auto; padding: 0; border: 0; }
+.table-wrap--cards .table th:not(:has(button, input)) { display: none; }
+.table-wrap--cards .table tbody tr { padding: var(--space-3); border-bottom: 1px solid var(--line); }
+.table-wrap--cards .table tbody tr:last-child { border-bottom: 0; }
+.table-wrap--cards .table td { padding: var(--space-1) 0; border: 0; overflow-wrap: anywhere; }
+.table-wrap--cards .table td.num { text-align: left; }
+.table-wrap--cards .table td[data-label]::before { content: attr(data-label); display: block; font: 500 13px/18px var(--font-sans); color: var(--text-muted); }
+.table-wrap--cards .table td[data-label=""]::before { display: none; }
+.table-wrap--cards .table td:empty { display: none; }
 
 /* ---------- Dialog ---------- */
 .dialog {

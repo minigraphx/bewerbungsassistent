@@ -21,6 +21,7 @@
 /* The word of a grade goes under its bars when the column is narrow, and may wrap: in fr «correspond tout juste»
    kept on one line pushed the table and its «×» past the frame at 1280 px (#516, UI/UX ruling M1) */
 .applications .table .grade-meter { flex-wrap: wrap; row-gap: 0; white-space: normal; }
+.grade-meter__group { display: inline-flex; align-items: center; gap: var(--space-2); white-space: nowrap; }
 .applications .table__stage .stage-menu__list, .applications .table__stage .stage-popover { z-index: 30; }
 /* where a held row is now, and «Rückgängig» for 8 s, each on its own line under the pill; no wider than the
    column already is, so the columns do not jump when a caption comes or goes */
