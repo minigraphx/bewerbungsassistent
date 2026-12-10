@@ -42,7 +42,9 @@
   // Deleting an unsent application from its row (#516, G148): the «×», the question in the row, the line with «Rückgängig»
   const loeschen = window.BewerbungenLoeschen.connect({
     el, document, senden, reload: () => laden(), redraw: () => zeigeListe(), list: () => $("liste"), focusTable: fokusAufListe,
-    place: b => platzVon(b), announce: $("stand-ansage"), failed: fehler => meldung(fehler.message, "danger"),
+    place: (b, tab) => platzVon(b, tab), view: () => ansicht, tabs: () => L.ANSICHTEN,
+    listedIn: (b, tab) => L.gefiltert([{ bewerbung: b }], tab, "").length > 0,
+    announce: $("stand-ansage"), failed: fehler => meldung(fehler.message, "danger"),
     changed: () => { if (window.SidebarLogic) document.dispatchEvent(new CustomEvent(window.SidebarLogic.HITS_CHANGED)); },
   });
   const t = (schluessel, werte) => text(schluessel, satz, werte);
@@ -103,10 +105,14 @@
 
   const gezeigteZeilen = () => stand.order(L.sortiert(L.gefiltert(zeilen, ansicht, $("suche").value), sortierung), zeilen);
 
-  /** Where an application deleted on its page stood in the list as drawn now; at the top if this view lacks it. */
-  function platzVon(b) {
-    const mit = L.mitSchritten([...alle.filter(x => x.id !== b.id), b], gruende, ravGruende, grundSchritte, L.todayIso());
-    return Math.max(0, L.sortiert(L.gefiltert(mit, ansicht, $("suche").value), sortierung).findIndex(z => z.bewerbung.id === b.id));
+  /**
+   * Where an application stands in tab `tab` as drawn now; at the top if the tab lacks it. One still in the register
+   * keeps its own place among equals, one deleted already comes last among them.
+   */
+  function platzVon(b, tab = ansicht) {
+    const register = alle.some(x => x.id === b.id) ? alle.map(x => (x.id === b.id ? b : x)) : [...alle, b];
+    const mit = L.mitSchritten(register, gruende, ravGruende, grundSchritte, L.todayIso());
+    return Math.max(0, L.sortiert(L.gefiltert(mit, tab, $("suche").value), sortierung).findIndex(z => z.bewerbung.id === b.id));
   }
 
   /** After the last row's line closes: the table, or the line that says why it is empty. */
