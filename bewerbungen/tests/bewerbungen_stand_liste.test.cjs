@@ -121,6 +121,9 @@ function frame(doc, el) {
   doc.getElementById("stand-wahl").append(el("option", { value: "" }, "Anderer Stand …"));
 }
 
+// table-cards.js measures a laid-out page (tests/list_width_layout.test.cjs); this page without layout only calls it
+const NO_LAYOUT = { update() {}, watch() {} };
+
 /** bewerbungen.js on its page, after it has loaded the register. */
 async function page({ entries = REGISTER, language = "de", satz = "stelle-sie", hash = "" } = {}) {
   const doc = createDocument();
@@ -139,6 +142,7 @@ async function page({ entries = REGISTER, language = "de", satz = "stelle-sie", 
     requestAnimationFrame: callback => callback(),
     history: { scrollRestoration: "auto", replaceState: (_state, _title, url) => { location.hash = url; } },
     localStorage: { getItem: key => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, String(value)) },
+    TableCards: NO_LAYOUT,
   };
   sandbox.window = sandbox;
   const context = vm.createContext(sandbox);

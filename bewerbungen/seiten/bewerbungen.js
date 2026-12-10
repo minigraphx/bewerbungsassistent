@@ -76,9 +76,10 @@
   function note(b) {
     if (typeof b.passung !== "number") return el("span", { class: "table__sub" }, A.noGrade());
     const balken = [1, 2, 3, 4, 5, 6].map(k => el("i", { class: b.passung >= k ? "on" : b.passung >= k - 0.5 ? "half" : "" }));
+    // number and bars stay together on one line, the word may go under them (#544, S1)
     return el("span", { class: "grade-meter grade-meter--sm", "aria-label": A.gradeLabel(b.passung) },
-      el("span", { class: "grade-meter__value" }, Texte.notenText(b.passung)),
-      el("span", { class: "grade-meter__bar", "aria-hidden": "true" }, balken),
+      el("span", { class: "grade-meter__group" }, el("span", { class: "grade-meter__value" }, Texte.notenText(b.passung)),
+        el("span", { class: "grade-meter__bar", "aria-hidden": "true" }, balken)),
       el("span", { class: "grade-meter__word", "aria-hidden": "true" }, A.gradeWord(b.passung)));
   }
 
@@ -97,7 +98,7 @@
         el("td", { "data-label": kopf.stand, class: "table__stage" }, stand.cell(b)),
         el("td", { "data-label": kopf.note }, note(b)),
         el("td", { "data-label": kopf.schritt, class: "table__next" }, texte.schritt),
-        el("td", { "data-label": kopf.bis }, A.dueCellText(texte.bis)),
+        el("td", { "data-label": kopf.bis, class: "table__due" }, A.dueCellText(texte.bis)),
         el("td", { "data-label": kopf.erfasst, class: "num" }, texte.erfasst),
         el("td", { "data-label": kopf.geaendert, class: "num" }, texte.geaendert),
         el("td", { "data-label": "", class: "table__delete" }, loeschen.cell(b))]));
@@ -143,6 +144,7 @@
     $("liste").replaceChildren(...loeschen.withLines(gezeigte.map(zeile)));
     const geloescht = loeschen.count() > 0;  // a deleted one's line keeps the table until it closes
     $("tabelle").hidden = gezeigte.length === 0 && !geloescht;
+    window.TableCards.update($("tabelle"));  // cards whenever the rows as drawn do not fit (#544)
     $("liste-leer").hidden = alle.length > 0 || geloescht;
     $("nichts-gefunden").hidden = alle.length === 0 || gezeigte.length > 0 || geloescht;
     $("nichts-gefunden").textContent = $("suche").value.trim() ? Texte.t("Keine Bewerbung passt zu dieser Suche.")
@@ -351,4 +353,5 @@
     loeschen.adopt(() => window.sessionStorage);  // a deletion on an application's page shows its line here
     requestAnimationFrame(() => { window.scrollTo(0, ausAdresse ? 0 : vorher.scroll); wiederhergestellt = true; });
   })();
+  window.TableCards.watch($("tabelle"));  // last: the page is set up even if watching the frame fails
 })();

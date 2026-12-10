@@ -151,7 +151,8 @@ test("the other stages appear only once a row is ticked, after the count and Ang
   assert.match(bar, /^id="auswahl-leiste"[^>]*hidden>/);
   assert.ok(html.indexOf('id="auswahl-zahl"') < html.indexOf('id="stand-setzen"'), "count first, then Stand setzen");
   assert.doesNotMatch(html, /Keine ausgewählt/);
-  assert.match(html, /<th class="table__pick"><input type="checkbox" id="alle-kopf" aria-label="Alle in dieser Ansicht auswählen"><\/th>/);
+  // named by its label, which shows above the cards (#544, S2)
+  assert.match(html, /<th class="table__pick"><input type="checkbox" id="alle-kopf" aria-labelledby="alle-kopf-text"><label for="alle-kopf" id="alle-kopf-text" class="table__head-label">Alle auswählen<\/label><\/th>/);
   const code = lies("bewerbungen.js");
   assert.match(code, /\$\("auswahl-leiste"\)\.hidden = !L\.showBulkBar\(ids\.length\);/);
   assert.doesNotMatch(code, /\$\("auswahl-leiste"\)\.hidden = gezeigte\.length === 0/);

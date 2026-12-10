@@ -38,7 +38,7 @@
   <p id="nichts-gefunden" class="overview__empty" hidden>Keine Bewerbung passt zu dieser Suche.</p>
   <div class="table-wrap" id="tabelle">
     <table class="table">
-      <thead><tr><th class="table__pick"><input type="checkbox" id="alle-kopf" aria-label="Alle in dieser Ansicht auswählen"></th><th data-spalte="stelle"><button type="button" class="table__sort" data-text="uebersicht.spalte">Stelle und Firma</button></th><th data-spalte="stand"><button type="button" class="table__sort">Stand</button></th><th data-spalte="note"><button type="button" class="table__sort">Note</button></th><th data-spalte="schritt"><button type="button" class="table__sort">Nächster Schritt</button></th><th data-spalte="frist"><button type="button" class="table__sort">Bis wann</button></th><th class="num" data-spalte="erfasst"><button type="button" class="table__sort">Erfasst</button></th><th class="num" data-spalte="geaendert"><button type="button" class="table__sort">Stand geändert</button></th><th class="table__delete"><span class="visually-hidden">Löschen</span></th></tr></thead>
+      <thead><tr><th class="table__pick"><input type="checkbox" id="alle-kopf" aria-labelledby="alle-kopf-text"><label for="alle-kopf" id="alle-kopf-text" class="table__head-label">Alle auswählen</label></th><th data-spalte="stelle"><span class="table__head-label table__head-label--sort">Sortieren nach</span><button type="button" class="table__sort" data-text="uebersicht.spalte">Stelle und Firma</button></th><th data-spalte="stand"><button type="button" class="table__sort">Stand</button></th><th data-spalte="note"><button type="button" class="table__sort">Note</button></th><th data-spalte="schritt"><button type="button" class="table__sort">Nächster Schritt</button></th><th data-spalte="frist"><button type="button" class="table__sort">Bis wann</button></th><th class="num" data-spalte="erfasst"><button type="button" class="table__sort">Erfasst</button></th><th class="num" data-spalte="geaendert"><button type="button" class="table__sort">Stand geändert</button></th><th class="table__delete"><span class="visually-hidden">Löschen</span></th></tr></thead>
       <tbody id="liste"></tbody>
     </table>
   </div>
@@ -101,6 +101,7 @@
 <script src="/bewerbungen-stand.js"></script>
 <script src="/loeschen-logik.js"></script>
 <script src="/bewerbungen-loeschen.js"></script>
+<script src="/table-cards.js"></script>
 <script src="/bewerbungen.js"></script>
 </body>
 </html>

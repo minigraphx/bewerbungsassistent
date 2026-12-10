@@ -5,10 +5,10 @@
    32 × 32 px in a table row, 44 × 44 px at the top right of a narrow card. */
 .table th.table__delete, .table td.table__delete { width: 40px; padding-left: 0; padding-right: var(--space-2); text-align: right; }
 /* The column costs 40 px; a little less space between the others keeps the table inside its frame at 1280 px */
-@container (min-width: 761px) {
-  .applications .table th, .applications .table td { padding-left: var(--space-2); padding-right: var(--space-2); }
-  .applications .table th.table__delete, .applications .table td.table__delete { padding-left: 0; padding-right: var(--space-2); }
-}
+.applications .table-wrap:not(.table-wrap--cards) .table th, .applications .table-wrap:not(.table-wrap--cards) .table td {
+  padding-left: var(--space-2); padding-right: var(--space-2); }
+.applications .table-wrap:not(.table-wrap--cards) .table th.table__delete,
+.applications .table-wrap:not(.table-wrap--cards) .table td.table__delete { padding-left: 0; padding-right: var(--space-2); }
 .row-delete {
   position: relative; display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; min-height: 0;
   padding: 0; border: 1px solid transparent; border-radius: var(--radius-md); background: none; color: var(--text-muted); cursor: pointer;
@@ -30,6 +30,11 @@
 .row-ask__buttons { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .btn.row-ask__delete { min-height: 32px; border-color: var(--danger); background: var(--danger); color: var(--surface); }
 .btn.row-ask__delete:hover { border-color: var(--danger); background: var(--danger); color: var(--surface); text-decoration: underline; }
+/* While the deletion is on its way both buttons are locked: faded by .btn[aria-disabled], and a hover changes nothing (#546) */
+.row-ask__buttons .btn[aria-disabled="true"]:hover { background: var(--surface); color: var(--text-strong); text-decoration: none; }
+.row-ask__buttons .btn.row-ask__delete[aria-disabled="true"]:hover {
+  border-color: var(--danger); background: var(--danger); color: var(--surface); text-decoration: none;
+}
 
 /* The line after deleting, in the place of the row */
 .applications .table tr.row-gone > td { background: var(--surface-subtle); }
@@ -45,10 +50,8 @@ button.link.ending-delete__button:hover { color: var(--danger); }
 .ending-delete__reason { margin: 0; color: var(--text-muted); font-size: 14px; line-height: 20px; }
 .ending-delete__ask { padding: var(--space-3); border-radius: var(--radius-md); background: var(--danger-bg); }
 
-/* Narrow: each row is a card (stil.css); the «×» at its top right, the question replaces the lower part */
-@container (max-width: 760px) {
-  .applications .table tbody tr { position: relative; }
-  .applications .table tbody tr:has(> td.table__delete > .row-delete) { padding-right: 56px; }
-  .applications .table td.table__delete { position: absolute; top: 6px; right: 6px; width: auto; padding: 0; }
-  .applications .table td.table__delete .row-delete { width: 44px; height: 44px; }
-}
+/* Cards (stil.css, #544): the «×» at the top right of a card, the question replaces the lower part */
+.applications .table-wrap--cards .table tbody tr { position: relative; }
+.applications .table-wrap--cards .table tbody tr:has(> td.table__delete > .row-delete) { padding-right: 56px; }
+.applications .table-wrap--cards .table td.table__delete { position: absolute; top: 6px; right: 6px; width: auto; padding: 0; }
+.applications .table-wrap--cards .table td.table__delete .row-delete { width: 44px; height: 44px; }

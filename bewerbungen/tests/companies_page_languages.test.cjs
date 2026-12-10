@@ -19,6 +19,8 @@ const NBSP = String.fromCharCode(0xa0);
 const HEUTE = "2026-11-09";
 const LINK = "https://www.kununu.com/ch/muster-industrie";
 const LINK2 = "https://www.kununu.com/ch/probe-handel";
+// table-cards.js measures a laid-out page (tests/list_width_layout.test.cjs); this page without layout only calls it
+const NO_LAYOUT = { update() {}, watch() {} };
 
 /** What translation_catalog.for_page hands a page of one language: plain texts and text sets. */
 function catalogFor(language) {
@@ -89,7 +91,7 @@ async function page({ firmen = ALL, satz = "stelle-sie" } = {}) {
     querySelector: selector => (selector.endsWith("input:checked") && chosen.value !== null ? { value: chosen.value } : null),
   };
   const window = {
-    FirmenLogik: logik, DotLine, Texte: texte,
+    FirmenLogik: logik, DotLine, Texte: texte, TableCards: NO_LAYOUT,
     KununuPruefen: { pruefe: async () => null },
     FirmenAusschluss: { ausschliessen: async () => ({}), wiederZeigen: async () => ({}) },
     Meldungen: { zeige: (_ziel, inhalt) => said.push(text({ kinder: [inhalt].flat() })), isInputRejection: () => false,
