@@ -11,7 +11,9 @@ LIMITS_OFF = ("„{term}“ sucht nur auf {portals}, und diese Portale sind ausg
 
 
 def _named(portals: tuple[str, ...]) -> str:
-    return portals[0] if len(portals) == 1 else T("{namen} und {letzter}", namen=", ".join(portals[:-1]), letzter=portals[-1])
+    """By the names the page uses (#553), «Job-Room»; the entries keep the keys."""
+    names = [search_plan.portal_name(portal) for portal in portals]
+    return names[0] if len(names) == 1 else T("{namen} und {letzter}", namen=", ".join(names[:-1]), letzter=names[-1])
 
 
 def notes(plan: search_plan.SearchPlan, switched_off: list[str] | None) -> dict:

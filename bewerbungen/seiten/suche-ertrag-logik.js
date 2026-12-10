@@ -123,19 +123,24 @@
   const leerTitel = (zahl, lehrstelle) => (lehrstelle ? Texte.t("Wo ein Beruf nichts findet ({anzahl})", { anzahl: zahl })
     : Texte.t("Wo ein Begriff nichts findet ({anzahl})", { anzahl: zahl }));
 
-  function leerZeile(eintrag) {
-    const werte = { begriff: eintrag.begriff, portal: eintrag.portal, suchen: suchen(eintrag.suchen), laeufe: suchlaeufe(eintrag.laeufe) };
+  /** How the app names a stored portal (#553, the #513 map as `portal_namen` of the route): «Job-Room»; else the key. */
+  const portalName = (portal, namen) => (namen && Object.prototype.hasOwnProperty.call(namen, portal) ? namen[portal] : portal);
+
+  /** `namen`: `portal_namen` of /api/suche/ertrag (#553), as for every portal this file names. */
+  function leerZeile(eintrag, namen) {
+    const werte = { begriff: eintrag.begriff, portal: portalName(eintrag.portal, namen), suchen: suchen(eintrag.suchen), laeufe: suchlaeufe(eintrag.laeufe) };
     return eintrag.nische ? Texte.t("„{begriff}“ (Nische) auf {portal}: {suchen} in {laeufe}, kein Treffer.", werte)
       : Texte.t("„{begriff}“ auf {portal}: {suchen} in {laeufe}, kein Treffer.", werte);
   }
 
   /** A place the way its portal searches it: a town, a postcode, a region of ictjobs or the cantons of job-room. */
-  function ortName(eintrag) {
-    const { portal, ort } = eintrag;
+  function ortName(eintrag, namen) {
+    const { ort } = eintrag;
+    const portal = portalName(eintrag.portal, namen);
     if (eintrag.nischen) return Texte.t("Ohne Ort (Nischen)");  // every portal's niche searches in one row (G111)
     if (!ort) return Texte.t("{portal}, ohne Ort", { portal });
-    if (portal === "jobscout24") return Texte.t("{portal}, PLZ {ort}", { portal, ort });
-    if (portal === "job-room") {
+    if (eintrag.portal === "jobscout24") return Texte.t("{portal}, PLZ {ort}", { portal, ort });
+    if (eintrag.portal === "job-room") {
       return ort.includes(",") ? Texte.t("{portal}, Kantone {ort}", { portal, ort }) : Texte.t("{portal}, Kanton {ort}", { portal, ort });
     }
     return `${portal}, ${eintrag.ort_name || ort}`;
