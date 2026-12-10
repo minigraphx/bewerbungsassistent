@@ -83,7 +83,7 @@ function measure(page, width, script, { height = WINDOW_HEIGHT_PX, budget = VIRT
     const found = /<pre id="measured">([\s\S]*?)<\/pre>/.exec(run.stdout || "");
     assert.ok(found, `${page} measured nothing: ${run.stderr}`);
     // A page script that keeps running (nobr.js) may wrap words of the report in spans; its own «<» comes as &lt;
-    return JSON.parse(found[1].replace(/<[^>]*>/g, "").replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&"));
+    return JSON.parse(found[1].replace(/<[^>]*>/g, "").replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&nbsp;/g, "\u00a0").replace(/&amp;/g, "&"));
   } finally {
     fs.rmSync(folder, { recursive: true, force: true });
   }

@@ -88,7 +88,7 @@ const MEASURE = `
   panel.replaceChildren(...BT.jobroomFields(t).map(([key, name]) => {
     const wert = !(key in details) ? null : key === "datum" ? { text: details[key], gloss: "" } : BT.jobroomValue(key, details[key], t);
     stored.push(wert ? wert.text : null);
-    return JobroomPanel.row(el, { key, name, wert, missing: t("jobroom.fehlt"), copyLabel: Texte.t("Kopieren"), onCopy: kopiere });
+    return JobroomPanel.row(el, { key, name, wert, missing: t("jobroom.fehlt"), copyLabel: Texte.t("Kopieren"), copyName: Texte.t("{feld} kopieren", { feld: name }), onCopy: kopiere });
   }));
   for (let n = panel; n && n !== document.body; n = n.parentElement) n.hidden = false;
   await new Promise(resolve => setTimeout(resolve, 50));
@@ -180,16 +180,16 @@ function measure(language, width) {
 
 test("the page builds each row with jobroom-panel.js, and Copy writes what it gets", () => {
   const source = read("bewerbung.js");
-  assert.ok(source.includes('window.JobroomPanel.row(el, { key, name, wert, missing: t("jobroom.fehlt"), copyLabel: Texte.t("Kopieren"), onCopy: kopiere })'),
+  assert.ok(source.includes('window.JobroomPanel.row(el, { key, name, wert, missing: t("jobroom.fehlt"), copyLabel: Texte.t("Kopieren"), copyName: Texte.t("{feld} kopieren", { feld: name }), onCopy: kopiere })'),
     "zeigeJobroom builds its rows as this test does");
-  assert.match(source, /async function kopiere\(inhalt\) \{\s*try \{\s*await navigator\.clipboard\.writeText\(inhalt\);/,
+  assert.match(source, /async function kopiere\(inhalt, knopf, reihe\) \{\s*try \{\s*await navigator\.clipboard\.writeText\(inhalt\);/,
     "kopiere puts its argument on the clipboard as it is");
   const html = read("bewerbung.html");
   assert.ok(html.indexOf('<script src="/jobroom-panel.js"></script>') < html.indexOf('<script src="/bewerbung.js"></script>'),
     "the page loads jobroom-panel.js before bewerbung.js");
   const panel = read("jobroom-panel.js");
   assert.doesNotMatch(panel, /innerHTML|outerHTML|insertAdjacentHTML|document\.write/, "rows are built from text nodes and elements");
-  assert.match(panel, /onclick: \(\) => onCopy\(wert\.text\)/, "Copy gets the stored text, not what the box shows");
+  assert.match(panel, /onclick: \(\) => onCopy\(wert\.text, copy, line\)/, "Copy gets the stored text, not what the box shows");
 });
 
 const joined = parts => parts.map(part => part.text ?? part.whole ?? "").join("");

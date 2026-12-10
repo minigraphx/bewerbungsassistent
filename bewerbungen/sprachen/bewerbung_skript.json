@@ -126,6 +126,7 @@
   "Zurücksetzen": {"fr": "Réinitialiser", "en": "Reset"},
   "Als eingetragen markieren": {"fr": "Marquer comme saisie", "en": "Mark as entered"},
   "Kopiert: {inhalt}": {"fr": "Copié\u00a0: {inhalt}", "en": "Copied: {inhalt}"},
+  "{feld} kopieren": {"fr": "Copier {feld}", "en": "Copy {feld}"},
   "Kopieren nicht möglich, bitte von Hand markieren": {
     "fr": "Copie impossible, merci de sélectionner à la main", "en": "Copying not possible, please select by hand"
   },

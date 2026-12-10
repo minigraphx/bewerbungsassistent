@@ -83,9 +83,10 @@
    * Show `inhalt` (text, node or a list of both) in `element`. `stufe`: ok/success, hinweis/warning, fehler/danger
    * or empty. `aktion`: {text, ausfuehren} for a button that does something and then clears the message; `aktionen`
    * a list of them (#438). `input`: the field or fields the message is about, or an element around them; the message
-   * then is an input error.
+   * then is an input error. `zurueck`: the button the message is about; closing it with × puts the focus back there,
+   * since the × itself goes away and the focus would drop to the page (#570).
    */
-  function zeige(element, inhalt, stufe = "", { aktion = null, aktionen = [], input = null } = {}) {
+  function zeige(element, inhalt, stufe = "", { aktion = null, aktionen = [], input = null, bleiben = false, zurueck = null } = {}) {
     leere(element);
     const teile = (Array.isArray(inhalt) ? inhalt : [inhalt]).filter(t => t !== null && t !== undefined && t !== "");
     if (!teile.length) return;
@@ -96,11 +97,12 @@
     element.append(text);
     setzeStufe(element, level);
     const knoepfe = [aktion, ...aktionen].filter(Boolean);
-    const bleibt = BLEIBEN.has(level) || knoepfe.length > 0;
+    // `bleiben`: a line that must not fade, as the copy line of the Job-Room panel, whose rows would jump (#570)
+    const bleibt = bleiben || BLEIBEN.has(level) || knoepfe.length > 0;
     knoepfe.forEach(a => element.append(knopf(element, a.text, () => { leere(element); a.ausfuehren(); })));
     if (bleibt) {
       element.classList.add("status--closable");
-      element.append(knopf(element, "×", () => leere(element), schliessenText()));
+      element.append(knopf(element, "×", () => { leere(element); zurueck?.focus(); }, schliessenText()));
     } else {
       ausblendenSpaeter(element, zustand(element));
     }
@@ -188,6 +190,51 @@
     return zeile;
   }
 
+  const AM_KNOPF = "status-line--at-button";
+
+  /**
+   * The outcome of `button` (#570): it no longer waits (aria-disabled goes), and a failure stands as an alert line
+   * directly after its row; × closes it and puts the focus back on the button. Empty `text` only removes such lines.
+   * With the button gone from the page the text goes to `sonst`, which is cleared either way.
+   */
+  function amKnopf(button, text, sonst) {
+    button?.removeAttribute("aria-disabled");
+    if (sonst) leere(sonst);
+    const doc = (button || sonst).ownerDocument;
+    doc.querySelectorAll("." + AM_KNOPF).forEach(line => line.remove());
+    if (!text) return;
+    if (!button?.isConnected) return zeige(sonst, text, "fehler");
+    const line = doc.createElement("p");
+    line.className = `status-line ${AM_KNOPF}`;
+    line.setAttribute("role", "alert");
+    (button.closest(".btn-row") || button).after(line);
+    zeige(line, text, "fehler", { zurueck: button });
+    line.scrollIntoView({ block: "nearest" });
+  }
+
+  const ANSAGE_MS = 50;  // more than a frame between the emptied line and its text
+  const ansagen_ = new WeakMap();  // the one line of each list
+
+  /**
+   * Feedback about one `row` of a list, in one status line for the list (#570): the line moves under `row` empty and
+   * gets its text a moment later, so a screen reader hears each one, a repeat too. It does not fade, as the rows below
+   * would jump; it goes with the next one or with ×, which puts the focus back on `zurueck`.
+   */
+  function ansagen(row, text, stufe, zurueck) {
+    if (!ansagen_.has(row.parentNode)) {
+      const neu = row.ownerDocument.createElement("p");
+      neu.className = "status-line status-line--announce";
+      neu.setAttribute("role", "status");
+      ansagen_.set(row.parentNode, neu);
+    }
+    const line = ansagen_.get(row.parentNode);
+    const z = zustand(line);
+    clearTimeout(z.ansage);
+    leere(line);
+    row.append(line);
+    z.ansage = setTimeout(() => zeige(line, text, stufe, { bleiben: true, zurueck }), ANSAGE_MS);
+  }
+
   /** Like `zeige` for plain text, but leaves a message that is shown unchanged, so a live region does not repeat it. */
   function zeigeNeu(element, text, stufe = "") {
     const shown = element.childNodes && element.childNodes[0];
@@ -197,7 +244,7 @@
   }
 
   const meldungen = { AUSBLENDEN_MS, schliessenText, zeige, zeigeNeu, leere, listenZeile, clearOnInput, clearInputError,
-    isInputRejection, showFailure, focusAfterFailure };
+    isInputRejection, showFailure, focusAfterFailure, amKnopf, ansagen };
   if (typeof module !== "undefined") module.exports = meldungen;
   else global.Meldungen = meldungen;
 })(typeof window !== "undefined" ? window : globalThis);

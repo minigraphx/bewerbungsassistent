@@ -416,3 +416,27 @@ test("no page styles a closable line by its id", () => {
     assert.doesNotMatch(css, /#[\w-]+(\.status--closable| \.status__text)/, name);
   }
 });
+
+test("an ok message asked to stay does not fade, and can be closed (#570: a copy line that fades makes the rows jump)", context => {
+  const element = zeile();
+
+  meldungen.zeige(element, "Kopiert: 20.11.2026", "ok", { bleiben: true });
+  context.mock.timers.tick(60_000);
+
+  assert.equal(element.dataset.level, "success");
+  assert.match(element.textContent, /Kopiert: 20\.11\.2026/);
+  knopf(element).fire("click");
+  assert.equal(element.textContent, "");
+});
+
+test("closing a message hands the focus back to the button it is about (#570), so it does not drop to the page", context => {
+  const element = zeile();
+  const focused = [];
+  const zurueck = { focus: () => focused.push("trigger") };
+
+  meldungen.zeige(element, "Kopiert: 20.11.2026", "ok", { bleiben: true, zurueck });
+  knopf(element).fire("click");
+
+  assert.equal(element.textContent, "");
+  assert.deepEqual(focused, ["trigger"]);
+});

@@ -334,7 +334,7 @@
   function zeigeJobroom(j) {
     $("jobroom").replaceChildren(...BT.jobroomFields(t).map(([key, name]) => {
       const wert = !(key in j) ? null : key === "datum" ? { text: datum(j[key]), gloss: "" } : BT.jobroomValue(key, j[key], t);
-      return window.JobroomPanel.row(el, { key, name, wert, missing: t("jobroom.fehlt"), copyLabel: Texte.t("Kopieren"), onCopy: kopiere });
+      return window.JobroomPanel.row(el, { key, name, wert, missing: t("jobroom.fehlt"), copyLabel: Texte.t("Kopieren"), copyName: Texte.t("{feld} kopieren", { feld: name }), onCopy: kopiere });
     }));
   }
 
@@ -359,12 +359,13 @@
     }
   }
 
-  async function kopiere(inhalt) {
+  async function kopiere(inhalt, knopf, reihe) {
     try {
       await navigator.clipboard.writeText(inhalt);
-      meldung(Texte.t("Kopiert: {inhalt}", { inhalt }), "ok");
+      knopf.dataset.copied = "";  // until the panel is drawn anew; the line goes under the row (UI/UX on #570)
+      window.Meldungen.ansagen(reihe, Texte.t("Kopiert: {inhalt}", { inhalt }), "ok", knopf);
     } catch {
-      meldung(Texte.t("Kopieren nicht möglich, bitte von Hand markieren"), "hinweis");
+      window.Meldungen.ansagen(reihe, Texte.t("Kopieren nicht möglich, bitte von Hand markieren"), "hinweis", knopf);
     }
   }
 
@@ -605,19 +606,18 @@
   // Opening the form or the Job-Room through the extension (MIN-346, MIN-347)
 
   let laufend = null;  // { art, knopf }
+  const fehlerAmKnopf = (knopf, text) => window.Meldungen.amKnopf(knopf, text, $("status-oben"));  // not far above it (#570)
 
   function frageErweiterung(nachricht, knopf, warten) {
-    if (!document.documentElement.dataset[EXTENSION_MARK]) {
-      meldungOben(Texte.t("Zum Ausfüllen im Browser braucht es die Erweiterung (siehe Einrichtung)."), "fehler");
-      return;
-    }
+    if (knopf?.getAttribute("aria-disabled") === "true") return;  // it waits: aria-disabled keeps the focus on it
+    fehlerAmKnopf(knopf, "");
+    if (!document.documentElement.dataset[EXTENSION_MARK]) return fehlerAmKnopf(knopf, Texte.t("Zum Ausfüllen im Browser braucht es die Erweiterung (siehe Einrichtung)."));
     laufend = { art: nachricht.art, knopf };
-    if (knopf) knopf.disabled = true;
+    knopf?.setAttribute("aria-disabled", "true");
     meldungOben(warten);
     clearTimeout(answerTimer);
     answerTimer = setTimeout(() => {
-      meldungOben(Texte.t("Die Erweiterung antwortet nicht. Bitte sie neu laden und es nochmals versuchen."), "fehler");
-      if (knopf) knopf.disabled = false;
+      fehlerAmKnopf(knopf, Texte.t("Die Erweiterung antwortet nicht. Bitte sie neu laden und es nochmals versuchen."));
     }, ANSWER_TIMEOUT_MS);
     window.postMessage({ quelle: PAGE_SOURCE, ...nachricht }, location.origin);
   }
@@ -633,10 +633,10 @@
   function antwortDerErweiterung(frage, antwortDaten) {
     if (antwortDaten && antwortDaten.laeuft) return;
     clearTimeout(answerTimer);
-    if (laufend?.knopf) laufend.knopf.disabled = false;
-    if (!antwortDaten || antwortDaten.fehler) return meldungOben((antwortDaten && antwortDaten.fehler) || Texte.t("Die Erweiterung antwortet nicht."), "fehler");
+    fehlerAmKnopf(laufend?.knopf, "");
+    if (!antwortDaten || antwortDaten.fehler) return fehlerAmKnopf(laufend?.knopf, (antwortDaten && antwortDaten.fehler) || Texte.t("Die Erweiterung antwortet nicht."));
     if (antwortDaten.berechtigung) return meldungOben(Texte.t("Bitte im neuen Tab den Zugriff erlauben; danach geht es weiter."), "hinweis");
-    if (antwortDaten.abgelehnt && antwortDaten.abgelehnt.length) return meldungOben(antwortDaten.abgelehnt.map(a => a.grund).join(" · "), "fehler");
+    if (antwortDaten.abgelehnt && antwortDaten.abgelehnt.length) return fehlerAmKnopf(laufend?.knopf, antwortDaten.abgelehnt.map(a => a.grund).join(" · "));
     if (antwortDaten.doppelt && antwortDaten.doppelt.length) {
       const d = antwortDaten.doppelt[0];
       $("doppelt-titel").textContent = Texte.t("Bei {firma} läuft schon eine Bewerbung", { firma: d.firma });
