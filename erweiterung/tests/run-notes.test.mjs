@@ -139,5 +139,6 @@ for (const language of ['fr', 'en']) {
 test('de: a line with codes reads word for word as before', () => {
   const line = describeRun({ zustand: 'fertig', ergebnis: { portale: { 'jobs.ch': { treffer: 4, neu: 2, problem: '', notizen: [
     { code: 'spaeter', anzahl: 3 }, { code: 'ohne-text', anzahl: 1 }] } } } }).portals[0].text;
-  assert.equal(line, 'jobs.ch: 4 gefunden, 2 neu – 3 weitere neue Inserate kommen bei der nächsten Suche dran. 1 Inserat ohne lesbaren Text.');
+  const nb = String.fromCharCode(0xa0); // a count keeps its noun since #557
+  assert.equal(line, `jobs.ch: 4 gefunden, 2 neu – 3${nb}weitere neue Inserate kommen bei der nächsten Suche dran. 1${nb}Inserat ohne lesbaren Text.`);
 });

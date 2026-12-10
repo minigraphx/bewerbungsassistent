@@ -25,12 +25,12 @@ export const GERMAN_NOTES = Object.freeze({
   [NOTE.unknownPlace]: 'Den Ort „{wert}“ kennt {portal} nicht.',
   [NOTE.olderApp]: 'Die Erweiterung ist neuer als die App und sucht darum diesmal nicht auf jobscout24. Nach dem nächsten Update der App geht es wieder.',
   [NOTE.unknown]: 'Eine Suche hat nicht geklappt.',
-  [NOTE.later]: '{anzahl} weitere neue Inserate kommen bei der nächsten Suche dran.',
-  [NOTE.unreadable]: '{anzahl} Inserate ohne lesbaren Text.',
-  [NOTE.notLoaded]: '{anzahl} Inserate nicht geladen, sie kommen bei der nächsten Suche wieder.',
+  [NOTE.later]: '{anzahl}\u00a0weitere neue Inserate kommen bei der nächsten Suche dran.',
+  [NOTE.unreadable]: '{anzahl}\u00a0Inserate ohne lesbaren Text.',
+  [NOTE.notLoaded]: '{anzahl}\u00a0Inserate nicht geladen, sie kommen bei der nächsten Suche wieder.',
   [NOTE.setAside]: '{portal} liefert gerade für jede Suche dieselben Stellen. Die App sucht dort darum vorerst nicht; die anderen Portale suchen normal weiter.',
-  [NOTE.siteLater]: '{anzahl} Inserate kommen bei der nächsten Suche.',
-  [NOTE.skipped]: '{anzahl} Suchen ausgelassen (höchstens {hoechstens}).',
+  [NOTE.siteLater]: '{anzahl}\u00a0Inserate kommen bei der nächsten Suche dran.',
+  [NOTE.skipped]: '{anzahl}\u00a0Suchen ausgelassen (höchstens {hoechstens}).',
   [NOTE.nothingFound]: 'Hier wurden keine Stellen gefunden. Bitte im Browser die Seite mit den offenen Stellen öffnen und deren Adresse eintragen.',
   [NOTE.noTerms]: 'Im Suchprofil fehlen Suchbegriffe für diese Adresse.',
   [NOTE.noAccess]: 'Zugriff fehlt. Eine Seite der Erweiterung fragt danach; nach dem Erlauben nochmals suchen.',
@@ -39,8 +39,15 @@ export const GERMAN_NOTES = Object.freeze({
   [NOTE.redirect]: '{portal} leitet auf eine andere Seite weiter ({host}), zum Beispiel zu einer Anmeldung. Die Suche dort hört hier auf. Ist das die richtige Seite, bitte deren Adresse eintragen.',
 });
 
-// German sentences for exactly one, where the plural sentence with 1 reads wrong (UI/UX on #556); the catalog has the same
-export const GERMAN_ONE = Object.freeze({ [NOTE.unreadable]: '1 Inserat ohne lesbaren Text.' });
+// German sentences for exactly one, where the plural sentence with 1 reads wrong (UI/UX on #556, #557); the catalog has
+// the same, and a no-break space keeps the number with its word, as in French and English
+export const GERMAN_ONE = Object.freeze({
+  [NOTE.later]: '1\u00a0weiteres neues Inserat kommt bei der nächsten Suche dran.',
+  [NOTE.unreadable]: '1\u00a0Inserat ohne lesbaren Text.',
+  [NOTE.notLoaded]: '1\u00a0Inserat nicht geladen, es kommt bei der nächsten Suche wieder.',
+  [NOTE.siteLater]: '1\u00a0Inserat kommt bei der nächsten Suche dran.',
+  [NOTE.skipped]: '1\u00a0Suche ausgelassen (höchstens {hoechstens}).',
+});
 
 // Notes of one search; the page Stellen puts «<portal>: » before them, as it did before the text of a search (#507)
 export const QUERY_NOTES = Object.freeze([NOTE.cancelled, NOTE.fallback, NOTE.unknownOccupation, NOTE.unknownPlace,
@@ -80,7 +87,7 @@ export function noteSentence(item, name, language) {
   if (item.code === NOTE.status) return statusIn(name, item.status, language);
   const words = wordsOf(language).notes;
   const one = wordsOf(language) === GERMAN && item.anzahl === 1 && Object.hasOwn(GERMAN_ONE, item.code);
-  if (one) return GERMAN_ONE[item.code];
+  if (one) return fill(GERMAN_ONE[item.code], { ...item, portal: name });
   const text = Object.hasOwn(words, item.code) ? words[item.code] : words[NOTE.unknown];
   const chosen = typeof text === 'function' ? text(item.anzahl) : text;
   return fill(chosen, { ...item, portal: name });

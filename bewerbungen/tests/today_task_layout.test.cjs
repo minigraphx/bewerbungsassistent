@@ -48,7 +48,7 @@ const MEASURE = `
     row(title("link"), ["Fachfrau Probe, Probe SA", "dann füllt die Erweiterung es aus"], "Link eintragen"),
     row(title("gespraech"), ["Mitarbeiter Muster, Muster AG"], "Termin eintragen"),
     row(title("warten", 1, { zusatz: "2026-12-01" }), ["Assistentin Beispiel, Beispiel GmbH"], "Bewerbung öffnen"),
-    row("7 neue Treffer ansehen", ["Suche vom 16.11.2026"], "Treffer ansehen"),
+    row("7\u00a0neue Treffer ansehen", ["Suche vom 16.11.2026"], "Treffer ansehen"),
   ];
   document.getElementById("steht-an").hidden = false;
   document.getElementById("auch").hidden = false;

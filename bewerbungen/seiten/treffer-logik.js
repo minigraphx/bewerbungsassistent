@@ -380,6 +380,12 @@
 
   /** Why a hit has no ad text and how to get it (G37), as the notice in the details shows it; null when it has one.
    * Reason and way come worded from the app (missing_ads.py); a portal's status reads as in the problem lines (#507). */
+  /** How many ads of a rating could not be loaded, one in the singular (#557). */
+  function nichtGeladenText(anzahl) {
+    return anzahl === 1 ? Texte.t("1\u00a0Inserat liess sich nicht laden.")
+      : Texte.t("{anzahl}\u00a0Inserate liessen sich nicht laden.", { anzahl });
+  }
+
   function fehlenderText(treffer) {
     const fehlt = treffer.ohne_text ? treffer.text_fehlt : null;
     const grund = fehlt ? portalStatus().missingReason(fehlt) : "";
@@ -399,7 +405,7 @@
     return unsicher ? Texte.t("Note {wert} von 6, {wort}, unsicher", werte) : Texte.t("Note {wert} von 6, {wort}", werte);
   }
 
-  const logik = { reiterAus, reiterName, istAbgeschlossen, reiterZahl, standMarke, abgeschlossenText, offenText, STILLE_MS, laufNachStatus, sucheText, gesuchtText, wahlAus, beideArten, nachArt, istSchnupperlehre, zuBewerten, alleBewertet, sortiert, gueltigeSortierung, pakete, bewerteAlle, pruefSchritt, inseratSchritt, estimateLine, costLine, estimateFailedText, confirmation, schlussText, nachpruefungText, fehlenderText, money, minutes, seconds, notenWort, notenLabel };
+  const logik = { reiterAus, reiterName, istAbgeschlossen, reiterZahl, standMarke, abgeschlossenText, offenText, STILLE_MS, laufNachStatus, sucheText, gesuchtText, wahlAus, beideArten, nachArt, istSchnupperlehre, zuBewerten, alleBewertet, sortiert, gueltigeSortierung, pakete, bewerteAlle, pruefSchritt, inseratSchritt, estimateLine, costLine, estimateFailedText, confirmation, schlussText, nachpruefungText, fehlenderText, nichtGeladenText, money, minutes, seconds, notenWort, notenLabel };
   if (typeof module !== "undefined") module.exports = logik;
   else global.TrefferLogik = logik;
 })(typeof window !== "undefined" ? window : globalThis);

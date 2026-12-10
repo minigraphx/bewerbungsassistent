@@ -65,7 +65,7 @@ test('the ads that follow at the next search', () => {
   assert.equal(later(3, 'en'), `3${NBSP}ads follow in the next search.`);
   assert.equal(later(1, 'fr'), `1${NBSP}annonce suivra à la prochaine recherche.`);
   assert.equal(later(3, 'fr'), `3${NBSP}annonces suivront à la prochaine recherche.`);
-  assert.equal(later(3, 'de'), '3 Inserate kommen bei der nächsten Suche.');
+  assert.equal(later(3, 'de'), `3${NBSP}Inserate kommen bei der nächsten Suche dran.`);
 });
 
 for (const language of ['fr', 'en']) {
@@ -82,8 +82,10 @@ for (const language of ['fr', 'en']) {
   });
 }
 
-test('de: counts keep their ordinary space', () => {
-  assert.equal(popupWords('de').newHits(3), '3 neue Treffer');
+// Since #557 (UI/UX on #547) a German count keeps its noun as fr and en do; «4 gefunden, 2 neu» has no noun and keeps
+// its ordinary space
+test('de: a count keeps its noun, found and new keep their ordinary space', () => {
+  assert.equal(popupWords('de').newHits(3), `3${NBSP}neue Treffer`);
   assert.equal(runWords('de').counts(4, 2), '4 gefunden, 2 neu');
-  for (const code of COUNTED) assert.ok(!noteSentence({ code, anzahl: 3, hoechstens: 10 }, 'jobs.ch', 'de').includes(NBSP), code);
+  for (const code of COUNTED) assert.ok(noteSentence({ code, anzahl: 3, hoechstens: 10 }, 'jobs.ch', 'de').startsWith(`3${NBSP}`), code);
 });
