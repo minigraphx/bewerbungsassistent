@@ -25,6 +25,10 @@ CODES: Mapping[str, tuple[str, ...]] = {
 }
 # Notes that count ads or searches left for later (#556): with these alone no search of the portal failed
 COUNTED = ("spaeter", "ohne-text", "nicht-geladen", "seite-spaeter", "ausgelassen")
+# Counted notes whose ads never reached the app (#577): nothing stores them, so only the same window brings them back.
+# «ohne-text» is not one: those ads are stored and get their text later (G37). «seite-spaeter» and «ausgelassen» come
+# only from further sites, which search without a window; they are here so that the rule stays one rule.
+LEFT_BEHIND = ("spaeter", "nicht-geladen", "seite-spaeter", "ausgelassen")
 
 
 def _number(value, low: int, high: int) -> bool:
@@ -54,6 +58,12 @@ def search_failed(portal: Mapping) -> bool:
     noted = notes if isinstance(notes, list) else []
     return bool(portal.get("problem") or portal.get("grund")
                 or any(not isinstance(item, dict) or item.get("code") not in COUNTED for item in noted))
+
+
+def left_ads_behind(portal: Mapping) -> bool:
+    """Whether the portal's run left ads that the app never got, which the next run must catch up (#577)."""
+    notes = portal.get(KEY)
+    return isinstance(notes, list) and any(isinstance(item, dict) and item.get("code") in LEFT_BEHIND for item in notes)
 
 
 NOT_SEARCHED = "nicht_gesucht"

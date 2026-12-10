@@ -20,6 +20,7 @@ import known_jobs  # compares with this module's keys; it reads them only when c
 import niche_region  # the same: it reads is_near and QUERIES only when called
 import reposts
 import required_words
+import run_notes
 import title_filter
 from dateien import lies_yaml, schreibe_atomar, schreibe_yaml
 from preferences import SAVED_IN, SIE
@@ -29,7 +30,8 @@ from ui_message import T
 FOLDER = "suche"
 HITS_FILE = "treffer.yaml"
 RUN_FILE = "letzte-suche.yaml"
-LAST_SUCCESS = "erfolgreich_am"
+LAST_SUCCESS = "erfolgreich_am"  # the window anchor (G32)
+LAST_SEARCHED = "gesucht_am"  # the last run without a real failure, shown as «zuletzt» (#577)
 SETTINGS_FILE = "einstellungen.yaml"
 OWN_SITES = "weitere_seiten"
 PORTALS_OFF = "portale_aus"
@@ -770,19 +772,27 @@ class Hits:
             return self._save_settings({**current, "beruf_sterne": {**others, **({name: stars} if stars else {})}})
 
     def save_run(self, summary: dict, today: datetime.date) -> dict:
-        """The run as the page shows it; each portal without a problem also counts as its last success (G32).
+        """The run as the page shows it; each portal whose search worked also counts as its last search (#577) and,
+        unless it left ads behind for the next run, as its last success, the start of its next window (G32).
 
-        A reason code alone (`grund`, #520) is a problem too: the portal's run ended early; so are notes (#547).
+        A failure is a problem text, a reason code alone (`grund`, #520) or a note that counts nothing (#547, #556).
+        Ads left for later were never stored, so such a portal keeps its window until a run takes them all (#577).
         """
-        succeeded = {name: today.isoformat() for name, portal in summary.get("portale", {}).items()
-                     if not (portal.get("problem") or portal.get("grund") or portal.get("notizen"))}
-        run = {"datum": today.isoformat(), **summary, LAST_SUCCESS: {**self.last_success(), **succeeded}}
+        worked = {name: portal for name, portal in summary.get("portale", {}).items()
+                  if not run_notes.search_failed(portal)}
+        searched = dict.fromkeys(worked, today.isoformat())
+        succeeded = {name: today.isoformat() for name, portal in worked.items() if not run_notes.left_ads_behind(portal)}
+        run = {"datum": today.isoformat(), **summary, LAST_SUCCESS: {**self.last_success(), **succeeded},
+               LAST_SEARCHED: {**self._dates(LAST_SEARCHED), **searched}}
         schreibe_yaml(self.folder / RUN_FILE, run)
         return run
 
     def last_success(self) -> dict[str, str]:
-        """Portal → date of its last run without a problem."""
-        found = (self.last_run() or {}).get(LAST_SUCCESS)
+        """Portal → date of its last run without a problem that left no ads behind."""
+        return self._dates(LAST_SUCCESS)
+
+    def _dates(self, field: str) -> dict[str, str]:
+        found = (self.last_run() or {}).get(field)
         return {str(k): str(v) for k, v in found.items()} if isinstance(found, dict) else {}
 
     def last_run(self) -> dict | None:
