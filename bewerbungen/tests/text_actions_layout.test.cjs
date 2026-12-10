@@ -100,7 +100,11 @@ const SETUP = {
         el("td", { "data-label": "", class: "companies__actions" }, el("div", { class: "btn-row" },
           el("button", { type: "button", class: "btn btn--sm" }, line.check),
           el("button", { type: "button", class: "btn btn--sm btn--quiet", "data-measure": line.language }, line.exclude, name)))));
-    }`,
+    }
+    // what firmen.js does after drawing (#544): table-cards.js decides table or cards for the frame
+    document.getElementById("tabelle").hidden = false;
+    ${read("table-cards.js")}
+    TableCards.update(document.getElementById("tabelle"));`,
   "bewerbungen.html": (data) => `
     const pass = document.getElementById("durchgang");
     for (const line of ${JSON.stringify(data.pass)}) {
@@ -113,6 +117,9 @@ const SETUP = {
       pass.before(copy);
     }
     pass.remove();
+    // what bewerbungen.js does after drawing (#544): table-cards.js decides table or cards for the frame
+    ${read("table-cards.js")}
+    TableCards.update(document.getElementById("tabelle"));
     const foot = document.getElementById("liste-fuss");
     foot.hidden = false;
     foot.append("Abgeschlossen: 1 Absage. ",
