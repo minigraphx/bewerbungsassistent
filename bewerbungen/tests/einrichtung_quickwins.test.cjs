@@ -47,7 +47,7 @@ test("the plain app only knows the first step, and the data folder is never a st
 test("the data folder is one line with the path and Ändern in the first step", () => {
   const gesucht = abschnitt("gesucht");
   assert.match(gesucht, /id="ordner-zeile"/);
-  assert.match(gesucht, /<button type="button" class="btn btn--quiet btn--sm" id="ordner-aendern"[^>]*>Ändern<\/button>/);
+  assert.match(gesucht, /<button type="button" class="link" id="ordner-aendern"[^>]*>Ändern<\/button>/);
   assert.match(gesucht, /<div id="ordner-feld" hidden>/);
 });
 
@@ -69,7 +69,7 @@ test("only the store of the own browser is the main button, the other one a quie
   assert.deepEqual(logik.storeKnoepfe("andere"), { haupt: "chrome", leise: "edge" });
   const store = HTML.slice(HTML.indexOf('id="erweiterung-store"'), HTML.indexOf('id="erweiterung-hand"'));
   assert.equal((store.match(/btn--primary/g) || []).length, 1);
-  assert.match(store, /class="btn btn--quiet btn--sm" id="store-leise"/);
+  assert.match(store, /class="link" id="store-leise"/);
 });
 
 test("loading by hand sits in a collapsed Klappt es nicht?", () => {
