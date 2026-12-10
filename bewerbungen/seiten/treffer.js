@@ -46,6 +46,8 @@
   let heute = "";
   let appDay = "";           // the app's day, from which those weeks count
   let satz = "stelle-sie";
+  const STACKED = "(max-width: 900px)";  // list and detail stacked (stil.css): choosing a hit scrolls to the detail
+  const LESS_MOTION = "(prefers-reduced-motion: reduce)";
   const zeile = (element, inhalt, stufe = "", optionen = {}) => window.Meldungen.zeige(element, inhalt, stufe, optionen);
   /** A «·» line of whole parts (#342, dot-line.js): never starts with «·», screen readers hear commas. */
   const dotLine = parts => window.DotLine.render(parts, el);
@@ -241,7 +243,7 @@
     const online = onlineText(treffer.alter_tage);
     $("detail").replaceChildren(...[
       el("div", { class: "search__detail-head" },
-        el("h2", { id: "detail-titel" }, treffer.stelle),
+        el("h2", { id: "detail-titel", tabindex: "-1" }, treffer.stelle),  // #572: focus follows to it
         el("p", {}, dotLine([[treffer.firma, treffer.ort].filter(Boolean).join(", "), treffer.pensum || treffer.lehrbeginn])),
         el("p", { class: "search__hint" }, dotLine([
           el("a", { href: treffer.link, target: "_blank", rel: "noopener" }, Texte.t("Inserat auf {portal} öffnen", { portal: anzeige.portalName(treffer.portal, suchStand.namen) })),
@@ -371,9 +373,22 @@
       gewaehlt = treffer.id;
       zeigeListe({ focusRow: true });  // #537: also when the click did not focus the row, as Safari does with the mouse
       $("detail").scrollTop = 0;  // the next hit starts at its top, not where the last one was left
-      if (window.matchMedia("(max-width: 900px)").matches) $("detail").scrollIntoView({ behavior: "smooth", block: "start" });
+      if (!window.matchMedia(STACKED).matches) return;
+      // #572: the page scrolls to the detail, so focus goes along and stays on screen; set without waiting for the scroll
+      $("detail").scrollIntoView({ behavior: window.matchMedia(LESS_MOTION).matches ? "auto" : "smooth", block: "start" });
+      $("detail").querySelector("#detail-titel")?.focus({ preventScroll: true });
     });
     return knopf;
+  }
+
+  /**
+   * #572: a render rebuilt the detail under the focus. Focus goes to the heading of the hit now shown, or without a
+   * detail to the first row or the active tab, never to the body.
+   */
+  function keepDetailFocus() {
+    const target = $("detail").hidden ? $("liste").querySelector("button.hit") || $("reiter").querySelector('[aria-current="page"]')
+      : $("detail").querySelector("#detail-titel");
+    target?.focus({ preventScroll: true });
   }
 
   function zeigeListe({ focusRow = false } = {}) {
@@ -402,12 +417,15 @@
     if (!sichtbar.some(x => x.id === gewaehlt)) gewaehlt = sichtbar[0]?.id ?? null;
     $("liste").classList.toggle("search__list--two", lehrstelle);  // two grades: the same width for every row
     const rowFocus = focusRow || document.activeElement?.classList.contains("hit");  // #537: the render removes the focused row
+    const focused = document.activeElement;
+    const detailFocus = !rowFocus && Boolean(focused) && $("detail").contains(focused);
     $("liste").replaceChildren(...(groups ? E.mitTiteln(groups, el, t => trefferZeile(t, true)) : sichtbar.map(t => trefferZeile(t, false))));
     $("liste").hidden = sichtbar.length === 0;
     const detail = sichtbar.find(x => x.id === gewaehlt);
     zeigeDetail(detail);
     $("detail").hidden = !detail;
     if (rowFocus) $("liste").querySelector('button.hit[aria-current="true"]')?.focus({ preventScroll: true });
+    if (detailFocus && !focused.isConnected) keepDetailFocus();
     wieder.fokus($("liste"), zustand);  // #484: after link F, on the row of the old hit
     // with every hit of the tab finished, the footer still offers them (#373)
     $("ergebnisse").hidden = sichtbar.length === 0 && fertig.length === 0;
