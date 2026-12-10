@@ -68,10 +68,11 @@ const REGISTER = [
 ];
 
 /** The stand-in app server: it keeps the register, deletes like the route and undoes only while nothing changed. */
-function server(entries) {
+function server(entries, { hold = false } = {}) {
   const store = { entries: clone(entries), version: 0 };
   const sent = [];
   const deleted = new Map();
+  const waiting = [];  // with `hold`, each delete waits here until the test answers it (#546)
   let tokens = 0;
   const holen = async route => {
     if (route === "/api/bewerbungen") return clone({ bewerbungen: store.entries, status: STAGES });
@@ -81,6 +82,7 @@ function server(entries) {
   };
   const senden = async (route, body = {}) => {
     sent.push(clone([route, body]));
+    if (route === DELETE_ROUTE && hold) await new Promise((resolve, reject) => waiting.push({ resolve, reject }));
     if (route === DELETE_ROUTE) {
       const index = store.entries.findIndex(b => b.id === body.id);
       const token = `t${++tokens}`;
@@ -98,7 +100,7 @@ function server(entries) {
     }
     return {};
   };
-  return { store, sent, holen, senden };
+  return { store, sent, holen, senden, waiting };
 }
 
 function realConfirm(context) {
@@ -120,11 +122,11 @@ function frame(doc, el) {
 }
 
 /** bewerbungen.js on its page, after it has loaded the register. */
-async function page({ entries = REGISTER, language = "de", hash = "#gemerkt", pending = null } = {}) {
+async function page({ entries = REGISTER, language = "de", hash = "#gemerkt", pending = null, hold = false } = {}) {
   const doc = createDocument();
   const el = elOf(doc);
   const timers = fakeTimers();
-  const app = server(entries);
+  const app = server(entries, { hold });
   const location = { search: "", hash, href: "http://127.0.0.1:8123/bewerbungen", origin: "http://127.0.0.1:8123" };
   const storage = new Map();
   const session = new Map(pending ? [[PENDING, JSON.stringify(pending)]] : []);
@@ -593,4 +595,120 @@ test("«Rückgängig» still works after switching tabs while the line is open",
   assert.equal(statusLine(p), null);
   await chooseView(p, "gemerkt");
   assert.deepEqual(shown(p), ORDER, "g1 back in its place under Gemerkt");
+});
+
+// ---------- #546: «Löschen» is locked while its request runs ----------
+
+const deleteOf = (p, id) => called(groupOf(p, id), "Löschen");
+const keepOf = (p, id) => called(groupOf(p, id), "Behalten");
+const lockOf = node => node.getAttribute("aria-disabled");
+const errorShown = p => p.$("lauf-status").textContent;
+
+async function askAndDoubleClick(p, id) {
+  crossOf(p, id).click();
+  await settle();
+  deleteOf(p, id).click();
+  const sameTask = lockOf(deleteOf(p, id));
+  await settle();
+  const locked = deleteOf(p, id);
+  assert.equal(sameTask, "true", "locked in the same task as the click, before the request");
+  locked.click();
+  await settle();
+  return locked;
+}
+
+test("a double click on «Löschen» sends one request and shows no error (fails on main)", async () => {
+  const p = await page({ hold: true });
+  const locked = await askAndDoubleClick(p, "g1");
+  assert.equal(lockOf(locked), "true", "«Löschen» is locked while the request runs");
+  assert.equal(lockOf(keepOf(p, "g1")), "true", "«Behalten» is locked with it");
+  assert.equal(p.app.waiting.length, 1, "the second click sends nothing");
+  p.app.waiting[0].resolve();
+  await settle();
+  assert.deepEqual(p.app.sent, [[DELETE_ROUTE, { id: "g1" }]]);
+  assert.equal(errorShown(p), "", "no error after the deletion");
+  assert.match(statusLine(p).textContent, /^Gelöscht: Stelle g1, Muster g1 AG\./);
+});
+
+test("both buttons stay locked when the list is drawn anew while the request runs (fails on main)", async () => {
+  const p = await page({ hold: true });
+  await askAndDoubleClick(p, "g1");
+  p.$("kopf").querySelector('[data-spalte="stelle"]').querySelector("button").click();  // sorting draws the list anew
+  await settle();
+  assert.equal(lockOf(deleteOf(p, "g1")), "true", "still locked in the row drawn anew");
+  assert.equal(lockOf(keepOf(p, "g1")), "true", "«Behalten» too");
+  deleteOf(p, "g1").click();
+  await settle();
+  assert.equal(p.app.waiting.length, 1, "a click on the new button sends nothing either");
+  p.app.waiting[0].resolve();
+  await settle();
+});
+
+test("when the deletion fails, the error shows and «Löschen» works again (fails on main)", async () => {
+  const p = await page({ hold: true });
+  await askAndDoubleClick(p, "g1");
+  p.app.waiting[0].reject(Object.assign(new Error("Die App antwortet nicht."), { status: 500 }));
+  await settle();
+  assert.equal(errorShown(p), "Die App antwortet nicht.");
+  assert.deepEqual(shown(p), ["g2", "g1", "g3", "s1"], "the application stays");
+  crossOf(p, "g1").click();
+  await settle();
+  assert.equal(deleteOf(p, "g1").getAttribute("aria-disabled"), null, "asked again, «Löschen» is not locked");
+  deleteOf(p, "g1").click();
+  await settle();
+  assert.equal(p.app.waiting.length, 2, "a new request goes out");
+  p.app.waiting[1].resolve();
+  await settle();
+  assert.equal(statusLine(p) !== null, true, "deleted this time");
+});
+
+test("while the request runs, «Behalten», Esc and a click outside leave the question as it is (fails on main)", async () => {
+  const p = await page({ hold: true });
+  await askAndDoubleClick(p, "g1");
+  keepOf(p, "g1").click();
+  await settle();
+  press(groupOf(p, "g1"), "Escape");
+  await settle();
+  p.$("ansichten").click();
+  await settle();
+  assert.equal(lockOf(deleteOf(p, "g1")), "true", "the question still stands, locked");
+  assert.equal(lockOf(keepOf(p, "g1")), "true");
+  p.app.waiting[0].resolve();
+  await settle();
+  assert.match(statusLine(p).textContent, /^Gelöscht: Stelle g1, Muster g1 AG\./);
+});
+
+test("after a failure a question opened again starts with both buttons unlocked (fails on main)", async () => {
+  const p = await page({ hold: true });
+  await askAndDoubleClick(p, "g1");
+  p.app.waiting.forEach(request => request.reject(Object.assign(new Error("Die App antwortet nicht."), { status: 500 })));
+  await settle();
+  crossOf(p, "g1").click();
+  await settle();
+  assert.equal(lockOf(deleteOf(p, "g1")), null, "«Löschen» works");
+  assert.equal(lockOf(keepOf(p, "g1")), null, "«Behalten» works");
+  keepOf(p, "g1").click();
+  await settle();
+  assert.equal(groupOf(p, "g1"), null, "«Behalten» keeps it again");
+});
+
+/** The declarations of `selector` in a stylesheet, as { property: value }. */
+function declarations(css, selector) {
+  const at = css.indexOf(`\n${selector} {`);
+  assert.ok(at >= 0, `${selector} is in the stylesheet`);
+  const body = css.slice(css.indexOf("{", at) + 1, css.indexOf("}", at));
+  return Object.fromEntries(body.split(";").map(part => part.trim()).filter(Boolean)
+    .map(part => part.split(":").map(side => side.trim())));
+}
+
+test("a locked button in the question looks the same under the pointer (fails on main)", () => {
+  const style = lies("stil.css");
+  const own = lies("loeschen.css");
+  const plain = declarations(style, ".btn");
+  const keepHover = declarations(own, '.row-ask__buttons .btn[aria-disabled="true"]:hover');
+  assert.deepEqual([keepHover.background, keepHover.color, keepHover["text-decoration"]], [plain.background, plain.color, "none"]);
+  const danger = declarations(own, ".btn.row-ask__delete");
+  const deleteHover = declarations(own, '.row-ask__buttons .btn.row-ask__delete[aria-disabled="true"]:hover');
+  for (const property of ["border-color", "background", "color"]) assert.equal(deleteHover[property], danger[property], property);
+  assert.equal(deleteHover["text-decoration"], "none", "no underline");
 });

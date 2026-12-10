@@ -30,6 +30,11 @@
 .row-ask__buttons { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .btn.row-ask__delete { min-height: 32px; border-color: var(--danger); background: var(--danger); color: var(--surface); }
 .btn.row-ask__delete:hover { border-color: var(--danger); background: var(--danger); color: var(--surface); text-decoration: underline; }
+/* While the deletion is on its way both buttons are locked: faded by .btn[aria-disabled], and a hover changes nothing (#546) */
+.row-ask__buttons .btn[aria-disabled="true"]:hover { background: var(--surface); color: var(--text-strong); text-decoration: none; }
+.row-ask__buttons .btn.row-ask__delete[aria-disabled="true"]:hover {
+  border-color: var(--danger); background: var(--danger); color: var(--surface); text-decoration: none;
+}
 
 /* The line after deleting, in the place of the row */
 .applications .table tr.row-gone > td { background: var(--surface-subtle); }
