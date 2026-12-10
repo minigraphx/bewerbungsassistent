@@ -64,15 +64,15 @@ def test_two_forms_of_the_same_words_are_the_same_term():
     assert pair["text"].startswith("„Kursleiterin Informatik“ steht zweimal: in der Kernliste und bei den Nischen.")
 
 
-def test_a_term_in_a_limit_line_and_the_core_list_is_a_duplicate_named_as_in_the_profile():
+def test_a_term_in_a_limit_line_and_the_core_list_is_a_duplicate_named_with_the_portal_names():
     text = f"{REGION}## Keywords\n- Kernliste: Kursleiter, Lernbegleiter\n- Nur jobs.ch, job-room: Kursleiter\n"
     [pair] = found(text)
-    assert pair["text"] == ("„Kursleiter“ steht zweimal: in der Kernliste und in der Zeile „Nur jobs.ch, job-room“. "
+    assert pair["text"] == ("„Kursleiter“ steht zweimal: in der Kernliste und in der Zeile „Nur jobs.ch, Job-Room“. "
                             "Weil er auch in der Kernliste steht, sucht die App ihn auf allen Portalen, nicht nur auf "
-                            "jobs.ch und job-room. In der Kernliste kostet er 1 Suche pro Suchlauf, in der Zeile "
-                            "„Nur jobs.ch, job-room“ keine zusätzliche.")
+                            "jobs.ch und Job-Room. In der Kernliste kostet er 1 Suche pro Suchlauf, in der Zeile "
+                            "„Nur jobs.ch, Job-Room“ keine zusätzliche.")
     assert [(option["knopf"], option["spart"]) for option in pair["optionen"]] == [
-        ("Aus der Kernliste entfernen", 1), ("Aus der Zeile „Nur jobs.ch, job-room“ entfernen", 0)]
+        ("Aus der Kernliste entfernen", 1), ("Aus der Zeile „Nur jobs.ch, Job-Room“ entfernen", 0)]
 
 
 def test_a_broader_term_limited_to_fewer_portals_does_not_cover_the_narrower_one():

@@ -18,6 +18,7 @@ window.Suchliste = (() => {
   let ertrag = new Map();  // per term what the last runs brought (G103)
   let laeufe = 0;  // how many runs that is; with some, a term without an entry says it was not searched yet
   let portale = new Map();  // per term the portals the profile limits it to (G105)
+  let portalNamen = {};  // how the app names a portal (#553)
   let pflicht = new Map();  // per term the words its hits need (G110)
   let gruppen = new Map();  // per term the free group under Keywords it comes from (#494)
   let optionen = {};
@@ -73,7 +74,7 @@ window.Suchliste = (() => {
 
   // G105, G110: under the name, so the row keeps its handle and buttons; it moves with its term.
   function portalZeile(name) {
-    const teile = L.zusatzTeile(portale.get(name), pflicht.get(name), gruppen.get(name));
+    const teile = L.zusatzTeile(portale.get(name), pflicht.get(name), gruppen.get(name), portalNamen);
     return teile.length ? el("span", { class: "suchliste__portale caption" }, ...window.DotLine.render(teile, el)) : null;
   }
 
@@ -204,9 +205,11 @@ window.Suchliste = (() => {
     if (liste && !ziehen && offen === 0) zeichne();
   }
 
-  /** The portals the profile limits terms to (G105), as /api/suche/liste gives them in `begriff_portale`. */
-  function zeigePortale(eintraege) {
+  /** The portals the profile limits terms to (G105), as /api/suche/liste gives them in `begriff_portale`, and
+   * `namen`, its `portal_namen` (#553). */
+  function zeigePortale(eintraege, namen) {
     portale = new Map((eintraege || []).map(eintrag => [eintrag.begriff, eintrag]));
+    portalNamen = namen || {};
     if (liste && !ziehen && offen === 0) zeichne();
   }
 
