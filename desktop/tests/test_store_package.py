@@ -42,8 +42,11 @@ def test_every_file_the_manifest_names_is_inside(source, tmp_path):
     names = names_in(store_package.build(tmp_path / "out", source))
     manifest = json.loads((source / "manifest.json").read_text(encoding="utf-8"))
 
+    # a content script may be styles only, like the dimmed «Absage» rows on Job-Room (#585)
+    scripts = [name for script in manifest["content_scripts"] for name in (*script.get("js", []), *script.get("css", []))]
     wanted = [manifest["background"]["service_worker"], manifest["action"]["default_popup"], *manifest["icons"].values(),
-              *(js for script in manifest["content_scripts"] for js in script["js"])]
+              *scripts]
+    assert "jobroom-work-efforts.css" in scripts
     assert set(wanted) <= set(names)
 
 
