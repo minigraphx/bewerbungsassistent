@@ -97,7 +97,7 @@ a:hover { color: var(--accent); }
 #main > section:not(.start--app) {
   background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 24px;
 }
-.group > .hint { margin-bottom: 16px; }
+.group > .hint, #french-note { margin-bottom: 16px; }
 .part + .part { margin-top: 32px; padding-top: 24px; border-top: 1px solid var(--line); }
 .field { margin: 16px 0; }
 label, legend { display: block; font-weight: 500; font-size: 14px; line-height: 20px; margin-bottom: 4px; color: var(--text-strong); }

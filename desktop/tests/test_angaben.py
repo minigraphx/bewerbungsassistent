@@ -103,7 +103,8 @@ def test_state_is_kept_in_the_data_folder(started):
     derived = {"track": "job", "anrede": "sie", "rav": True, "gewaehlt": False}
     assert call(server, "/api/angaben/stand") == (200, {"stand": None, "unterlagen": [], "vorhanden": [], "wahl": derived,
                                                    "lebenslauf": None, "tags": [],
-                                                   "grundlagen": {"daten": {}, "fremd": []}})
+                                                   "grundlagen": {"daten": {}, "fremd": []},
+                                                   "franzoesisch": False})
 
     state = {"track": "job", "data": {"person": {"name": "Erika Beispiel"}}, "step": 2}
     assert call(server, "/api/angaben/stand", {"stand": state})[0] == 200

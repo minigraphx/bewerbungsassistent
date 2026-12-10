@@ -362,6 +362,12 @@
       du: "In «Meine Angaben» hast du Änderungen, die noch nicht übernommen sind. Die Suche nimmt noch die bisherigen Angaben.",
     },
 
+    // Meine Angaben: French values the page does not show yet (#564)
+    "angaben.franzoesisch": {
+      sie: "Einige Angaben gibt es auch auf Französisch. Die App zeigt sie hier noch nicht; ändern Sie den deutschen Text, bleibt der französische, wie er ist.",
+      du: "Einige Angaben gibt es auch auf Französisch. Die App zeigt sie hier noch nicht; änderst du den deutschen Text, bleibt der französische, wie er ist.",
+    },
+
     // Application page (step 4)
     "lebenslauf.ki-grenze": {
       sie: "Die KI stellt nur um und kürzt und fügt nichts hinzu, was nicht in Ihren Angaben steht.",

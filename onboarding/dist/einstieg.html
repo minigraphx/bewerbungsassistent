@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-lsufvy6KB2lDJy4SgqloLqtxd+MY3uKYUo3GxCPSr30='; style-src 'sha256-G+bvFfrHv4rACZ4VtF7v/JVl0fYWCj1QgNW6tsup34s='; font-src 'none'; img-src 'none'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-cze5kKDjWsC0qoyl6X+tLIS/t4rTomOQyfBUvCuyzkE='; style-src 'sha256-nTaBv+vHQPA2T2oZNDJ/BwaXzhvyNH+k/6vxd/snt90='; font-src 'none'; img-src 'none'; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="referrer" content="no-referrer">
 
 <title>Einstieg – Bewerbungsbegleiter</title>
@@ -106,7 +106,7 @@ a:hover { color: var(--accent); }
 #main > section:not(.start--app) {
   background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 24px;
 }
-.group > .hint { margin-bottom: 16px; }
+.group > .hint, #french-note { margin-bottom: 16px; }
 .part + .part { margin-top: 32px; padding-top: 24px; border-top: 1px solid var(--line); }
 .field { margin: 16px 0; }
 label, legend { display: block; font-weight: 500; font-size: 14px; line-height: 20px; margin-bottom: 4px; color: var(--text-strong); }
@@ -339,15 +339,24 @@ function isTwoLanguage(value) {
   return keys.length > 0 && keys.every((k) => VALUE_LANGUAGES.includes(k) && typeof value[k] === "string");
 }
 
-/** A two-language value trimmed, in the order de, en, without an empty language; null if it holds no text. */
+/** True for a value whose German and English were emptied: its French goes with them (#563); French alone stays. */
+function emptiedValue(value) {
+  const edited = ["de", "en"].filter((k) => k in value);
+  return edited.length > 0 && edited.every((k) => typeof value[k] !== "string" || !value[k].trim());
+}
+
+/** A two-language value trimmed, in the order de, en, without an empty language; null if it holds no text or was
+ * emptied in German and English (#563). */
 function twoLanguageValue(value) {
-  if (!isTwoLanguage(value)) return null;
+  if (!isTwoLanguage(value) || emptiedValue(value)) return null;
   const texts = VALUE_LANGUAGES.filter((k) => typeof value[k] === "string" && value[k].trim()).map((k) => [k, value[k].trim()]);
   return texts.length ? Object.fromEntries(texts) : null;
 }
 
-/** The texts of a value that hold something: the text itself, or each language of a two-language value. */
+/** The texts of a value that hold something: the text itself, or each language of a two-language value; none of one
+ * whose German and English were emptied (#563). */
 function valueTexts(value) {
+  if (isTwoLanguage(value) && emptiedValue(value)) return [];
   const texts = isTwoLanguage(value) ? Object.values(value) : typeof value === "string" ? [value] : [];
   return texts.filter((text) => text.trim());
 }
@@ -681,6 +690,14 @@ const isPlainObject = (v) => v !== null && typeof v === "object" && !Array.isArr
 // fr since #98: the page edits German and English and keeps the French as it came (#440)
 const LANGUAGES = ["de", "en", "fr"];
 const FRENCH = "fr";
+const EDITED = ["de", "en"]; // the languages the page shows
+
+/** True for a value whose German and English the person emptied: its French goes with them (#563). French alone,
+ * as a file may hold it, was not emptied and stays (#440). */
+function emptied(value) {
+  const edited = EDITED.filter((k) => k in value);
+  return edited.length > 0 && edited.every((k) => typeof value[k] !== "string" || !value[k].trim());
+}
 
 /** A two-language value as cv.yaml writes it: { de, en } with text in each. */
 function isBilingual(value) {
@@ -688,9 +705,10 @@ function isBilingual(value) {
   return keys.length > 0 && keys.every((k) => LANGUAGES.includes(k) && typeof value[k] === "string");
 }
 
-/** A two-language value as it goes out: trimmed, in the order de, en, without an empty language; null if empty. */
+/** A two-language value as it goes out: trimmed, in the order de, en, without an empty language; null if empty or
+ * emptied in German and English (#563). */
 function twoLanguageText(value) {
-  if (!isBilingual(value)) return null;
+  if (!isBilingual(value) || emptied(value)) return null;
   const texts = LANGUAGES.filter((k) => typeof value[k] === "string" && value[k].trim()).map((k) => [k, value[k].trim()]);
   return texts.length ? Object.fromEntries(texts) : null;
 }
@@ -717,6 +735,12 @@ function withEnglish(value) {
 function withoutEnglish(value) {
   const german = value.de || value.en || "";
   return value[FRENCH] === undefined ? german : { de: german, fr: value[FRENCH] };
+}
+
+/** The value as it stays once the person leaves it: emptied in German and English, it loses its French too (#563). */
+function leftEmptied(value) {
+  if (!isBilingual(value) || !emptied(value) || !(FRENCH in value)) return value;
+  return "en" in value ? { de: "", en: "" } : "";
 }
 
 /** The value with its German replaced: plain text stays plain, French stays (#440). */
@@ -1077,7 +1101,7 @@ function knownTags(form, state, fromApp) {
 if (typeof module !== "undefined") {
   module.exports = {
     sectionsFor, fieldsFor, shownFields, linesToList, listToLines, parseTags, tagsToText, taggedLine, lineText, knownTags, isBilingual, bilingualOf,
-    editsEnglish, withEnglish, withoutEnglish, withGerman,
+    editsEnglish, withEnglish, withoutEnglish, withGerman, leftEmptied,
     collectBundle, draftBundle, isBlankItem, stateFromBundle,
     setValue, addItem, removeItem, applySuggestions, fillFromCv, fillFromBasics, cleanSuggestions, confirmSuggestions, uncheckedSuggestions, BundleError,
   };
@@ -1282,14 +1306,22 @@ function languageRows(inputs) {
 /**
  * A text control on a value that may be in two languages (G30): a value { de, en } gets one input per language, and a
  * field marked "bilingual": true in form.json can add English to a plain text and drop it again. A field marked
- * "edit" (the name, the address) edits two languages it has but offers none. French is not shown and stays (#440).
+ * "edit" (the name, the address) edits two languages it has but offers none. French is not shown and stays (#440),
+ * until the person leaves the field with German and English empty: then it goes too (#563).
  */
 function textInput(tag, attrs, ctx, field, name) {
   let value = ctx.value;
+  let shown = [];
   const view = el("div", { className: "text-control" });
   const list = field.suggestions ? el("datalist", { id: nextId("suggest") }, field.suggestions.map((s) => el("option", { value: s }))) : null;
-  const shared = { ...attrs, list: list ? list.id : null };
   const change = (next) => { value = next; ctx.onChange(next); };
+  // moving from the German to the English input is still inside the field: clearing to retype keeps the French
+  const leave = (e) => {
+    const next = leftEmptied(value);
+    if (next !== value && !shown.includes(e && e.relatedTarget)) change(next);
+    if (attrs.onblur) attrs.onblur(e);
+  };
+  const shared = { ...attrs, list: list ? list.id : null, onblur: leave };
   const redraw = (next, focus) => { change(next); draw(focus); };
 
   function draw(focus) {
@@ -1300,6 +1332,7 @@ function textInput(tag, attrs, ctx, field, name) {
         type: "button", className: "language-toggle", "aria-label": T("{name}: Englisch ergänzen", { name }),
         onclick: () => redraw(withEnglish(value), 1),
       }, T("+ Englisch")) : null;
+      shown = [input];
       view.replaceChildren(...[input, add, list].filter(Boolean));
       if (focus !== undefined) input.focus();
       return;
@@ -1309,6 +1342,7 @@ function textInput(tag, attrs, ctx, field, name) {
       type: "button", className: "language-toggle", "aria-label": T("{name}: Englisch entfernen", { name }),
       onclick: () => redraw(withoutEnglish(value), 0),
     }, T("Englisch entfernen"));
+    shown = inputs;
     view.replaceChildren(...languageRows(inputs), ...[drop, list].filter(Boolean));
     if (focus !== undefined) inputs[focus].focus();
   }
@@ -1464,13 +1498,20 @@ function linesView(field, ctx, id, describedBy, kind) {
   let firstInputs = [];
 
   // a line in two languages (#167, G30) has an input per language; a list marked "bilingual" adds and drops English;
-  // French is not shown and stays (#440)
+  // French is not shown and stays (#440), until the person leaves the line with German and English empty (#563)
   function row(line, index) {
     const number = index + 1;
     const languagesOf = bilingualOf(line);
     const both = editsEnglish(languagesOf) ? languagesOf : null;
     const textOf = (current, text) => (bilingualOf(current) ? withGerman(bilingualOf(current), text) : text);
-    const attrs = { type: "text", id: index === 0 ? id : null, "aria-describedby": describedBy, onblur: () => ctx.onBlur() };
+    const leave = (e) => {
+      const current = lines[index];
+      const now = bilingualOf(current);
+      const next = now ? leftEmptied(now) : now;
+      if (next !== now && !inputs.includes(e && e.relatedTarget)) setLine(index, next, kind.extraOf(current));
+      ctx.onBlur();
+    };
+    const attrs = { type: "text", id: index === 0 ? id : null, "aria-describedby": describedBy, onblur: leave };
     const lineName = T("{name}, Zeile {nummer}", { name, nummer: number });
     const inputs = both
       ? languageInputs("input", attrs, lineName, both,
@@ -2265,6 +2306,7 @@ let existingBasics = []; // in the app: files in the data folder a take-over wou
 let replaceChoices = {}; // in the app: per existing Markdown file "keep" or "replace" (G26)
 let uploadTurn = Promise.resolve(); // in the app: uploads and removals wait for each other
 let appProblem = null; // in the app: why the data folder cannot be used, shown on the first page
+let frenchInCv = false; // in the app: cv.yaml holds French texts the page does not show (#564)
 let uploadsUnderway = 0; // in the app: choices of files not yet in the data folder
 let prefillRun = { running: false, problem: null, report: null }; // in the app: suggestions from documents
 let prefillTurn = 0; // a run that was overtaken by discarding or loading other answers no longer counts
@@ -2306,6 +2348,7 @@ async function loadStored() {
       existingBasics = overview.vorhanden;
       folderTags = Array.isArray(overview.tags) ? overview.tags : [];
       cvAnswers = overview.lebenslauf || null;
+      frenchInCv = overview.franzoesisch === true;
       return;
     }
     const raw = window.localStorage.getItem(STORAGE_KEY);
@@ -2324,7 +2367,10 @@ function takeBasics(basics) {
 
 async function readBasicsAgain() {
   try {
-    takeBasics((await backend.overview()).grundlagen);
+    const overview = await backend.overview();
+    takeBasics(overview.grundlagen);
+    frenchInCv = overview.franzoesisch === true;
+    showFrenchNote();
   } catch (error) {
     setStatus(T("Suchprofil, Stilprofil und Bausteine liessen sich nicht neu lesen: {fehler}", { fehler: error.message }));
     takeBasics(null); // without what is in the files, the next take-over asks per file again (G26)
@@ -2440,8 +2486,32 @@ function render() {
   renderNav(all);
   const main = document.getElementById("main");
   const current = all[step];
-  main.replaceChildren(viewFor(current), navButtons(all));
+  main.replaceChildren(...[frenchNote(), viewFor(current), navButtons(all)].filter(Boolean));
   refreshErrors();
+}
+
+const FRENCH_NOTE_ID = "french-note";
+
+/** The text set of the setup (MIN-369) for a sentence of texte.js: an apprenticeship speaks du. */
+function textSet() {
+  if (!choice) return "stelle-sie";
+  if (choice.track === "apprenticeship") return "lehrstelle-du";
+  return choice.anrede === "du" ? "stelle-du" : "stelle-sie";
+}
+
+/**
+ * One quiet line above every step while cv.yaml holds French texts (#564): the page does not show them yet, and they
+ * stay as they are. Text, not a control: no focus stop, no announcement. Goes once Meine Angaben shows the French.
+ */
+function frenchNote() {
+  if (!backend || !frenchInCv || typeof Texte === "undefined") return null;
+  return el("p", { className: "hint", id: FRENCH_NOTE_ID }, Texte.text("angaben.franzoesisch", textSet()));
+}
+
+/** After a take-over the state is read again: a take-over that left no French takes the line away at once. */
+function showFrenchNote() {
+  const shown = document.getElementById(FRENCH_NOTE_ID);
+  if (shown) shown.hidden = !frenchInCv;
 }
 
 /** Presets (#218) for the sections of the step shown; the last step fills every section before taking over. */

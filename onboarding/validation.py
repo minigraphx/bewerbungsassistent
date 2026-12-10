@@ -24,6 +24,7 @@ import re
 
 import paths  # noqa: F401  (makes the module bewerbungen importable)
 from ui_message import Label, T, joined
+from values import emptied
 
 ASCII_INDEX = re.compile(r"[0-9]+")
 FORM_PATH = pathlib.Path(__file__).resolve().parent / "form.json"
@@ -55,8 +56,8 @@ def is_bilingual(value) -> bool:
 
 def bilingual_value(value) -> dict | None:
     """A two-language value as the form shows and compares it: trimmed, in the order de, en, without an empty
-    language; None if it is none or holds no text."""
-    if not is_bilingual(value):
+    language; None if it is none or holds no text, or if its German and English were emptied (#563)."""
+    if not is_bilingual(value) or emptied(value):
         return None
     texts = {key: value[key].strip() for key in LANGUAGES if key in value and value[key].strip()}
     return texts or None
@@ -235,7 +236,10 @@ def _validate_field(form: dict, field: dict, track: str, item: dict, path: str,
 
 
 def value_texts(value) -> list[str]:
-    """The texts of a value that hold something: the text itself, or each language of a two-language value."""
+    """The texts of a value that hold something: the text itself, or each language of a two-language value; none of
+    one whose German and English were emptied (#563)."""
+    if is_bilingual(value) and emptied(value):
+        return []
     texts = value.values() if is_bilingual(value) else [value] if isinstance(value, str) else []
     return [text for text in texts if text.strip()]
 
