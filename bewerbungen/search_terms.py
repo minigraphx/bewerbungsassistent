@@ -161,7 +161,19 @@ def added(text: str, name: str, kind: str | None = None, limit: int | None = MAX
     `limit` None is for a caller that checked the limits of the whole choice itself (term_changes, #371).
     """
     changed = _added(text, name, kind, limit)
-    return changed if changed == text else _without_in_order(changed, profession_words(name))
+    return changed if changed == text else _last(_without_in_order(changed, profession_words(name)), name)
+
+
+def _last(text: str, name: str) -> str:
+    """The profile with this new term last in the order the search reads and the page shows (#539). Its core list
+    comes before other lines under Keywords, so without a saved order a term added there would show before their
+    terms; then the order is written once, as it stood, with the new term at its end."""
+    known = current(text)
+    wanted = profession_words(name)
+    if not known or profession_words(known[-1]) == wanted:
+        return text
+    others = [term for term in known if profession_words(term) != wanted]
+    return reordered(text, [*others, *(term for term in known if profession_words(term) == wanted)])
 
 
 def _added(text: str, name: str, kind: str | None, limit: int | None) -> str:

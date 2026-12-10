@@ -216,11 +216,13 @@ def test_the_button_adds_the_terms_to_the_core_list_and_leaves_the_note_byte_for
     status, answer = post(with_note, "/api/beruf/notiz-uebernehmen", {"zeile": NOTE})
     after = path.read_text(encoding="utf-8")
     assert status == 200 and answer["anzahl"] == 1  # Data Engineer is in the core list already
-    assert answer["berufe"][-2:] == ["Lernbegleiter", "Projektleiter Digitalisierung"] or (
-        "Projektleiter Digitalisierung" in answer["berufe"])
-    assert NOTE in after.split("\n")
-    assert [line for line in after.split("\n") if line != line.replace("Projektleiter Digitalisierung", "")] == [
-        line for line in after.split("\n") if line.startswith("- Kernliste:")] + [NOTE]
+    assert answer["berufe"][-2:] == ["Lernbegleiter", "Projektleiter Digitalisierung"]  # last, as shown (#539)
+    lines = after.split("\n")
+    assert NOTE in lines
+    core = next(line for line in lines if line.startswith("- Kernliste:"))
+    naming = [line for line in lines if "Projektleiter Digitalisierung" in line]
+    # #539: with a free group the order is written once, so it names the new term last as well
+    assert sorted(naming) == sorted([core, NOTE, "8. Projektleiter Digitalisierung"])
     assert before.replace(NOTE, "") != after.replace(NOTE, "")
     drafts = [d.beschreibung for d in with_note.kontext.ablage.liste(path)]
     assert len(drafts) == 2
@@ -347,4 +349,38 @@ def test_adopting_as_directions_over_the_line_limit_says_so_and_adopts_nothing(s
     status, answer = post(server, "/api/beruf/notiz-uebernehmen", {"zeile": note})
     assert status == 400
     assert answer["fehler"] == f"Die Suche hat schon {search_plan.MAX_DIRECTIONS} Suchrichtungen. Bitte zuerst eine entfernen."
+    assert path.read_text(encoding="utf-8") == before
+
+
+# #542: a line with a note name and a sentence after it is a line with sentences, like any other
+
+
+NOTE_WITH_SENTENCES = "- Notiz: lieber enger suchen. Python ist zu breit"
+
+
+@pytest.mark.parametrize("line", [NOTE_WITH_SENTENCES, "- später: Data Engineer; vielleicht", "- Idee: mehr Daten!"])
+def test_a_line_with_a_note_name_and_sentences_says_it_has_sentences(line):
+    assert unsearched(CORE, line) == [(line, "enthält Sätze")]
+
+
+def test_a_line_with_a_note_name_and_only_terms_still_says_note():
+    line = "- Notiz: Data Engineer, Python"
+    assert unsearched(CORE, line) == [(line, "„Notiz“ steht für eine Notiz")]
+
+
+@pytest.mark.parametrize("language, reason", [("fr", "contient des phrases"), ("en", "contains sentences")])
+def test_the_reason_reads_in_the_app_language(language, reason):
+    from translation_catalog import current
+    note = search_plan.unsearched_lines(profile(CORE, NOTE_WITH_SENTENCES))[0]
+    assert note["grund"].in_language(current(), language) == reason
+
+
+def test_a_note_line_with_sentences_gets_no_button_and_cannot_be_adopted(server):  # noqa: F811
+    with_lines(server, NOTE_WITH_SENTENCES)
+    path = server.kontext.daten / search_plan.PROFILE
+    before = path.read_text(encoding="utf-8")
+    shown = {"zeile": NOTE_WITH_SENTENCES, "grund": "enthält Sätze", "uebernehmbar": False, "alle_gesucht": False}
+    assert unsearched_shown(server) == ([shown], [shown])
+    status, _ = post(server, "/api/beruf/notiz-uebernehmen", {"zeile": NOTE_WITH_SENTENCES})
+    assert status == 400
     assert path.read_text(encoding="utf-8") == before
