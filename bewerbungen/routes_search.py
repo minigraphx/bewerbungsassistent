@@ -162,7 +162,10 @@ def _portal_summary(raw) -> dict:
     if not isinstance(notes, list):
         raise ValueError(T("notizen muss eine Liste sein"))
     kept = run_notes.checked(notes)
-    return {**counts, "problem": " ".join(problem.split())[:MAX_PROBLEM], **reason, **({run_notes.KEY: kept} if kept else {})}
+    # #558: Stellen colours a portal that was not searched as an error, as the popup does; the rest is a warning
+    unsearched = {run_notes.NOT_SEARCHED: True} if run_notes.not_searched(raw) else {}
+    return {**counts, "problem": " ".join(problem.split())[:MAX_PROBLEM], **reason, **({run_notes.KEY: kept} if kept else {}),
+            **unsearched}
 
 
 def finish(k, parameter, body):
