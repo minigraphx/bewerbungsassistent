@@ -548,6 +548,14 @@ th[aria-sort="descending"] .table__sort::after { content: "↓"; }
 .table-wrap--cards .table td[data-label]::before { content: attr(data-label); display: block; font: 500 13px/18px var(--font-sans); color: var(--text-muted); }
 .table-wrap--cards .table td[data-label=""]::before { display: none; }
 .table-wrap--cards .table td:empty { display: none; }
+/* A card at least 560 px wide lays its labelled fields in two columns, in DOM order so reading and Tab order stay; the
+   cells without a label (pick, title, actions, a row spanning the table) keep the full width (#575, UI/UX ruling of
+   10.12.2026). Firmen has three (firmen.css); the «×» keeps its corner through loeschen.css. */
+@container (min-width: 560px) {
+  .table-wrap--cards .table tbody tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--space-5); }
+  .table-wrap--cards .table tbody td { width: auto; }
+  .table-wrap--cards .table tbody td[data-label=""]:not(.table__delete), .table-wrap--cards .table tbody td[colspan] { grid-column: 1 / -1; }
+}
 
 /* ---------- Dialog ---------- */
 .dialog {

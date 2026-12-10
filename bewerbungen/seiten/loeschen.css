@@ -55,3 +55,10 @@ button.link.ending-delete__button:hover { color: var(--danger); }
 .applications .table-wrap--cards .table tbody tr:has(> td.table__delete > .row-delete) { padding-right: 56px; }
 .applications .table-wrap--cards .table td.table__delete { position: absolute; top: 6px; right: 6px; width: auto; padding: 0; }
 .applications .table-wrap--cards .table td.table__delete .row-delete { width: 44px; height: 44px; }
+/* In a wide card only the top cells beside the «×» (pick, title) keep its corner free, so the columns of fields start
+   at the same place in every card, with or without «×» (#575, UI/UX ruling of 10.12.2026) */
+@container (min-width: 560px) {
+  .applications .table-wrap--cards .table tbody tr:has(> td.table__delete > .row-delete) { padding-right: var(--space-3); }
+  .applications .table-wrap--cards .table tbody tr:has(> td.table__delete > .row-delete) > td[data-label=""]:not(.table__delete) {
+    padding-right: calc(56px - var(--space-3)); }
+}

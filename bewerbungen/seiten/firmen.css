@@ -40,6 +40,10 @@
 .table-wrap--cards .companies__actions .btn-row { justify-content: flex-start; flex-wrap: wrap; }
 .table-wrap--cards .choice { grid-template-columns: 18px 1fr; }
 .table-wrap--cards .choice > a { grid-column: 2; }
+/* A wide card has three labelled fields, kununu, Treffer und Bewerbungen, Geprüft: one column each (#575) */
+@container (min-width: 560px) {
+  .table-wrap--cards .table.companies tbody tr { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
 @media (max-width: 760px) {
   .companies-page__search { width: 100%; }
   .companies-page__help { margin-left: 0; }
