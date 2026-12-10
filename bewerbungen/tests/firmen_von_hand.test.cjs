@@ -10,6 +10,9 @@ const logik = require("../seiten/firmen-logik.js");
 const SCRIPT = path.join(__dirname, "../seiten/firmen.js");
 const el = (tag, attrs = {}, ...kinder) => ({ tag, attrs, kinder: kinder.flat().filter(k => k !== null && k !== undefined && k !== false) });
 const text = knoten => (typeof knoten === "object" ? knoten.kinder.map(text).join("") : String(knoten));
+// What a button shows: its text without the visually hidden company that follows the label (#552)
+const visible = knoten => (typeof knoten !== "object" ? String(knoten)
+  : String(knoten.attrs.class || "").includes("visually-hidden") ? "" : knoten.kinder.map(visible).join(""));
 const knoepfe = knoten => (typeof knoten !== "object" ? [] : [...(knoten.tag === "button" ? [knoten] : []), ...knoten.kinder.flatMap(knoepfe)]);
 
 function element(id) {
@@ -34,7 +37,7 @@ async function frischGeladen(firmen) {
   delete require.cache[require.resolve(SCRIPT)];
   require(SCRIPT);
   await new Promise(fertig => setImmediate(fertig));
-  return new Map(document.getElementById("liste").kinder.map(zeile => [zeile.attrs["data-schluessel"], knoepfe(zeile).map(text)]));
+  return new Map(document.getElementById("liste").kinder.map(zeile => [zeile.attrs["data-schluessel"], knoepfe(zeile).map(visible)]));
 }
 
 const firma = (name, kununu) => ({ schluessel: name.toLowerCase().replace(/\W+/g, "-"), name, ort: "Bern", treffer: [{ id: "jobs-ch-1" }],
