@@ -28,6 +28,7 @@ log = logging.getLogger(__name__)
 CV = "cv.yaml"
 BIRTH = "geboren "  # convert._basics writes the birth date as the detail "geboren <date>"
 TEXT_BASICS = ("name", "label", "email", "url", "phone")
+FRENCH = "fr"
 LOCATION = ("address", "postalCode", "city")
 DATES = ("startDate", "endDate")
 SECTIONS = {
@@ -206,8 +207,8 @@ def form_data(cv: dict) -> dict:
             "interests": {"interests": names} if names else {}}
 
 
-def read_form_data(folder: pathlib.Path) -> dict | None:
-    """The answers from the cv.yaml of a data folder; None without a readable one."""
+def _load(folder: pathlib.Path) -> dict | None:
+    """The cv.yaml of a data folder as read; None without a readable one."""
     path = folder / CV
     if not path.is_file():
         return None
@@ -216,7 +217,31 @@ def read_form_data(folder: pathlib.Path) -> dict | None:
     except (OSError, UnicodeDecodeError, yaml.YAMLError) as error:
         log.warning("cv.yaml nicht lesbar: %s", error)
         return None
-    return form_data(cv) if isinstance(cv, dict) else None
+    return cv if isinstance(cv, dict) else None
+
+
+def read_form_data(folder: pathlib.Path) -> dict | None:
+    """The answers from the cv.yaml of a data folder; None without a readable one."""
+    cv = _load(folder)
+    return form_data(cv) if cv is not None else None
+
+
+def holds_french(value: object) -> bool:
+    """True if a two-language value anywhere in the CV holds a French text, one the page does not show included: the
+    page then says that the French stays as it is (#564)."""
+    if validation.is_bilingual(value):
+        return bool(value.get(FRENCH, "").strip())
+    if isinstance(value, dict):
+        return any(holds_french(item) for item in value.values())
+    if isinstance(value, list):
+        return any(holds_french(item) for item in value)
+    return False
+
+
+def folder_holds_french(folder: pathlib.Path) -> bool:
+    """Whether the cv.yaml of a data folder holds a French text; False without a readable one."""
+    cv = _load(folder)
+    return cv is not None and holds_french(cv)
 
 
 def _person(basics: dict) -> dict:
