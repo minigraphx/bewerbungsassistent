@@ -312,6 +312,14 @@ def _find_twin(hit: dict, stored: list[dict]) -> dict | None:
     return None
 
 
+def twin_after(hit: dict, stored: list[dict], old: dict | None) -> dict | None:
+    """The stored hit `hit` joins, after `old`, the job's hit set aside last, if any.
+
+    The same ad from another portal joins its hit in any state: G140 says the same ad never comes again (#548). Another
+    ad of a job set aside joins only an undecided hit, so that it can come back under Neu (#484)."""
+    return _same_ad_elsewhere(hit, stored) or _find_twin(hit, stored if old is None else known_jobs.undecided(stored))
+
+
 def _with_link(stored: list[dict], twin: dict, hit: dict, today: datetime.date) -> list[dict] | None:
     """The stored hits with the link of the other ad added to the twin; None when it is there already. An ad of the
     twin's own portal keeps its day, so the page can tell the ads apart (G109)."""
@@ -583,7 +591,7 @@ class Hits:
                 if key(hit) in by_key or company_key(hit["firma"]) in excluded:
                     continue
                 old = known_jobs.set_aside(hit, stored, agencies)
-                twin = _find_twin(hit, stored if old is None else known_jobs.undecided(stored))
+                twin = twin_after(hit, stored, old)
                 if twin is not None:
                     updated = _with_link(stored, twin, hit, today)
                     if updated is not None:
