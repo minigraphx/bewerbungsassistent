@@ -65,17 +65,17 @@ for (const language of ["de", "fr", "en"]) {
   });
 }
 
-// UI/UX on #556 (M1): a line of counted notes alone is a warning, as in the popup since #528; a failed search stays an error
+// UI/UX on #556 (M1): a line of counted notes alone is a warning, as in the popup since #528; a portal not searched
+// stays an error. Since #558 the level goes by whether the portal was searched, so a searched one's failure is a warning
 test("a line of counted notes alone is a warning, a portal not searched stays an error", () => {
-  const levels = inLanguage("de", () => anzeige.problemStufen({
+  const portals = {
     ictjobs: run([COUNTED[0], COUNTED[1]]),
-    "jobs.ch": { treffer: 0, neu: 0, problem: "", grund: "timeout" },
+    "jobs.ch": { treffer: 0, neu: 0, problem: "", grund: "timeout", nicht_gesucht: true },
     jobscout24: run([{ code: "unbekannt" }, COUNTED[0]]),
-  }, [], {}, {}));
-  assert.deepEqual(levels.map(({ stufe }) => stufe), ["hinweis", "fehler", "fehler"]);
-  assert.deepEqual(levels.map(({ text }) => text), linesOf("de", {
-    ictjobs: run([COUNTED[0], COUNTED[1]]), "jobs.ch": { treffer: 0, neu: 0, problem: "", grund: "timeout" },
-    jobscout24: run([{ code: "unbekannt" }, COUNTED[0]]) }));
+  };
+  const levels = inLanguage("de", () => anzeige.problemStufen(portals, [], {}, {}));
+  assert.deepEqual(levels.map(({ stufe }) => stufe), ["hinweis", "fehler", "hinweis"]);
+  assert.deepEqual(levels.map(({ text }) => text), linesOf("de", portals));
 });
 
 // UI/UX on #556 (M2): one ad is «Inserat», more are «Inserate»; fr and en were right already. Since #557 a no-break

@@ -13,7 +13,7 @@ const HIT = { id: "erfunden-a", firma: "Muster Beispiel AG", stelle: "Sachbearbe
   portal: "ictjobs", link: "https://example.org/a", gefunden_am: "2026-12-09", zustand: "neu" };
 const RUN = { datum: "2026-12-10", portale: {
   ictjobs: { treffer: 12, neu: 3, problem: "", notizen: [{ code: "spaeter", anzahl: 3 }, { code: "ohne-text", anzahl: 1 }] },
-  "jobs.ch": { treffer: 0, neu: 0, problem: "", grund: "timeout" } } };
+  "jobs.ch": { treffer: 0, neu: 0, problem: "", grund: "timeout", nicht_gesucht: true } } };  // not searched (#558)
 const ANSWERS = { "/api/suche/liste": { treffer: [HIT], art: "stelle", heute: "2026-12-10", portal_namen: {},
     einstellungen: { auto_bewerten: false, zuschauen: false, beruf_sterne: {}, sortierung: "note" }, paket: 10, grenze: 30,
     portale: ["ictjobs", "jobs.ch"], gesuchte_berufe: [], hinweise: [], hinweis_ziele: {}, region: null, sperrgrund: "",
@@ -29,7 +29,8 @@ const LEVELS = `
 test("Stellen: counted notes alone are a warning, a failed search stays an error", { skip: SKIP }, () => {
   const levels = Object.fromEntries(measure({ page: "treffer.html", language: "de", width: 1100, answers: ANSWERS, script: LEVELS,
     before: PORTAL_STATUS }));
-  const failed = levels["Die Seite von jobs.ch hat zu lange nicht geantwortet."];
+  // since #558 a portal not searched names itself first: «jobs.ch: nicht durchsucht. …»
+  const failed = levels["jobs.ch"];
   assert.deepEqual(Object.keys(levels).length, 2, JSON.stringify(levels));
   assert.notEqual(levels.ictjobs, failed, JSON.stringify(levels));
   // Meldungen.listenZeile marks «hinweis» as warning, «fehler» as danger

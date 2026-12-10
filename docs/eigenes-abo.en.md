@@ -34,7 +34,7 @@ You need a paid subscription, because [Claude in Chrome](https://support.claude.
 2. **Upload skills:** In the app under “Settings”, “AI, budget and language”, choose “Your own Claude subscription” at “Access to the AI” and download `einstieg.zip`, `jobsuche.zip` and `bewerbung.zip` in the section “Claude with your own subscription”. In Claude: [Customize, Skills, “+”, Upload skill](https://support.claude.com/en/articles/12512180-use-skills-in-claude). Once per file; there is no need to unzip.
 3. **Turn on access:** In the same section. Read the notes, tick the box, “Turn on access”.
 
-   ![Section “Claude with your own subscription” under Settings, AI, budget and language, with the three skills to download, the notes before turning on and the button “Turn on access”](bilder/einstellungen-claude.jpg)
+   ![Section “Claude with your own subscription” under Settings, AI, budget and language, with the three skills to download, the notes before turning on and the button “Turn on access”](bilder/en/einstellungen-claude.jpg)
 
 4. **Connect Claude to the app:** Click “Add to Claude Desktop” and quit Claude Desktop completely once and open it again. The app only changes its own entry and puts the old file next to it. Claude Code instead of Desktop: the command is under “Claude Code or by hand”. Claude Code reads skills from the folder `~/.claude/skills/`; unzip the three ZIP files there.
 5. **Connect the browser:** In Chrome, install the [Claude in Chrome](https://claude.com/claude-in-chrome) extension and sign in. In Claude Desktop under Settings, Customize, Connectors, turn on the entry “Claude in Chrome”. In Claude Code: `claude --chrome`.

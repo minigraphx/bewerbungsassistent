@@ -571,6 +571,7 @@
   "Den Ort „{wert}“ kennt {portal} nicht.": {"fr": "{portal} ne connaît pas le lieu «\u00a0{wert}\u00a0».", "en": "{portal} does not know the place “{wert}”."},
   "Die Erweiterung ist neuer als die App und sucht darum diesmal nicht auf jobscout24. Nach dem nächsten Update der App geht es wieder.": {"fr": "L'extension est plus récente que l'app et ne cherche donc pas sur jobscout24 cette fois. Après la prochaine mise à jour de l'app, cela fonctionnera à nouveau.", "en": "The extension is newer than the app, so it does not search jobscout24 this time. It works again after the next update of the app."},
   "Eine Suche hat nicht geklappt.": {"fr": "Une recherche n'a pas abouti.", "en": "One search didn't work."},
+  "nicht durchsucht": {"fr": "pas parcouru", "en": "not searched"},
   "1\u00a0weiteres neues Inserat kommt bei der nächsten Suche dran.": {"fr": "1\u00a0autre nouvelle annonce sera traitée à la prochaine recherche.", "en": "1\u00a0more new ad comes up in the next search."},
   "{anzahl}\u00a0weitere neue Inserate kommen bei der nächsten Suche dran.": {"fr": "{anzahl}\u00a0autres nouvelles annonces seront traitées à la prochaine recherche.", "en": "{anzahl}\u00a0more new ads come up in the next search."},
   "1\u00a0Inserat ohne lesbaren Text.": {"fr": "1\u00a0annonce sans texte lisible.", "en": "1\u00a0ad without readable text."},
