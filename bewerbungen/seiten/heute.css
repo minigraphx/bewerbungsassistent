@@ -46,6 +46,11 @@
 .today__rav { margin-top: var(--space-3); padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); background: var(--warning-bg); color: var(--text-strong); }
 .today__rav[hidden] { display: none; }
 .today__rav p { margin: 0 0 var(--space-1); }
+/* An error of the extension, directly under the button that asked (#569): a line of its own, left with the text */
+.next-step--row > .today__error, .today__task > .today__error { flex-basis: 100%; margin: 0; }
+.today__task:has(> .today__error) { flex-wrap: wrap; }
+/* In the «Fürs RAV» notice the line follows its status part, with the gap of the card above it */
+.today__rav > .today__error { margin-top: var(--space-4); }
 
 /* Ihr Stand */
 .today__tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: var(--space-3); }
