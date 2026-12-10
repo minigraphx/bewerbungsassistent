@@ -88,8 +88,7 @@ const MEASURE = `
   panel.replaceChildren(...BT.jobroomFields(t).map(([key, name]) => {
     const wert = !(key in details) ? null : key === "datum" ? { text: details[key], gloss: "" } : BT.jobroomValue(key, details[key], t);
     stored.push(wert ? wert.text : null);
-    return JobroomPanel.row(el, { key, name, wert, missing: t("jobroom.fehlt"), copyLabel: Texte.t("Kopieren"),
-      copyName: Texte.t("{feld} kopieren", { feld: name }), onCopy: kopiere });
+    return JobroomPanel.row(el, { key, name, wert, missing: t("jobroom.fehlt"), copyLabel: Texte.t("Kopieren"), copyName: Texte.t("{feld} kopieren", { feld: name }), onCopy: kopiere });
   }));
   for (let n = panel; n && n !== document.body; n = n.parentElement) n.hidden = false;
   await new Promise(resolve => setTimeout(resolve, 50));
@@ -181,7 +180,7 @@ function measure(language, width) {
 
 test("the page builds each row with jobroom-panel.js, and Copy writes what it gets", () => {
   const source = read("bewerbung.js");
-  assert.ok(source.includes('window.JobroomPanel.row(el, { key, name, wert, missing: t("jobroom.fehlt"), copyLabel: Texte.t("Kopieren"),\n        copyName: Texte.t("{feld} kopieren", { feld: name }), onCopy: kopiere })'),
+  assert.ok(source.includes('window.JobroomPanel.row(el, { key, name, wert, missing: t("jobroom.fehlt"), copyLabel: Texte.t("Kopieren"), copyName: Texte.t("{feld} kopieren", { feld: name }), onCopy: kopiere })'),
     "zeigeJobroom builds its rows as this test does");
   assert.match(source, /async function kopiere\(inhalt, knopf, reihe\) \{\s*try \{\s*await navigator\.clipboard\.writeText\(inhalt\);/,
     "kopiere puts its argument on the clipboard as it is");
