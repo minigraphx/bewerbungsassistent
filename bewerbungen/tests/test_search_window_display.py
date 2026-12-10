@@ -68,8 +68,10 @@ def test_a_portal_that_never_searched_says_so():
     assert show(last, (*JOBS, "ictjobs"))["zeile"] == "ictjobs sucht zum ersten Mal, die letzten 21 Tage."
 
 
-def test_a_portal_with_a_problem_says_it_in_its_problem_line():
-    last = run("2026-11-09", {**ok("job-room", "jobscout24"), "jobs.ch": {"treffer": 0, "neu": 0, "problem": PROBLEM}},
+def test_a_portal_not_searched_says_it_in_its_problem_line():
+    # #578: only a portal the run did not search; one that searched and stopped early is in the line under the title
+    last = run("2026-11-09", {**ok("job-room", "jobscout24"),
+                              "jobs.ch": {"treffer": 0, "neu": 0, "problem": PROBLEM, "nicht_gesucht": True}},
                {"job-room": "2026-11-09", "jobs.ch": "2026-11-06", "jobscout24": "2026-11-09"})
     shown = show(last)
     assert shown["zeile"] == ""

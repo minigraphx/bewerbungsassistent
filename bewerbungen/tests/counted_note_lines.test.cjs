@@ -56,10 +56,12 @@ for (const language of ["de", "fr", "en"]) {
     assert.ok(line.startsWith(`Job-Room${COLON[language]} `), line);
   });
 
-  test(`${language}: a line where a search failed keeps its form`, () => {
+  // #578 (UI/UX 10.12.2026): a line where a search failed starts with its portal too and names it only there
+  test(`${language}: a line where a search failed starts with its portal and names it once`, () => {
     const failed = { grund: "timeout", notizen: [COUNTED[1]] };
     const [line] = linesOf(language, { "jobs.ch": run(failed.notizen, { grund: failed.grund }) });
-    assert.ok(!line.startsWith(`jobs.ch${COLON[language]}`), line);
+    assert.ok(line.startsWith(`jobs.ch${COLON[language]} `), line);
+    assert.equal(line.split("jobs.ch").length, 2, line);
     const [query] = linesOf(language, { "jobs.ch": run([{ code: "unbekannt" }, COUNTED[0]]) });
     assert.equal(query.split(`jobs.ch${COLON[language]}`).length, 2, query);
   });

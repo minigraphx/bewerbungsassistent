@@ -213,45 +213,53 @@ const CAUGHT_UP = {
   en: "As soon as the search works there again, it catches up on the ads from 06.11.2026.",
 };
 
-// The page builds its lines with problemZeilen: one line per portal with a problem, its catch-up sentence after it.
-const lineOf = (problem, catchUpSentence) => A.problemZeilen({ "jobs.ch": { problem }, "job-room": { problem: "" } }, [],
+// The page builds its lines with problemZeilen: one line per portal with a problem. Since #578 only a portal the run
+// did not search carries the catch-up sentence, so a line with one is such a portal.
+const lineOf = (problem, catchUpSentence) => A.problemZeilen(
+  { "jobs.ch": { problem, ...(catchUpSentence ? { nicht_gesucht: true } : {}) }, "job-room": { problem: "" } }, [],
   catchUpSentence ? { "jobs.ch": catchUpSentence } : {})[0];
+const NOT_SEARCHED = { de: "jobs.ch: nicht durchsucht.", fr: `jobs.ch${NBSP}: pas parcouru.`, en: "jobs.ch: not searched." };
 
-test("a portal's 5xx status is a sentence naming the portal, in the app language, before the catch-up (#507)", () => {
+test("a portal's 5xx status is a sentence after the portal, in the app language, before the catch-up (#507, #578)", () => {
   assert.deepEqual(inAll(catchUp), CAUGHT_UP, "the catch-up sentence as the page gets it");
   assert.deepEqual(inAll(() => lineOf("jobs.ch: Antwort 500", catchUp())), {
-    de: `Die Seite von jobs.ch hat gerade ein Problem (Fehler 500). ${CAUGHT_UP.de}`,
-    fr: `Le site de jobs.ch a un problème en ce moment (erreur 500). ${CAUGHT_UP.fr}`,
-    en: `The jobs.ch site is having a problem right now (error 500). ${CAUGHT_UP.en}`,
+    de: `${NOT_SEARCHED.de} Die Seite hat gerade ein Problem (Fehler 500). ${CAUGHT_UP.de}`,
+    fr: `${NOT_SEARCHED.fr} Le site a un problème en ce moment (erreur 500). ${CAUGHT_UP.fr}`,
+    en: `${NOT_SEARCHED.en} The site is having a problem right now (error 500). ${CAUGHT_UP.en}`,
   });
   assert.equal(inLanguage("en", () => lineOf("jobs.ch: Antwort 503", catchUp())),
-    `The jobs.ch site is having a problem right now (error 503). ${CAUGHT_UP.en}`, "every code from 500 to 599");
+    `${NOT_SEARCHED.en} The site is having a problem right now (error 503). ${CAUGHT_UP.en}`, "every code from 500 to 599");
 });
 
-test("a 429 and the other classes of status have their own sentences (#507)", () => {
+test("a 429 and the other classes of status have their own sentences (#507, #578)", () => {
   assert.deepEqual(inAll(() => lineOf("jobs.ch: Antwort 429")), {
-    de: "jobs.ch lässt gerade keine weiteren Anfragen zu (Fehler 429).",
-    fr: "jobs.ch n'accepte plus de demandes pour l'instant (erreur 429).",
-    en: "jobs.ch isn't accepting more requests right now (error 429).",
+    de: "jobs.ch: Die Seite lässt gerade keine weiteren Anfragen zu (Fehler 429).",
+    fr: `jobs.ch${NBSP}: le site n'accepte plus de demandes pour l'instant (erreur 429).`,
+    en: "jobs.ch: The site isn't accepting more requests right now (error 429).",
   });
   assert.deepEqual(inAll(() => [401, 403, 404, 410, 418].map(code => lineOf(`jobs.ch: Antwort ${code}`))), {
-    de: ["jobs.ch hat die Anfrage abgelehnt (Fehler 401).", "jobs.ch hat die Anfrage abgelehnt (Fehler 403).",
-      "jobs.ch hat die Seite nicht gefunden (Fehler 404).", "jobs.ch hat die Seite nicht gefunden (Fehler 410).",
-      "jobs.ch hat mit Fehler 418 geantwortet."],
-    fr: ["jobs.ch a refusé la demande (erreur 401).", "jobs.ch a refusé la demande (erreur 403).",
-      "jobs.ch n'a pas trouvé la page (erreur 404).", "jobs.ch n'a pas trouvé la page (erreur 410).",
-      "jobs.ch a répondu avec l'erreur 418."],
-    en: ["jobs.ch refused the request (error 401).", "jobs.ch refused the request (error 403).",
-      "jobs.ch couldn't find the page (error 404).", "jobs.ch couldn't find the page (error 410).",
-      "jobs.ch answered with error 418."],
+    de: ["jobs.ch: Die Seite hat die Anfrage abgelehnt (Fehler 401).", "jobs.ch: Die Seite hat die Anfrage abgelehnt (Fehler 403).",
+      "jobs.ch: Die Seite hat die Adresse nicht gefunden (Fehler 404).", "jobs.ch: Die Seite hat die Adresse nicht gefunden (Fehler 410).",
+      "jobs.ch: Die Seite hat mit Fehler 418 geantwortet."],
+    fr: [`jobs.ch${NBSP}: le site a refusé la demande (erreur 401).`, `jobs.ch${NBSP}: le site a refusé la demande (erreur 403).`,
+      `jobs.ch${NBSP}: le site n'a pas trouvé la page (erreur 404).`, `jobs.ch${NBSP}: le site n'a pas trouvé la page (erreur 410).`,
+      `jobs.ch${NBSP}: le site a répondu avec l'erreur 418.`],
+    en: ["jobs.ch: The site refused the request (error 401).", "jobs.ch: The site refused the request (error 403).",
+      "jobs.ch: The site couldn't find the page (error 404).", "jobs.ch: The site couldn't find the page (error 410).",
+      "jobs.ch: The site answered with error 418."],
   });
 });
 
 test("another reason keeps its words after the portal, in French «jobs.ch : …» with a no-break space (#507)", () => {
+  assert.deepEqual(inAll(() => lineOf("jobs.ch: Seite nicht geladen")), {
+    de: "jobs.ch: Seite nicht geladen.",
+    fr: `jobs.ch${NBSP}: Seite nicht geladen.`,
+    en: "jobs.ch: Seite nicht geladen.",
+  });
   assert.deepEqual(inAll(() => lineOf("jobs.ch: Seite nicht geladen", catchUp())), {
-    de: `jobs.ch: Seite nicht geladen. ${CAUGHT_UP.de}`,
-    fr: `jobs.ch${NBSP}: Seite nicht geladen. ${CAUGHT_UP.fr}`,
-    en: `jobs.ch: Seite nicht geladen. ${CAUGHT_UP.en}`,
+    de: `${NOT_SEARCHED.de} Seite nicht geladen. ${CAUGHT_UP.de}`,
+    fr: `${NOT_SEARCHED.fr} Seite nicht geladen. ${CAUGHT_UP.fr}`,
+    en: `${NOT_SEARCHED.en} Seite nicht geladen. ${CAUGHT_UP.en}`,
   });
   assert.ok(inLanguage("fr", () => lineOf("jobs.ch: Die Antwort ist kein JSON mehr.")).startsWith(`jobs.ch${NBSP}: `));
   assert.equal(inLanguage("fr", () => lineOf("jobs.ch: Die Antwort ist kein JSON mehr.")), `jobs.ch${NBSP}: Die Antwort ist kein JSON mehr.`,
@@ -263,13 +271,13 @@ test("every problem line ends as a sentence, with or without a catch-up sentence
     { de: "jobs.ch: Seite nicht geladen.", fr: `jobs.ch${NBSP}: Seite nicht geladen.`, en: "jobs.ch: Seite nicht geladen." });
   for (const end of [".", "!", "?"]) {
     assert.equal(inLanguage("en", () => lineOf(`jobs.ch: Seite nicht geladen${end}`, catchUp())),
-      `jobs.ch: Seite nicht geladen${end} ${CAUGHT_UP.en}`, `a reason ending in «${end}» gets no second mark`);
+      `${NOT_SEARCHED.en} Seite nicht geladen${end} ${CAUGHT_UP.en}`, `a reason ending in «${end}» gets no second mark`);
     assert.equal(inLanguage("de", () => lineOf(`jobs.ch: Seite nicht geladen${end}`)), `jobs.ch: Seite nicht geladen${end}`);
   }
   assert.equal(inLanguage("de", () => lineOf("jobs.ch: Antwort 500 jobs.ch: Seite nicht geladen")),
-    "Die Seite von jobs.ch hat gerade ein Problem (Fehler 500). jobs.ch: Seite nicht geladen.", "each reason of the portal in turn");
+    "jobs.ch: Die Seite hat gerade ein Problem (Fehler 500). Seite nicht geladen.", "each reason of the portal in turn, the portal named once");
   assert.equal(inLanguage("de", () => lineOf("jobs.ch: Antwort 500 2 weitere neue Inserate kommen bei der nächsten Suche dran.")),
-    "Die Seite von jobs.ch hat gerade ein Problem (Fehler 500). 2 weitere neue Inserate kommen bei der nächsten Suche dran.",
+    "jobs.ch: Die Seite hat gerade ein Problem (Fehler 500). 2 weitere neue Inserate kommen bei der nächsten Suche dran.",
     "what the extension adds after a status stays after its sentence");
 });
 

@@ -85,12 +85,19 @@ def _problems(last_run: dict) -> set[str]:
             if isinstance(portal, dict) and (portal.get("problem") or portal.get("grund") or portal.get("notizen"))}
 
 
+def _not_searched(last_run: dict) -> set[str]:
+    """Portals the run stored as not searched (#558): their line is an error, every other problem line a warning."""
+    portals = last_run.get("portale") if isinstance(last_run.get("portale"), dict) else {}
+    return {name for name, portal in portals.items()
+            if isinstance(portal, dict) and portal.get(run_notes.NOT_SEARCHED) is True}
+
+
 def _starts(window: int, portals: tuple[str, ...], success: dict, today: datetime.date) -> dict[str, datetime.date]:
     days = search_plan.portal_days(window, portals, success, today)
     return {portal: today - datetime.timedelta(days=days[portal] - 1) for portal in portals}
 
 
-def _second_line(window: int, last_day: datetime.date, starts: dict, success: dict, problems: set,
+def _second_line(window: int, last_day: datetime.date, starts: dict, success: dict, problems: set, errors: set,
                  today: datetime.date) -> tuple[str, bool]:
     window_start = today - datetime.timedelta(days=window - 1)
     if window_start > last_day:
@@ -99,8 +106,9 @@ def _second_line(window: int, last_day: datetime.date, starts: dict, success: di
         gap = T(GAP_ONE_DAY, start=start) if window == 1 else T(GAP, days=window, start=start)
         return gap, window < search_plan.MAX_WINDOW_DAYS and closes
     fresh = [portal for portal in starts if portal not in success and portal not in problems]
+    # #578: a portal that searched and stopped early says no date in its warning line, so this line says it
     late = {portal: start for portal, start in starts.items()
-            if start < last_day and portal in success and portal not in problems}
+            if start < last_day and ((portal in success and portal not in problems) or portal in problems - errors)}
     new = _first_time(fresh, window) if fresh else ""
     behind = catching_up(late)
     return (T(BOTH, nachholen=behind, neu=new) if behind and new else behind or new), False
@@ -146,10 +154,12 @@ def display(kind: str, window: int, portals: tuple[str, ...], last_run: dict | N
     if last_run is None or last_day is None or last_day > today:
         first = T(FIRST_ONE_DAY) if window == 1 else T(FIRST, days=window)
         return {**shown, "zeile": first if last_run is None else ""}
-    line, change = _second_line(window, last_day, starts, success, problems, today)
-    # #556: the catch-up sentence only where a search failed; counted notes alone leave ads for later, nothing failed
+    errors = _not_searched(last_run) & problems
+    line, change = _second_line(window, last_day, starts, success, problems, errors, today)
+    # #556: the catch-up sentence only where a search failed; counted notes alone leave ads for later, nothing failed.
+    # #578: and only on an error line; a portal that searched catches up anyway, and an older run has no mark
     failed = {name for name, portal in (last_run.get("portale") or {}).items()
               if isinstance(portal, dict) and run_notes.search_failed(portal)}
-    behind = {portal: _after_problem(portal, starts, success, window) for portal in dated if portal in problems & failed}
+    behind = {portal: _after_problem(portal, starts, success, window) for portal in dated if portal in errors & failed}
     return {**shown, "letzte": when(last_day.isoformat(), today), "zeile": line, "zeitfenster_aendern": change,
             "nachholen": behind}

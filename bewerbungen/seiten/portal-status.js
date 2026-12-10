@@ -4,7 +4,9 @@
 // in the app language that names the portal, chosen by the class of the code: on Stellen in a portal's problem line,
 // on the application page, in the pass and on a hit where an ad text could not be loaded (text_fehlt). Other reasons
 // of a portal's run come as codes (#520 `grund`, #547 `notizen`) and read as catalog sentences; text the extension
-// still sends (older versions, the app's own messages) stays as it comes; in French the app sets «portal : reason». No DOM.
+// still sends (older versions, the app's own messages) stays as it comes; in French the app sets «portal : reason».
+// On Stellen a portal's line starts with the portal (#578, UI/UX 10.12.2026), so its sentences say «die Seite» instead
+// and never name it again; only the sentences for a missing ad text name the portal. No DOM.
 (function (global) {
   // Loaded before this file on every page; required in the tests.
   const texts = () => (typeof module !== "undefined" ? require("./texte.js") : global.Texte);
@@ -28,18 +30,42 @@
     return Texte.t("{portal} hat mit Fehler {code} geantwortet.", values);
   }
 
+  /** The sentence for a status code in a portal's line, which names the portal already (#578). */
+  function siteSentence(code) {
+    const values = { code };
+    if (code >= SERVER_ERRORS[0] && code <= SERVER_ERRORS[1]) return Texte.t("Die Seite hat gerade ein Problem (Fehler {code}).", values);
+    if (code === TOO_MANY_REQUESTS) return Texte.t("Die Seite lässt gerade keine weiteren Anfragen zu (Fehler 429).");
+    if (REFUSED.includes(code)) return Texte.t("Die Seite hat die Anfrage abgelehnt (Fehler {code}).", values);
+    if (NOT_FOUND.includes(code)) return Texte.t("Die Seite hat die Adresse nicht gefunden (Fehler {code}).", values);
+    return Texte.t("Die Seite hat mit Fehler {code} geantwortet.", values);
+  }
+
   /**
    * Why a portal's run ended early, from the extension's code (#520): one catalog sentence per code, the general one
    * for any other value, so no raw reason text of the extension reaches the page.
    */
-  function reasonSentence(portal, code) {
-    const values = { portal };
-    if (code === "timeout") return Texte.t("Die Seite von {portal} hat zu lange nicht geantwortet.", values);
-    if (code === "seite-geaendert") return Texte.t("Die Seite von {portal} hat sich verändert; die App konnte dort nicht fertig suchen.", values);
-    return Texte.t("Die Suche auf {portal} hat nicht geklappt.", values);
+  function reasonSentence(code) {
+    if (code === "timeout") return Texte.t("Die Seite hat zu lange nicht geantwortet.");
+    if (code === "seite-geaendert") return Texte.t("Die Seite hat sich verändert; die App konnte dort nicht fertig suchen.");
+    return Texte.t("Die Suche hat nicht geklappt.");
   }
 
-  // Notes of one search: the line puts «<portal>: » before them, as when the extension stored them as text (#547)
+  /** Why a portal's run ended early after it returned `anzahl` hits (#578): «4 Treffer, dann …». */
+  function stoppedAfter(code, anzahl) {
+    const values = { anzahl };
+    if (code === "timeout") {
+      return counted(anzahl, () => Texte.t("1\u00a0Treffer, dann hat die Seite zu lange nicht geantwortet."),
+        () => Texte.t("{anzahl}\u00a0Treffer, dann hat die Seite zu lange nicht geantwortet.", values));
+    }
+    if (code === "seite-geaendert") {
+      return counted(anzahl, () => Texte.t("1\u00a0Treffer, dann hat sich die Seite verändert; die App konnte dort nicht fertig suchen."),
+        () => Texte.t("{anzahl}\u00a0Treffer, dann hat sich die Seite verändert; die App konnte dort nicht fertig suchen.", values));
+    }
+    return counted(anzahl, () => Texte.t("1\u00a0Treffer, dann ging die Suche nicht weiter."),
+      () => Texte.t("{anzahl}\u00a0Treffer, dann ging die Suche nicht weiter.", values));
+  }
+
+  // Notes of one search (#547): no ad and no site note, so `notes` words them last
   const QUERY_NOTES = ["abgebrochen", "rueckfall", "beruf-unbekannt", "ort-unbekannt", "aeltere-app", "unbekannt"];
   // Notes that count ads or searches left for later (#556), as run_notes.COUNTED: with these alone nothing failed
   const COUNTED_NOTES = ["spaeter", "ohne-text", "nicht-geladen", "seite-spaeter", "ausgelassen"];
@@ -52,8 +78,8 @@
     switch (note.code) {
       case "abgebrochen": return Texte.t("Suche abgebrochen.");
       case "rueckfall": return Texte.t("Die gründliche Suche ging diesmal nicht. Gefunden wurden nur Inserate, die den Suchbegriff genau so enthalten.");
-      case "beruf-unbekannt": return Texte.t("Den Beruf „{wert}“ kennt {portal} nicht unter diesem Namen.", values);
-      case "ort-unbekannt": return Texte.t("Den Ort „{wert}“ kennt {portal} nicht.", values);
+      case "beruf-unbekannt": return Texte.t("Den Beruf „{wert}“ kennt die Seite nicht unter diesem Namen.", values);
+      case "ort-unbekannt": return Texte.t("Den Ort „{wert}“ kennt die Seite nicht.", values);
       case "aeltere-app": return Texte.t("Die Erweiterung ist neuer als die App und sucht darum diesmal nicht auf jobscout24. Nach dem nächsten Update der App geht es wieder.");
       default: return Texte.t("Eine Suche hat nicht geklappt.");
     }
@@ -77,29 +103,29 @@
   /** The sentence of a note about a portal or a further site as a whole. */
   function siteNote(note, values) {
     switch (note.code) {
-      case "ausgesetzt": return Texte.t("{portal} liefert gerade für jede Suche dieselben Stellen. Die App sucht dort darum vorerst nicht; die anderen Portale suchen normal weiter.", values);
+      case "ausgesetzt": return Texte.t("Die Seite liefert gerade für jede Suche dieselben Stellen. Die App sucht dort darum vorerst nicht; die anderen Portale suchen normal weiter.");
       case "ausgelassen": return counted(values.anzahl, () => Texte.t("1\u00a0Suche ausgelassen (höchstens {hoechstens}).", values),
         () => Texte.t("{anzahl}\u00a0Suchen ausgelassen (höchstens {hoechstens}).", values));
       case "nichts-gefunden": return Texte.t("Hier wurden keine Stellen gefunden. Bitte im Browser die Seite mit den offenen Stellen öffnen und deren Adresse eintragen.");
       case "ohne-begriffe": return Texte.t("Im Suchprofil fehlen Suchbegriffe für diese Adresse.");
       case "zugriff-fehlt": return Texte.t("Zugriff fehlt. Eine Seite der Erweiterung fragt danach; nach dem Erlauben nochmals suchen.");
-      case "anmeldung": return Texte.t("{portal} verlangt eine Anmeldung. Das braucht einen eigenen Schritt: Seite selbst öffnen, danach nochmals suchen.", values);
-      case "pruefung": return Texte.t("{portal} verlangt eine Prüfung (CAPTCHA). Das braucht einen eigenen Schritt: Seite selbst öffnen, danach nochmals suchen.", values);
-      case "weiterleitung": return Texte.t("{portal} leitet auf eine andere Seite weiter ({host}), zum Beispiel zu einer Anmeldung. Die Suche dort hört hier auf. Ist das die richtige Seite, bitte deren Adresse eintragen.", values);
+      case "anmeldung": return Texte.t("Die Seite verlangt eine Anmeldung. Das braucht einen eigenen Schritt: Seite selbst öffnen, danach nochmals suchen.");
+      case "pruefung": return Texte.t("Die Seite verlangt eine Prüfung (CAPTCHA). Das braucht einen eigenen Schritt: Seite selbst öffnen, danach nochmals suchen.");
+      case "weiterleitung": return Texte.t("Die Seite leitet auf eine andere Seite weiter ({host}), zum Beispiel zu einer Anmeldung. Die Suche dort hört hier auf. Ist das die richtige Seite, bitte deren Adresse eintragen.", values);
       default: return undefined;
     }
   }
 
   /**
-   * A portal's run notes (`notizen`, #547) as sentences in the app language, naming it by `name`: a status as its
-   * sentence, a note of a search after «<portal>: », any code the page does not know as a search that did not work.
+   * A portal's run notes (`notizen`, #547) as sentences in the app language, for its line: a status as its sentence,
+   * any code the page does not know as a search that did not work.
    */
-  function notes(notizen, name) {
+  function notes(notizen) {
     return (Array.isArray(notizen) ? notizen : []).map((note) => {
-      const values = { ...note, portal: name };
-      if (note.code === "status" && Number.isInteger(note.status)) return sentence(name, note.status);
+      const values = { ...note };
+      if (note.code === "status" && Number.isInteger(note.status)) return siteSentence(note.status);
       const said = QUERY_NOTES.includes(note.code) ? undefined : adNote(note, values);
-      return said === undefined ? prefixedSentence(name, queryNote(note, values)) : said;
+      return said === undefined ? queryNote(note, values) : said;
     });
   }
 
@@ -116,29 +142,43 @@
    * keeps its words (#507), so a German noun of an older run is never lowered. */
   const prefixedSentence = (portal, sentence) => prefixed(portal, texts().sprache() === "fr" ? lowerFirst(sentence) : sentence);
 
-  /** Whether a portal's notes are only counted ones (#556): its line then names the portal first, as a search's note does. */
+  /** Whether a portal's notes are only counted ones (#556): such a line is a note, never a failed search. */
   const onlyCounted = notizen => Array.isArray(notizen) && notizen.length > 0
     && notizen.every(note => COUNTED_NOTES.includes(note?.code));
 
-  /** A line of counted notes after its portal's name, «ictjobs: 3 weitere neue Inserate …» (#556). */
+  /** A catalog sentence after its portal's name, «ictjobs: 3 weitere neue Inserate …» (#556). */
   const named = (portal, line) => prefixedSentence(portal, line);
 
+  // A part of a portal's line: a catalog sentence, or text the extension or the app wrote (`own`, kept as it came, #507)
+  const catalogPart = text => ({ text, own: false });
+  const ownPart = text => ({ text, own: true });
+
   /** One reason the portal gave: a status becomes its sentence, followed by what came after it; any other reason stays. */
-  function reason(portal, text) {
+  function reasonParts(text) {
     const found = STATUS.exec(text);
-    if (!found) return asSentence(prefixed(portal, text));
-    return [sentence(portal, Number(found[1])), asSentence(found[2] || "")].filter(Boolean).join(" ");
+    if (!found) return [ownPart(asSentence(text))];
+    return [catalogPart(siteSentence(Number(found[1]))), ownPart(asSentence(found[2] || ""))];
   }
 
   /**
-   * A portal's problem as the page shows it, ending as a sentence. The extension starts each reason with
-   * «<portal>: », the key it stores the portal by, so the text splits at exactly that; what stands before the first
-   * one stays as it is. The sentences name the portal by `name`, as the app names it (search_plan.PORTAL_NAMES).
+   * A portal's problem text as the parts of its line, each ending as a sentence. The extension starts each reason with
+   * «<portal>: », the key it stores the portal by, so the text splits at exactly that, and the line names the portal
+   * once in front (#578); what stands before the first one stays as it is.
    */
-  function problem(portal, text, name = portal) {
-    const head = `${portal}: `;
-    const [before, ...reasons] = String(text).trim().split(head);
-    return [asSentence(before.trim()), ...reasons.map(part => reason(name, part.trim()))].filter(Boolean).join(" ");
+  function problemParts(portal, text) {
+    const [before, ...reasons] = String(text).trim().split(`${portal}: `);
+    return [ownPart(asSentence(before.trim())), ...reasons.flatMap(part => reasonParts(part.trim()))].filter(part => part.text);
+  }
+
+  /**
+   * A portal's line on Stellen (#578): «{name}: » + the first part + the rest, so the portal is named once. In French
+   * only a catalog sentence right after the colon starts in lower case; every later sentence keeps its capital.
+   */
+  function line(name, parts) {
+    const [first, ...rest] = parts.filter(part => part.text);
+    if (!first) return "";
+    const head = first.own ? prefixed(name, first.text) : prefixedSentence(name, first.text);
+    return [head, ...rest.map(part => part.text)].join(" ");
   }
 
   /**
@@ -153,7 +193,8 @@
     return `${sentence(missing.portal, missing.status)} ${Texte.t("Beim nächsten Start der App lädt die Erweiterung das Inserat nochmals.")}`;
   }
 
-  const status = { sentence, reasonSentence, problem, notes, missingReason, asSentence, lowerFirst, onlyCounted, named };
+  const status = { sentence, siteSentence, reasonSentence, stoppedAfter, problemParts, notes, line, catalogPart, missingReason,
+    asSentence, lowerFirst, onlyCounted, named };
   if (typeof module !== "undefined") module.exports = status;
   else global.PortalStatus = status;
 })(typeof window !== "undefined" ? window : globalThis);
