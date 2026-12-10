@@ -1,0 +1,36 @@
+/* Job-Room's list of work efforts (#585, Andy's CSS of 10.12.2026 with the UI/UX ruling of the same day): rows with
+   «Absage» chosen are grey and stand below the others, each with the divider line before it. Presentation only: no
+   script runs on Job-Room, nothing is clicked or saved. Only on screen, so a printout is Job-Room's own. */
+@media screen {
+  /* A column, so the rows can be reordered */
+  .collapse-panel:has(> alv-work-effort) { display: flex; flex-direction: column; }
+  .collapse-panel:has(> alv-work-effort) > alv-work-effort { display: block; }
+
+  .collapse-panel > alv-work-effort:has(.apply-status-radio-button.rejected input:checked) {
+    opacity: .7;
+    filter: grayscale(1);
+    transition: opacity .2s;
+  }
+  .collapse-panel > alv-work-effort:has(.apply-status-radio-button.rejected input:checked):is(:hover, :focus-within) {
+    opacity: 1;
+  }
+
+  /* Below the others with its divider. A row whose «Absage» was just chosen keeps its place while that choice has the
+     focus, so it never jumps away under the pointer; any other focus in a row moved down leaves it there, since moving
+     it back on the press of a click would put the release on another row and lose the click. While keyboard focus is
+     in the list, every row stands in Job-Room's order, so what is seen matches where Tab goes next. */
+  .collapse-panel:not(:has(:focus-visible))
+    > alv-work-effort:has(.apply-status-radio-button.rejected input:checked:not(:focus)) {
+    order: 2;
+  }
+  .collapse-panel:not(:has(:focus-visible))
+    > .work-effort-divider:has(+ alv-work-effort .apply-status-radio-button.rejected input:checked:not(:focus)) {
+    order: 2;
+  }
+  /* The closing divider stays at the very bottom; without one nothing else moves */
+  .collapse-panel:has(> alv-work-effort) > .work-effort-divider:last-child { order: 3; }
+}
+
+@media screen and (prefers-reduced-motion: reduce) {
+  .collapse-panel > alv-work-effort:has(.apply-status-radio-button.rejected input:checked) { transition: none; }
+}
