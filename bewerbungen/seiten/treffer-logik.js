@@ -392,6 +392,31 @@
     return fehlt ? { titel: Texte.t("Inseratstext fehlt"), text: [grund, fehlt.weg].filter(Boolean).join(" ") } : null;
   }
 
+  // #573: how long the line after a decision stays empty before its words come, more than a frame
+  const DECISION_WORDS_MS = 50;
+
+  /** #573: the hit the detail shows after one was decided: the one that followed it, or the one before when it was last. */
+  function nextHitId(ids, decidedId) {
+    const at = ids.indexOf(decidedId);
+    if (at < 0) return null;
+    return ids[at + 1] ?? ids[at - 1] ?? null;
+  }
+
+  /**
+   * #573: the words of the line above the next hit after a decision, `target` being the state the hit went to; ok for
+   * Merken, the neutral level for the others. The texts name the hit, never the person, so Sie and du share them.
+   */
+  function decisionWords(hit, target) {
+    const treffer = [hit.stelle, hit.firma].filter(Boolean).join(", ");
+    const words = {
+      uebernommen: () => Texte.t("Gemerkt: «{treffer}» steht jetzt unter Bewerbungen.", { treffer }),
+      archiviert: () => Texte.t("«{treffer}» steht jetzt unter «Nicht jetzt».", { treffer }),
+      verworfen: () => Texte.t("«{treffer}» steht jetzt unter «Passt nicht».", { treffer }),
+      neu: () => Texte.t("«{treffer}» steht wieder unter «Neu».", { treffer }),
+    };
+    return { text: words[target](), stufe: target === "uebernommen" ? "ok" : "" };
+  }
+
   /** The word beside a grade on Stellen. */
   const notenWort = n => (n >= 5.5 ? Texte.t("passt sehr gut") : n >= 4.5 ? Texte.t("passt gut")
     : n >= 4 ? Texte.t("passt knapp") : Texte.t("passt wenig"));
@@ -405,7 +430,7 @@
     return unsicher ? Texte.t("Note {wert} von 6, {wort}, unsicher", werte) : Texte.t("Note {wert} von 6, {wort}", werte);
   }
 
-  const logik = { reiterAus, reiterName, istAbgeschlossen, reiterZahl, standMarke, abgeschlossenText, offenText, STILLE_MS, laufNachStatus, sucheText, gesuchtText, wahlAus, beideArten, nachArt, istSchnupperlehre, zuBewerten, alleBewertet, sortiert, gueltigeSortierung, pakete, bewerteAlle, pruefSchritt, inseratSchritt, estimateLine, costLine, estimateFailedText, confirmation, schlussText, nachpruefungText, fehlenderText, nichtGeladenText, money, minutes, seconds, notenWort, notenLabel };
+  const logik = { reiterAus, reiterName, istAbgeschlossen, reiterZahl, standMarke, abgeschlossenText, offenText, STILLE_MS, laufNachStatus, sucheText, gesuchtText, wahlAus, beideArten, nachArt, istSchnupperlehre, zuBewerten, alleBewertet, sortiert, gueltigeSortierung, pakete, bewerteAlle, pruefSchritt, inseratSchritt, estimateLine, costLine, estimateFailedText, confirmation, schlussText, nachpruefungText, fehlenderText, nichtGeladenText, money, minutes, seconds, notenWort, notenLabel, nextHitId, decisionWords, DECISION_WORDS_MS };
   if (typeof module !== "undefined") module.exports = logik;
   else global.TrefferLogik = logik;
 })(typeof window !== "undefined" ? window : globalThis);

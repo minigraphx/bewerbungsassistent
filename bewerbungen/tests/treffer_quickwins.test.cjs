@@ -27,7 +27,9 @@ function element(tag = "div", attrs = {}, children = []) {
     addEventListener(type, handler) { handlers[type] = handler; },
     fire(type) { return handlers[type]({ target: { checked: false } }); },
     setAttribute(key, value) { this.attributes[key] = value; },
+    getAttribute(key) { return this.attributes[key] ?? null; }, removeAttribute(key) { delete this.attributes[key]; },
     replaceChildren(...items) { this.children = items; }, querySelector: () => null,
+    prepend(...items) { this.children = [...items, ...this.children]; }, before() {},
     scrollIntoView() {}, focus() {},
     classList: { toggle() {}, add() {}, remove() {} },
   };
@@ -228,7 +230,7 @@ test("Noch keine Suche never shows when hits exist", async () => {
   assert.deepEqual(anzeige.letzteSuche(null, [HIT], String), ["1 Treffer, 1 neu"]);
 });
 
-test("Übernehmen becomes Merken, and the message says where the application stands, with a link to it (#374)", async () => {
+test("Übernehmen becomes Merken, and the line says where the application stands, with a link to it (#374, #573)", async () => {
   const p = page({ liste: { treffer: [HIT] } });
   await settle();
   const aktionen = p.$("detail").children.flat().filter(Boolean)
@@ -239,8 +241,10 @@ test("Übernehmen becomes Merken, and the message says where the application sta
 
   merken.fire("click");
   await settle();
-  const gemerkt = p.messages.find(m => Array.isArray(m.inhalt) && m.inhalt[0] === "Gemerkt. Die Bewerbung steht jetzt unter Bewerbungen. ");
-  assert.ok(gemerkt, "the message reads Gemerkt. Die Bewerbung steht jetzt unter Bewerbungen.");
+  for (const timer of p.timers.filter(one => one.ms === logik.DECISION_WORDS_MS)) timer.f();  // #573: the line's words
+  const gemerkt = p.messages.find(m => Array.isArray(m.inhalt) && m.inhalt[0] === "Gemerkt: «Data Engineer, Muster AG» steht jetzt unter Bewerbungen. ");
+  assert.ok(gemerkt, "the line reads Gemerkt: «Data Engineer, Muster AG» steht jetzt unter Bewerbungen.");
+  assert.equal(gemerkt.stufe, "ok");
   assert.equal(gemerkt.inhalt[1].tag, "a");
   assert.equal(gemerkt.inhalt[1].attrs.href, "/bewerbung?id=b7");
   assert.equal(textOf(gemerkt.inhalt[1]), "Bewerbung öffnen");

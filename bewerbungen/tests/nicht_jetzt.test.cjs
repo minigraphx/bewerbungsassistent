@@ -138,6 +138,7 @@ function element(tag = "div", attrs = {}, children = []) {
     setAttribute(key, value) { this.attributes[key] = value; },
     removeAttribute(key) { delete this.attributes[key]; },
     replaceChildren(...items) { this.children = items; },
+    prepend(...items) { this.children = [...items, ...this.children]; }, before() {},
     scrollIntoView() {}, focus() {}, showModal() {}, close() {},
     classList: { toggle() {}, add() {}, remove() {} },
   };
@@ -197,7 +198,9 @@ async function page({ hits = [HIT], art = "stelle", satz = "stelle-sie", hash = 
   const location = { origin: "http://127.0.0.1:1", hash, pathname: "/treffer", search: "", href: "" };
   vm.runInNewContext(CODE, {
     window, document, URLSearchParams, console, CustomEvent: class { constructor(type) { this.type = type; } },
-    location, history: { replaceState() {} }, setTimeout: () => 0, clearTimeout() {}, setInterval: () => 0, clearInterval() {},
+    // only the words of the line after a decision (#573) come, at once; no other timer runs
+    location, history: { replaceState() {} }, setTimeout: (callback, ms) => (ms === logik.DECISION_WORDS_MS ? callback() : 0),
+    clearTimeout() {}, setInterval: () => 0, clearInterval() {},
   });
   await settle();
   const decision = () => nodes({ children: $("detail").children }).find(n => n.attrs?.class === "decision");
@@ -237,12 +240,12 @@ test("a new hit has the decision row in its order, the two ways aside in one sty
   assert.deepEqual(apprenticeship.hints(), [HINT_A.replace("Die Stelle", "Die Lehrstelle")]);
 });
 
-test("«Nicht jetzt» moves a new hit at once, without a message, and the tab counts follow", async () => {
+test("«Nicht jetzt» moves a new hit at once, the line says so (#573), and the tab counts follow", async () => {
   const shown = await page();
   assert.deepEqual([shown.count("neu"), shown.count("archiviert"), shown.count("verworfen")], ["1", "0", "0"]);
   await shown.click("Nicht jetzt");
   assert.deepEqual(shown.sent, [["/api/suche/verwerfen", { nach: "archiviert" }, { id: "h1" }]]);
-  assert.deepEqual(shown.said, [], "no status message");
+  assert.deepEqual(shown.said, ["«Datenanalyst, Muster AG» steht jetzt unter «Nicht jetzt»."], "only the line of #573");
   assert.deepEqual([shown.count("neu"), shown.count("archiviert"), shown.count("verworfen")], ["0", "1", "0"]);
   assert.doesNotMatch(shown.row(), /Datenanalyst/, "the hit left the tab Neu");
 });
@@ -276,7 +279,7 @@ test("a hit under «Passt nicht» offers Zurückholen and Nicht jetzt, with hint
   assert.deepEqual(shown.hints(), [HINT_A]);
   await shown.click("Nicht jetzt");
   assert.deepEqual(shown.sent, [["/api/suche/verwerfen", { nach: "archiviert" }, { id: "h1" }]]);
-  assert.deepEqual(shown.said, []);
+  assert.deepEqual(shown.said, ["«Datenanalyst, Muster AG» steht jetzt unter «Nicht jetzt»."], "only the line of #573");
   assert.deepEqual([shown.count("archiviert"), shown.count("verworfen")], ["1", "0"]);
   const back = await page({ hits: [{ ...HIT, zustand: "verworfen" }], hash: "#verworfen" });
   await back.click("Zurückholen");

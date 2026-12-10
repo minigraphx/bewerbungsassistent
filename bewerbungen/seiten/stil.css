@@ -934,6 +934,11 @@ label.check input { margin-top: 3px; }
 .search > .notice, .search > .befunde, .search > .progress { margin: 0; }
 .search > .befunde:empty, .search > .status-line:empty { display: none; }
 .search > .status-line { margin: 0; }
+/* #573: the line after a decision stands while empty, so the live region exists before its words come */
+.search > .search__decision-line:empty { display: block; }
+/* 12 px more than the gap below, so the line does not read as part of the heading block (UI/UX, #573) */
+.search__detail > .search__decision-line { margin: 0 0 var(--space-3); }
+.search > .search__decision-line { margin-bottom: var(--space-3); }
 .search__head { display: flex; flex-wrap: wrap; gap: var(--space-4); justify-content: space-between; align-items: flex-end; }
 .search__title { display: flex; flex-direction: column; gap: var(--space-1); }
 .search__title h1 { margin: 0; font-size: 22px; line-height: 28px; }
@@ -996,6 +1001,8 @@ button.hit[aria-current="true"] { background: var(--accent-subtle); }
   .search__detail { max-height: calc(100vh - 2 * var(--space-4)); overflow-y: auto; padding: 2px; }
   .search__detail > * { flex-shrink: 0; }
   .search__detail pre.inserat { max-height: none; }
+  /* #573: the heading spans the detail, whose 2 px padding is all the room the ring has before the scroll box clips it */
+  .search__detail-head h2:focus-visible { outline-offset: 0; }
 }
 
 /* ---------- Pages of the menu „Mehr“ (step 6) ---------- */

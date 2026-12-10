@@ -34,7 +34,10 @@
   "Merken": {"fr": "Mettre de côté", "en": "Save"},
 
   "KI bewertet „{stelle}“ …": {"fr": "L'IA évalue «\u00a0{stelle}\u00a0»…", "en": "The AI is rating “{stelle}”…"},
-  "Gemerkt. Die Bewerbung steht jetzt unter Bewerbungen.": {"fr": "Mis de côté. La candidature se trouve maintenant dans Candidatures.", "en": "Saved. The application is now under Applications."},
+  "Gemerkt: «{treffer}» steht jetzt unter Bewerbungen.": {"fr": "Mise de côté\u00a0: «\u00a0{treffer}\u00a0» figure maintenant sous Candidatures.", "en": "Saved: “{treffer}” is now under Applications."},
+  "«{treffer}» steht jetzt unter «Nicht jetzt».": {"fr": "«\u00a0{treffer}\u00a0» figure maintenant sous «\u00a0Pas maintenant\u00a0».", "en": "“{treffer}” is now under “Not now”."},
+  "«{treffer}» steht jetzt unter «Passt nicht».": {"fr": "«\u00a0{treffer}\u00a0» figure maintenant sous «\u00a0Ne convient pas\u00a0».", "en": "“{treffer}” is now under “Does not fit”."},
+  "«{treffer}» steht wieder unter «Neu».": {"fr": "«\u00a0{treffer}\u00a0» figure à nouveau sous «\u00a0Nouvelles\u00a0».", "en": "“{treffer}” is back under “New”."},
   "Was fehlt oder unsicher ist": {"fr": "Ce qui manque ou est incertain", "en": "What is missing or uncertain"},
   "{name}: Note {wert} von 6, {wort}, unsicher": {"fr": "{name}\u00a0: note {wert} sur 6, {wort}, incertaine", "en": "{name}: grade {wert} of 6, {wort}, uncertain"},
   "{name}: Note {wert} von 6, {wort}": {"fr": "{name}\u00a0: note {wert} sur 6, {wort}", "en": "{name}: grade {wert} of 6, {wort}"},

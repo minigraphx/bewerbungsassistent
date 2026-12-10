@@ -440,3 +440,14 @@ test("closing a message hands the focus back to the button it is about (#570), s
   assert.equal(element.textContent, "");
   assert.deepEqual(focused, ["trigger"]);
 });
+
+test("a message asked to stay without a close button keeps its words and has no button (#573)", context => {
+  const element = zeile();
+
+  meldungen.zeige(element, "Erfunden: «Data Engineer» steht jetzt unter «Nicht jetzt».", "", { bleiben: true, schliessbar: false });
+  context.mock.timers.tick(60_000);
+
+  assert.match(element.textContent, /steht jetzt unter/);
+  assert.equal(knopf(element), null, "no close button");
+  assert.ok(!element.classList.contains("status--closable"));
+});
