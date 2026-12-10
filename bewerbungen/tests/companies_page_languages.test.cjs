@@ -269,7 +269,7 @@ test("the choice among several companies and its messages come in the app langua
     nodes(p.rows().get("probe-handel-ag")).filter(n => n.tag === "button")[0].attrs.onclick();
     const chooser = p.rows().get("wahl-probe-handel-ag");
     const words = nodes(chooser).filter(n => ["legend", "p", "a", "button"].includes(n.tag) || n.attrs.class === "choice__name")
-      .map(n => (n.tag === "a" ? label(n) : text(n)));
+      .map(n => (["a", "button"].includes(n.tag) ? label(n) : text(n)));  // the visible label; the company follows hidden (#552)
     const assign = nodes(chooser).filter(n => n.tag === "button")[0];
     await assign.attrs.onclick();
     p.chosen.value = "";

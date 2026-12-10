@@ -52,8 +52,12 @@
     beschriftung, el("span", { class: "visually-hidden" }, `: ${firma.name}${erweiterungDa() ? "" : neuerTab()}`));
   }
 
+  /** «: {firma}» after a row button's visible label, so a screen reader hears whose button it is (#552, WCAG 2.4.6). */
+  const fuerFirma = firma => el("span", { class: "visually-hidden" }, `: ${firma.name}`);
+
   function knopf(firma, beschriftung, aktion, attribute = {}) {
-    return el("button", { type: "button", class: "btn btn--sm", "data-firma": firma.schluessel, onclick: aktion, ...attribute }, beschriftung);
+    return el("button", { type: "button", class: "btn btn--sm", "data-firma": firma.schluessel, onclick: aktion, ...attribute },
+      beschriftung, fuerFirma(firma));
   }
 
   function lernende(k) {
@@ -122,7 +126,7 @@
   // Excluded companies (#226, G65): their hits leave the search; the row stays, so the person can take it back here.
   // The same words as on a hit and on an application (#303).
   function sucheKnopf(firma) {
-    const name = el("span", { class: "visually-hidden" }, `: ${firma.name}`);
+    const name = fuerFirma(firma);
     return firma.ausgeschlossen
       ? el("button", { type: "button", class: "btn btn--sm", onclick: () => zeigeWieder(firma) }, text("firmen.wieder-zeigen"), name)
       : el("button", { type: "button", class: "btn btn--sm btn--quiet", onclick: () => schliesseAus(firma) }, text("firmen.ausschliessen"), name);
@@ -173,9 +177,10 @@
     return el("tr", { class: "chooser", id: name }, el("td", { colspan: "5", "data-label": "" }, el("fieldset", {}, legende,
       el("p", { class: "field__hint" }, Texte.t("Ort und Anzahl Bewertungen helfen beim Wählen.")), ...kandidaten, keine,
       el("div", { class: "btn-row" },
-        el("button", { type: "button", class: "btn btn--sm btn--primary", onclick: () => zuordnenAusWahl(firma) }, Texte.t("Zuordnen")),
+        el("button", { type: "button", class: "btn btn--sm btn--primary", onclick: () => zuordnenAusWahl(firma) },
+          Texte.t("Zuordnen"), fuerFirma(firma)),
         el("button", { type: "button", class: "btn btn--sm", onclick: () => { offen = null; zeige(firma.schluessel); } },
-          Texte.t("Abbrechen"))))));
+          Texte.t("Abbrechen"), fuerFirma(firma))))));
   }
 
   function fokusAuf(schluessel) {
