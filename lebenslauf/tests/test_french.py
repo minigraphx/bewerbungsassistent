@@ -131,6 +131,8 @@ def test_a_letter_without_place_has_the_date_alone(language, expected):
     ("Informaticienne", "Candidature au poste d’Informaticienne"),
     ("Économiste", "Candidature au poste d’Économiste"),
     ("horloger", "Candidature au poste d’horloger"),
+    ("Œnologue", "Candidature au poste d’Œnologue"),  # the ligature is a vowel too (#566)
+    ("œnologue", "Candidature au poste d’œnologue"),
     ("Logisticien", "Candidature au poste de Logisticien"),
     ("Data Engineer", "Candidature au poste de Data Engineer"),
 ])
