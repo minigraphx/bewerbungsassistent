@@ -116,6 +116,18 @@ def _new_term_line(lines: list[str]) -> int | None:
     return next((i for i in range(start + 1, end) if CORE_LIST.match(lines[i].strip())), None)
 
 
+def new_term_target(text: str) -> dict:
+    """Where `added` puts a new term (#543), so a page can name it: the core list (also one it makes because only
+    «Nur» lines exist), the search directions, or the first other group by its label."""
+    lines = text.split("\n")
+    target = _new_term_line(lines)
+    if target is None:
+        return {"art": "kernliste"} if APPRENTICESHIP_MARK in text or _group_lines(lines) else {"art": "suchrichtungen"}
+    if CORE_LIST.match(lines[target].strip()):
+        return {"art": "kernliste"}
+    return {"art": "gruppe", "gruppe": search_plan.PAIR.match(lines[target].strip())[1].strip()}
+
+
 def _appended(line: str, term: str) -> str:
     kept = line.rstrip(" ,")
     return f"{kept} {term}" if kept.endswith(":") else f"{kept}, {term}"
@@ -149,7 +161,19 @@ def added(text: str, name: str, kind: str | None = None, limit: int | None = MAX
     `limit` None is for a caller that checked the limits of the whole choice itself (term_changes, #371).
     """
     changed = _added(text, name, kind, limit)
-    return changed if changed == text else _without_in_order(changed, profession_words(name))
+    return changed if changed == text else _last(_without_in_order(changed, profession_words(name)), name)
+
+
+def _last(text: str, name: str) -> str:
+    """The profile with this new term last in the order the search reads and the page shows (#539). Its core list
+    comes before other lines under Keywords, so without a saved order a term added there would show before their
+    terms; then the order is written once, as it stood, with the new term at its end."""
+    known = current(text)
+    wanted = profession_words(name)
+    if not known or profession_words(known[-1]) == wanted:
+        return text
+    others = [term for term in known if profession_words(term) != wanted]
+    return reordered(text, [*others, *(term for term in known if profession_words(term) == wanted)])
 
 
 def _added(text: str, name: str, kind: str | None, limit: int | None) -> str:

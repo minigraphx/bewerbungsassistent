@@ -24,15 +24,23 @@
 
   /**
    * `reload()` loads the register and draws the list, `redraw()` only draws it, `list()` is its tbody, `focusTable()`
-   * takes the focus when no row follows, `place(b)` is where an application would stand in the list as drawn,
-   * `announce` the hidden role=status line, `changed()` tells the sidebar and Heute, `failed(error)` shows a failure.
+   * takes the focus when no row follows, `place(b, view)` is where an application would stand in that tab as drawn,
+   * `view()` the tab shown, `tabs()` all tabs, `listedIn(b, view)` whether that tab lists the application, `announce`
+   * the hidden role=status line, `changed()` tells the sidebar and Heute, `failed(error)` shows a failure.
    */
-  function connect({ el, document, senden, reload, redraw, list, focusTable, place, announce, changed, failed }) {
+  function connect({ el, document, senden, reload, redraw, list, focusTable, place, view, tabs, listedIn, announce, changed,
+                      failed }) {
     const W = () => LL().words;
-    // id → { entry, token, index, rank, text, undoable, pointer, due, shown } while its line stands. `index` counts the
-    // applications above it, never other lines, so a line keeps its place when another one closes; `rank` is the
-    // line's place among all lines, which orders lines with the same index.
+    // id → { entry, token, view, index, places, rank, text, undoable, pointer, due, shown } while its line stands. A line
+    // shows only under the tabs that listed its application (#545). `index` counts the applications above it in `view`,
+    // the tab it was deleted under, never other lines, so a line keeps its place when another one closes; under another
+    // tab its place is the one the application had there when it was deleted (`places`). `rank` orders lines of one
+    // tab with the same index.
     const lines = new Map();
+    const shownHere = line => listedIn(line.entry, view());
+    const placeHere = line => (line.view === view() ? line.index : line.places[view()] ?? 0);
+    /** Where the application stands in each tab that lists it, taken while it still is in the list. */
+    const placesOf = b => Object.fromEntries(tabs().filter(tab => listedIn(b, tab)).map(tab => [tab, place(b, tab)]));
     let asking = null;         // the id whose row asks «Wirklich löschen?»
     let questions = 0;
     let shownCount = 0;
@@ -93,9 +101,10 @@
     function tryClose(id) {
       const line = lines.get(id);
       if (!line?.due || line.pointer || lineOf(id)?.contains(document.activeElement)) return;
+      lines.delete(id);
+      if (!lineOf(id)) return;  // under another tab: it closes unseen, and the focus stays where the person is
       const active = document.activeElement;
       const lost = !active || active === document.body || !active.isConnected;
-      lines.delete(id);
       // Only its own row goes: the other lines keep their rows, and with them the focus and the pointer in them
       if (applicationRows().length) lineOf(id)?.remove();
       else redrawHolding();
@@ -108,16 +117,19 @@
       else focusTable();
     }
 
-    const inOrder = () => [...lines.entries()].sort(([, a], [, b]) => a.index - b.index || a.rank - b.rank);
+    /** The lines of tab `tab` in their order there. */
+    const inOrder = tab => [...lines.entries()].filter(([, line]) => line.view === tab)
+      .sort(([, a], [, b]) => a.index - b.index || a.rank - b.rank);
 
     /**
-     * A new line at `index`: after the lines above or beside that application, before the lines below it. With
-     * `removed`, the application at `index` has just left the list, so the lines below it move up by one.
+     * A new line at `index` of the tab shown: after the lines above or beside that application, before the lines below
+     * it. With `removed`, the application at `index` has just left the list, so the lines below it move up by one.
      */
-    function show(entry, token, index, { removed = false } = {}) {
-      const ordered = inOrder();
+    function show(entry, token, index, places, { removed = false } = {}) {
+      const tab = view();
+      const ordered = inOrder(tab);
       const below = ordered.findIndex(([, line]) => line.index > index);
-      const fresh = { entry, token, index, text: W().deleted(entry), undoable: true, pointer: false };
+      const fresh = { entry, token, view: tab, index, places, text: W().deleted(entry), undoable: true, pointer: false };
       ordered.splice(below < 0 ? ordered.length : below, 0, [entry.id, fresh]);
       ordered.forEach(([id, line], rank) => {
         const moved = removed && line.index > index ? line.index - 1 : line.index;
@@ -126,9 +138,10 @@
       schedule(entry.id);
     }
 
-    /** The row put back stands where its line stood: the lines after it move down by one. */
+    /** The row put back stands where its line stood: the lines after it in its tab move down by one. */
     function makeRoomFor(back) {
       for (const [id, line] of [...lines]) {
+        if (line.view !== back.view) continue;
         if (line.index > back.index || (line.index === back.index && line.rank > back.rank)) lines.set(id, { ...line, index: line.index + 1 });
       }
     }
@@ -139,10 +152,11 @@
       const row = crossOf(b.id)?.closest("tr") || document.querySelector(`[data-frage="${b.id}"]`)?.closest("tr");
       const drawn = Array.from(list().children);
       const index = drawn.slice(0, Math.max(0, drawn.indexOf(row))).filter(isApplication).length;
+      const places = placesOf(b);
       try {
         const answer = await senden(LL().ROUTE, { id: b.id });
         asking = null;
-        show(answer.bewerbung, answer.token, index, { removed: true });
+        show(answer.bewerbung, answer.token, index, places, { removed: true });
         await reload();
         changed();
         focusUndo(b.id);
@@ -216,18 +230,22 @@
       },
       /** The cells after Stelle und Firma, or the question in their place. */
       rest: (b, cells) => (asking === b.id ? [question(b, cells.length)] : cells),
-      /** The rows with each deleted one's line in its place: before the application that now stands at its index. */
+      /** The rows with the lines of this tab in their place: before the application that now stands at their index. */
       withLines(rows) {
         const all = [...rows];
-        inOrder().forEach(([id, line], before) => all.splice(Math.min(line.index + before, all.length), 0, lineRow(id, line)));
+        [...lines.entries()].filter(([, line]) => shownHere(line))
+          .map(([id, line]) => [id, line, placeHere(line)])
+          .sort(([, a, at], [, b, bt]) => at - bt || a.rank - b.rank)
+          .forEach(([id, line, at], before) => all.splice(Math.min(at + before, all.length), 0, lineRow(id, line)));
         return all;
       },
-      count: () => lines.size,
+      /** How many lines the tab shown has. */
+      count: () => [...lines.values()].filter(shownHere).length,
       /** A deletion from an application's page: its line where the application stood, with the focus on «Rückgängig». */
       adopt(storage) {
         const pending = LL().takePending(storage);
         if (!pending) return;
-        show(pending.bewerbung, pending.token, place(pending.bewerbung));
+        show(pending.bewerbung, pending.token, place(pending.bewerbung, view()), placesOf(pending.bewerbung));
         redraw();
         focusUndo(pending.bewerbung.id);
       },

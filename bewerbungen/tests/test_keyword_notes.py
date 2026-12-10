@@ -216,11 +216,13 @@ def test_the_button_adds_the_terms_to_the_core_list_and_leaves_the_note_byte_for
     status, answer = post(with_note, "/api/beruf/notiz-uebernehmen", {"zeile": NOTE})
     after = path.read_text(encoding="utf-8")
     assert status == 200 and answer["anzahl"] == 1  # Data Engineer is in the core list already
-    assert answer["berufe"][-2:] == ["Lernbegleiter", "Projektleiter Digitalisierung"] or (
-        "Projektleiter Digitalisierung" in answer["berufe"])
-    assert NOTE in after.split("\n")
-    assert [line for line in after.split("\n") if line != line.replace("Projektleiter Digitalisierung", "")] == [
-        line for line in after.split("\n") if line.startswith("- Kernliste:")] + [NOTE]
+    assert answer["berufe"][-2:] == ["Lernbegleiter", "Projektleiter Digitalisierung"]  # last, as shown (#539)
+    lines = after.split("\n")
+    assert NOTE in lines
+    core = next(line for line in lines if line.startswith("- Kernliste:"))
+    naming = [line for line in lines if "Projektleiter Digitalisierung" in line]
+    # #539: with a free group the order is written once, so it names the new term last as well
+    assert sorted(naming) == sorted([core, NOTE, "8. Projektleiter Digitalisierung"])
     assert before.replace(NOTE, "") != after.replace(NOTE, "")
     drafts = [d.beschreibung for d in with_note.kontext.ablage.liste(path)]
     assert len(drafts) == 2
@@ -284,3 +286,101 @@ def test_aufnehmen_still_refuses_any_other_colon(server, term):  # noqa: F811
     status, _ = post(server, "/api/beruf/aufnehmen", {"beruf": term})
     assert status == 400
     assert (server.kontext.daten / search_plan.PROFILE).read_text(encoding="utf-8") == before
+
+
+# #543: the page names the list the adopted terms go to: the core list, the search directions, or the first group
+
+
+def write_profile(server, text: str):  # noqa: F811
+    (server.kontext.daten / search_plan.PROFILE).write_text(text, encoding="utf-8")
+    return server
+
+
+PLAIN_NOTE = "- später: Logistik"
+DIRECTIONS_ONLY = ("# Suchprofil\n\n## Suchrichtungen\n1. Administration (Priorität 1)\n\n"
+                   f"## Keywords\n{PLAIN_NOTE}\n\n## Region\n- Wohnort: Bern\n")
+GROUP_ONLY = f"# Suchprofil\n\n## Keywords\n- Ergänzend: Empfang\n{PLAIN_NOTE}\n\n## Region\n- Wohnort: Bern\n"
+LIMITS_ONLY = f"# Suchprofil\n\n## Keywords\n- Nur jobs.ch: Empfang\n{PLAIN_NOTE}\n\n## Region\n- Wohnort: Bern\n"
+
+
+def note_target(server) -> dict:  # noqa: F811
+    return json.loads(get(server, "/api/suche/liste")[2])["notizen_ziel"]
+
+
+@pytest.mark.parametrize("text, target", [
+    (profile(CORE, PLAIN_NOTE), {"art": "kernliste"}),
+    (DIRECTIONS_ONLY, {"art": "suchrichtungen"}),
+    (GROUP_ONLY, {"art": "gruppe", "gruppe": "Ergänzend"}),
+    (LIMITS_ONLY, {"art": "kernliste"}),  # a «Nur» line takes no new term, so a core list is made
+], ids=["core list", "directions only", "group only", "limits only"])
+def test_the_list_names_where_adopted_terms_go(server, text, target):  # noqa: F811
+    assert note_target(write_profile(server, text)) == target
+
+
+def test_adopting_in_a_profile_with_only_directions_says_so_and_adds_a_direction(server):  # noqa: F811
+    write_profile(server, DIRECTIONS_ONLY)
+    status, answer = post(server, "/api/beruf/notiz-uebernehmen", {"zeile": PLAIN_NOTE})
+    text = (server.kontext.daten / search_plan.PROFILE).read_text(encoding="utf-8")
+    assert status == 200 and answer["anzahl"] == 1 and answer["ziel"] == {"art": "suchrichtungen"}
+    assert "2. Logistik\n" in text and "Kernliste" not in text
+
+
+def test_adopting_in_a_profile_with_only_a_group_says_which_group(server):  # noqa: F811
+    write_profile(server, GROUP_ONLY)
+    status, answer = post(server, "/api/beruf/notiz-uebernehmen", {"zeile": PLAIN_NOTE})
+    text = (server.kontext.daten / search_plan.PROFILE).read_text(encoding="utf-8")
+    assert status == 200 and answer["ziel"] == {"art": "gruppe", "gruppe": "Ergänzend"}
+    assert "- Ergänzend: Empfang, Logistik\n" in text
+
+
+def test_adopting_with_a_core_list_still_says_core_list(server):  # noqa: F811
+    write_profile(server, profile(CORE, PLAIN_NOTE))
+    status, answer = post(server, "/api/beruf/notiz-uebernehmen", {"zeile": PLAIN_NOTE})
+    assert status == 200 and answer["ziel"] == {"art": "kernliste"}
+
+
+def test_adopting_as_directions_over_the_line_limit_says_so_and_adopts_nothing(server):  # noqa: F811
+    # One line left; the lines repeat a term, so the line limit comes before the term limit, which is just as high
+    used = "".join(f"{n}. Administration\n" for n in range(1, search_plan.MAX_DIRECTIONS))
+    note = "- später: Logistik, Empfang"
+    write_profile(server, f"# Suchprofil\n\n## Suchrichtungen\n{used}\n## Keywords\n{note}\n\n## Region\n- Wohnort: Bern\n")
+    path = server.kontext.daten / search_plan.PROFILE
+    before = path.read_text(encoding="utf-8")
+    status, answer = post(server, "/api/beruf/notiz-uebernehmen", {"zeile": note})
+    assert status == 400
+    assert answer["fehler"] == f"Die Suche hat schon {search_plan.MAX_DIRECTIONS} Suchrichtungen. Bitte zuerst eine entfernen."
+    assert path.read_text(encoding="utf-8") == before
+
+
+# #542: a line with a note name and a sentence after it is a line with sentences, like any other
+
+
+NOTE_WITH_SENTENCES = "- Notiz: lieber enger suchen. Python ist zu breit"
+
+
+@pytest.mark.parametrize("line", [NOTE_WITH_SENTENCES, "- später: Data Engineer; vielleicht", "- Idee: mehr Daten!"])
+def test_a_line_with_a_note_name_and_sentences_says_it_has_sentences(line):
+    assert unsearched(CORE, line) == [(line, "enthält Sätze")]
+
+
+def test_a_line_with_a_note_name_and_only_terms_still_says_note():
+    line = "- Notiz: Data Engineer, Python"
+    assert unsearched(CORE, line) == [(line, "„Notiz“ steht für eine Notiz")]
+
+
+@pytest.mark.parametrize("language, reason", [("fr", "contient des phrases"), ("en", "contains sentences")])
+def test_the_reason_reads_in_the_app_language(language, reason):
+    from translation_catalog import current
+    note = search_plan.unsearched_lines(profile(CORE, NOTE_WITH_SENTENCES))[0]
+    assert note["grund"].in_language(current(), language) == reason
+
+
+def test_a_note_line_with_sentences_gets_no_button_and_cannot_be_adopted(server):  # noqa: F811
+    with_lines(server, NOTE_WITH_SENTENCES)
+    path = server.kontext.daten / search_plan.PROFILE
+    before = path.read_text(encoding="utf-8")
+    shown = {"zeile": NOTE_WITH_SENTENCES, "grund": "enthält Sätze", "uebernehmbar": False, "alle_gesucht": False}
+    assert unsearched_shown(server) == ([shown], [shown])
+    status, _ = post(server, "/api/beruf/notiz-uebernehmen", {"zeile": NOTE_WITH_SENTENCES})
+    assert status == 400
+    assert path.read_text(encoding="utf-8") == before

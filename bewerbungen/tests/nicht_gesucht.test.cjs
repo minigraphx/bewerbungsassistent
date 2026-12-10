@@ -214,3 +214,62 @@ test("after adopting, the redrawn line says all are searched, has no button, and
   assert.equal($("suchliste-status").focused, true);
   assert.equal(nodes(row).some(node => node.focused), false);
 });
+
+// #543 (UI/UX ruling 9.12.2026): button and message name where the terms go, chosen when the line is drawn
+
+const DIRECTIONS = { art: "suchrichtungen" };
+const GROUP = { art: "gruppe", gruppe: "Ergänzend" };
+
+test("without a core list the button and the message say the terms become search directions, in every language", () => {
+  const L = loadLogic();
+  const shown = inAll(() => [L.knopf(DIRECTIONS), L.knopfName(LINE, DIRECTIONS), L.fertig(1, DIRECTIONS), L.fertig(2, DIRECTIONS)]);
+  assert.deepEqual(shown.de, ["Als Suchrichtungen übernehmen", `Als Suchrichtungen übernehmen: ${LINE}`,
+    "1 Begriff als Suchrichtung übernommen. Die Zeile bleibt als Notiz stehen.",
+    "2 Begriffe als Suchrichtungen übernommen. Die Zeile bleibt als Notiz stehen."]);
+  assert.deepEqual(shown.fr, ["Ajouter comme orientations de recherche", fr(`Ajouter comme orientations de recherche~: ${LINE}`),
+    "1 terme ajouté comme orientation de recherche. La ligne reste comme note.",
+    "2 termes ajoutés comme orientations de recherche. La ligne reste comme note."]);
+  assert.deepEqual(shown.en, ["Add as search directions", `Add as search directions: ${LINE}`,
+    "1 term added as a search direction. The line stays as a note.",
+    "2 terms added as search directions. The line stays as a note."]);
+});
+
+test("with a group of the person's own the button and the message name that group, in every language", () => {
+  const L = loadLogic();
+  const shown = inAll(() => [L.knopf(GROUP), L.knopfName(LINE, GROUP), L.fertig(1, GROUP), L.fertig(2, GROUP)]);
+  assert.deepEqual(shown.de, ["In „Ergänzend“ übernehmen", `In „Ergänzend“ übernehmen: ${LINE}`,
+    "1 Begriff in „Ergänzend“ übernommen. Die Zeile bleibt als Notiz stehen.",
+    "2 Begriffe in „Ergänzend“ übernommen. Die Zeile bleibt als Notiz stehen."]);
+  assert.deepEqual(shown.fr, [fr("Ajouter à «~Ergänzend~»"), fr(`Ajouter à «~Ergänzend~»~: ${LINE}`),
+    fr("1 terme ajouté à «~Ergänzend~». La ligne reste comme note."),
+    fr("2 termes ajoutés à «~Ergänzend~». La ligne reste comme note.")]);
+  assert.deepEqual(shown.en, ["Add to “Ergänzend”", `Add to “Ergänzend”: ${LINE}`,
+    "1 term added to “Ergänzend”. The line stays as a note.", "2 terms added to “Ergänzend”. The line stays as a note."]);
+});
+
+test("the core list stays the wording when the list names it", () => {
+  const L = loadLogic();
+  assert.deepEqual([L.knopf({ art: "kernliste" }), L.fertig(2, { art: "kernliste" })],
+    ["In die Kernliste übernehmen", "2 Begriffe in die Kernliste übernommen. Die Zeile bleibt als Notiz stehen."]);
+});
+
+for (const [ziel, label, message] of [
+  [DIRECTIONS, "Als Suchrichtungen übernehmen", "1 Begriff als Suchrichtung übernommen. Die Zeile bleibt als Notiz stehen."],
+  [GROUP, "In „Ergänzend“ übernehmen", "1 Begriff in „Ergänzend“ übernommen. Die Zeile bleibt als Notiz stehen."],
+]) {
+  test(`button and message name the place chosen when the line was drawn: ${ziel.art}`, async () => {
+    const { $, said, block } = page(() => ({ anzahl: 1, ziel: { art: "kernliste" } }));  // the answer does not decide
+    block.zeige([{ zeile: LINE, grund: NOTE_REASON, uebernehmbar: true, alle_gesucht: false }], ziel);
+    const button = buttonsOf($("nicht-gesucht-liste").kinder[0])[0];
+    assert.equal(text(button), label);
+    assert.equal(button.attrs["aria-label"], `${label}: ${LINE}`);
+    button.fire("click");
+    await settle();
+    assert.deepEqual(said.map(entry => entry.text), [message]);
+  });
+}
+
+test("the page hands the place from the list to the block", () => {
+  const source = fs.readFileSync(path.join(SEITEN, "suche-einstellen.js"), "utf8");
+  assert.match(source, /NichtGesucht\.zeige\(daten\.nicht_gesucht \|\| \[\], daten\.notizen_ziel\)/);
+});
