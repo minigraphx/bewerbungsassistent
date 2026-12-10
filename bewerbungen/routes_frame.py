@@ -42,7 +42,7 @@ def _answer(k, text: str) -> dict:
     return {**search_plan.frame(text), "art": search_frame.kind_of(text), "werte": values,
             "laengen": search_frame.lengths(text), "alle_kantone": list(search_plan.CANTONS),
             "kantone_namen": canton_names.labels(ui_texts.sprache(k)),
-            "orte_pro_portal": portal_places.shown(text),
+            "orte_pro_portal": portal_places.shown(text), "portal_namen": search_plan.PORTAL_NAMES,
             "alle_regionen": portal_places.region_choices(values["regionen"]),
             "alle_regionen_jobscout24": jobscout24_regions.choices(values[portal_places.JOBSCOUT24_REGIONS])}
 

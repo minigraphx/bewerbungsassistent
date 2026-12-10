@@ -413,6 +413,14 @@ test("a limited term carries its portals as a caption under its name; the others
   for (const name of TERMS) for (const role of ["hoch", "runter", "entfernen"]) assert.ok(control(list, name, role), `${name} ${role}`);
 });
 
+test("#553: with the names of the list the caption names job-room as Job-Room", () => {
+  const { list, window } = setup();
+  window.Suchliste.portale(LIMITS, { "job-room": "Job-Room" });
+
+  assert.equal(plain(captionOf(list, "Betreuer")), "nur jobs.ch, Job-Room");
+  assert.equal(plain(captionOf(list, "Koch")), "nur ictjobs · ausgeschaltet");
+});
+
 test("a move keeps the caption with its term", () => {
   const { list, window } = setup();
   window.Suchliste.portale(LIMITS);

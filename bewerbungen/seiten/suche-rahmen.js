@@ -139,7 +139,7 @@ window.SucheRahmen = (() => {
     stand = { werte: rahmen.werte || {}, laengen: rahmen.laengen || {}, alleKantone: rahmen.alle_kantone || [],
       kantonNamen: rahmen.kantone_namen || {}, alleRegionen: rahmen.alle_regionen || [], alleRegionenJobscout24: rahmen.alle_regionen_jobscout24 || [], lehrstelle, firmen,
       nischen };
-    const proPortal = lehrstelle ? [] : L.proPortalText(rahmen.orte_pro_portal);
+    const proPortal = lehrstelle ? [] : L.proPortalText(rahmen.orte_pro_portal, rahmen.portal_namen);
     $("portale-orte-titel").hidden = !proPortal.length;
     $("portale-orte-text").hidden = !proPortal.length;
     $("portale-orte-text").replaceChildren(...window.DotLine.render(proPortal, el));
