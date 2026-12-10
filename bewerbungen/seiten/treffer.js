@@ -612,12 +612,12 @@
     suchStand = { lauf, wann: zeitraum.letzte, namen };
     zeigeZahlen();
     zeigeZeitraum(zeitraum);
-    const probleme = anzeige.problemZeilen(lauf?.portale, hinweise, zeitraum.nachholen || {}, namen);
+    const probleme = anzeige.problemStufen(lauf?.portale, hinweise, zeitraum.nachholen || {}, namen);
     const offen = text => !geschlossen.has(text);
     // G109, #385: what the run knew already, by content, is not under Neu; the person can close the line
     const bekannt = W.runHint(lauf, anzahl => Texte.text("suche.wieder-bewerbungen", satz, { anzahl }));
     $("probleme").replaceChildren(
-      ...probleme.filter(offen).map(p => befundZeile(p, p, "fehler")),
+      ...probleme.filter(p => offen(p.text)).map(p => befundZeile(p.text, p.text, p.stufe)),
       ...hinweise.map((h, i) => [h, felder[i]]).filter(([h]) => offen(h)).map(([h, feld]) => hinweisZeile(h, feld)),
       ...(bekannt && offen(bekannt) ? [befundZeile(bekannt, bekannt, "hinweis")] : []));
   }
