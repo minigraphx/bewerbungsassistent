@@ -28,6 +28,14 @@ const isPlainObject = (v) => v !== null && typeof v === "object" && !Array.isArr
 // fr since #98: the page edits German and English and keeps the French as it came (#440)
 const LANGUAGES = ["de", "en", "fr"];
 const FRENCH = "fr";
+const EDITED = ["de", "en"]; // the languages the page shows
+
+/** True for a value whose German and English the person emptied: its French goes with them (#563). French alone,
+ * as a file may hold it, was not emptied and stays (#440). */
+function emptied(value) {
+  const edited = EDITED.filter((k) => k in value);
+  return edited.length > 0 && edited.every((k) => typeof value[k] !== "string" || !value[k].trim());
+}
 
 /** A two-language value as cv.yaml writes it: { de, en } with text in each. */
 function isBilingual(value) {
@@ -35,9 +43,10 @@ function isBilingual(value) {
   return keys.length > 0 && keys.every((k) => LANGUAGES.includes(k) && typeof value[k] === "string");
 }
 
-/** A two-language value as it goes out: trimmed, in the order de, en, without an empty language; null if empty. */
+/** A two-language value as it goes out: trimmed, in the order de, en, without an empty language; null if empty or
+ * emptied in German and English (#563). */
 function twoLanguageText(value) {
-  if (!isBilingual(value)) return null;
+  if (!isBilingual(value) || emptied(value)) return null;
   const texts = LANGUAGES.filter((k) => typeof value[k] === "string" && value[k].trim()).map((k) => [k, value[k].trim()]);
   return texts.length ? Object.fromEntries(texts) : null;
 }
@@ -64,6 +73,12 @@ function withEnglish(value) {
 function withoutEnglish(value) {
   const german = value.de || value.en || "";
   return value[FRENCH] === undefined ? german : { de: german, fr: value[FRENCH] };
+}
+
+/** The value as it stays once the person leaves it: emptied in German and English, it loses its French too (#563). */
+function leftEmptied(value) {
+  if (!isBilingual(value) || !emptied(value) || !(FRENCH in value)) return value;
+  return "en" in value ? { de: "", en: "" } : "";
 }
 
 /** The value with its German replaced: plain text stays plain, French stays (#440). */
@@ -424,7 +439,7 @@ function knownTags(form, state, fromApp) {
 if (typeof module !== "undefined") {
   module.exports = {
     sectionsFor, fieldsFor, shownFields, linesToList, listToLines, parseTags, tagsToText, taggedLine, lineText, knownTags, isBilingual, bilingualOf,
-    editsEnglish, withEnglish, withoutEnglish, withGerman,
+    editsEnglish, withEnglish, withoutEnglish, withGerman, leftEmptied,
     collectBundle, draftBundle, isBlankItem, stateFromBundle,
     setValue, addItem, removeItem, applySuggestions, fillFromCv, fillFromBasics, cleanSuggestions, confirmSuggestions, uncheckedSuggestions, BundleError,
   };
