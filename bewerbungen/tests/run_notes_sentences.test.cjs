@@ -37,7 +37,9 @@ function inLanguage(language, check) {
 const lineOf = (language, portal, name = PORTAL, key = PORTAL, nachholen = {}) =>
   inLanguage(language, () => anzeige.problemZeilen({ [key]: { treffer: 0, neu: 0, problem: "", ...portal } }, [], nachholen, { [key]: name }));
 
-// Each code with the line the page showed when the extension stored its German text (#462, #498, #513 and before)
+// Each code with the line the page showed when the extension stored its German text (#462, #498, #513 and before);
+// a line of counted notes alone names its portal first since #556 (UI/UX on #547), its sentence word for word, and
+// one ad without readable text is «1 Inserat» (UI/UX on #556)
 const BEFORE = [
   [{ code: "abgebrochen" }, "jobs.ch: Suche abgebrochen."],
   [{ code: "rueckfall" }, "jobs.ch: Die gründliche Suche ging diesmal nicht. Gefunden wurden nur Inserate, die den Suchbegriff genau so enthalten."],
@@ -47,12 +49,12 @@ const BEFORE = [
   [{ code: "unbekannt" }, "jobs.ch: Eine Suche hat nicht geklappt."],
   [{ code: "status", status: 503 }, "Die Seite von jobs.ch hat gerade ein Problem (Fehler 503)."],
   [{ code: "status", status: 429 }, "jobs.ch lässt gerade keine weiteren Anfragen zu (Fehler 429)."],
-  [{ code: "spaeter", anzahl: 3 }, "3 weitere neue Inserate kommen bei der nächsten Suche dran."],
-  [{ code: "ohne-text", anzahl: 1 }, "1 Inserate ohne lesbaren Text."],
-  [{ code: "nicht-geladen", anzahl: 2 }, "2 Inserate nicht geladen, sie kommen bei der nächsten Suche wieder."],
+  [{ code: "spaeter", anzahl: 3 }, "jobs.ch: 3 weitere neue Inserate kommen bei der nächsten Suche dran."],
+  [{ code: "ohne-text", anzahl: 1 }, "jobs.ch: 1 Inserat ohne lesbaren Text."],
+  [{ code: "nicht-geladen", anzahl: 2 }, "jobs.ch: 2 Inserate nicht geladen, sie kommen bei der nächsten Suche wieder."],
   [{ code: "ausgesetzt" }, "jobs.ch liefert gerade für jede Suche dieselben Stellen. Die App sucht dort darum vorerst nicht; die anderen Portale suchen normal weiter."],
-  [{ code: "seite-spaeter", anzahl: 4 }, "4 Inserate kommen bei der nächsten Suche."],
-  [{ code: "ausgelassen", anzahl: 2, hoechstens: 10 }, "2 Suchen ausgelassen (höchstens 10)."],
+  [{ code: "seite-spaeter", anzahl: 4 }, "jobs.ch: 4 Inserate kommen bei der nächsten Suche."],
+  [{ code: "ausgelassen", anzahl: 2, hoechstens: 10 }, "jobs.ch: 2 Suchen ausgelassen (höchstens 10)."],
   [{ code: "nichts-gefunden" }, "Hier wurden keine Stellen gefunden. Bitte im Browser die Seite mit den offenen Stellen öffnen und deren Adresse eintragen."],
   [{ code: "ohne-begriffe" }, "Im Suchprofil fehlen Suchbegriffe für diese Adresse."],
   [{ code: "zugriff-fehlt" }, "Zugriff fehlt. Eine Seite der Erweiterung fragt danach; nach dem Erlauben nochmals suchen."],

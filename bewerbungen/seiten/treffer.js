@@ -192,10 +192,14 @@
       el("div", { class: "btn-row" }, vorbereiten, merken, nichtJetztKnopf(treffer), passtNichtKnopf(treffer)), nichtJetztHinweis());
   }
 
-  /** Bewerten or Neu bewerten, only for new hits and never during a rating run. */
-  function bewertenKnopf(treffer) {
+  // #551: inside the sentence under the rating it is a text action of that sentence, in its font and line height;
+  // on its own it keeps the target size of a button
+  const RATE_CLASS = { sentence: "link", alone: "btn btn--quiet btn--sm" };
+
+  /** Bewerten or Neu bewerten, only for new hits and never during a rating run; `where` is sentence or alone. */
+  function bewertenKnopf(treffer, where) {
     if (treffer.zustand !== "neu") return null;
-    const knopf = el("button", { type: "button", class: "btn btn--quiet btn--sm", disabled: bewertungslauf !== null },
+    const knopf = el("button", { type: "button", class: RATE_CLASS[where], disabled: bewertungslauf !== null },
       treffer.bewertung ? Texte.t("Neu bewerten") : Texte.t("Bewerten"));
     knopf.addEventListener("click", () => bewerte(treffer, knopf));
     return knopf;
@@ -260,8 +264,9 @@
         b && b.nachpruefung ? el("p", { class: "search__hint" }, logik.nachpruefungText(b, notenText)) : null,
         b && b.auffaellig && b.auffaellig.length ? el("p", { class: "status-line", "data-level": "danger" },
           Texte.t("Auffällige Zeilen im Inserat (nicht befolgt): {zeilen}", { zeilen: b.auffaellig.join(" · ") })) : null,
-        b ? el("p", { class: "ai-result__foot" }, Texte.t("Eine Einschätzung, kein Urteil. Die KI kann sich irren."), " ", bewertenKnopf(treffer))
-          : el("div", { class: "btn-row" }, bewertenKnopf(treffer))),
+        b ? el("p", { class: "ai-result__foot" }, Texte.t("Eine Einschätzung, kein Urteil. Die KI kann sich irren."), " ",
+          bewertenKnopf(treffer, "sentence"))
+          : el("div", { class: "btn-row" }, bewertenKnopf(treffer, "alone"))),
       eigeneSterne(treffer),
       window.TrefferFirma.zeile(firmen.get(treffer.id), heute,
         { lehrstelle, alle: Texte.text("firmen.alle", satz), wo: Texte.text("firmen.titel", satz), nachPruefen: kununuGeprueft,
@@ -607,12 +612,12 @@
     suchStand = { lauf, wann: zeitraum.letzte, namen };
     zeigeZahlen();
     zeigeZeitraum(zeitraum);
-    const probleme = anzeige.problemZeilen(lauf?.portale, hinweise, zeitraum.nachholen || {}, namen);
+    const probleme = anzeige.problemStufen(lauf?.portale, hinweise, zeitraum.nachholen || {}, namen);
     const offen = text => !geschlossen.has(text);
     // G109, #385: what the run knew already, by content, is not under Neu; the person can close the line
     const bekannt = W.runHint(lauf, anzahl => Texte.text("suche.wieder-bewerbungen", satz, { anzahl }));
     $("probleme").replaceChildren(
-      ...probleme.filter(offen).map(p => befundZeile(p, p, "fehler")),
+      ...probleme.filter(p => offen(p.text)).map(p => befundZeile(p.text, p.text, p.stufe)),
       ...hinweise.map((h, i) => [h, felder[i]]).filter(([h]) => offen(h)).map(([h, feld]) => hinweisZeile(h, feld)),
       ...(bekannt && offen(bekannt) ? [befundZeile(bekannt, bekannt, "hinweis")] : []));
   }

@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
 import { describeRun } from '../lib/progress.js';
-import { GERMAN_NOTES, NOTE, noteSentence } from '../lib/run-notes.js';
+import { GERMAN_NOTES, GERMAN_ONE, NOTE, noteSentence } from '../lib/run-notes.js';
 import { searchPortal } from '../lib/search.js';
 import { germanIn } from './german-words.mjs';
 
@@ -100,11 +100,16 @@ test('each code has its German sentence in the app catalog, with French and Engl
   for (const [code, german] of Object.entries(GERMAN_NOTES)) {
     assert.ok(Object.hasOwn(CATALOG, german), `${code}: ${german}`);
     if (WITH_COUNT.includes(code)) {
-      const one = german.replace('{anzahl}', '1');
+      const one = oneOf(code, german);
       assert.ok(Object.hasOwn(CATALOG, one), `${code}: ${one}`);
     }
   }
 });
+
+// the catalog's sentence for exactly one: its own where German needs it (#556), else the plural with 1
+function oneOf(code, german) {
+  return Object.hasOwn(GERMAN_ONE, code) ? GERMAN_ONE[code] : german.replace('{anzahl}', '1');
+}
 
 const fill = (text, values) => text.replace(/\{(\w+)\}/g, (all, name) => (values[name] === undefined ? all : String(values[name])));
 
@@ -112,7 +117,7 @@ for (const language of LANGUAGES) {
   test(`${language}: the popup words each code as the app's catalog does`, () => {
     for (const [code, german] of Object.entries(GERMAN_NOTES)) {
       for (const anzahl of WITH_COUNT.includes(code) ? [1, 5] : [undefined]) {
-        const key = anzahl === 1 ? german.replace('{anzahl}', '1') : german;
+        const key = anzahl === 1 ? oneOf(code, german) : german;
         const values = { ...VALUES, anzahl, portal: 'jobs.ch' };
         const expected = fill(language === 'de' ? key : CATALOG[key][language], values);
         assert.equal(noteSentence({ code, ...VALUES, anzahl }, 'jobs.ch', language), expected);
@@ -134,5 +139,5 @@ for (const language of ['fr', 'en']) {
 test('de: a line with codes reads word for word as before', () => {
   const line = describeRun({ zustand: 'fertig', ergebnis: { portale: { 'jobs.ch': { treffer: 4, neu: 2, problem: '', notizen: [
     { code: 'spaeter', anzahl: 3 }, { code: 'ohne-text', anzahl: 1 }] } } } }).portals[0].text;
-  assert.equal(line, 'jobs.ch: 4 gefunden, 2 neu – 3 weitere neue Inserate kommen bei der nächsten Suche dran. 1 Inserate ohne lesbaren Text.');
+  assert.equal(line, 'jobs.ch: 4 gefunden, 2 neu – 3 weitere neue Inserate kommen bei der nächsten Suche dran. 1 Inserat ohne lesbaren Text.');
 });

@@ -292,13 +292,14 @@
   // The names of the niches and «Nur» lines are lines of the search profile (vorlagen/suchprofil.md): the person finds
   // them there under these words, so they stay German in every language (docs/design/sprachen.md).
   const NISCHEN_ZEILE = "Nischen (ohne Ort suchen)";  // kein UI-Text: search profile grammar
-  const nurZeile = portale => `Nur ${portale.join(", ")}`;  // kein UI-Text: search profile grammar
+  const portalName = (portal, namen) => (namen && Object.prototype.hasOwnProperty.call(namen, portal) ? namen[portal] : portal);
+  const nurZeile = (portale, namen) => `Nur ${portale.map(portal => portalName(portal, namen)).join(", ")}`;  // kein UI-Text: a quoted profile line, German on purpose; its portals by the names the app uses (#553)
 
   /** The niches and «Nur» lines after the switches (G108), as the app worked them out; a line without terms is left out. */
   function endstandZeilen(antwort) {
     const nischen = antwort.nischen || [];
     return [...(nischen.length ? [{ name: NISCHEN_ZEILE, begriffe: nischen }] : []),
-      ...(antwort.nur_zeilen || []).map(zeile => ({ name: nurZeile(zeile.portale), begriffe: zeile.begriffe }))];
+      ...(antwort.nur_zeilen || []).map(zeile => ({ name: nurZeile(zeile.portale, antwort.portal_namen), begriffe: zeile.begriffe }))];
   }
 
   // «Was die App gezählt hat» (G108, #383): the numbers come from the app, the page only words them.

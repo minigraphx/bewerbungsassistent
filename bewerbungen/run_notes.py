@@ -23,6 +23,8 @@ CODES: Mapping[str, tuple[str, ...]] = {
     "spaeter": _COUNT, "ohne-text": _COUNT, "nicht-geladen": _COUNT, "seite-spaeter": _COUNT,
     "ausgelassen": (*_COUNT, "hoechstens"),
 }
+# Notes that count ads or searches left for later (#556): with these alone no search of the portal failed
+COUNTED = ("spaeter", "ohne-text", "nicht-geladen", "seite-spaeter", "ausgelassen")
 
 
 def _number(value, low: int, high: int) -> bool:
@@ -44,6 +46,14 @@ def _note(raw) -> dict:
         return {"code": UNKNOWN}
     values = {name: _value(name, raw.get(name)) for name in CODES[code]}
     return {"code": code, **{name: value for name, value in values.items() if value is not None}}
+
+
+def search_failed(portal: Mapping) -> bool:
+    """Whether a search of the portal failed: its own problem text, a reason code, or a note that counts nothing."""
+    notes = portal.get(KEY)
+    noted = notes if isinstance(notes, list) else []
+    return bool(portal.get("problem") or portal.get("grund")
+                or any(not isinstance(item, dict) or item.get("code") not in COUNTED for item in noted))
 
 
 def checked(raw: list) -> list[dict]:

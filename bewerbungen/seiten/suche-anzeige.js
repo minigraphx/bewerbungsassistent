@@ -144,6 +144,13 @@
    * sentence and all, so the page says it once (#462); the hint already says what to change. The run still counts as
    * unsuccessful, and the popup, without the hints, keeps the line. */
   function problemZeilen(portale, hinweise, nachholen = {}, namen = {}) {
+    return problemStufen(portale, hinweise, nachholen, namen).map(({ text }) => text);
+  }
+
+  /** The problem lines with their level (UI/UX on #556): counted notes alone are a warning, as in the popup since
+   * #528; a line where a search failed stays an error. */
+  function problemStufen(portale, hinweise, nachholen = {}, namen = {}) {
+    const Status = portalStatus();
     // The app keeps a run's problem to a length (routes_search.MAX_PROBLEM), so the last hint may be cut off at the end.
     const nurHinweise = problem => {
       if (!hinweise.some(h => problem.includes(h))) return false;
@@ -152,9 +159,11 @@
     };
     const gezeigt = (name, p) => (p.problem && !(name === "jobscout24" && nurHinweise(p.problem)) ? p.problem : "");
     const hatNotizen = p => Array.isArray(p.notizen) && p.notizen.length > 0;
+    const nurGezaehlt = (name, p) => !p.grund && !gezeigt(name, p) && Status.onlyCounted(p.notizen);
     return Object.entries(portale || {})
       .filter(([name, p]) => p.grund || gezeigt(name, p) || hatNotizen(p))
-      .map(([name, p]) => portalZeile(name, { ...p, problem: gezeigt(name, p) }, nachholen[name], namen[name] || name));
+      .map(([name, p]) => ({ text: portalZeile(name, { ...p, problem: gezeigt(name, p) }, nachholen[name], namen[name] || name),
+        stufe: nurGezaehlt(name, p) ? "hinweis" : "fehler" }));
   }
 
   /** A portal's line: with a reason code (#520) its catalog sentence first, then the app's own text, then the run's
@@ -162,8 +171,10 @@
   function portalZeile(portal, summary, nachholen, name) {
     const Status = portalStatus();
     const text = summary.problem ? Status.problem(portal, summary.problem, name) : "";
-    const line = [summary.grund ? Status.reasonSentence(name, summary.grund) : "", text, ...Status.notes(summary.notizen, name)]
+    const said = [summary.grund ? Status.reasonSentence(name, summary.grund) : "", text, ...Status.notes(summary.notizen, name)]
       .filter(Boolean).join(" ");
+    // #556: counted notes alone do not name the portal, so the line does
+    const line = !summary.grund && !text && Status.onlyCounted(summary.notizen) ? Status.named(name, said) : said;
     return nachholen ? `${line} ${nachholen}` : line;
   }
 
@@ -194,7 +205,7 @@
 
   // OHNE_ERWEITERUNG and NOCH_NICHT are read when they are shown, so they follow the app language.
   const anzeige = { get OHNE_ERWEITERUNG() { return ohneErweiterung(); }, get NOCH_NICHT() { return nochNicht(); },
-    zusammenfassung, regionText, nischenText, nischenSchalter, sperrgrund, leer, letzteSuche, trefferZahl, portalName, problemZeile, problemZeilen, zeitfensterWahl, portalStand };
+    zusammenfassung, regionText, nischenText, nischenSchalter, sperrgrund, leer, letzteSuche, trefferZahl, portalName, problemZeile, problemZeilen, problemStufen, zeitfensterWahl, portalStand };
   if (typeof module !== "undefined") module.exports = anzeige;
   else global.SucheAnzeige = anzeige;
 })(typeof window !== "undefined" ? window : globalThis);

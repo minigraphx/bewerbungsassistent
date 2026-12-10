@@ -43,7 +43,7 @@
     <p class="field__hint">Lässt sich später unter Meine Angaben ändern.</p>
     <!-- The data folder: the proposal fits nearly everyone, so it is a line with „Ändern“, not a step (#219) -->
     <div id="ordner-teil" class="setup__folder" hidden>
-      <p class="setup__folder-line"><span data-text="einrichtung.ordner.zeile">Ihre Unterlagen liegen in:</span> <span id="ordner-zeile" class="setup__mono"></span> <button type="button" class="btn btn--quiet btn--sm" id="ordner-aendern" aria-expanded="false" aria-controls="ordner-feld">Ändern</button></p>
+      <p class="setup__folder-line"><span data-text="einrichtung.ordner.zeile">Ihre Unterlagen liegen in:</span> <span id="ordner-zeile" class="setup__mono"></span> <button type="button" class="link" id="ordner-aendern" aria-expanded="false" aria-controls="ordner-feld">Ändern</button></p>
       <p id="ordner-fehlt" class="notice notice--warning" role="alert" hidden></p>
       <div id="ordner-feld" hidden>
         <label class="field__label" for="ordner" data-text="einrichtung.ordner.frage">Wo sollen Ihre Unterlagen liegen?</label>
@@ -84,7 +84,7 @@
     <div id="erweiterung-store" class="setup__store">
       <p id="erweiterung-store-text">Im Store auf „Hinzufügen“ klicken, das dauert eine Minute.</p>
       <div class="btn-row"><button type="button" class="btn btn--primary" id="store-haupt" data-store="chrome">Im Chrome Web Store hinzufügen</button></div>
-      <p class="field__hint" id="store-leise-zeile"><span id="store-leise-frage"></span> <button type="button" class="btn btn--quiet btn--sm" id="store-leise" data-store="edge">Im Edge-Store öffnen</button></p>
+      <p class="field__hint" id="store-leise-zeile"><span id="store-leise-frage"></span> <button type="button" class="link" id="store-leise" data-store="edge">Im Edge-Store öffnen</button></p>
     </div>
     <details id="erweiterung-hand" class="setup__more">
       <summary>Klappt es nicht?</summary>

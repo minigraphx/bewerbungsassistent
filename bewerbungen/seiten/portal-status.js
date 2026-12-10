@@ -41,6 +41,8 @@
 
   // Notes of one search: the line puts «<portal>: » before them, as when the extension stored them as text (#547)
   const QUERY_NOTES = ["abgebrochen", "rueckfall", "beruf-unbekannt", "ort-unbekannt", "aeltere-app", "unbekannt"];
+  // Notes that count ads or searches left for later (#556), as run_notes.COUNTED: with these alone nothing failed
+  const COUNTED_NOTES = ["spaeter", "ohne-text", "nicht-geladen", "seite-spaeter", "ausgelassen"];
 
   /** A counted note: one ad has its own catalog key, as «1 Tage» has (#547). */
   const counted = (anzahl, one, many) => (anzahl === 1 ? one() : many());
@@ -62,7 +64,7 @@
     switch (note.code) {
       case "spaeter": return counted(values.anzahl, () => Texte.t("1 weitere neue Inserate kommen bei der nächsten Suche dran."),
         () => Texte.t("{anzahl} weitere neue Inserate kommen bei der nächsten Suche dran.", values));
-      case "ohne-text": return counted(values.anzahl, () => Texte.t("1 Inserate ohne lesbaren Text."),
+      case "ohne-text": return counted(values.anzahl, () => Texte.t("1 Inserat ohne lesbaren Text."),
         () => Texte.t("{anzahl} Inserate ohne lesbaren Text.", values));
       case "nicht-geladen": return counted(values.anzahl, () => Texte.t("1 Inserate nicht geladen, sie kommen bei der nächsten Suche wieder."),
         () => Texte.t("{anzahl} Inserate nicht geladen, sie kommen bei der nächsten Suche wieder.", values));
@@ -114,6 +116,13 @@
    * keeps its words (#507), so a German noun of an older run is never lowered. */
   const prefixedSentence = (portal, sentence) => prefixed(portal, texts().sprache() === "fr" ? lowerFirst(sentence) : sentence);
 
+  /** Whether a portal's notes are only counted ones (#556): its line then names the portal first, as a search's note does. */
+  const onlyCounted = notizen => Array.isArray(notizen) && notizen.length > 0
+    && notizen.every(note => COUNTED_NOTES.includes(note?.code));
+
+  /** A line of counted notes after its portal's name, «ictjobs: 3 weitere neue Inserate …» (#556). */
+  const named = (portal, line) => prefixedSentence(portal, line);
+
   /** One reason the portal gave: a status becomes its sentence, followed by what came after it; any other reason stays. */
   function reason(portal, text) {
     const found = STATUS.exec(text);
@@ -144,7 +153,7 @@
     return `${sentence(missing.portal, missing.status)} ${Texte.t("Beim nächsten Start der App lädt die Erweiterung das Inserat nochmals.")}`;
   }
 
-  const status = { sentence, reasonSentence, problem, notes, missingReason, asSentence, lowerFirst };
+  const status = { sentence, reasonSentence, problem, notes, missingReason, asSentence, lowerFirst, onlyCounted, named };
   if (typeof module !== "undefined") module.exports = status;
   else global.PortalStatus = status;
 })(typeof window !== "undefined" ? window : globalThis);

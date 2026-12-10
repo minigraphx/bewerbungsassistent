@@ -39,6 +39,9 @@ export const GERMAN_NOTES = Object.freeze({
   [NOTE.redirect]: '{portal} leitet auf eine andere Seite weiter ({host}), zum Beispiel zu einer Anmeldung. Die Suche dort hört hier auf. Ist das die richtige Seite, bitte deren Adresse eintragen.',
 });
 
+// German sentences for exactly one, where the plural sentence with 1 reads wrong (UI/UX on #556); the catalog has the same
+export const GERMAN_ONE = Object.freeze({ [NOTE.unreadable]: '1 Inserat ohne lesbaren Text.' });
+
 // Notes of one search; the page Stellen puts «<portal>: » before them, as it did before the text of a search (#507)
 export const QUERY_NOTES = Object.freeze([NOTE.cancelled, NOTE.fallback, NOTE.unknownOccupation, NOTE.unknownPlace,
   NOTE.olderApp, NOTE.unknown]);
@@ -76,6 +79,8 @@ const fill = (text, values) => text.replace(/\{(\w+)\}/g, (all, name) => (values
 export function noteSentence(item, name, language) {
   if (item.code === NOTE.status) return statusIn(name, item.status, language);
   const words = wordsOf(language).notes;
+  const one = wordsOf(language) === GERMAN && item.anzahl === 1 && Object.hasOwn(GERMAN_ONE, item.code);
+  if (one) return GERMAN_ONE[item.code];
   const text = Object.hasOwn(words, item.code) ? words[item.code] : words[NOTE.unknown];
   const chosen = typeof text === 'function' ? text(item.anzahl) : text;
   return fill(chosen, { ...item, portal: name });

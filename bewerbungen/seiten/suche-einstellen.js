@@ -104,7 +104,7 @@
       $("ohne-profil-text").textContent = daten.sperrgrund || "";
       $("angebot-wahl").hidden = !lehrstelle;
       $("angebot").value = logik.wahlAus(daten.angebote || []);
-      window.Suchliste.portale(daten.begriff_portale);
+      window.Suchliste.portale(daten.begriff_portale, daten.portal_namen);
       window.Suchliste.pflicht(daten.begriff_pflicht);
       window.Suchliste.gruppe(daten.begriff_gruppe);
       zeigePortalHinweise(daten.portal_hinweise || []);
