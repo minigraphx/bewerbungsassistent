@@ -1,10 +1,10 @@
 "use strict";
 // Deleting an application that was not sent, in the list of Bewerbungen (#516, G148, option C). An unsent row ends in
 // a quiet «×»; the first click asks in the row (focus on «Behalten»; Esc, «Behalten» or a click outside keep it).
-// «Löschen» replaces the row with a role=status line and «Rückgängig» for 8 s, which wait while the pointer or the
-// focus is in the line; then it closes and the focus goes to the row now in its place. A deletion from an
-// application's page leaves its line here (LoeschenLogik.takePending). Words and rule in loeschen-logik.js; tests in
-// tests/bewerbungen_loeschen.test.cjs.
+// «Löschen» locks both buttons until the answer (#546), then replaces the row with a role=status line and
+// «Rückgängig» for 8 s, which wait while the pointer or the focus is in the line; then it closes and the focus goes
+// to the row now in its place. A deletion from an application's page leaves its line here (LoeschenLogik.takePending).
+// Words and rule in loeschen-logik.js; tests in tests/bewerbungen_loeschen.test.cjs.
 (function (global) {
   const LL = () => global.LoeschenLogik;
   const SVG = "http://www.w3.org/2000/svg";
@@ -42,11 +42,14 @@
     /** Where the application stands in each tab that lists it, taken while it still is in the list. */
     const placesOf = b => Object.fromEntries(tabs().filter(tab => listedIn(b, tab)).map(tab => [tab, place(b, tab)]));
     let asking = null;         // the id whose row asks «Wirklich löschen?»
+    let removing = null;       // the id whose deletion is on its way: its two buttons are locked until the answer (#546)
     let questions = 0;
     let shownCount = 0;
 
     const crossOf = id => document.querySelector(`[data-loeschen="${id}"]`);
     const lineOf = id => document.querySelector(`[data-geloescht="${id}"]`);
+    const buttonsOf = id => document.querySelector(`[data-frage="${id}"]`)?.querySelectorAll("button") ?? [];
+    const locked = id => (removing === id ? "true" : null);
     const isApplication = row => typeof row === "object" && !row.dataset.geloescht;
     const applicationRows = () => Array.from(list().children).filter(isApplication);
     const say = text => {
@@ -65,7 +68,7 @@
     }
 
     function keep(id, { focus = true } = {}) {
-      if (asking !== id) return;
+      if (asking !== id || removing === id) return;  // once sent, the deletion can only be undone from its line
       asking = null;
       redrawHolding();
       if (focus) crossOf(id)?.focus();
@@ -153,14 +156,19 @@
       const drawn = Array.from(list().children);
       const index = drawn.slice(0, Math.max(0, drawn.indexOf(row))).filter(isApplication).length;
       const places = placesOf(b);
+      if (removing === b.id) return;
+      removing = b.id;
+      buttonsOf(b.id).forEach(button => button.setAttribute("aria-disabled", "true"));  // before the request (UI/UX)
       try {
         const answer = await senden(LL().ROUTE, { id: b.id });
+        removing = null;
         asking = null;
         show(answer.bewerbung, answer.token, index, places, { removed: true });
         await reload();
         changed();
         focusUndo(b.id);
       } catch (fehler) {
+        removing = null;
         asking = null;
         redraw();
         failed(fehler);
@@ -202,8 +210,10 @@
         el("div", { role: "group", "aria-labelledby": id, class: "row-ask__group", "data-frage": b.id, onkeydown },
           el("p", { class: "row-ask__text" }, el("strong", { id }, W().question()), " ", el("span", {}, W().consequence())),
           el("div", { class: "row-ask__buttons" },
-            el("button", { type: "button", class: "btn btn--sm row-ask__delete", onclick: () => remove(b) }, W().remove()),
-            el("button", { type: "button", class: "btn btn--sm", "data-behalten": b.id, onclick: () => keep(b.id) }, W().keep()))));
+            el("button", { type: "button", class: "btn btn--sm row-ask__delete", onclick: () => remove(b),
+                           "aria-disabled": locked(b.id) }, W().remove()),
+            el("button", { type: "button", class: "btn btn--sm", "data-behalten": b.id, onclick: () => keep(b.id),
+                           "aria-disabled": locked(b.id) }, W().keep()))));
     }
 
     function lineRow(id, line) {
