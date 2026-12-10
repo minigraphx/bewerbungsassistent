@@ -7,6 +7,7 @@ Apprenticeship portals and further sites search without a date: they never show 
 """
 import datetime
 
+import run_notes
 import search_plan
 from ui_message import T
 
@@ -146,6 +147,9 @@ def display(kind: str, window: int, portals: tuple[str, ...], last_run: dict | N
         first = T(FIRST_ONE_DAY) if window == 1 else T(FIRST, days=window)
         return {**shown, "zeile": first if last_run is None else ""}
     line, change = _second_line(window, last_day, starts, success, problems, today)
-    behind = {portal: _after_problem(portal, starts, success, window) for portal in dated if portal in problems}
+    # #556: the catch-up sentence only where a search failed; counted notes alone leave ads for later, nothing failed
+    failed = {name for name, portal in (last_run.get("portale") or {}).items()
+              if isinstance(portal, dict) and run_notes.search_failed(portal)}
+    behind = {portal: _after_problem(portal, starts, success, window) for portal in dated if portal in problems & failed}
     return {**shown, "letzte": when(last_day.isoformat(), today), "zeile": line, "zeitfenster_aendern": change,
             "nachholen": behind}

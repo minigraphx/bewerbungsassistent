@@ -8,6 +8,7 @@ import datetime
 
 import pytest
 
+import run_notes
 import search_plan
 import search_window
 from hits import Hits
@@ -88,3 +89,21 @@ def test_a_run_without_notes_stays_as_it_was(search):  # noqa: F811
 
     assert NOTES not in portal
     assert "jobs.ch" in Hits(search.kontext.daten).last_success()
+
+
+@pytest.mark.parametrize("notes", [[{"code": "spaeter", "anzahl": 3}], [{"code": "ohne-text", "anzahl": 1}],
+                                   [{"code": "nicht-geladen", "anzahl": 2}, {"code": "seite-spaeter", "anzahl": 4}],
+                                   [{"code": "ausgelassen", "anzahl": 2, "hoechstens": 10}]])
+def test_counted_notes_alone_promise_no_catch_up(notes):
+    # #556: no search failed, so «Sobald die Suche dort wieder geht …» would claim a failure that did not happen
+    portals = {"job-room": {"treffer": 5, "neu": 2, "problem": "", NOTES: notes},
+               "jobs.ch": {"treffer": 0, "neu": 0, "problem": "", NOTES: [*notes, {"code": "status", "status": 503}]}}
+    last = {"datum": "2026-11-09", "portale": portals, "erfolgreich_am": {"job-room": "2026-11-06", "jobs.ch": "2026-11-06"}}
+
+    shown = search_window.display(search_plan.KIND_JOB, 21, ("job-room", "jobs.ch"), last, datetime.date(2026, 11, 10))
+
+    assert shown["nachholen"] == {"jobs.ch": "Sobald die Suche dort wieder geht, holt sie die Inserate ab 06.11.2026 nach."}
+
+
+def test_counted_notes_are_codes_the_app_keeps():
+    assert set(run_notes.COUNTED) <= set(run_notes.CODES)
