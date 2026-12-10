@@ -34,10 +34,29 @@
   let neueTreffer = null;  // { anzahl, letzte } or null
   let laufendeAnfrage = null;  // { ids } of the run waiting for the extension, for „Trotzdem öffnen“
   let answerTimer = null;
+  let ausloeser = null;  // the button that asked the extension; its error stands under it (#569)
 
   // Small helpers
 
   const meldung = (inhalt, stufe = "", optionen = {}) => window.Meldungen.zeige($("lauf-status"), inhalt, stufe, optionen);
+
+  // An error of the extension stands directly under the button that asked (#569, UI/UX ruling of 10.12.2026): after the
+  // buttons of the card, after the button of a «Danach» row, after the status part of the «Fürs RAV» notice, so the alert
+  // stands in no other live region. role=alert reads it once, and a new line each time reads the same error again; the
+  // waiting and success texts stay in #lauf-status.
+  const FEHLER_ZEILE = "today__error";
+  const fehlerWeg = () => document.querySelectorAll(`.${FEHLER_ZEILE}`).forEach(zeile => zeile.remove());
+  function fehlerAmKnopf(text) {
+    fehlerWeg();
+    meldung("");
+    if (!ausloeser || !ausloeser.isConnected) return meldung(text, "danger");  // its row was drawn anew meanwhile
+    const zeile = el("p", { class: `status-line ${FEHLER_ZEILE}`, role: "alert" });
+    (ausloeser.closest(".btn-row, .today__rav-status") || ausloeser).after(zeile);
+    window.Meldungen.zeige(zeile, text, "danger");
+    zeile.scrollIntoView({ block: "nearest" });
+  }
+  // While it waits a button stays focusable, so the focus is not lost (aria-disabled, as «Behalten» in #546).
+  const wartet = knopf => knopf?.getAttribute("aria-disabled") === "true";
 
   /** A text of texte.js in the person's set, for uebersicht-logik.js. */
   const t = (schluessel, werte) => Texte.text(schluessel, satz, werte);
@@ -270,6 +289,7 @@
   }
 
   function zeige() {
+    fehlerWeg();  // the line belongs to a button of the drawing before
     const ohneAngaben = !grundlagen.lebenslauf && alle.length === 0;
     $("erststart").hidden = !ohneAngaben;
     $("steht-an").hidden = ohneAngaben;
@@ -292,16 +312,19 @@
   // Opening forms and Job-Room entries through the extension
 
   function askExtension(message, button, waiting) {
+    if (wartet(button)) return;
+    ausloeser = button;
+    fehlerWeg();
     if (!document.documentElement.dataset[EXTENSION_MARK]) {
-      meldung(Texte.t("Zum Ausfüllen im Browser braucht es die Erweiterung (siehe Einrichtung)."), "danger");
+      fehlerAmKnopf(Texte.t("Zum Ausfüllen im Browser braucht es die Erweiterung (siehe Einrichtung)."));
       return;
     }
-    if (button) button.disabled = true;
+    if (button) button.setAttribute("aria-disabled", "true");
     meldung(waiting);
     clearTimeout(answerTimer);
     answerTimer = setTimeout(() => {
-      meldung(Texte.t("Die Erweiterung antwortet nicht. Bitte sie neu laden und es nochmals versuchen."), "danger");
-      if (button) button.disabled = false;
+      fehlerAmKnopf(Texte.t("Die Erweiterung antwortet nicht. Bitte sie neu laden und es nochmals versuchen."));
+      if (button) button.removeAttribute("aria-disabled");
     }, ANSWER_TIMEOUT_MS);
     window.postMessage({ quelle: PAGE_SOURCE, ...message }, location.origin);
   }
@@ -328,16 +351,17 @@
 
   function fertig() {
     clearTimeout(answerTimer);
-    for (const knopf of document.querySelectorAll("#karte-knoepfe button, #auch-liste button, #rav-hinweis-knopf")) knopf.disabled = false;
+    for (const knopf of document.querySelectorAll("#karte-knoepfe button, #auch-liste button, #rav-hinweis-knopf")) knopf.removeAttribute("aria-disabled");
   }
 
   function showAnswer(answer) {
     if (answer && answer.laeuft) return;
     fertig();
     meldung("");
-    if (!answer || answer.fehler) meldung((answer && answer.fehler) || Texte.t("Die Erweiterung antwortet nicht."), "danger");
+    fehlerWeg();
+    if (!answer || answer.fehler) fehlerAmKnopf((answer && answer.fehler) || Texte.t("Die Erweiterung antwortet nicht."));
     else if (answer.berechtigung) meldung(Texte.t("Bitte im neuen Tab den Zugriff erlauben; danach geht es weiter."), "warning");
-    else if (answer.abgelehnt && answer.abgelehnt.length) meldung(abgelehnt(answer.abgelehnt), "danger");
+    else if (answer.abgelehnt && answer.abgelehnt.length) fehlerAmKnopf(abgelehnt(answer.abgelehnt));
     else if (answer.doppelt && answer.doppelt.length) zeigeDoppelt(answer.doppelt);
     else if (answer.geoeffnet) {
       const key = answer.geoeffnet === 1 ? "uebersicht.geoeffnet-eins" : "uebersicht.geoeffnet";
@@ -349,8 +373,9 @@
   function showRavAnswer(answer) {
     fertig();
     meldung("");
-    if (!answer || answer.fehler) meldung((answer && answer.fehler) || Texte.t("Die Erweiterung antwortet nicht."), "danger");
-    else if (answer.abgelehnt && answer.abgelehnt.length) meldung(abgelehnt(answer.abgelehnt), "danger");
+    fehlerWeg();
+    if (!answer || answer.fehler) fehlerAmKnopf((answer && answer.fehler) || Texte.t("Die Erweiterung antwortet nicht."));
+    else if (answer.abgelehnt && answer.abgelehnt.length) fehlerAmKnopf(abgelehnt(answer.abgelehnt));
     else if (answer.geoeffnet) {
       const key = answer.geoeffnet === 1 ? "uebersicht.jobroom-offen-eins" : "uebersicht.jobroom-offen";
       meldung(Texte.text(key, satz, { anzahl: answer.geoeffnet }), "success");
