@@ -2,7 +2,8 @@
 // input (#585): hover, clicks and Tab set :hover, :focus-within and :focus-visible as a person's input does, which a
 // script's click() or focus() does not. Only the browser started here is used, on its own port. Not a test.
 import { spawn } from 'node:child_process';
-import { existsSync, mkdtempSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync } from 'node:fs';
+import { rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -12,6 +13,10 @@ const CHROMES = [process.env.CHROME_PATH, '/Applications/Google Chrome.app/Conte
 export const CHROME = CHROMES.find((candidate) => candidate && existsSync(candidate));
 export const SKIP = CHROME ? false : 'no Chrome or Chromium on this computer';
 const START_TIMEOUT_MS = 20000;
+const CLOSE_TIMEOUT_MS = 10000;
+const CLOSE_ID = 0;  // the request ids of a page start at 1, so no page call waits for this answer
+const REMOVE_RETRIES = 5;
+const REMOVE_RETRY_MS = 100;
 const TAB = { key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 };
 
 export const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -39,6 +44,8 @@ export async function withPage(file, use, { width = 800, height = 900 } = {}) {
   const chrome = spawn(CHROME, ['--headless=new', '--no-sandbox', '--disable-gpu', '--no-first-run', '--hide-scrollbars',
     `--user-data-dir=${profile}`, '--remote-debugging-port=0', `--window-size=${width},${height}`, 'about:blank'],
   { stdio: ['ignore', 'ignore', 'pipe'] });
+  // 'close' comes once every process holding Chrome's stderr has ended, its helpers as well as the main one
+  const closed = new Promise((resolve) => chrome.once('close', resolve));
   let socket;
   try {
     socket = new WebSocket(await devtoolsUrl(chrome));
@@ -108,9 +115,21 @@ export async function withPage(file, use, { width = 800, height = 900 } = {}) {
     }
     return await use(page);
   } finally {
-    socket?.close();
-    chrome.kill();
-    await new Promise((resolve) => (chrome.exitCode !== null ? resolve() : chrome.once('exit', resolve)));
-    rmSync(profile, { recursive: true, force: true });
+    await quit(chrome, socket, closed);
+    await rm(profile, { recursive: true, force: true, maxRetries: REMOVE_RETRIES, retryDelay: REMOVE_RETRY_MS });
   }
+}
+
+/**
+ * Ends Chrome and waits for its helper processes too: on Linux they still wrote to the profile after the main process
+ * had ended, so removing it failed with ENOTEMPTY (#585). Browser.close lets Chrome shut its helpers down itself; a kill
+ * is only the fallback.
+ */
+async function quit(chrome, socket, closed) {
+  if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify({ id: CLOSE_ID, method: 'Browser.close' }));
+  else chrome.kill();
+  const fallback = setTimeout(() => chrome.kill('SIGKILL'), CLOSE_TIMEOUT_MS);
+  await Promise.race([closed, pause(2 * CLOSE_TIMEOUT_MS)]);
+  clearTimeout(fallback);
+  socket?.close();
 }
