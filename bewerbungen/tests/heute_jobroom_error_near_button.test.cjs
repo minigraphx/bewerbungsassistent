@@ -109,6 +109,10 @@ const script = (trigger, language, { extension = false, steps }) => `
     if (button && button.closest("[hidden]")) button = null;
   }
   if (!button) return report({ button: null });
+  // #587: the fonts load from disk in real time while the virtual clock runs ahead, so on a busy machine DM Sans could
+  // swap in after the alert was scrolled into view; scroll anchoring then moved the page 2 px and the alert out of view.
+  // A person never clicks before the fonts are in, so the page is measured as it stands then.
+  await document.fonts.ready;
   button.scrollIntoView({ block: "end" });
   await wait(50);
   button.focus();
