@@ -15,7 +15,10 @@
   const DECIDED = "data-layout";
   const CARD_FRAME_PX = 760;  // up to this frame width the rows are cards, as before #544
   const ROUNDING_PX = 0.5;
-  const COLUMN_CAP_PX = 240;  // wider than any column of dates, grade or status; text beyond it breaks inside a word
+  // A column needs at most this much: one wider holds a word too long to keep whole (an address, a long firm name),
+  // which then breaks inside itself instead of turning every row into a card. 240 px is wider than any column of
+  // dates, grade or status, and keeps the long words of jobs and firms whole («Versicherungsgesellschaft»: 186 px).
+  const COLUMN_CAP_PX = 240;
   const needed = new WeakMap();  // frame → the width its table needs, from the last measurement
   const widths = new WeakMap();  // frame → the width it was last decided for
 
@@ -68,7 +71,7 @@
     }).observe(frame);
   }
 
-  const api = { cards, update, watch };
+  const api = { COLUMN_CAP_PX, cards, update, watch };
   if (typeof module !== "undefined") module.exports = api;
   else root.TableCards = api;
 })(typeof window !== "undefined" ? window : globalThis);

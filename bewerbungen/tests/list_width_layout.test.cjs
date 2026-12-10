@@ -7,7 +7,8 @@
 "use strict";
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { SKIP, measure } = require("./list_page.cjs");
+const { SKIP, measure, measureWidths } = require("./list_page.cjs");
+const { COLUMN_CAP_PX } = require("../seiten/table-cards.js");
 
 const SUB_PIXEL = 0.5;
 const CARDS = "table-wrap--cards";
@@ -62,6 +63,17 @@ const firmen = (companies) => ({ page: "firmen.html", rows: companies.length,
   answers: { "/api/firmen": { firmen: companies, heute: "2026-12-09" }, "/api/suche/liste": { treffer: [] }, "*": {} } });
 const PAGES = { Bewerbungen: bewerbungen(APPLICATIONS), Firmen: firmen(COMPANIES) };
 const LONG_PAGES = { Bewerbungen: bewerbungen([...APPLICATIONS, LONG_APPLICATION]), Firmen: firmen([...COMPANIES, LONG_COMPANY]) };
+
+// Every width of one list in one language comes from one browser start, measured once for all tests that ask (#544)
+const measuredLists = new Map();
+function layoutsOf(setup, language, widths) {
+  const key = JSON.stringify([setup.answers, language, widths]);
+  if (!measuredLists.has(key)) {
+    measuredLists.set(key, measureWidths({ ...setup, language, widths, script: LAYOUT(setup.rows) }));
+  }
+  return measuredLists.get(key);
+}
+const layoutAt = (setup, language, width, widths) => layoutsOf(setup, language, widths)[widths.indexOf(width)];
 
 // The page's list once drawn: `rows` rows, the fonts loaded. Waits are timers: animation frames do not reliably run
 // in headless Chrome under a virtual time budget, a resize observer's callbacks do.
@@ -215,8 +227,7 @@ function assertHeaderLabels(measured, language) {
 }
 
 for (const [name, setup] of Object.entries(PAGES)) {
-  const layoutOf = (language, width, before = "") =>
-    measure({ ...setup, language, width, before, script: LAYOUT(setup.rows) });
+  const layoutOf = (language, width) => layoutAt(setup, language, width, WIDTHS);
 
   for (const language of LANGUAGES) {
     for (const width of WIDTHS) {
@@ -233,7 +244,7 @@ for (const [name, setup] of Object.entries(PAGES)) {
     for (const width of [1280, NARROWEST]) {
       test(`${name}, ${language} at ${width} px with an unbreakable name and an address: nothing overflows`, { skip: SKIP }, () => {
         const long = LONG_PAGES[name];
-        const measured = measure({ ...long, language, width, script: LAYOUT(long.rows) });
+        const measured = layoutAt(long, language, width, [1280, NARROWEST]);
         assertFits(measured, long.rows);
         // one long word wraps inside its cell instead of turning every row into a card (review of the build, M1)
         if (width === 1280) assert.equal(measured.cards, false, "a table at 1280 px despite the long name and address");
@@ -256,7 +267,7 @@ for (const [name, setup] of Object.entries(PAGES)) {
   });
 
   test(`${name}: the list is shown even when the layout script fails before it decides`, { skip: SKIP }, () => {
-    const measured = layoutOf("de", 1280, NO_OBSERVER);
+    const measured = measure({ ...setup, language: "de", width: 1280, before: NO_OBSERVER, script: LAYOUT(setup.rows) });
     assert.ok(measured.layout, "the frame is marked as decided");
     assert.equal(measured.visibility, "visible", "the list is not left hidden");
   });
@@ -267,14 +278,47 @@ test("Bewerbungen at a frame of about 880 px: a table while whole words fit, car
   // «Versicherungsgesellschaft» keeps its column wide enough that the table no longer fits; a shorter firm lets it fit
   const shortWords = APPLICATIONS.map((b) => (b.id === "daten" ? { ...b, firma: "Fiktiv Versicherung AG" } : b));
   for (const language of LANGUAGES) {
-    const wide = measure({ ...PAGES.Bewerbungen, language, width: FRAME_880, script: LAYOUT(APPLICATIONS.length) });
+    const wide = layoutAt(PAGES.Bewerbungen, language, FRAME_880, [FRAME_880]);
     const fits = bewerbungen(shortWords);
-    const narrow = measure({ ...fits, language, width: FRAME_880, script: LAYOUT(fits.rows) });
+    const narrow = layoutAt(fits, language, FRAME_880, [FRAME_880]);
     assert.equal(wide.cards, true, `cards in ${language}`);
     assert.equal(narrow.cards, false, `a table in ${language}`);
     assertFits(wide, APPLICATIONS.length);
     assertFits(narrow, fits.rows);
   }
+});
+
+// The title column with one word in it, measured as table-cards.js does, and whether the list is cards in a frame of
+// each width: just under and over what the table needs with the word counted whole, and with it counted as the cap
+const AROUND_THE_CAP = `
+(async () => {${drawn(APPLICATIONS.length + 1)}
+  wrap.classList.remove("${CARDS}");
+  wrap.classList.add("table-wrap--measuring");
+  const table = wrap.querySelector("table").getBoundingClientRect().width;
+  const column = wrap.querySelector("thead th:nth-child(2)").getBoundingClientRect().width;
+  wrap.classList.remove("table-wrap--measuring");
+  const cardsAt = (width) => {
+    wrap.style.width = width + "px";
+    wrap.style.width = (2 * width - wrap.clientWidth) + "px";
+    resized();
+    return wrap.classList.contains("${CARDS}");
+  };
+  const capped = table - Math.max(0, column - ${COLUMN_CAP_PX});
+  report({ column, whole: [cardsAt(table - 5), cardsAt(table + 5)], capped: [cardsAt(capped - 5), cardsAt(capped + 5)] });
+})();`;
+const WORD_UNDER_CAP = "Netzinfrastrukturplanungsleiterin";
+const WORD_OVER_CAP = "Netzinfrastrukturplanungsleitungen";
+const aroundTheCap = (word) => measure({ ...bewerbungen([...APPLICATIONS, { id: "wort", firma: "Muster AG", stelle: word, ort: "Bern",
+  status: "Gemerkt", eingetragen_am: "2026-12-08" }]), language: "de", width: 1280, before: RECORDED_OBSERVERS, script: AROUND_THE_CAP });
+
+test(`Bewerbungen: a word just under the ${COLUMN_CAP_PX} px cap counts whole, one just over it counts as the cap`, { skip: SKIP }, () => {
+  const under = aroundTheCap(WORD_UNDER_CAP);
+  assert.ok(under.column > COLUMN_CAP_PX - 15 && under.column < COLUMN_CAP_PX, `the column is just under the cap (${under.column} px)`);
+  assert.deepEqual(under.whole, [true, false], "cards 5 px under the table's whole width, a table 5 px over it");
+  const over = aroundTheCap(WORD_OVER_CAP);
+  assert.ok(over.column > COLUMN_CAP_PX && over.column < COLUMN_CAP_PX + 15, `the column is just over the cap (${over.column} px)`);
+  assert.deepEqual(over.capped, [true, false], "cards 5 px under the width with the column at the cap, a table 5 px over it");
+  assert.equal(over.whole[0], false, "a table although the frame is narrower than the word kept whole would need");
 });
 
 test("Bewerbungen: a ticked row shows as one tinted card", { skip: SKIP }, () => {

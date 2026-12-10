@@ -87,6 +87,20 @@ const NARROW_FRAME = (page, width) => `<!doctype html><body style="margin:0">
   <script>addEventListener("message", (e) => { const out = document.createElement("pre"); out.id = "measured";
     out.textContent = e.data; document.body.append(out); });</script></body>`;
 
+// One frame per width, each the page's viewport at that width; the measured values come back as one list in order
+const FRAMES = (page, widths) => `<!doctype html><body style="margin:0">
+  ${widths.map((width) => `<iframe src="${page}" style="display:block;border:0;width:${width}px;height:1200px"></iframe>`).join("\n")}
+  <script>
+    const frames = [...document.querySelectorAll("iframe")];
+    const measured = frames.map(() => undefined);
+    addEventListener("message", (e) => {
+      measured[frames.findIndex((frame) => frame.contentWindow === e.source)] = JSON.parse(e.data);
+      if (measured.includes(undefined)) return;
+      const out = document.createElement("pre"); out.id = "measured"; out.textContent = JSON.stringify(measured);
+      document.body.append(out);
+    });
+  </script></body>`;
+
 /** The page as one file: styles inline with the fonts on disk, its scripts with the stand-in App, `script` last. */
 function pageHtml(page, language, answers, script, before) {
   const html = read(page);
@@ -101,27 +115,53 @@ function pageHtml(page, language, answers, script, before) {
     .replace(/<script\b[\s\S]*?<\/script>\s*/g, "").replace("</body>", () => `${body}</body>`);
 }
 
-/**
- * What `script` hands to `report` for `page` with `hash` (like "#alle") in `language`, laid out `width` CSS px wide;
- * `before` runs ahead of the page's scripts.
- */
-function measure({ page, hash = "", language, width, answers, script, before = "" }) {
+/** Runs headless Chrome on `file` in a window `width` px wide and returns what the page wrote into pre#measured. */
+function dumped(folder, file, width, suffix = "") {
+  const run = spawnSync(CHROME, ["--headless=new", "--no-sandbox", "--disable-gpu", "--hide-scrollbars", "--no-first-run",
+    `--user-data-dir=${path.join(folder, "profile")}`, "--allow-file-access-from-files",
+    `--window-size=${Math.max(width, MIN_WINDOW_PX)},1200`, "--virtual-time-budget=10000", "--dump-dom",
+    `${pathToFileURL(file).href}${suffix}`], { encoding: "utf8", timeout: 60000 });
+  const found = /<pre id="measured">([\s\S]*?)<\/pre>/.exec(run.stdout || "");
+  assert.ok(found, `the page measured nothing: ${run.stderr}`);
+  return JSON.parse(found[1].replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&"));
+}
+
+/** `page` with the stand-in server and `script` in a fresh folder, handed to `run(folder)`; the folder goes after. */
+function inFolder({ page, language, answers, script, before = "" }, run) {
   const folder = fs.mkdtempSync(path.join(os.tmpdir(), "list-page-"));
   try {
     fs.writeFileSync(path.join(folder, page), pageHtml(page, language, answers, script, before));
-    const narrow = width < MIN_WINDOW_PX;
-    const file = path.join(folder, narrow ? "frame.html" : page);
-    if (narrow) fs.writeFileSync(file, NARROW_FRAME(page + hash, width));
-    const run = spawnSync(CHROME, ["--headless=new", "--no-sandbox", "--disable-gpu", "--hide-scrollbars", "--no-first-run",
-      `--user-data-dir=${path.join(folder, "profile")}`, "--allow-file-access-from-files",
-      `--window-size=${Math.max(width, MIN_WINDOW_PX)},1200`, "--virtual-time-budget=10000", "--dump-dom",
-      `${pathToFileURL(file).href}${narrow ? "" : hash}`], { encoding: "utf8", timeout: 60000 });
-    const found = /<pre id="measured">([\s\S]*?)<\/pre>/.exec(run.stdout || "");
-    assert.ok(found, `the page measured nothing: ${run.stderr}`);
-    return JSON.parse(found[1].replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&"));
+    return run(folder);
   } finally {
     fs.rmSync(folder, { recursive: true, force: true });
   }
 }
 
-module.exports = { SKIP, measure };
+/**
+ * What `script` hands to `report` for `page` with `hash` (like "#alle") in `language`, laid out `width` CSS px wide;
+ * `before` runs ahead of the page's scripts.
+ */
+function measure(setup) {
+  const { page, hash = "", width } = setup;
+  return inFolder(setup, (folder) => {
+    if (width >= MIN_WINDOW_PX) return dumped(folder, path.join(folder, page), width, hash);
+    const file = path.join(folder, "frame.html");
+    fs.writeFileSync(file, NARROW_FRAME(page + hash, width));
+    return dumped(folder, file, width);
+  });
+}
+
+/**
+ * The same for each of `widths` in one browser, each width a frame of the page as for a narrow one, so a test of
+ * several widths starts Chrome once (#544). The values come in the order of `widths`.
+ */
+function measureWidths(setup) {
+  const { page, hash = "", widths } = setup;
+  return inFolder(setup, (folder) => {
+    const file = path.join(folder, "frames.html");
+    fs.writeFileSync(file, FRAMES(page + hash, widths));
+    return dumped(folder, file, Math.max(...widths));
+  });
+}
+
+module.exports = { SKIP, measure, measureWidths };
