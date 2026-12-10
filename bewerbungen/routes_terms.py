@@ -220,6 +220,7 @@ def _outcome(text: str, changes: tuple) -> dict:
     now = term_moves.after(before, moves, tuple(gone))
     return {"endstand": after.as_dict(), "entfaellt": gone,
             "nischen": term_moves.niche_view(before, now), "nur_zeilen": term_moves.limit_view(before, now),
+            "portal_namen": search_plan.PORTAL_NAMES,
             "grenzen": term_changes.limits(current, after, term_changes.places_factor(text), len(moves))}
 
 

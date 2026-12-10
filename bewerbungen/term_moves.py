@@ -58,18 +58,23 @@ def checked_portals(value: object, term: str, placement: Placement) -> tuple[str
     return None if set(now) == set(portals) else portals
 
 
+def _named(portals: tuple[str, ...]) -> str:
+    """As the page names them (#553), «jobs.ch, Job-Room»; what is written to the profile keeps the keys."""
+    return ", ".join(map(search_plan.portal_name, portals))
+
+
 def sentence(kind: str, term: str, into: str = "", portals: tuple[str, ...] = ()) -> str:
     """A T (#425): the page says it in the app language; term and portal names stay as written."""
     if kind == MERGE:
         return T(MERGE_SENTENCE, term=term, into=into)
     if kind == NICHE:
         return T(NICHE_SENTENCE, term=term)
-    return T(LIMIT_SENTENCE, term=term, portals=", ".join(portals))
+    return T(LIMIT_SENTENCE, term=term, portals=_named(portals))
 
 
 def word(kind: str, portals: tuple[str, ...]) -> str:
     """The word on the one switch of a move, when it is on."""
-    return T(NICHE_WORD) if kind == NICHE else T(LIMIT_WORD, portale=", ".join(portals))
+    return T(NICHE_WORD) if kind == NICHE else T(LIMIT_WORD, portale=_named(portals))
 
 
 def moved(text: str, kind: str, term: str, portals: tuple[str, ...]) -> str:

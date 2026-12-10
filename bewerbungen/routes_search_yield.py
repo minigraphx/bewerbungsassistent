@@ -53,7 +53,7 @@ def yield_of_search(k, parameter, body):
     # G110: required words are a job search's only
     unrelated = search_yield.unrelated(runs, terms) if kind != search_plan.KIND_APPRENTICESHIP else []
     return json_antwort({"art": kind, **result, "titelfilter": _title_examples(k, runs, kind), "ohne_pflichtbezug": unrelated,
-                         "nischen_remote": _niche_remote(k)})
+                         "nischen_remote": _niche_remote(k), "portal_namen": search_plan.PORTAL_NAMES})
 
 
 GET = {"/api/suche/ertrag": yield_of_search}

@@ -268,9 +268,9 @@ def test_the_moves_of_a_proposal_speak_the_app_language(catalog):
 
     assert [said(term_changes.sentence(c), catalog, "fr") for c in (niche, limit)] == [
         f"Déplacer «{NBSP}Lernatelier{NBSP}» vers les niches (chercher sans lieu)",
-        f"Ne chercher «{NBSP}Datenpfleger{NBSP}» que sur job-room, jobs.ch"]
+        f"Ne chercher «{NBSP}Datenpfleger{NBSP}» que sur Job-Room, jobs.ch"]
     assert [said(term_changes.sentence(c), catalog, "en") for c in (niche, limit)] == [
-        "Move “Lernatelier” to the niches (search without a place)", "Search “Datenpfleger” only on job-room, jobs.ch"]
+        "Move “Lernatelier” to the niches (search without a place)", "Search “Datenpfleger” only on Job-Room, jobs.ch"]
 
 
 def test_the_limits_of_a_choice_take_the_singular_for_one_and_name_the_area(catalog):
@@ -325,8 +325,8 @@ def test_a_limited_line_keeps_its_german_label_in_french(catalog):
 
     assert found, "the term in the core list and in the «Nur» line is a pair"
     french = said(found[0]["text"], catalog, "fr")
-    assert f"dans la ligne «{NBSP}Nur job-room{NBSP}»" in french
-    assert "Nur job-room" in said(found[0]["optionen"][1]["knopf"], catalog, "en")
+    assert f"dans la ligne «{NBSP}Nur Job-Room{NBSP}»" in french
+    assert "Nur Job-Room" in said(found[0]["optionen"][1]["knopf"], catalog, "en")
 
 
 def test_the_pair_routes_refuse_in_the_app_language(started, preview):

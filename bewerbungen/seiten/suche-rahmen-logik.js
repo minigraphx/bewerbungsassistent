@@ -80,12 +80,13 @@
 
   /**
    * The closed card's line: per portal with its own line, where it searches instead of Wohnort and Kantone; the parts of
-   * a «·» line (#342).
+   * a «·» line (#342). `namen`: `portal_namen` of /api/suche/rahmen (#553), «Job-Room»; else the key.
    */
-  const proPortalText = liste => (Array.isArray(liste) ? liste : [])
+  const portalName = (portal, namen) => (namen && Object.prototype.hasOwnProperty.call(namen, portal) ? namen[portal] : portal);
+  const proPortalText = (liste, namen) => (Array.isArray(liste) ? liste : [])
     .map(eintrag => (eintrag.vorsatz
-      ? Texte.t("{portal}: {vorsatz} {orte}", { portal: eintrag.portal, vorsatz: eintrag.vorsatz, orte: eintrag.orte.join(", ") })
-      : Texte.t("{portal}: {orte}", { portal: eintrag.portal, orte: eintrag.orte.join(", ") })));
+      ? Texte.t("{portal}: {vorsatz} {orte}", { portal: portalName(eintrag.portal, namen), vorsatz: eintrag.vorsatz, orte: eintrag.orte.join(", ") })
+      : Texte.t("{portal}: {orte}", { portal: portalName(eintrag.portal, namen), orte: eintrag.orte.join(", ") })));
 
   /**
    * The canton boxes (#449): with names, as French and English get them, each name with its code after it, sorted as
