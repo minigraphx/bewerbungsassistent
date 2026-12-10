@@ -537,7 +537,7 @@ test('a 403 without the app\'s proof of parting keeps the pairing, from a rogue 
 
 test('every request to the app comes from the service worker, never from a content script', () => {
   const manifest = JSON.parse(readFileSync(new URL('../manifest.json', import.meta.url), 'utf8'));
-  const scripts = manifest.content_scripts.flatMap((entry) => entry.js);
+  const scripts = manifest.content_scripts.flatMap((entry) => entry.js ?? []);
   for (const file of scripts) {
     const source = readFileSync(new URL(`../${file}`, import.meta.url), 'utf8');
     assert.doesNotMatch(source, /\bfetch\s*\(|XMLHttpRequest|WebSocket|EventSource/, file);
