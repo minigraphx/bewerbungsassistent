@@ -665,6 +665,8 @@ th[aria-sort="descending"] .table__sort::after { content: "↓"; }
 .copy-row__value { padding: 6px var(--space-2); border-radius: var(--radius-sm); background: var(--surface-subtle); overflow-wrap: anywhere; }
 .copy-row__value:empty::before { content: "leer"; color: var(--text-muted); font-style: italic; }
 .copy-row .btn[data-copied] { border-color: var(--success); color: var(--success); }
+/* The one feedback line of «Kopieren», under the row copied last and across the grid (#570) */
+.copy-row > .copy-list__feedback { grid-column: 1 / -1; margin: 0; }
 /* The code to connect the extension (#470, step 16): a plain box on the left, the code large in monospace */
 .connect-code-host { margin: var(--space-3) 0; }
 .connect-code { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); margin-bottom: var(--space-2); padding: var(--space-3) var(--space-4); border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface-subtle); }
@@ -898,6 +900,8 @@ label.check input { margin-top: 3px; }
   /* the row gap beside Copy too: with Kopieren at 380 px it leaves a domain like beispiel-energie.example whole */
   .copy-list { grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--space-2); }
   .copy-list .copy-row dt { grid-column: 1 / -1; }
+  /* a little more room below the copy line than above, so it reads as part of the row pressed (UI/UX on #570) */
+  .copy-row > .copy-list__feedback { margin-bottom: var(--space-1); }
 }
 .facts { display: grid; grid-template-columns: auto 1fr; gap: 4px var(--space-3); margin: 0; font-size: 14px; line-height: 20px; }
 .facts dt { color: var(--text-muted); }

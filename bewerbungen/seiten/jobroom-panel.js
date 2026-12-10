@@ -32,13 +32,17 @@
 
   /**
    * The row of one field: `wert` is { text, gloss } or null when the application lacks it, then `missing` stands in the
-   * box and there is nothing to copy. `onCopy` gets the stored text, never what the box shows.
+   * box and there is nothing to copy. `onCopy` gets the stored text, never what the box shows, then the button and its
+   * row. Copy shows `copyLabel` and is named `copyName`, which names the field («Datum kopieren», #570).
    */
-  function row(el, { key, name, wert, missing, copyLabel, onCopy }) {
-    const valueLine = wert?.text ? [el("span", { class: "copy-row__value" }, ...shown(el, key, wert.text), ...meaning(el, wert.gloss)),
-      el("button", { type: "button", class: "btn btn--sm", onclick: () => onCopy(wert.text) }, copyLabel)]
+  function row(el, { key, name, wert, missing, copyLabel, copyName = copyLabel, onCopy }) {
+    let line = null;
+    const copy = wert?.text ? el("button", { type: "button", class: "btn btn--sm", "aria-label": copyName,
+      onclick: () => onCopy(wert.text, copy, line) }, copyLabel) : null;
+    const valueLine = copy ? [el("span", { class: "copy-row__value" }, ...shown(el, key, wert.text), ...meaning(el, wert.gloss)), copy]
       : [el("span", { class: "copy-row__value copy-row__value--missing" }, missing)];
-    return el("div", { class: "copy-row" }, el("dt", {}, name), el("dd", {}, ...valueLine));
+    line = el("div", { class: "copy-row" }, el("dt", {}, name), el("dd", {}, ...valueLine));
+    return line;
   }
 
   const panel = { breakParts, row };

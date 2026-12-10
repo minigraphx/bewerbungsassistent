@@ -83,9 +83,10 @@
    * Show `inhalt` (text, node or a list of both) in `element`. `stufe`: ok/success, hinweis/warning, fehler/danger
    * or empty. `aktion`: {text, ausfuehren} for a button that does something and then clears the message; `aktionen`
    * a list of them (#438). `input`: the field or fields the message is about, or an element around them; the message
-   * then is an input error.
+   * then is an input error. `zurueck`: the button the message is about; closing it with × puts the focus back there,
+   * since the × itself goes away and the focus would drop to the page (#570).
    */
-  function zeige(element, inhalt, stufe = "", { aktion = null, aktionen = [], input = null } = {}) {
+  function zeige(element, inhalt, stufe = "", { aktion = null, aktionen = [], input = null, bleiben = false, zurueck = null } = {}) {
     leere(element);
     const teile = (Array.isArray(inhalt) ? inhalt : [inhalt]).filter(t => t !== null && t !== undefined && t !== "");
     if (!teile.length) return;
@@ -96,11 +97,12 @@
     element.append(text);
     setzeStufe(element, level);
     const knoepfe = [aktion, ...aktionen].filter(Boolean);
-    const bleibt = BLEIBEN.has(level) || knoepfe.length > 0;
+    // `bleiben`: a line that must not fade, as the copy line of the Job-Room panel, whose rows would jump (#570)
+    const bleibt = bleiben || BLEIBEN.has(level) || knoepfe.length > 0;
     knoepfe.forEach(a => element.append(knopf(element, a.text, () => { leere(element); a.ausfuehren(); })));
     if (bleibt) {
       element.classList.add("status--closable");
-      element.append(knopf(element, "×", () => leere(element), schliessenText()));
+      element.append(knopf(element, "×", () => { leere(element); zurueck?.focus(); }, schliessenText()));
     } else {
       ausblendenSpaeter(element, zustand(element));
     }

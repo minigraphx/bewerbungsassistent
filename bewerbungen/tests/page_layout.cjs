@@ -17,6 +17,11 @@ const CHROME = CHROMES.find((candidate) => candidate && fs.existsSync(candidate)
 const SKIP = CHROME ? false : "no Chrome or Chromium on this computer";
 // Headless Chrome keeps its window at least 500 px wide: a narrower page is laid out in a frame of that width.
 const MIN_WINDOW_PX = 500;
+// Tall enough that a page is measured whole; a test of what fits on screen passes its own height
+const WINDOW_HEIGHT_PX = 2400;
+const VIRTUAL_TIME_MS = 5000;
+// The dumped page holds the test's inline script; a page with all its scripts and a catalog runs past the default 1 MB
+const DUMP_BUFFER_BYTES = 64 * 1024 * 1024;
 // A class that stands in for :hover, which a page without a pointer never gets
 const HOVER_CLASS = "hover-probe";
 
@@ -60,8 +65,11 @@ function pageHtml(page, script) {
     .replace("</body>", () => `<script>(async () => {${HELPERS}\n${script}\n})();</script></body>`);
 }
 
-/** What the test's script reports for `page` laid out `width` px wide. */
-function measure(page, width, script) {
+/**
+ * What the test's script reports for `page` laid out `width` px wide, in a window `height` px tall, within `budget` ms of
+ * virtual time (timers run at once, so a test can let a long timeout pass).
+ */
+function measure(page, width, script, { height = WINDOW_HEIGHT_PX, budget = VIRTUAL_TIME_MS } = {}) {
   const folder = fs.mkdtempSync(path.join(os.tmpdir(), "page-layout-"));
   try {
     fs.writeFileSync(path.join(folder, page), pageHtml(page, script));
@@ -70,11 +78,12 @@ function measure(page, width, script) {
     if (narrow) fs.writeFileSync(file, NARROW_FRAME(page, width));
     const run = spawnSync(CHROME, ["--headless=new", "--no-sandbox", "--disable-gpu", "--hide-scrollbars", "--no-first-run",
       `--user-data-dir=${path.join(folder, "profile")}`, "--allow-file-access-from-files",
-      `--window-size=${Math.max(width, MIN_WINDOW_PX)},2400`, "--virtual-time-budget=5000", "--dump-dom", pathToFileURL(file).href],
-    { encoding: "utf8", timeout: 60000 });
+      `--window-size=${Math.max(width, MIN_WINDOW_PX)},${height}`, `--virtual-time-budget=${budget}`, "--dump-dom", pathToFileURL(file).href],
+    { encoding: "utf8", timeout: 60000, maxBuffer: DUMP_BUFFER_BYTES });
     const found = /<pre id="measured">([\s\S]*?)<\/pre>/.exec(run.stdout || "");
     assert.ok(found, `${page} measured nothing: ${run.stderr}`);
-    return JSON.parse(found[1].replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&"));
+    // A page script that keeps running (nobr.js) may wrap words of the report in spans; its own «<» comes as &lt;
+    return JSON.parse(found[1].replace(/<[^>]*>/g, "").replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&nbsp;/g, "\u00a0").replace(/&amp;/g, "&"));
   } finally {
     fs.rmSync(folder, { recursive: true, force: true });
   }
