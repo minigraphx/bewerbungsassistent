@@ -209,7 +209,7 @@ test('progress lines for running, finished and failed runs', () => {
     /jobs.ch: suche „Python“, Seite 2/);
   const done = describeRun({ zustand: 'fertig', ergebnis: { portale: { 'jobs.ch': { treffer: 4, neu: 2, problem: '' },
     ictjobs: { treffer: 0, neu: 0, problem: 'kaputt' } }, hinweise: [] } });
-  assert.equal(done.step, 'Fertig: 2 neue Treffer.');
+  assert.equal(done.step, `Fertig: 2${String.fromCharCode(0xa0)}neue Treffer.`);
   assert.deepEqual(done.portals.map((p) => p.problem), [false, true]);
   assert.equal(describeRun({ zustand: 'fehler', fehler: 'App fehlt' }).step, 'App fehlt');
 });

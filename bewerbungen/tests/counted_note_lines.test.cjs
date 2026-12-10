@@ -78,10 +78,11 @@ test("a line of counted notes alone is a warning, a portal not searched stays an
   assert.deepEqual(levels.map(({ text }) => text), linesOf("de", portals));
 });
 
-// UI/UX on #556 (M2): one ad is «Inserat», more are «Inserate»; fr and en were right already
+// UI/UX on #556 (M2): one ad is «Inserat», more are «Inserate»; fr and en were right already. Since #557 a no-break
+// space keeps the count with its word in German too
 test("de: one ad without readable text is «1 Inserat», two are «2 Inserate»", () => {
-  assert.deepEqual(sentencesOf("de", [{ code: "ohne-text", anzahl: 1 }]), ["1 Inserat ohne lesbaren Text."]);
-  assert.deepEqual(sentencesOf("de", [{ code: "ohne-text", anzahl: 2 }]), ["2 Inserate ohne lesbaren Text."]);
+  assert.deepEqual(sentencesOf("de", [{ code: "ohne-text", anzahl: 1 }]), [`1${String.fromCharCode(0xa0)}Inserat ohne lesbaren Text.`]);
+  assert.deepEqual(sentencesOf("de", [{ code: "ohne-text", anzahl: 2 }]), [`2${String.fromCharCode(0xa0)}Inserate ohne lesbaren Text.`]);
   assert.deepEqual(sentencesOf("fr", [{ code: "ohne-text", anzahl: 1 }]), [`1${String.fromCharCode(0xa0)}annonce sans texte lisible.`]);
   assert.deepEqual(sentencesOf("en", [{ code: "ohne-text", anzahl: 1 }]), [`1${String.fromCharCode(0xa0)}ad without readable text.`]);
 });
