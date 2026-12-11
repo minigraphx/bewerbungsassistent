@@ -71,7 +71,7 @@ def test_the_features_live_in_one_table_with_a_sentence_each():
 def test_the_status_names_each_feature_and_the_route_changes_them_with_drafts(server):  # noqa: F811
     daten = server.kontext.daten
     before = json.loads(get_status(server))
-    assert before["ki_einstellungen"] == {"modus": "an", "ausgeschaltet": []}
+    assert before["ki_einstellungen"] == {"modus": "an", "ausgeschaltet": [], "benutzerdefiniert_gespeichert": False}
     assert before["funktionen"] == {key: True for key in ai_settings.KEYS}
 
     status, answer = post(server, "/api/ki/einstellungen", {"modus": "benutzerdefiniert", "ausgeschaltet": ["fragen"]})
@@ -88,8 +88,78 @@ def test_off_keeps_the_custom_list_for_later(server):  # noqa: F811
 
     answer = json.loads(get_status(server))
 
-    assert answer["ki_einstellungen"] == {"modus": "aus", "ausgeschaltet": ["fragen"]}
+    assert answer["ki_einstellungen"] == {"modus": "aus", "ausgeschaltet": ["fragen"], "benutzerdefiniert_gespeichert": True}
     assert not any(answer["funktionen"].values())
+
+
+# «Benutzerdefiniert» never changes a feature silently (#598)
+
+
+def _choose(server, body):  # noqa: F811
+    status, answer = post(server, "/api/ki/einstellungen", body)
+    assert status == 200, answer
+    return answer
+
+
+def _off(answer):
+    return [key for key, on in answer["funktionen"].items() if not on]
+
+
+def test_custom_chosen_for_the_first_time_starts_from_on_with_every_feature_on(server):  # noqa: F811
+    answer = _choose(server, {"modus": "benutzerdefiniert"})
+
+    assert answer["ki_einstellungen"]["modus"] == "benutzerdefiniert" and _off(answer) == []
+    assert answer["ki_einstellungen"]["benutzerdefiniert_gespeichert"] is True
+
+
+def test_custom_chosen_for_the_first_time_starts_from_off_with_every_feature_off(server):  # noqa: F811
+    _choose(server, {"modus": "aus"})
+
+    answer = _choose(server, {"modus": "benutzerdefiniert"})
+
+    assert answer["ki_einstellungen"]["modus"] == "benutzerdefiniert" and _off(answer) == list(ai_settings.KEYS)
+
+
+def test_custom_chosen_again_brings_back_the_saved_set(server):  # noqa: F811
+    _choose(server, {"modus": "benutzerdefiniert", "ausgeschaltet": ["fragen", "bewerten"]})
+    _choose(server, {"modus": "an"})
+    assert _off(json.loads(get_status(server))) == []
+
+    answer = _choose(server, {"modus": "benutzerdefiniert"})
+
+    assert sorted(_off(answer)) == ["bewerten", "fragen"]
+
+
+def test_on_or_off_without_a_custom_choice_writes_no_list(server):  # noqa: F811
+    _choose(server, {"modus": "aus"})
+
+    stored = yaml.safe_load((server.kontext.daten / ai_settings.FILE).read_text(encoding="utf-8"))
+
+    assert stored == {"modus": "aus"}
+    assert json.loads(get_status(server))["ki_einstellungen"]["benutzerdefiniert_gespeichert"] is False
+
+
+def test_on_or_off_keeps_the_saved_set_in_the_file(server):  # noqa: F811
+    _choose(server, {"modus": "benutzerdefiniert", "ausgeschaltet": ["fragen"]})
+
+    _choose(server, {"modus": "an"})
+
+    stored = yaml.safe_load((server.kontext.daten / ai_settings.FILE).read_text(encoding="utf-8"))
+    assert stored == {"modus": "an", "ausgeschaltet": ["fragen"]}
+
+
+def test_a_file_of_436_with_its_list_reads_as_before(tmp_path):
+    (tmp_path / ai_settings.FILE).write_text(yaml.safe_dump({"modus": "an", "ausgeschaltet": []}), encoding="utf-8")
+
+    setting = ai_settings.load(tmp_path)
+
+    assert setting.mode == ai_settings.ON and all(setting.enabled(key) for key in ai_settings.KEYS)
+
+
+def test_on_switches_on_all_nine_features_questions_included(tmp_path):
+    # Andy, 11.12.2026: «An» is every feature, «Fragen an die KI» too; ON_LEAVES_OFF is the one place to change that
+    assert ai_settings.ON_LEAVES_OFF == ()
+    assert ai_settings.load(tmp_path).enabled(ai_settings.QUESTIONS)
 
 
 @pytest.mark.parametrize("body", [{}, {"modus": "vielleicht"}, {"modus": "benutzerdefiniert", "ausgeschaltet": ["raten"]},

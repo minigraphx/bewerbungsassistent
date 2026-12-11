@@ -765,5 +765,90 @@
   "In den Einstellungen ist die KI für Fragen an die KI ausgeschaltet.": {"fr": "Dans les paramètres, l'IA est désactivée pour les questions à l'IA.", "en": "In the settings, the AI is turned off for questions to the AI."},
   "In den Einstellungen ist die KI für das Vorbefüllen von Meine Angaben ausgeschaltet.": {"fr": "Dans les paramètres, l'IA est désactivée pour le préremplissage de Mes informations.", "en": "In the settings, the AI is turned off for prefilling My details."},
   "Bitte wählen: An, Aus oder Benutzerdefiniert.": {"fr": "Veuillez choisir\u00a0: activée, désactivée ou personnalisée.", "en": "Please choose: on, off or custom."},
-  "Diese Funktion der KI kennt die App nicht.": {"fr": "L'app ne connaît pas cette fonction de l'IA.", "en": "The app does not know this AI feature."}
+  "Diese Funktion der KI kennt die App nicht.": {"fr": "L'app ne connaît pas cette fonction de l'IA.", "en": "The app does not know this AI feature."},
+  "KI verwenden": {"fr": "Utiliser l'IA", "en": "Use the AI"},
+  "An": {"fr": "Activée", "en": "On"},
+  "Aus": {"fr": "Désactivée", "en": "Off"},
+  "Benutzerdefiniert": {"fr": "Personnalisée", "en": "Custom"},
+  "Die KI hilft überall, wo die App sie anbietet.": {"fr": "L'IA aide partout où l'app la propose.", "en": "The AI helps wherever the app offers it."},
+  "Es geht nichts an die KI, und es entstehen keine KI-Kosten. Die App funktioniert ohne sie.": {"fr": "Rien ne va à l'IA, et il n'y a aucun coût d'IA. L'app fonctionne sans elle.", "en": "Nothing goes to the AI, and there are no AI costs. The app works without it."},
+  "texte:einstellungen.ki-benutzerdefiniert": {
+    "fr": {
+      "sie": "Vous choisissez sous «\u00a0Avancé\u00a0» quelles fonctions utilisent l'IA.",
+      "du": "Tu choisis sous «\u00a0Avancé\u00a0» quelles fonctions utilisent l'IA."
+    },
+    "en": {"sie": "You choose under “Advanced” which features use the AI."}
+  },
+  "texte:einstellungen.ki-einwilligung-fehlt": {
+    "fr": {
+      "sie": "Avant la première demande à l'IA, l'app vous demande votre consentement.",
+      "du": "Avant la première demande à l'IA, l'app te demande ton consentement."
+    },
+    "en": {"sie": "Before the first request to the AI, the app asks for your consent."}
+  },
+  "texte:einstellungen.ki-einwilligung-bleibt": {
+    "fr": {
+      "sie": "Le consentement reste valable\u00a0; vous pouvez le retirer dans la carte «\u00a0Consentement\u00a0».",
+      "du": "Le consentement reste valable\u00a0; tu peux le retirer dans la carte «\u00a0Consentement\u00a0»."
+    },
+    "en": {"sie": "Your consent stays in place; you can withdraw it in the card “Consent”."}
+  },
+  "Funktionen wählen": {"fr": "Choisir les fonctions", "en": "Choose features"},
+  "0 von {gesamt} Funktionen an.": {"fr": "0 fonction sur {gesamt} activée.", "en": "0 of {gesamt} features on."},
+  "1 von {gesamt} Funktionen an.": {"fr": "1 fonction sur {gesamt} activée.", "en": "1 of {gesamt} features on."},
+  "{anzahl} von {gesamt} Funktionen an.": {"fr": "{anzahl} fonctions sur {gesamt} activées.", "en": "{anzahl} of {gesamt} features on."},
+  "KI an: alle Funktionen.": {"fr": "IA activée\u00a0: toutes les fonctions.", "en": "AI on: all features."},
+  "KI aus: Es geht nichts mehr an die KI.": {"fr": "IA désactivée\u00a0: plus rien ne va à l'IA.", "en": "AI off: nothing goes to the AI any more."},
+  "Benutzerdefiniert: 0 von {gesamt} Funktionen an.": {"fr": "Personnalisée\u00a0: 0 fonction sur {gesamt} activée.", "en": "Custom: 0 of {gesamt} features on."},
+  "Benutzerdefiniert: 1 von {gesamt} Funktionen an.": {"fr": "Personnalisée\u00a0: 1 fonction sur {gesamt} activée.", "en": "Custom: 1 of {gesamt} features on."},
+  "Benutzerdefiniert: {anzahl} von {gesamt} Funktionen an.": {"fr": "Personnalisée\u00a0: {anzahl} fonctions sur {gesamt} activées.", "en": "Custom: {anzahl} of {gesamt} features on."},
+  "«{funktion}» ist an.": {"fr": "La fonction «\u00a0{funktion}\u00a0» est activée.", "en": "“{funktion}” is on."},
+  "«{funktion}» ist aus.": {"fr": "La fonction «\u00a0{funktion}\u00a0» est désactivée.", "en": "“{funktion}” is off."},
+  "Benutzerdefiniert: «{funktion}» ist an.": {"fr": "Personnalisée\u00a0: la fonction «\u00a0{funktion}\u00a0» est activée.", "en": "Custom: “{funktion}” is on."},
+  "Benutzerdefiniert: «{funktion}» ist aus.": {"fr": "Personnalisée\u00a0: la fonction «\u00a0{funktion}\u00a0» est désactivée.", "en": "Custom: “{funktion}” is off."},
+  "KI-Funktionen": {"fr": "Fonctions de l'IA", "en": "AI features"},
+  "Suche verbessern": {"fr": "Améliorer la recherche", "en": "Improving the search"},
+  "Stellen bewerten": {"fr": "Évaluer des offres", "en": "Rating jobs"},
+  "Entwürfe für Anschreiben und Dossier": {"fr": "Brouillons de lettre et de dossier", "en": "Drafts of cover letter and dossier"},
+  "Vorschläge für den Lebenslauf": {"fr": "Suggestions pour le CV", "en": "Suggestions for the CV"},
+  "texte:einstellungen.ki-vorbefuellen": {
+    "fr": {
+      "sie": "L'IA lit votre CV et propose des informations\u00a0; vous les vérifiez.",
+      "du": "L'IA lit ton CV et propose des informations\u00a0; tu les vérifies."
+    },
+    "en": {"sie": "The AI reads your CV and suggests details; you check them."}
+  },
+  "texte:einstellungen.ki-suche": {
+    "fr": {
+      "sie": "Des idées de ce que vous pourriez chercher, la vérification des mots-clés et des exclusions tirées des offres qui ne conviennent pas.",
+      "du": "Des idées de ce que tu pourrais chercher, la vérification des mots-clés et des exclusions tirées des offres qui ne conviennent pas."
+    },
+    "en": {"sie": "Ideas for what you could search for, a check of the search terms and exclusions from jobs that do not fit."}
+  },
+  "Noten für Treffer und Bewerbungen, auch «Alle prüfen» und Seiten, die die Erweiterung prüft.": {"fr": "Des notes pour les résultats et les candidatures, aussi «\u00a0Tout évaluer\u00a0» et les pages que l'extension vérifie.", "en": "Grades for results and applications, also “Rate all” and pages the extension checks."},
+  "texte:einstellungen.ki-entwuerfe": {
+    "fr": {
+      "sie": "L'IA écrit un premier brouillon\u00a0; vous l'adaptez.",
+      "du": "L'IA écrit un premier brouillon\u00a0; tu l'adaptes."
+    },
+    "en": {"sie": "The AI writes a first draft; you adapt it."}
+  },
+  "Die KI liest das Anschreiben gegen und nennt, was sich verbessern lässt.": {"fr": "L'IA relit la lettre de motivation et indique ce qui peut être amélioré.", "en": "The AI proofreads the cover letter and names what could be better."},
+  "Die KI schlägt vor, was im Lebenslauf zur Stelle passt.": {"fr": "L'IA propose ce qui, dans le CV, correspond à l'offre.", "en": "The AI suggests what in the CV fits the job."},
+  "texte:einstellungen.ki-formulare": {
+    "fr": {
+      "sie": "L'extension remplit les champs ouverts avec l'aide de l'IA. Désactivée, elle ne remplit que ce qui figure dans vos informations.",
+      "du": "L'extension remplit les champs ouverts avec l'aide de l'IA. Désactivée, elle ne remplit que ce qui figure dans tes informations."
+    },
+    "en": {"sie": "The extension fills open fields with the help of the AI. Switched off, it fills only what is in your details."}
+  },
+  "Stellen von Seiten ausserhalb der Portale lesen. Nur mit eigenem API-Schlüssel.": {"fr": "Lire des offres sur des sites hors des portails. Seulement avec une clé API personnelle.", "en": "Read jobs from sites outside the portals. Only with an own API key."},
+  "Weitere Seiten: nur mit eigenem API-Schlüssel.": {"fr": "Autres pages\u00a0: seulement avec une clé API personnelle.", "en": "Other pages: only with an own API key."},
+  "texte:einstellungen.ki-fragen": {
+    "fr": {
+      "sie": "Poser des questions sur l'app et sur vos documents.",
+      "du": "Poser des questions sur l'app et sur tes documents."
+    },
+    "en": {"sie": "Ask questions about the app and your documents."}
+  }
 }

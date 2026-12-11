@@ -186,6 +186,21 @@ def proves(access: extension_access.ExtensionAccess, code: str) -> bool:
         return False
 
 
+@pytest.mark.parametrize("old_switch", [False, True, "ja"])
+def test_a_settings_file_with_the_old_questions_switch_starts_with_the_page_for_questions(
+        folder, recorder, quiet_start, monkeypatch, old_switch):
+    # #598: «Fragen an die KI» follows the AI setting of the data folder; «fragen_seite» of the app reads, does nothing
+    settings.save(settings.Paths(folder), {"fragen_seite": old_switch})
+    monkeypatch.setattr(app_browser, "current_system", recorder.system("darwin"))
+    monkeypatch.setattr(start.apple_events, "wanted", lambda: False)
+
+    assert start.main([]) == 0
+
+    built = quiet_start["server"]
+    assert "/fragen" in built.seiten and "/api/fragen/stand" in built.routen_get
+    assert "/api/fragen/senden" in built.routen_post
+
+
 @pytest.mark.parametrize("platform", ["darwin", "win32"])
 def test_a_new_start_keeps_the_code_itself_and_passes_it_on_nowhere(folder, recorder, quiet_start, monkeypatch,
                                                                      platform):

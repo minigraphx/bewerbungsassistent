@@ -144,6 +144,8 @@ Choisissez ensuite le moyen d'accéder à l'IA :
 
 Une fois l'IA configurée, fermez la fenêtre avec **Continuer**. Sans code, fermez-la avec **Fermer** ; la recherche, les documents et l'envoi fonctionnent alors quand même. Dans les deux cas, vous revenez là où vous étiez.
 
+Pour quoi l'app utilise l'IA, vous le choisissez sous **Paramètres**, **IA, budget et langue**, dans la première carte **Utiliser l'IA** : **Activée** pour toutes les fonctions, **Désactivée** pour aucune, plus rien ne va alors à l'IA, et **Personnalisée**. Avec **Personnalisée**, vous activez ou désactivez chaque fonction sous **Avancé**, **Fonctions de l'IA** ; **Choisir les fonctions** y mène. Si vous y changez une fonction pendant que **Activée** ou **Désactivée** s'applique, le choix passe à **Personnalisée**. Si vous choisissez plus tard de nouveau **Personnalisée**, les fonctions sont telles que vous les avez réglées en dernier. Avec **Désactivée**, votre consentement reste valable.
+
 ### Ajouter l'extension du navigateur
 
 C'est l'étape 2 de la configuration. L'extension cherche des offres dans votre navigateur et remplit les formulaires de candidature ; elle n'envoie jamais rien. De plus, sur un clic, elle lit l'annonce que vous avez ouverte, par exemple sur LinkedIn ou sur la page carrière d'une entreprise : ouvrir l'annonce, cliquer sur son icône, **Enregistrer le poste**.

@@ -64,17 +64,22 @@ BY_KEY = {feature.key: feature for feature in FEATURES}
 
 BAD_MODE = T("Bitte wählen: An, Aus oder Benutzerdefiniert.")
 BAD_FEATURES = T("Diese Funktion der KI kennt die App nicht.")
+# Features «An» leaves off. Andy, 11.12.2026: «An» is all nine, «Fragen an die KI» included (#598).
+ON_LEAVES_OFF: tuple[str, ...] = ()
 
 
 @dataclasses.dataclass(frozen=True)
 class Setting:
     mode: str
     off: tuple[str, ...]  # the features off under «Benutzerdefiniert»; kept while another mode is chosen
+    custom_saved: bool = False  # whether «Benutzerdefiniert» was ever chosen, so `off` is the person's set
 
     def enabled(self, key: str) -> bool:
         if key not in BY_KEY:
             raise KeyError(key)  # a way to the AI with an unknown key is a bug of the app, never a silent «on»
-        return self.mode == ON or (self.mode == CUSTOM and key not in self.off)
+        if self.mode == ON:
+            return key not in ON_LEAVES_OFF
+        return self.mode == CUSTOM and key not in self.off
 
 
 DEFAULT = Setting(ON, ())
@@ -82,13 +87,26 @@ UNREADABLE = Setting(OFF, ())
 
 
 def parse(values) -> Setting:
-    """A setting as the page sends it or the file holds it; ValueError with a German message."""
+    """A setting as the page sends it or the file holds it; ValueError with a German message. A list of features
+    (as every file of #436 has) means «Benutzerdefiniert» was chosen; without it the set is still the person's to make."""
     if not isinstance(values, dict) or values.get(MODE_KEY) not in MODES:
         raise ValueError(BAD_MODE)
     off = values.get(OFF_KEY, [])
     if not isinstance(off, list) or any(not isinstance(key, str) or key not in BY_KEY for key in off):
         raise ValueError(BAD_FEATURES)
-    return Setting(values[MODE_KEY], tuple(key for key in KEYS if key in off))
+    return Setting(values[MODE_KEY], tuple(key for key in KEYS if key in off), OFF_KEY in values)
+
+
+def _chosen(asked: Setting, stored: Setting) -> Setting:
+    """What a choice without its own list means (#598): «An» and «Aus» keep the saved set; «Benutzerdefiniert» brings
+    it back, or the first time starts from what is on now, so no feature changes without the person seeing it."""
+    if asked.custom_saved:
+        return asked
+    if stored.custom_saved:
+        return Setting(asked.mode, stored.off, True)
+    if asked.mode != CUSTOM:
+        return asked
+    return Setting(CUSTOM, tuple(key for key in KEYS if not stored.enabled(key)), True)
 
 
 def load(data_dir: pathlib.Path) -> Setting:
@@ -113,10 +131,11 @@ def require(data_dir: pathlib.Path, key: str) -> None:
 
 
 def save(k, values) -> Setting:
-    """Store the choice, with drafts before and after like every file in the data folder."""
-    setting = parse(values)
+    """Store the choice, with drafts before and after like every file in the data folder. The list of features is
+    written only once «Benutzerdefiniert» was chosen."""
+    setting = _chosen(parse(values), load(k.daten))
     path = k.daten / FILE
-    stored = {MODE_KEY: setting.mode, OFF_KEY: list(setting.off)}
+    stored = {MODE_KEY: setting.mode, **({OFF_KEY: list(setting.off)} if setting.custom_saved else {})}
 
     def store() -> None:
         text = HEADER + yaml.safe_dump(stored, allow_unicode=True, sort_keys=False)

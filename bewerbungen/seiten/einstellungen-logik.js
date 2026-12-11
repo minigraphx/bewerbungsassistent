@@ -22,6 +22,7 @@
   // Anchors that other pages and the guide link to, from the time the page was one long list.
   const SECTION_OF_ANCHOR = {
     kosten: "ki", einwilligung: "ki", sprache: "ki", "schluessel-teil": "ki", "claude-abo": "ki", einladung: "ki", zugang: "ki",
+    "ki-verwenden": "ki", "ki-funktionen": "erweitert",
     vorabversionen: "erweitert", seitengrenze: "erweitert", daten: "daten", "ueber-die-app": "ueber",
     browser: "erweiterung",
   };
