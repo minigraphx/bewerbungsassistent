@@ -109,6 +109,8 @@ code, pre { font-family: var(--font-mono); }
 /* #337, #340: a part of a «·» line (dot-line.js) breaks to the next line only as a whole, with the «·» it carries.
    #592: on its baseline, its last line, a part that wraps would pull a list bullet down to that line; top keeps it first */
 .whole-part { display: inline-block; max-width: 100%; vertical-align: top; }
+/* #596: a list of «·» lines whose items wrap at 380 px; a small gap shows where one item ends and the next begins */
+.dot-line-list > li + li { margin-top: var(--space-1); }
 /* #526: the «·» at the end of a line that wrapped (DotLine.watchLineEnds), hidden but keeping its width */
 .whole-part--line-end > [aria-hidden="true"] { visibility: hidden; }
 /* #509: a name that must not break at its hyphen, such as «Job-Room» (nobr.js) */

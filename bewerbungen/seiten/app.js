@@ -110,7 +110,7 @@ window.App = (() => {
       const eintraege = entwuerfe.map(e => el("li", {}, window.DotLine.render([
         el("time", { datetime: e.zeit }, zeitpunkt(e.zeit)), e.beschreibung || window.Texte.t("ohne Beschreibung"),
         e.genutzt ? el("span", { class: "leise", title: e.genutzt_fuer.join(", ") }, window.Texte.t("versendet")) : null], el)));
-      inhalt = eintraege.length ? el("ul", {}, eintraege) : el("p", { class: "leer" }, window.Texte.t("Noch keine Entwürfe."));
+      inhalt = eintraege.length ? el("ul", { class: "dot-line-list" }, eintraege) : el("p", { class: "leer" }, window.Texte.t("Noch keine Entwürfe."));
     } catch (fehler) {
       console.warn("Letzte Entwürfe nicht lesbar:", datei, fehler.message);  // kein UI-Text: log line
       inhalt = el("p", { class: "leise" }, window.Texte.t("Entwürfe nicht lesbar: {fehler}", { fehler: fehler.message }));
