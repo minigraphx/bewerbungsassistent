@@ -1,0 +1,26 @@
+{
+  "_comment": "Invented German documents and CV details (#457). personal_german_results.json holds what ai/personal.py found in them before #457; French and English patterns must not change it.",
+  "documents": [
+    "Erika Beispiel\nMusterweg 12\n3000 Bern\nGeburtsdatum: 3. März 1990\nHeimatort: Musterdorf BE\nZivilstand: ledig\nNationalität: Schweiz\nAHV-Nr. 756.1234.5678.97\nwww.erika-beispiel.ch\n",
+    "Berufserfahrung\n2019 – heute Beispiel AG, Bern\n2015 – 2019 Muster GmbH, 8000 Zürich\nSeit 12 Jahren in der Logistik\nSprachen: Deutsch C2, Englisch C1, Französisch B2\nKurse: 3. Mai 2018 Projektleitung\n",
+    "Frau Erika Beispiel, geboren am 03.05.1990, von Musterdorf, war vom 1. August 2015 bis 31. Juli 2019 bei uns tätig. Sie wohnt an der Bahnhofstrasse 5 in 9000 St. Gallen.\nZürich, 31. Juli 2019\nBeispiel AG, Hans Muster\n",
+    "Erika Beispiel\nObere Bahnhof Strasse 3\nCH-2000 Neuchâtel\n\nBeispiel AG\nPersonalabteilung\nRue de la Gare 5\n1000 Lausanne\n\nBern, 12. Dezember 2026\n\nBewerbung als Logistikerin\n\nSehr geehrte Damen und Herren\nMit Jahrgang 1990 bringe ich zwölf Jahre Erfahrung mit.\nPlatz 3 im Wettbewerb 2018. Ich war 3 Mal St. Gallen.\nKontakt: erika.beispiel@example.ch, info@example.ch, stellen.muster@example.ch, bewerbung@example.ch\n",
+    "geb. 3.5.1990\nJahrgang 1990\n12 Mal Weg 4\nCh. 5\n50000 Downloads\nF-Klasse 12345 Neu\nMusterweg 12, 12345 Berlin\n",
+    "Geburtsdatum\n15.03.1990\n\nStaatsangehörigkeit: Deutschland\nBürgerort: Musterdorf\nMai 3, 2011 und Kapitel 12 2019\n",
+    "Referenz: Frau Petra Meier und Herr Hans Muster, Beispiel AG\n",
+    "Herr Dr. Hans Muster und Frau Dr. Petra Meier bestätigen, dass Erika Beispiel bei uns gearbeitet hat.\nDr. Anna Beispiel, Leiterin\nDR. HANS MUSTER\nPROF. PETRA MEIER\n"
+  ],
+  "references": ["Hans Muster und Petra Meier", "Anna Beispiel / Hans Muster", "Petra Meier; Anna Beispiel"],
+  "details": [
+    ["Geboren am 3.4.2010"],
+    ["geboren 1. Mai 2011"],
+    ["Geburtsdatum: 03.04.10"],
+    ["geboren 2011-05-01"],
+    ["Geboren: 3. Mär. 1994"],
+    ["Jahrgang 1990", "Heimatort Musterdorf"]
+  ],
+  "masked_text": "Geburtsdatum 1. Mai 2011, 01.05.2011, 2011-05-01, 1.5.11, 01. Mai 2011, 1 Mai 2011, 3.4.2010, 3. April 2010, 3. Apr. 2010, 2010-04-03, 3. März 1994, 3. Mär. 1994, 03.03.94; Lehrbeginn 2027",
+  "building_blocks": "# Bausteine\n- Referenz: Hans Muster, Beispiel AG\n- Referenz: Petra Meier und Anna Beispiel, Muster GmbH\n- Stärke: Planung\n- Referenz : Petra Meier, Beispiel AG\n",
+  "dates": ["1.5.2011", "01.05.11", "2011-05-01", "1. Mai 2011", "3. Mär. 1994", "3 März 1990", "1. Märzen 2000", "12. Dezember 2026",
+            "Mai 2011", "3. Foo 2011", "3. Juni 1990", "3. Juli 1990", "3. Februar 1990", "3. Sept. 1990", "3. Okt. 1990"]
+}

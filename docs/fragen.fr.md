@@ -26,7 +26,7 @@ Cela vaut pour chaque appel à l'IA, par exemple pour l'évaluation des résulta
 
 - votre nom, aussi le prénom et le nom de famille séparément, les autres prénoms et chaque partie d'un nom double
 - l'adresse, le NPA, le téléphone, l'e-mail, le site web, les liens de profil et les noms d'utilisateur qu'ils contiennent, la date de naissance
-- les noms de vos références
+- les noms de vos références, même plusieurs dans un champ, reliés par « und », « et » ou « and »
 - vos initiales pour le dossier, tirées du champ prévu à cet effet (les mêmes lettres ailleurs, par exemple IT ou HR, restent) et le nom de fichier de votre logo ; le logo lui-même ne part jamais à l'IA
 
 À partir de la candidature et de la lettre de motivation :
@@ -38,9 +38,9 @@ Dans l'annonce et dans d'autres textes qui partent à l'IA :
 
 - les adresses e-mail et les numéros de téléphone
 - les noms après une formule d'appel, par exemple « Frau Petra Meier » ou « Madame Claire Exemple », même avec « Dr » ou « Prof » entre les deux. Comptent comme formules d'appel, en allemand, « Frau » et « Herr », en français « Madame », « Mademoiselle », « Monsieur », « Mme », « Mlle » et « M. », en anglais « Mr », « Mrs », « Ms », « Mx » et « Miss », les abréviations françaises et anglaises aussi avec un point, comme « Mme. » ou « Mr. ». Une formule d'appel sans nom comme « Madame, Monsieur, » ou « Monsieur le Directeur » et des fins de titre comme « M. Sc. » restent.
-- les noms dans une adresse e-mail personnelle comme petra.meier@…, mais pas les boîtes génériques comme info@ ou jobs@
+- les noms dans une adresse e-mail personnelle comme petra.meier@…, mais pas les boîtes génériques comme info@, jobs@ ou recrutement@
 
-Si vous lisez vos informations à partir d'un fichier, l'app reconnaît en plus dans ces documents la rue et le numéro, le NPA avec la localité, la date de naissance, le lieu d'origine, l'état civil, la nationalité, le numéro AVS et les liens, et les remplace eux aussi par des espaces réservés avant que le texte parte à l'IA.
+Si vous lisez vos informations à partir d'un fichier, l'app reconnaît en plus dans ces documents la rue et le numéro, le NPA avec la localité, la date de naissance, le lieu d'origine, l'état civil, la nationalité, le numéro AVS et les liens, et les remplace eux aussi par des espaces réservés avant que le texte parte à l'IA. Cela vaut aussi pour les documents en français et en anglais, par exemple après « né le », « date de naissance », « born » ou « date of birth », pour « état civil » ou « nationality » et pour des adresses comme « 12 rue de l'Exemple », « 12 Baker Street », « F-74000 Annecy » ou « London NW1 6XE ». L'app y reconnaît aussi les noms d'autres personnes après une formule d'appel française ou anglaise, même en majuscules comme « MONSIEUR JEAN EXEMPLE », après « Docteur » ou « Maître » et, dans les textes en français et en anglais, après « Dr » seul, ainsi qu'une deuxième personne qui suit avec « et » ou « and », comme dans « Mme Claire Exemple et Jean Modèle ».
 
 ## Quelles graphies reconnaît-elle ?
 
@@ -49,7 +49,7 @@ Si vous lisez vos informations à partir d'un fichier, l'app reconnaît en plus 
 - un autre ordre comme « Brändli Léa » ou un espace à la place du trait d'union comme « Müller Brändli », parce que chaque partie est remplacée séparément
 - les noms sans umlauts ni accents : « Mueller-Braendli », « Lea Muller-Brandli »
 - les numéros de téléphone dans toutes les graphies suisses : « 0791234567 », « +41 79 123 45 67 », « +41 (0)79 123 45 67 », « 0041 79 123 45 67 », même avec des points ou des barres obliques comme « 079.123.45.67 » ou « 079/123 45 67 »
-- la date de naissance sous la forme « 3.3.1994 », « 03.03.94 », « 1994-03-03 », « 3. März 1994 » ou « 3. Mär. 1994 »
+- la date de naissance sous la forme « 3.3.1994 », « 03.03.94 », « 1994-03-03 », « 3. März 1994 » ou « 3. Mär. 1994 », en français et en anglais aussi « 3 mars 1994 », « 3 March 1994 » ou « March 3, 1994 »
 - les liens avec ou sans https:// et www : « lea-beispiel.ch », « http://lea-beispiel.ch/ »
 
 ## Que ne reconnaît-elle pas ?

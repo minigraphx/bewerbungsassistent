@@ -25,7 +25,8 @@ PERSON = {"basics": {"name": "Léa Müller-Brändli", "email": "lea@example.ch",
                      "location": {"address": "Musterweg 5", "postalCode": "3000", "city": "Bern"}}}
 RECOGNIZED = ["Müller-Brändlis Lebenslauf", "Brändli Léa", "Müller Brändli", "Mueller-Braendli", "Lea Muller-Brandli",
               "0791234567", "+41 79 123 45 67", "+41 (0)79 123 45 67", "0041 79 123 45 67", "079.123.45.67", "079/123 45 67",
-              "3.3.1994", "03.03.94", "1994-03-03", "3. März 1994", "3. Mär. 1994", "lea-beispiel.ch", "http://lea-beispiel.ch/"]
+              "3.3.1994", "03.03.94", "1994-03-03", "3. März 1994", "3. Mär. 1994", "3 mars 1994", "3 March 1994",
+              "March 3, 1994", "lea-beispiel.ch", "http://lea-beispiel.ch/"]
 NOT_RECOGNIZED = ["Lele", "Müler", "03/03/1994", "März 1994", "Peter Meier"]
 COMPUTING_TERMS = ["Software-Entwickler", "Data Engineer", "Informatiker"]
 OTHER_TERMS = ["Administration", "Datenschutz", "Systemgastronomie", "Testfahrer"]
@@ -123,8 +124,26 @@ def test_names_in_an_ad_are_found_after_frau_or_herr_and_in_personal_mailboxes()
     ad = "Kontakt: Frau Petra Meier, petra.meier@firma.example, 031 123 45 67. Bewerbungen an jobs@firma.example."
     masked = person().extended(personal.secrets_found_in([ad])).mask(ad)
     assert "Petra" not in masked and "031" not in masked and "@" not in masked
-    assert "«Frau Petra Meier»" in faq() and "info@ oder jobs@" in faq()
-    assert {"info", "jobs"} <= personal.GENERIC_MAILBOXES
+    assert "«Frau Petra Meier»" in faq() and "info@, jobs@ oder recrutement@" in faq()
+    assert {"info", "jobs", "recrutement"} <= personal.GENERIC_MAILBOXES
+
+
+@pytest.mark.parametrize("named, text, value", [
+    ("né le", "né le 3 mars 1994\n", "3 mars 1994"), ("date de naissance", "date de naissance : 3.3.1994\n", "3.3.1994"),
+    ("born", "born 3 March 1994\n", "3 March 1994"), ("date of birth", "date of birth: March 3, 1994\n", "March 3, 1994"),
+    ("état civil", "état civil : célibataire\n", "célibataire"), ("nationality", "nationality: Swiss\n", "Swiss"),
+    ("12 rue de l'Exemple", "12 rue de l'Exemple\n", "12 rue de l'Exemple"),
+    ("12 Baker Street", "12 Baker Street\n", "12 Baker Street"), ("F-74000 Annecy", "F-74000 Annecy\n", "F-74000 Annecy"),
+    ("London NW1 6XE", "London NW1 6XE\n", "London NW1 6XE"),
+    ("MONSIEUR JEAN EXEMPLE", "MONSIEUR JEAN EXEMPLE\n", "JEAN EXEMPLE"),
+    ("Docteur", "Docteur Jean Exemple\n", "Jean Exemple"), ("Maître", "Maître Jean Exemple\n", "Jean Exemple"),
+    ("Dr", "Dr Jane Sample, Head of Research\n", "Jane Sample"),
+    ("Mme Claire Exemple et Jean Modèle", "Mme Claire Exemple et Jean Modèle\n", "Jean Modèle"),
+])
+def test_french_and_english_lines_of_own_documents_as_the_faq_says(named, text, value):
+    """#457: each form the FAQ names for documents read from a file is found there."""
+    assert f"«{named}»" in faq()
+    assert value in {secret.value for secret in personal.secrets_in_own_documents([text])}
 
 
 FAQ_TITLES = ["Frau", "Herr", "Madame", "Mademoiselle", "Monsieur", "Mme", "Mlle", "M.", "Mr", "Mrs", "Ms", "Mx", "Miss"]

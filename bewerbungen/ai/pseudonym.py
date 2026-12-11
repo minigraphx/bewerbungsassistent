@@ -14,6 +14,7 @@ import dataclasses
 import re
 import unicodedata
 
+from ai import month_names
 from ui_message import T
 
 PLACEHOLDER = re.compile(r"\{\{\s*([A-Za-z][A-Za-z0-9_]*)\s*\}\}")
@@ -166,7 +167,7 @@ def _url_pattern(value: str) -> re.Pattern:
 
 
 def parse_date(value: str) -> tuple[int, int, int] | None:
-    """(day, month, year) from „1.5.2011“, „01.05.11“, „2011-05-01“ or „1. Mai 2011“."""
+    """(day, month, year) from „1.5.2011“, „01.05.11“, „2011-05-01“, „1. Mai 2011“, „1er mai 2011“ or „May 1, 2011“."""
     text = value.strip()
     if m := ISO_DATE.search(text):
         return int(m.group(3)), int(m.group(2)), int(m.group(1))
@@ -177,7 +178,7 @@ def parse_date(value: str) -> tuple[int, int, int] | None:
         return int(m.group(1)), int(m.group(2)), year
     if (m := WORD_DATE.search(text)) and m.group(2).lower()[:3] in [name[:3] for name in MONTHS]:
         return int(m.group(1)), [name[:3] for name in MONTHS].index(m.group(2).lower()[:3]) + 1, int(m.group(3))
-    return None
+    return month_names.parse(text)
 
 
 def _date_pattern(value: str) -> re.Pattern:
@@ -187,7 +188,7 @@ def _date_pattern(value: str) -> re.Pattern:
     day, month, year = parsed
     name = MONTHS[month - 1]
     forms = [rf"0?{day}\.\s?0?{month}\.\s?(?:{year}|{year % 100:02d})", rf"{year}-0?{month}-0?{day}",
-             rf"0?{day}\.?\s+(?:{name}|{name[:3]}\.?)\s+{year}"]
+             rf"0?{day}\.?\s+(?:{name}|{name[:3]}\.?)\s+{year}", *month_names.written_forms(day, month, year)]
     return re.compile(r"(?<!\d)(?:" + "|".join(forms) + r")(?!\d)", re.IGNORECASE)
 
 

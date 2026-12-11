@@ -26,7 +26,7 @@ From your details under My details:
 
 - your name, also first and last name on their own, further first names and each part of a double name
 - address, postcode, telephone, email, website, profile links and the user names in them, date of birth
-- the names of your referees
+- the names of your referees, also several in one field, joined by “und”, “et” or “and”
 - your own initials for the application file from the field for them (the same letters elsewhere, such as IT or HR, stay) and the file name of your logo; the logo itself never goes to the AI
 
 From the application and the cover letter:
@@ -38,9 +38,9 @@ In the job ad and in other texts that go to the AI:
 
 - email addresses and telephone numbers
 - names after a form of address, such as “Frau Petra Meier” or “Madame Claire Exemple”, also with “Dr” or “Prof” in between. The forms of address that count are “Frau” and “Herr”, in French “Madame”, “Mademoiselle”, “Monsieur”, “Mme”, “Mlle” and “M.”, in English “Mr”, “Mrs”, “Ms”, “Mx” and “Miss”, the French and English short forms also with a full stop such as “Mme.” or “Mr.”. A form of address without a name such as “Madame, Monsieur,” or “Monsieur le Directeur” and endings such as “M. Sc.” stay.
-- names in a personal email address such as petra.meier@…, but not mailboxes such as info@ or jobs@
+- names in a personal email address such as petra.meier@…, but not mailboxes such as info@, jobs@ or recrutement@
 
-If you read your details from a file, the app also recognises street and house number, postcode with place, date of birth, place of origin, marital status, nationality, AHV number and links in these documents, and replaces them with placeholders too before the text goes to the AI.
+If you read your details from a file, the app also recognises street and house number, postcode with place, date of birth, place of origin, marital status, nationality, AHV number and links in these documents, and replaces them with placeholders too before the text goes to the AI. This also applies to documents in French and English, for example after “né le”, “date de naissance”, “born” or “date of birth”, for “état civil” or “nationality” and for addresses such as “12 rue de l'Exemple”, “12 Baker Street”, “F-74000 Annecy” or “London NW1 6XE”. There the app also recognises names of other people after a French or English form of address, also in capitals such as “MONSIEUR JEAN EXEMPLE”, after “Docteur” or “Maître” and, in French and English texts, after “Dr” alone, as well as a second person following with “et” or “and”, as in “Mme Claire Exemple et Jean Modèle”.
 
 ## Which spellings does it recognise?
 
@@ -49,7 +49,7 @@ If you read your details from a file, the app also recognises street and house n
 - a different order such as “Brändli Léa” or a space instead of the hyphen such as “Müller Brändli”, because each part is replaced on its own
 - names without umlauts or accents: “Mueller-Braendli”, “Lea Muller-Brandli”
 - telephone numbers in every Swiss spelling: “0791234567”, “+41 79 123 45 67”, “+41 (0)79 123 45 67”, “0041 79 123 45 67”, also with dots or slashes such as “079.123.45.67” or “079/123 45 67”
-- the date of birth as “3.3.1994”, “03.03.94”, “1994-03-03”, “3. März 1994” or “3. Mär. 1994”
+- the date of birth as “3.3.1994”, “03.03.94”, “1994-03-03”, “3. März 1994” or “3. Mär. 1994”, in French and English also as “3 mars 1994”, “3 March 1994” or “March 3, 1994”
 - links with or without https:// and www: “lea-beispiel.ch”, “http://lea-beispiel.ch/”
 
 ## What does it not recognise?
