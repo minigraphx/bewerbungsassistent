@@ -196,6 +196,7 @@ async function page({ hits = [OLD, NEW], hash = "#neu", satz = "stelle-sie" } = 
     WiederLogik: W, EntschiedenLogik: require("../seiten/entschieden-logik.js"),
     HakenAusschluss: { liste: () => null }, SuchbegriffeStart: { zeige() {}, ids: () => null }, Sidebar: { currency: Promise.resolve("CHF") },
     addEventListener: listen("window"), postMessage() {}, matchMedia: () => ({ matches: false }),
+    getComputedStyle: () => ({ getPropertyValue: () => "" }),  // #600: side by side, never --search-stacked
   };
   const location = { origin: "http://127.0.0.1:1", hash, pathname: "/treffer", search: "", href: "" };
   const context = vm.createContext({
