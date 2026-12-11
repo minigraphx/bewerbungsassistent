@@ -1,7 +1,7 @@
 // No line of a «·» line ends in «·», on every page (#554, from the UI/UX check of #526): dot-line.js watches the whole
 // page and hides a «·» whose next part starts a new line, as Heute does since #526. The «·» keeps its width, so hiding
 // it changes no size and no line break, and its hidden comma stays for screen readers. Bewerbungen, Stellen, the page
-// of an application and Firmen are laid out by a real browser (tests/list_page.cjs) with their own scripts at 1280,
+// of an application (also with the tiles of its built documents, #595) and Firmen are laid out by a real browser (tests/list_page.cjs) with their own scripts at 1280,
 // 760 and 380 px in de, fr and en. Invented data only.
 "use strict";
 const test = require("node:test");
@@ -33,6 +33,13 @@ const company = (name, kununu) => ({ schluessel: name.toLowerCase().replace(/\W+
   suche: `https://www.kununu.com/ch/search?q=${encodeURIComponent(name)}` });
 const COMPANIES = [company(LONG_FIRM, { zustand: "gefunden", wert: 3.8, bewertungen: 214, geprueft_am: "2026-12-05" }),
   company("Muster Logistik und Lagerverwaltung GmbH", { zustand: "gefunden", wert: 4.1, bewertungen: 7, geprueft_am: "2026-12-05" })];
+// The page of an application with built documents: one tile per PDF, each with its pages and how they were set
+const documentsPage = (id, choice, pdfs, pages) => ({ page: "bewerbung.html", search: `?id=${id}`,
+  answers: { "/api/bewerbung": { bewerbung: application(id, LONG_FIRM, "Data Engineer", { unterlagen: choice }), status: STAGES,
+    portal_namen: { "job-room": "Job-Room" }, varianten: [], pdfs, pdf_stand: {}, seiten: pages, stellentext: "Inseratstext",
+    hat_anschreiben: true, eigenes_anschreiben: false, kuerzungen: null, formular_abweichend: [],
+    jobroom: { datum: null, arbeitgeber: LONG_FIRM, ergebnis: "offen" } },
+  "/api/pruefung": { befunde: [] }, "/api/zertifikate": { verfuegbar: [], vorschlag: [], gewaehlt: null }, "*": {} } });
 
 const PAGES = {
   Bewerbungen: { page: "bewerbungen.html", hash: "#alle",
@@ -50,7 +57,14 @@ const PAGES = {
       formular_abweichend: [], jobroom: { datum: null, arbeitgeber: LONG_FIRM, ergebnis: "offen" } },
       "/api/zertifikate": { verfuegbar: [], vorschlag: [], gewaehlt: null }, "*": {} } },
   Firmen: { page: "firmen.html", answers: { "/api/firmen": { firmen: COMPANIES, heute: "2026-12-10" }, "/api/suche/liste": { treffer: [] }, "*": {} } },
+  // #595: the tiles of the built dossier, cover letter and CV under «Unterlagen erstellen und prüfen», with the lines
+  // pruefung.jpg of the guide shows; the dossier's longer line wraps in every language at the narrowest width
+  Dokumente: documentsPage("dokumente", "dossier", { dossier: "dossier.pdf", lebenslauf: "lebenslauf.pdf", anschreiben: "anschreiben.pdf" },
+    { dossier: { seiten: 5, ausgleich: { letter: "slightly-tighter", cv: "tightest" } },
+      lebenslauf: { seiten: 3, ausgleich: { cv: "tightest" } }, anschreiben: { seiten: 1, ausgleich: { letter: "slightly-tighter" } } }),
 };
+const TILE_PAGES = ["Dokumente"];
+const TILES = 3;
 
 // What app.js and portal-status.js give the page of an application, which the stand-in App of list_page.cjs leaves out
 const MORE_APP = `
@@ -89,7 +103,8 @@ const LINE_ENDS = `
   const without = places();
   const wrapsWithout = parts.filter(startsLower).length;
   lineEnds.forEach((part) => part.classList.add("whole-part--line-end"));
-  report({ parts: parts.length, wraps: ends.length, wrapsWithout, sameLayout: JSON.stringify(watched) === JSON.stringify(without),
+  report({ parts: parts.length, tiles: [...document.querySelectorAll(".doc-tile__note")].filter(shown).length,
+    tileWraps: ends.filter((part) => part.closest(".doc-tile__note")).length, wraps: ends.length, wrapsWithout, sameLayout: JSON.stringify(watched) === JSON.stringify(without),
     endsInDot: ends.filter(dotShown).map((part) => part.textContent.trim().slice(0, 60)) });
 })();`;
 
@@ -113,6 +128,12 @@ for (const name of Object.keys(PAGES)) {
       });
       const narrow = layouts(name, language)[WIDTHS.indexOf(NARROWEST)];
       assert.ok(narrow.wraps > 0, `at ${NARROWEST} px some «·» line of ${name} wraps, so the check has something to see`);
+      if (TILE_PAGES.includes(name)) {
+        layouts(name, language).forEach((layout, index) => {
+          assert.equal(layout.tiles, TILES, `the ${TILES} tiles of ${name} show their pages at ${WIDTHS[index]} px`);
+        });
+        assert.ok(narrow.tileWraps > 0, `at ${NARROWEST} px a tile line of ${name} wraps, so the tiles are checked`);
+      }
     });
 
     test(`${name} in ${language}: hiding the «·» changes no size and no line break`, { skip: SKIP }, () => {
