@@ -125,7 +125,6 @@ def test_every_script_a_page_loads_is_finished_without_a_gap(html):
     assert [str(gap) for gap in sprachen_pruefen.gaps([sprachen_pruefen.BASE / html, *scripts], catalog())] == []
 
 
-@pytest.mark.questions_page
 def test_every_route_module_behind_the_five_pages_is_finished(server):  # noqa: F811
     asked = {route for html in PAGES.values() for path in page_scripts(html)
              for route in API_ROUTE.findall(path.read_text(encoding="utf-8"))}
@@ -241,7 +240,6 @@ def test_the_contents_page_shows_its_editor_in_english(server, preview):  # noqa
     assert [text for text in ("Für Geübte", "Prüfen und Vorschau", "Änderungen verwerfen") if text in body] == []
 
 
-@pytest.mark.questions_page
 def test_the_questions_page_shows_its_frame_in_french(server, preview):  # noqa: F811
     store_language(server.kontext.daten, "fr")
 
@@ -251,7 +249,6 @@ def test_the_questions_page_shows_its_frame_in_french(server, preview):  # noqa:
     assert ">Senden</button>" not in body
 
 
-@pytest.mark.questions_page
 @pytest.mark.parametrize("path", PAGES)
 def test_each_page_stays_german_byte_for_byte_with_the_preview_off(server, no_preview, path):  # noqa: F811
     store_language(server.kontext.daten, "fr")
@@ -441,7 +438,6 @@ def test_an_unreadable_list_of_kinds_is_named_in_the_app_language(language, tmp_
 # The questions
 
 
-@pytest.mark.questions_page
 def test_a_question_is_refused_in_french_before_anything_goes_to_the_ai(server, preview, monkeypatch):  # noqa: F811
     store_language(server.kontext.daten, "fr")
 
@@ -453,7 +449,6 @@ def test_a_question_is_refused_in_french_before_anything_goes_to_the_ai(server, 
         "Les questions du jour sont épuisées. La suite demain.")
 
 
-@pytest.mark.questions_page
 def test_the_chat_for_apprentices_is_off_in_english_and_says_so_in_german_without_the_preview(server, preview, monkeypatch):  # noqa: F811
     store_language(server.kontext.daten, "en")
     (server.kontext.daten / "einrichtung.yaml").write_text("gesucht: lehrstelle\nanrede: du\nrav: false\n", encoding="utf-8")
@@ -469,5 +464,5 @@ def test_the_chat_for_apprentices_is_off_in_english_and_says_so_in_german_withou
 
 
 def test_the_page_routes_of_the_app_still_know_the_five_pages():
-    assert {path: app.SEITEN.get(path) or app.QUESTIONS_PAGES.get(path) for path in PAGES} == {
+    assert {path: app.SEITEN.get(path) for path in PAGES} == {
         path: pathlib.Path(html).name for path, html in PAGES.items()}

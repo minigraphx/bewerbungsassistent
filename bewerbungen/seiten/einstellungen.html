@@ -26,6 +26,19 @@
   <div class="settings__panels">
 
   <section class="settings__panel" id="bereich-ki" aria-label="KI, Budget und Sprache">
+  <section class="card" id="ki-verwenden" aria-labelledby="ki-verwenden-titel">
+    <h2 id="ki-verwenden-titel">KI verwenden</h2>
+    <fieldset class="access-choice" id="ki-modus"><legend class="visually-hidden">KI verwenden</legend>
+      <label class="access-choice__option"><input type="radio" name="ki-modus" value="an" class="access-choice__radio" aria-describedby="ki-modus-an-text"><span class="access-choice__body"><strong class="access-choice__title">An</strong><span class="access-choice__line" id="ki-modus-an-text">Die KI hilft überall, wo die App sie anbietet.</span></span></label>
+      <label class="access-choice__option"><input type="radio" name="ki-modus" value="aus" class="access-choice__radio" aria-describedby="ki-modus-aus-text"><span class="access-choice__body"><strong class="access-choice__title">Aus</strong><span class="access-choice__line" id="ki-modus-aus-text">Es geht nichts an die KI, und es entstehen keine KI-Kosten. Die App funktioniert ohne sie.</span></span></label>
+      <label class="access-choice__option"><input type="radio" name="ki-modus" value="benutzerdefiniert" class="access-choice__radio" aria-describedby="ki-modus-benutzerdefiniert-text"><span class="access-choice__body"><strong class="access-choice__title">Benutzerdefiniert</strong><span class="access-choice__line" id="ki-modus-benutzerdefiniert-text" data-text="einstellungen.ki-benutzerdefiniert">Sie wählen unter «Erweitert», welche Funktionen die KI nutzen.</span></span></label>
+    </fieldset>
+    <p class="field__hint ki-verwenden__anzahl" id="ki-anzahl-zeile" hidden><span id="ki-anzahl"></span> <a href="#ki-funktionen" id="ki-funktionen-waehlen">Funktionen wählen</a></p>
+    <p class="field__hint" id="ki-einwilligung-fehlt" data-text="einstellungen.ki-einwilligung-fehlt" hidden>Vor der ersten Anfrage an die KI fragt die App nach Ihrer Einwilligung.</p>
+    <p class="field__hint" id="ki-einwilligung-bleibt" data-text="einstellungen.ki-einwilligung-bleibt" hidden>Die Einwilligung bleibt bestehen; widerrufen können Sie sie in der Karte «Einwilligung».</p>
+    <div id="ki-verwenden-meldung" class="status" role="status" aria-live="polite"></div>
+  </section>
+
   <section class="card" id="zugang" aria-labelledby="zugang-titel">
     <div class="settings__card-head">
       <h2 id="zugang-titel">Zugang zur KI</h2>
@@ -226,6 +239,22 @@
     </ul>
   </section>
 
+  <section class="card" id="ki-funktionen" aria-labelledby="ki-funktionen-titel">
+    <h2 id="ki-funktionen-titel" tabindex="-1">KI-Funktionen</h2>
+    <fieldset class="ki-funktionen" id="ki-funktionen-liste"><legend class="visually-hidden">KI-Funktionen</legend>
+      <div class="ki-funktion" id="ki-funktion-vorbefuellen"><label class="schalter"><input type="checkbox" name="ki-funktion" value="vorbefuellen" aria-describedby="ki-funktion-vorbefuellen-text"> Angaben vorbefüllen</label><p class="field__hint" id="ki-funktion-vorbefuellen-text" data-text="einstellungen.ki-vorbefuellen">Die KI liest Ihren Lebenslauf und schlägt Angaben vor; Sie prüfen sie.</p></div>
+      <div class="ki-funktion" id="ki-funktion-suche"><label class="schalter"><input type="checkbox" name="ki-funktion" value="suche" aria-describedby="ki-funktion-suche-text"> Suche verbessern</label><p class="field__hint" id="ki-funktion-suche-text" data-text="einstellungen.ki-suche">Vorschläge, was Sie suchen könnten, Prüfung der Suchbegriffe und Ausschlüsse aus Stellen, die nicht passen.</p></div>
+      <div class="ki-funktion" id="ki-funktion-bewerten"><label class="schalter"><input type="checkbox" name="ki-funktion" value="bewerten" aria-describedby="ki-funktion-bewerten-text"> Stellen bewerten</label><p class="field__hint" id="ki-funktion-bewerten-text">Noten für Treffer und Bewerbungen, auch «Alle prüfen» und Seiten, die die Erweiterung prüft.</p></div>
+      <div class="ki-funktion" id="ki-funktion-entwuerfe"><label class="schalter"><input type="checkbox" name="ki-funktion" value="entwuerfe" aria-describedby="ki-funktion-entwuerfe-text"> Entwürfe für Anschreiben und Dossier</label><p class="field__hint" id="ki-funktion-entwuerfe-text" data-text="einstellungen.ki-entwuerfe">Die KI schreibt einen ersten Entwurf; Sie passen ihn an.</p></div>
+      <div class="ki-funktion" id="ki-funktion-anschreiben_pruefen"><label class="schalter"><input type="checkbox" name="ki-funktion" value="anschreiben_pruefen" aria-describedby="ki-funktion-anschreiben_pruefen-text"> Anschreiben prüfen</label><p class="field__hint" id="ki-funktion-anschreiben_pruefen-text">Die KI liest das Anschreiben gegen und nennt, was sich verbessern lässt.</p></div>
+      <div class="ki-funktion" id="ki-funktion-lebenslauf"><label class="schalter"><input type="checkbox" name="ki-funktion" value="lebenslauf" aria-describedby="ki-funktion-lebenslauf-text"> Vorschläge für den Lebenslauf</label><p class="field__hint" id="ki-funktion-lebenslauf-text">Die KI schlägt vor, was im Lebenslauf zur Stelle passt.</p></div>
+      <div class="ki-funktion" id="ki-funktion-formulare"><label class="schalter"><input type="checkbox" name="ki-funktion" value="formulare" aria-describedby="ki-funktion-formulare-text"> Formulare ausfüllen</label><p class="field__hint" id="ki-funktion-formulare-text" data-text="einstellungen.ki-formulare">Die Erweiterung füllt offene Felder mit Hilfe der KI. Ausgeschaltet füllt sie nur, was in Ihren Angaben steht.</p></div>
+      <div class="ki-funktion" id="ki-funktion-weitere_seiten"><label class="schalter" id="ki-funktion-weitere_seiten-box"><input type="checkbox" name="ki-funktion" value="weitere_seiten" aria-describedby="ki-funktion-weitere_seiten-text"> Weitere Seiten</label><p class="field__hint" id="ki-funktion-weitere_seiten-text">Stellen von Seiten ausserhalb der Portale lesen. Nur mit eigenem API-Schlüssel.</p><p class="ki-funktion__ohne" id="ki-funktion-weitere_seiten-ohne" hidden>Weitere Seiten: nur mit eigenem API-Schlüssel.</p></div>
+      <div class="ki-funktion" id="ki-funktion-fragen"><label class="schalter"><input type="checkbox" name="ki-funktion" value="fragen" aria-describedby="ki-funktion-fragen-text"> Fragen an die KI</label><p class="field__hint" id="ki-funktion-fragen-text" data-text="einstellungen.ki-fragen">Fragen zur App und zu Ihren Unterlagen stellen.</p></div>
+    </fieldset>
+    <div id="ki-funktionen-meldung" class="status" role="status" aria-live="polite"></div>
+  </section>
+
   <section class="card" id="seitengrenze" aria-labelledby="seitengrenze-titel">
     <h2 id="seitengrenze-titel">Länge des Lebenslaufs</h2>
     <p class="hilfe">Der Lebenslauf hat höchstens zwei Seiten, das Anschreiben genau eine. Ist etwas länger, setzt die App es enger. Reicht das nicht, nennt die Prüfung, was sich kürzen lässt. Ohne Zustimmung fällt nichts weg.</p>
@@ -279,6 +308,8 @@
 <script src="/einstellungen-logik.js"></script>
 <script src="/ki-zugang.js"></script>
 <script src="/einstellungen.js"></script>
+<script src="/ki-verwenden-logik.js"></script>
+<script src="/ki-verwenden.js"></script>
 <script src="/claude-abo.js"></script>
 <script src="/vorabversionen.js"></script>
 <script src="/app-entfernen-logik.js"></script>

@@ -9,6 +9,7 @@ import pathlib
 import sys
 import webbrowser
 
+import ai_settings
 import routen_ablage
 import routen_bewerbungen
 import routen_foto
@@ -212,6 +213,11 @@ SEITEN = {
     "/sprache.js": "sprache.js",
     "/browser-wahl.js": "browser-wahl.js",
     "/browser-wahl-logik.js": "browser-wahl-logik.js",
+    "/ki-verwenden-logik.js": "ki-verwenden-logik.js",
+    "/ki-verwenden.js": "ki-verwenden.js",
+    # «Fragen an die KI» (MIN-376) is always there; whether it may ask the AI is the feature QUESTIONS (G134, #598)
+    "/fragen": "fragen.html",
+    "/fragen.js": "fragen.js",
     "/as-logo.svg": "as-logo.svg",
 }
 # DM Sans for stil.css and „Meine Angaben“ (MIN-369): the same files as the CV, served by the app, never from a CDN (CSP).
@@ -226,8 +232,12 @@ log = logging.getLogger("bewerbungsbegleiter")
 DESKTOP_ONLY_PAGE = "nur-in-der-app.html"
 DESKTOP_PAGES = {"/angaben": ("/api/angaben/stand", DESKTOP_ONLY_PAGE)}
 
-QUESTIONS_PAGES = {"/fragen": "fragen.html", "/fragen.js": "fragen.js"}
 QUESTIONS_LINK = '<li><a class="app-nav__link" href="/fragen" data-target="fragen">Fragen an die KI</a></li>'
+
+
+def hidden_links(k: Kontext) -> tuple[str, ...]:
+    """The menu shows «Fragen an die KI» only while that feature may use the AI (G134, #598)."""
+    return () if ai_settings.enabled(k.daten, ai_settings.QUESTIONS) else (QUESTIONS_LINK,)
 
 
 def erstelle_kontext(daten: pathlib.Path, build: pathlib.Path | None = None) -> Kontext:
@@ -242,21 +252,16 @@ def erstelle_kontext(daten: pathlib.Path, build: pathlib.Path | None = None) -> 
 
 def erstelle_server(daten: pathlib.Path, build: pathlib.Path | None = None, port: int = 0, kontext: Kontext | None = None,
                     extra_routes: tuple[dict, dict] = ({}, {}), body_limits: dict[str, int] | None = None,
-                    questions_page: bool = False, activity: Activity | None = None,
-                    extension: ExtensionAccess | None = None) -> Server:
+                    activity: Activity | None = None, extension: ExtensionAccess | None = None) -> Server:
     """extra_routes: (GET, POST) of the desktop app, e.g. version and update (MIN-342).
-    questions_page: the page „Fragen“ (MIN-376); without it neither page, route nor menu entry exist, so no question reaches the AI.
     extension: pairing and access of the browser extension (#406); without it the server has no way in for it."""
     k = kontext or erstelle_kontext(daten, build)
     routen_get = {**routen_bewerbungen.GET, **routen_ablage.GET, **routen_foto.GET, **routen_inhalte.GET,
-                  **routes_ai.GET, **routes_dossier.GET, **routes_mark.GET, **(routes_chat.GET if questions_page else {}), **routes_own_key.GET, **routes_own_files.GET, **routes_cv_creation.GET, **routes_sites.GET, **routes_search.GET, **routes_search_yield.GET, **routes_term_pairs.GET, **routes_place_notices.GET,**routes_rate_all.GET, **routes_adopt_by_grade.GET, **routes_adopt_exclusion.GET,**routes_backup.GET, **routes_certificates.GET, **routes_apply.GET, **routes_rav.GET, **routes_career.GET, **routes_preferences.GET, **routes_page_limit.GET, **routes_language_settings.GET,**routes_companies.GET, **routes_terms.GET, **routes_window.GET, **routes_frame.GET, **routes_dismissed_words.GET, **routes_ai_exclusions.GET, **extra_routes[0]}
+                  **routes_ai.GET, **routes_dossier.GET, **routes_mark.GET, **routes_chat.GET, **routes_own_key.GET, **routes_own_files.GET, **routes_cv_creation.GET, **routes_sites.GET, **routes_search.GET, **routes_search_yield.GET, **routes_term_pairs.GET, **routes_place_notices.GET,**routes_rate_all.GET, **routes_adopt_by_grade.GET, **routes_adopt_exclusion.GET,**routes_backup.GET, **routes_certificates.GET, **routes_apply.GET, **routes_rav.GET, **routes_career.GET, **routes_preferences.GET, **routes_page_limit.GET, **routes_language_settings.GET,**routes_companies.GET, **routes_terms.GET, **routes_window.GET, **routes_frame.GET, **routes_dismissed_words.GET, **routes_ai_exclusions.GET, **extra_routes[0]}
     routen_post = {**routen_bewerbungen.POST, **routes_delete.POST, **routes_decision_undo.POST, **routen_ablage.POST, **routen_foto.POST, **routen_inhalte.POST,
-                   **routes_ai.POST, **routes_dossier.POST, **routes_mark.POST, **(routes_chat.POST if questions_page else {}), **routes_own_key.POST, **routes_own_files.POST, **routes_cv_creation.POST, **routes_sites.POST, **routes_search.POST, **routes_term_pairs.POST, **routes_place_notices.POST,**routes_adopt_by_grade.POST, **routes_adopt_exclusion.POST,**routes_page.POST, **routes_missing_ads.POST, **routes_backup.POST, **routes_certificates.POST, **routes_apply.POST, **routes_rav.POST, **routes_career.POST, **routes_preferences.POST, **routes_page_limit.POST, **routes_language_settings.POST,**routes_cuts.POST, **routes_letter_edit.POST, **routes_companies.POST, **routes_terms.POST, **routes_window.POST, **routes_frame.POST, **routes_dismissed_words.POST, **routes_ai_exclusions.POST, **extra_routes[1]}
+                   **routes_ai.POST, **routes_dossier.POST, **routes_mark.POST, **routes_chat.POST, **routes_own_key.POST, **routes_own_files.POST, **routes_cv_creation.POST, **routes_sites.POST, **routes_search.POST, **routes_term_pairs.POST, **routes_place_notices.POST,**routes_adopt_by_grade.POST, **routes_adopt_exclusion.POST,**routes_page.POST, **routes_missing_ads.POST, **routes_backup.POST, **routes_certificates.POST, **routes_apply.POST, **routes_rav.POST, **routes_career.POST, **routes_preferences.POST, **routes_page_limit.POST, **routes_language_settings.POST,**routes_cuts.POST, **routes_letter_edit.POST, **routes_companies.POST, **routes_terms.POST, **routes_window.POST, **routes_frame.POST, **routes_dismissed_words.POST, **routes_ai_exclusions.POST, **extra_routes[1]}
     limits = {**routes_own_files.BODY_LIMITS, **routen_foto.BODY_LIMITS, **routes_mark.BODY_LIMITS, **(body_limits or {})}
-    if questions_page:
-        return Server(k, routen_get, routen_post, {**SEITEN, **QUESTIONS_PAGES}, port, limits, activity=activity,
-                      stand_ins=DESKTOP_PAGES, extension=extension)
-    return Server(k, routen_get, routen_post, SEITEN, port, limits, hidden_links=(QUESTIONS_LINK,), activity=activity,
+    return Server(k, routen_get, routen_post, SEITEN, port, limits, hidden_links=hidden_links, activity=activity,
                   stand_ins=DESKTOP_PAGES, extension=extension)
 
 
@@ -266,11 +271,10 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--build-dir", help="Ordner für Zwischenstände (Standard: <daten>/.build)")
     ap.add_argument("--port", type=int, default=0, help="Port (Standard: ein freier Port)")
     ap.add_argument("--kein-browser", action="store_true", help="Browser nicht automatisch öffnen")
-    ap.add_argument("--fragen", action="store_true", help="Seite „Fragen“ einschalten")
     args = ap.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(message)s")
     try:
-        server = erstelle_server(pathlib.Path(args.daten), pathlib.Path(args.build_dir) if args.build_dir else None, args.port, questions_page=args.fragen)
+        server = erstelle_server(pathlib.Path(args.daten), pathlib.Path(args.build_dir) if args.build_dir else None, args.port)
     except (ValueError, OSError) as fehler:
         sys.exit(f"Fehler: {fehler}")
     log.info("Bewerbungsbegleiter läuft auf %s (beenden mit Ctrl+C)", server.entry_url if args.kein_browser else server.url)

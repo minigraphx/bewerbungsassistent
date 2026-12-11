@@ -347,7 +347,7 @@ def serve(paths: settings.Paths, code: str | None, open_browser: bool = True,
         access = ExtensionAccess(paths.extensions, native_messaging.EXTENSION_IDS, version.VERSION)
         server = ports.on_first_free(lambda port: app.erstelle_server(
             data, port=port, kontext=context, extra_routes=(get, post), body_limits=limits,
-            questions_page=settings.questions_page(paths), activity=pages.request, extension=access))
+            activity=pages.request, extension=access))
         holder["server"] = server
     except (ValueError, OSError) as error:
         log.error("Start nicht möglich: %s", error)

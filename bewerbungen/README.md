@@ -122,9 +122,9 @@ Auf der Seite **Stellen suchen** bewertet die KI in Paketen von zehn Inseraten p
 
 ### Fragen an die KI (MIN-376)
 
-**Vorerst ausgeschaltet.** Einschalten: in der App-Datei `einstellungen.json` im Ordner der App `"fragen_seite": true` setzen und die App neu starten; beim Start aus dem Repo `app.py --fragen`. Ohne das gibt es weder Seite noch Schnittstelle noch Menüeintrag.
+An, sobald die KI an ist. Unter „Einstellungen“ › „Erweitert“ › „KI-Funktionen“ lässt sie sich mit Benutzerdefiniert ausschalten; dann fehlt der Menüeintrag, und keine Frage geht an die KI.
 
-Dann steht im Menü „Mehr“ **„Fragen an die KI“**: ein Gespräch mit der KI zu Stellensuche, Berufswahl, Bewerbung, Lebenslauf, Anschreiben, Vorstellungsgespräch und zur Bedienung der App. Fehlt in den Angaben etwas für eine gute Antwort, fragt sie danach und sagt, wo es eingetragen wird. Der Chat steht nur ab 18 Jahren zur Verfügung und ist bei der Lehrstellensuche aus (MIN-401).
+Im Menü „Mehr“ steht **„Fragen an die KI“**: ein Gespräch mit der KI zu Stellensuche, Berufswahl, Bewerbung, Lebenslauf, Anschreiben, Vorstellungsgespräch und zur Bedienung der App. Fehlt in den Angaben etwas für eine gute Antwort, fragt sie danach und sagt, wo es eingetragen wird. Der Chat steht nur ab 18 Jahren zur Verfügung und ist bei der Lehrstellensuche aus (MIN-401).
 
 ![Seite Fragen mit einem erfundenen Gespräch über fehlende Angaben und die Vorbereitung auf ein Gespräch, darunter das Feld für die nächste Frage](../docs/bilder/fragen.jpg)
 

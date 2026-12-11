@@ -144,6 +144,8 @@ Then you choose the way to the AI:
 
 Once the AI is set up, you close the window with **Continue**. Without a code you close it with **Close**; the search, the documents and sending still work then. Either way you are back where you were.
 
+What the app uses the AI for, you choose under **Settings**, **AI, budget and language**, in the first card **Use the AI**: **On** for all features, **Off** for none, so nothing goes to the AI, and **Custom**. With **Custom** you switch each feature on or off under **Advanced**, **AI features**; **Choose features** leads there. If you switch a feature there while **On** or **Off** applies, the choice moves to **Custom**. If you later choose **Custom** again, the features are as you last set them. With **Off**, your consent stays in place.
+
 ### Add the browser extension
 
 This is step 2 of the setup. The extension searches for jobs in your browser and fills in application forms; it never sends them. It also reads in, on a click, the ad you currently have open, for example on LinkedIn or a company's careers page: open the ad, click its icon, **Save job**.

@@ -170,7 +170,8 @@ def form_fields(k, entry: dict, fields: list[form_help.FormField]) -> dict:
 
 def _settings_fields(setting: ai_settings.Setting) -> dict:
     """For the pages (G134): the mode, the features off under «Benutzerdefiniert», and per feature whether it is on."""
-    return {"ki_einstellungen": {"modus": setting.mode, "ausgeschaltet": list(setting.off)},
+    return {"ki_einstellungen": {"modus": setting.mode, "ausgeschaltet": list(setting.off),
+                                 "benutzerdefiniert_gespeichert": setting.custom_saved},
             "funktionen": {key: setting.enabled(key) for key in ai_settings.KEYS}}
 
 
