@@ -23,11 +23,9 @@
         "bewerbungen/",
         "desktop/",
         "docs/",
-        "erweiterung/",
         "lebenslauf/",
         "onboarding/",
         "skills/",
-        "vermittlung/",
         "vorlagen/",
         "scripts/",
         "README.md",
@@ -36,6 +34,16 @@
         "requirements-dev.txt",
         "LICENSE",
         ".gitignore"
+      ]
+    },
+    "erweiterung": {
+      "owns": [
+        "erweiterung/"
+      ]
+    },
+    "vermittlung": {
+      "owns": [
+        "vermittlung/"
       ]
     }
   },
