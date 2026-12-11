@@ -1,4 +1,5 @@
 """The page „Fragen“ (MIN-376); only for the page of the app, the extension and Claude over the local connection have no way here."""
+import ai_settings
 import preferences
 import routes_ai
 import search_plan
@@ -26,6 +27,7 @@ def state(k, parameter, body):
 
 
 def send(k, parameter, body):
+    ai_settings.require(k.daten, ai_settings.QUESTIONS)
     if not _allowed(k):
         raise ValueError(ADULTS_ONLY)
     question, history = chat.clean_conversation(body)
@@ -33,7 +35,7 @@ def send(k, parameter, body):
         raise ValueError(USED_UP)
 
     def task():
-        gateway, material = routes_ai.ai_gateway(k)
+        gateway, material = routes_ai.ai_gateway(k, ai_settings.QUESTIONS)
         return chat.answer(gateway, material, question, history)
 
     result = routes_ai.run_ai(task)

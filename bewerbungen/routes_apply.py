@@ -6,6 +6,7 @@ import base64
 import logging
 import sys
 
+import ai_settings
 import apply
 import form_copy
 import ordner
@@ -92,12 +93,13 @@ def values(k, parameter, body):
     reason = apply.blocker(k.daten, entry)
     if reason:
         raise ValueError(reason)
-    return json_antwort({"werte": apply.form_values(k.daten), "ki": routes_ai.usable(k),
+    return json_antwort({"werte": apply.form_values(k.daten), "ki": routes_ai.usable(k, ai_settings.FORM_HELP),
                          "dateien": apply.describe_uploads(apply.uploads(k.daten, entry))})
 
 
 def field_help(k, parameter, body):
     """What the AI says about the open fields of a form; writes nothing, the person checks the form."""
+    ai_settings.require(k.daten, ai_settings.FORM_HELP)
     entry = k.register().hole(_body_id(body))
     reason = apply.blocker(k.daten, entry)
     if reason:

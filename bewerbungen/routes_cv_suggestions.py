@@ -11,6 +11,7 @@ desktop/native_host.py or desktop/mcp_tools.py.
 import functools
 import hashlib
 
+import ai_settings
 import cv_creation
 import language_settings
 import missing_ads
@@ -44,7 +45,7 @@ def _ad(k, entry_id: str) -> str:
 
 def ai_state(k, entry: dict) -> str:
     """Whether the panel can offer the AI's suggestion; without it the panel works as before."""
-    if not routes_ai.usable(k):
+    if not routes_ai.usable(k, ai_settings.CV_SUGGESTIONS):
         return OFF
     return READY if _ad(k, entry["id"]) else NO_AD
 
@@ -120,6 +121,7 @@ def _failed(error: AiError) -> ValueError:
 
 def propose(k, parameter, body):
     """Asks the AI; nothing is written."""
+    ai_settings.require(k.daten, ai_settings.CV_SUGGESTIONS)
     body = body if isinstance(body, dict) else {}
     entry = _open_entry(k, pflicht(body, "id"))
     ad, stations, summary = _material(k, entry, body.get("stand"))
@@ -128,7 +130,7 @@ def propose(k, parameter, body):
     if key in kept:
         return json_antwort({**kept[key], "kosten_usd": 0, "kosten_text": "", "wiederholt": True})
     try:
-        gateway, _ = routes_ai.ai_gateway(k, entry, partial=True)
+        gateway, _ = routes_ai.ai_gateway(k, ai_settings.CV_SUGGESTIONS, entry, partial=True)
         result = cv_suggestions.propose(gateway, ad, stations, summary, language_settings.app_language(k.daten))
     except AiError as error:
         raise _failed(error) from error
@@ -143,11 +145,11 @@ def propose(k, parameter, body):
 
 def _sent(k, entry: dict) -> str:
     """The text with placeholders exactly as a suggestion would send it now; built without an AI client."""
+    ai_settings.require(k.daten, ai_settings.CV_SUGGESTIONS)  # before the ad and the stations are read for it
     ad, stations, summary = _material(k, entry, None)
 
     def task() -> str:
-        material = tasks.load_material(k.daten, partial=True)
-        gateway = tasks.make_gateway(k.daten, material, client=None, entry=entry)
+        gateway, material = routes_ai.preview_gateway(k, ai_settings.CV_SUGGESTIONS, entry)
         return cv_suggestions.preview(gateway, ad, stations, summary, material.language)
 
     return routes_ai.run_ai(task)

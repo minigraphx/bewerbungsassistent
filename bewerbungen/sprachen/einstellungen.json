@@ -754,5 +754,16 @@
   "Der Zugang für Claude ist ausgeschaltet. Die Person schaltet ihn in der App ein: Einstellungen, KI, Budget und Sprache, Zugang zur KI „Eigenes Claude-Abo“.": {
     "fr": "L'accès pour Claude est désactivé. La personne l'active dans l'app\u00a0: Paramètres, IA, budget et langue, Accès à l'IA «\u00a0Abonnement Claude personnel\u00a0».",
     "en": "Access for Claude is turned off. The person turns it on in the app: Settings, AI, budget and language, Access to the AI “Your own Claude subscription”."
-  }
+  },
+  "In den Einstellungen ist die KI für das Bewerten von Stellen ausgeschaltet.": {"fr": "Dans les paramètres, l'IA est désactivée pour l'évaluation des offres.", "en": "In the settings, the AI is turned off for rating jobs."},
+  "In den Einstellungen ist die KI für Entwürfe von Anschreiben und Dossier ausgeschaltet.": {"fr": "Dans les paramètres, l'IA est désactivée pour les brouillons de lettre de motivation et de dossier.", "en": "In the settings, the AI is turned off for drafts of the cover letter and the dossier."},
+  "In den Einstellungen ist die KI für das Prüfen des Anschreibens ausgeschaltet.": {"fr": "Dans les paramètres, l'IA est désactivée pour la vérification de la lettre de motivation.", "en": "In the settings, the AI is turned off for checking the cover letter."},
+  "In den Einstellungen ist die KI für Vorschläge zum Lebenslauf ausgeschaltet.": {"fr": "Dans les paramètres, l'IA est désactivée pour les propositions sur le CV.", "en": "In the settings, the AI is turned off for suggestions on the CV."},
+  "In den Einstellungen ist die KI für die Hilfe in Formularen ausgeschaltet.": {"fr": "Dans les paramètres, l'IA est désactivée pour l'aide dans les formulaires.", "en": "In the settings, the AI is turned off for help in forms."},
+  "In den Einstellungen ist die KI für Vorschläge zur Suche ausgeschaltet.": {"fr": "Dans les paramètres, l'IA est désactivée pour les propositions sur la recherche.", "en": "In the settings, the AI is turned off for suggestions on the search."},
+  "In den Einstellungen ist die KI für das Lesen weiterer Seiten ausgeschaltet.": {"fr": "Dans les paramètres, l'IA est désactivée pour la lecture d'autres sites.", "en": "In the settings, the AI is turned off for reading further sites."},
+  "In den Einstellungen ist die KI für Fragen an die KI ausgeschaltet.": {"fr": "Dans les paramètres, l'IA est désactivée pour les questions à l'IA.", "en": "In the settings, the AI is turned off for questions to the AI."},
+  "In den Einstellungen ist die KI für das Vorbefüllen von Meine Angaben ausgeschaltet.": {"fr": "Dans les paramètres, l'IA est désactivée pour le préremplissage de Mes informations.", "en": "In the settings, the AI is turned off for prefilling My details."},
+  "Bitte wählen: An, Aus oder Benutzerdefiniert.": {"fr": "Veuillez choisir\u00a0: activée, désactivée ou personnalisée.", "en": "Please choose: on, off or custom."},
+  "Diese Funktion der KI kennt die App nicht.": {"fr": "L'app ne connaît pas cette fonction de l'IA.", "en": "The app does not know this AI feature."}
 }

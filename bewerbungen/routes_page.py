@@ -11,6 +11,7 @@ any. „Bewerben“ opens that address and fills in the person's data, so only k
 import threading
 import urllib.parse
 
+import ai_settings
 import missing_ads
 import own_sites
 import routes_ai
@@ -110,11 +111,12 @@ def _summary(entry: dict | None) -> dict | None:
 
 
 def check(k, parameter, body):
+    ai_settings.require(k.daten, ai_settings.RATING)
     ad = _ad(body)
     register = k.register().alle()
 
     def task():
-        gateway, material = routes_ai.ai_gateway(k)
+        gateway, material = routes_ai.ai_gateway(k, ai_settings.RATING)
         return tasks.rate_package(gateway, material, [(AD_ID, ad_with_details({**ad, "link": ""}, ad["text"]))])
 
     result = routes_ai.run_ai(task)

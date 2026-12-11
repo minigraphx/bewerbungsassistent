@@ -2,6 +2,7 @@
 
 Only with an own API key; the extension reaches just the reading (list in `desktop/native_host.py`).
 """
+import ai_settings
 import hits
 import own_sites
 from ai import connection, site_list
@@ -49,6 +50,7 @@ def _links_on_site(raw, portal: str) -> list[dict]:
 
 def read_page(k, parameter, body):
     """The hits on an open page, as the extension then sends them to `sichten`."""
+    ai_settings.require(k.daten, ai_settings.OTHER_SITES)
     if not isinstance(body, dict) or not isinstance(body.get("text"), str):
         raise ValueError("text erwartet")
     if connection.own_key() is None:
@@ -61,7 +63,7 @@ def read_page(k, parameter, body):
         return json_antwort({"treffer": []})
 
     def task():
-        gateway, _ = ai_gateway(k)
+        gateway, _ = ai_gateway(k, ai_settings.OTHER_SITES)
         return site_list.read_list(gateway, str(body.get("titel") or "")[:hits.MAX_FIELD], body["text"], links)
 
     found = run_ai(task)

@@ -104,6 +104,7 @@ def make_routes(state: Setup) -> tuple[dict, dict, dict]:
     """GET routes, POST routes and the request size allowed for uploads."""
     from dateien import schreibe_atomar
     from server import json_antwort
+    import ai_settings
     import archive
     import basics_read
     import cv_read
@@ -226,6 +227,7 @@ def make_routes(state: Setup) -> tuple[dict, dict, dict]:
     def estimate_prefill(k, parameter, body):
         """What „Vorbefüllen“ would send, read here as the run reads it: nothing is masked, sent, marked or written."""
         folder = ready_data_dir(state, k)
+        ai_settings.require(folder, ai_settings.PREFILL)  # before the documents are read for it (G134)
         track = _track(form, parameter.get("track"))
         reading = read_documents.collect_texts(folder, import_documents.pending_documents(folder))
         found = prefill_estimate.estimate(form, track, reading)
@@ -243,8 +245,9 @@ def make_routes(state: Setup) -> tuple[dict, dict, dict]:
             raise ValueError("Die Angaben haben eine unbekannte Form.")
 
         def suggest() -> dict:
-            routes_ai.require_consent(folder)  # before reading: large PDFs take seconds (#156)
-            return prefill.suggest(form, folder, request.get("track"), data, lambda: routes_ai.consented_client(folder))
+            routes_ai.require_consent(folder, ai_settings.PREFILL)  # before reading: large PDFs take seconds (#156)
+            return prefill.suggest(form, folder, request.get("track"), data,
+                                   lambda: routes_ai.consented_client(folder, ai_settings.PREFILL))
 
         if not prefill_running.acquire(blocking=False):
             raise ValueError(PREFILL_RUNNING)
