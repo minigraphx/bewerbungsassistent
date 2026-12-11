@@ -151,7 +151,7 @@ def test_without_any_line_in_the_region_the_line_starts_the_section():
     assert search_plan.section_lines(off, "## Region") == [OFF_LINE]
 
 
-@pytest.mark.parametrize("value", ["nein", 0, None, "aussortieren"])
+@pytest.mark.parametrize("value", ["nein", 0, "aussortieren"])  # None goes back to the profile (G153)
 def test_only_true_or_false_is_taken(value):
     with pytest.raises(ValueError):
         search_frame.with_values(profile(), {"nischen_remote": value})

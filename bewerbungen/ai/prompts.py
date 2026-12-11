@@ -96,9 +96,24 @@ HOOK_TERMS = """
 - hook_terms: pro Eintrag in hooks, in derselben Reihenfolge, das Wort oder der kurze Begriff aus dem Inserat, um den es im Haken geht, in seiner Originalsprache und genau so geschrieben, wie er im Inserat steht (z.B. „Pikettdienst“). Gibt es keinen solchen Begriff, ein leerer Text."""
 
 
-def rate_instructions(minor: bool, language: str = GERMAN) -> str:
+# G153: with «Remote: ja» in the profile, remote work makes up for the place; otherwise point (3) stays as it was
+REMOTE_ALLOWED = """
+- Remote: Das Suchprofil sagt «Remote: ja». Nennt eine Stelle ausserhalb der Region Remote-Arbeit (etwa remote, Homeoffice 100 %, ortsunabhängig), ziehst du bei Punkt (3) für den Ort nichts ab."""
+
+
+def rate_single(minor: bool, remote_allowed: bool = False) -> str:
+    """The instructions of rating one ad (G153: the remote line only for a job search with «Remote: ja»)."""
+    if minor:
+        return RATE_APPRENTICESHIP
+    return RATE + (REMOTE_ALLOWED if remote_allowed else "")
+
+
+def rate_instructions(minor: bool, language: str = GERMAN, remote_allowed: bool = False) -> str:
     """The instructions of a package rating; another app language also asks for the ad's term of each hook."""
-    base = RATE_PACKAGE_APPRENTICESHIP if minor else RATE_PACKAGE
+    if minor:
+        base = RATE_PACKAGE_APPRENTICESHIP
+    else:
+        base = RATE_PACKAGE + (REMOTE_ALLOWED if remote_allowed else "")
     return base + HOOK_TERMS if language in LANGUAGE_NAMES else base
 
 DRAFT = """Aufgabe: Entwirf das Anschreiben für die Stelle im Inserat, eine Seite.

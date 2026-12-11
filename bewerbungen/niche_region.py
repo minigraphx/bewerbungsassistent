@@ -2,10 +2,11 @@
 
 Niches run without a place (jobs.ch without a town, job-room without cantons), so they search the whole country. A
 hit that only niche searches found stays if its place lies in the profile's chosen cantons («Kantone (job-room)») or
-at the places `hits.is_near` counts as home, or if its title or ad text names remote work. A remote mention keeps it
-also when the profile says «Remote: nein» (Andy, 22.11.2026); the commuting limit itself stays prose for the AI. The
-person can switch the remote mention off (G125, #390): «- Nischen mit Remote ausserhalb der Region: aussortieren»
-under Region, set on Suche einstellen. Then such a hit counts with the reason «ausserhalb der Region».
+at the places `hits.is_near` counts as home, or if its title or ad text names remote work. Whether a remote mention
+counts follows the profile's «Remote:» line (G153, Andy 11.12.2026): with «Remote: nein» it does not, and such a hit
+counts with the reason «ausserhalb der Region, kein Remote»; the commuting limit itself stays prose for the AI. The
+person's own choice on Suche einstellen wins (G125, #390): «- Nischen mit Remote ausserhalb der Region: aussortieren»
+or «…: behalten» under Region. Screened out by that choice, a hit counts with the reason «ausserhalb der Region».
 
 The canton of a place comes from the fixed table in `place_cantons`; a place the app does not know for sure, or names
 only «Homeoffice», «Remote» or «Schweiz», keeps the hit, and with several places one inside or unknown is enough.
@@ -68,6 +69,7 @@ class Region:
     postal_codes: tuple[str, ...] = ()
     niches: frozenset[Key] = frozenset()  # the niche terms not also in the term list, by their words
     remote_keeps: bool = True  # G125: a remote mention keeps a hit outside
+    remote_chosen: bool = False  # G153: the person chose on Suche einstellen; else the profile's «Remote:» decides
 
     @property
     def active(self) -> bool:
@@ -75,7 +77,9 @@ class Region:
 
     @property
     def reason(self) -> str:
-        return REASON if self.remote_keeps else REASON_OFF
+        """G153: «kein Remote» also when the profile's «Remote: nein» drops a remote ad; only the person's own choice
+        to screen them out gives the plain reason."""
+        return REASON_OFF if not self.remote_keeps and self.remote_chosen else REASON
 
     def niche_only(self, queries) -> bool:
         """Every query that found the hit was a niche search without a place; a hit without queries (an older
@@ -127,7 +131,8 @@ def of_plan(plan: search_plan.SearchPlan) -> Region:
         return OFF
     listed = {search_plan.profession_words(term) for term in plan.keywords}
     niches = frozenset(key for key in map(search_plan.profession_words, plan.niche_keywords) if key and key not in listed)
-    return Region(frozenset(plan.cantons), plan.places, plan.postal_codes, niches, plan.niche_remote_kept)
+    return Region(frozenset(plan.cantons), plan.places, plan.postal_codes, niches, plan.niche_remote.kept,
+                  plan.niche_remote.chosen is not None)
 
 
 def of_folder(data_dir: pathlib.Path) -> Region:

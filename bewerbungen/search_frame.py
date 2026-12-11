@@ -6,8 +6,8 @@ starts the way the search looks for it, keeping the label and indentation as wri
 and a missing line goes to the end of its section. Every other line of the profile stays as it is. A value is taken
 within the limits of the field in Meine Angaben that reads the same line (`profile_limits.py`, #302). The place
 lines of single portals (Orte, PLZ, Regionen) have no field there; `portal_places.py` checks them (#301). The switch
-for remote niche hits outside the region (G125, #390) is a line too, written only while it is off, directly under
-«- Remote: …»; Meine Angaben has no field for it.
+for remote niche hits outside the region (G125, #390) is a line too, directly under «- Remote: …», written only where it
+differs from what «Remote:» says (G153); Meine Angaben has no field for it.
 """
 import dataclasses
 import re
@@ -125,7 +125,7 @@ def values(text: str) -> dict:
             **{key: _listed(_raw(text, key)) for key in ("ausschluss", *TITLE_LISTS, *portal_places.KEYS)},
             portal_places.JOBSCOUT24_REGIONS: [jobscout24_regions.written(entry)
                                                for entry in _listed(_raw(text, portal_places.JOBSCOUT24_REGIONS))],
-            NICHE_REMOTE: search_plan.niche_remote_kept({search_plan.NICHE_REMOTE_LABEL.lower(): _raw(text, NICHE_REMOTE)})}
+            NICHE_REMOTE: search_plan.niche_remote_of(text).kept}
 
 
 def lengths(text: str) -> dict[str, int]:
@@ -184,18 +184,23 @@ def _checked_radius(value) -> str:
     return f"{value} km"
 
 
-def _checked_switch(field: Field, value) -> str:
-    """G125: on keeps the profile as in 0.3.3, so its line goes; only off is written."""
+def _checked_switch(field: Field, value, text: str) -> str:
+    """G125, G153: off is always written, on only where the profile's «Remote:» would drop them; None goes back to
+    the profile, so the line goes."""
+    if value is None:
+        return ""
     if type(value) is not bool:
         raise ValueError(T(NOT_A_SWITCH, name=field.name))
-    return "" if value else search_plan.NICHE_REMOTE_SCREEN_OUT
+    if not value:
+        return search_plan.NICHE_REMOTE_SCREEN_OUT
+    return "" if search_plan.niche_remote_of(text).default else search_plan.NICHE_REMOTE_KEEP
 
 
 def _written(key: str, value, kind: str, text: str) -> str:
     """The value as it goes into its line; empty means the line goes."""
     field = FIELDS[key]
     if key == NICHE_REMOTE:
-        return _checked_switch(field, value)
+        return _checked_switch(field, value, text)
     if key == "umkreis_km":
         return _checked_radius(value)
     if key in PLACE_KEYS:

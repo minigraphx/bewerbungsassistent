@@ -177,7 +177,8 @@ def test_a_german_package_asks_and_stores_no_terms(daten):  # noqa: F811
 
     assert "hook_terms" not in rating
     assert not hook_terms_in(client.messages.calls[0])
-    assert client.messages.calls[0]["system"][1]["text"] == prompts.RATE_PACKAGE
+    # the template says «Remote: ja», so the rating has the remote line of G153, and nothing for the hook terms
+    assert client.messages.calls[0]["system"][1]["text"] == prompts.RATE_PACKAGE + prompts.REMOTE_ALLOWED
 
 
 # The case from the review of #562

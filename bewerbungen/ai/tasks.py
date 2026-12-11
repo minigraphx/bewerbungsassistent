@@ -21,6 +21,7 @@ from ai.usage import UsageLog
 import pfade  # noqa: F401  (makes the module lebenslauf importable)
 import language_settings
 import preferences
+import search_plan
 from dateien import im_ordner
 from dossier_data import with_written_monogram
 from ui_message import T
@@ -73,6 +74,11 @@ class Material:
     def minor(self) -> bool:
         """Without a search profile nobody knows: then the stricter masking applies."""
         return self.apprenticeship_chosen or APPRENTICESHIP_MARK in self.profile or FILES["profile"] in self.missing
+
+    @property
+    def remote_allowed(self) -> bool:
+        """G153: the profile says «Remote: ja», so remote work makes up for a place outside the region."""
+        return search_plan.niche_remote_of(self.profile).remote == search_plan.REMOTE_YES
 
     @property
     def context(self) -> str:
@@ -132,7 +138,7 @@ def _ask(gateway: Gateway, material: Material, task: str, instructions: str, pro
 
 
 def rate_match(gateway: Gateway, material: Material, ad_text: str, model: str | None = None) -> dict:
-    instructions = prompts.RATE_APPRENTICESHIP if material.minor else prompts.RATE
+    instructions = prompts.rate_single(material.minor, material.remote_allowed)
     answer = _ask(gateway, material, "rate", instructions, prompts.job_prompt(_ad(ad_text)), prompts.RATE_SCHEMA, model)
     data = answer.data
     if not isinstance(data, dict) or not _is_grade(data.get("grade")):
@@ -198,7 +204,7 @@ def rate_package(gateway: Gateway, material: Material, ads: list[tuple[str, str]
     labels = [new_label("T", number) for number in range(1, len(ads) + 1)]
     by_label = {label: ad_id for label, (ad_id, _) in zip(labels, ads)}
     texts = [(label, _ad(text[:MAX_PACKAGE_AD_CHARS])) for label, (_, text) in zip(labels, ads)]
-    instructions = prompts.rate_instructions(material.minor, material.language)
+    instructions = prompts.rate_instructions(material.minor, material.language, material.remote_allowed)
     schema = prompts.rate_package_schema(labels, material.minor, material.language)
     request = _request(material, "rate_package", instructions, prompts.package_prompt(texts), schema, model)
     answer = gateway.ask(request)
