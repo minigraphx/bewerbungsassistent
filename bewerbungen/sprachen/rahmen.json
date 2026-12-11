@@ -413,5 +413,8 @@
   "Die Vermittlung ist gerade nicht erreichbar. Bitte später nochmals.": {"fr": "Le service IA de l'app est injoignable pour le moment. Merci de réessayer plus tard.", "en": "The app's AI service cannot be reached right now. Please try again later."},
   "Dieser Schlüssel gilt nicht. Bitte in der Anthropic Console prüfen. Gespeichert wurde nichts.": {"fr": "Cette clé n'est pas valable. Merci de la vérifier dans la console Anthropic. Rien n'a été enregistré.", "en": "This key is not valid. Please check it in the Anthropic Console. Nothing was saved."},
   "Persönliche Angaben wären an die KI gegangen ({angaben}); nichts gesendet.": {"fr": "Des données personnelles seraient parties à l'IA ({angaben})\u00a0; rien n'a été envoyé.", "en": "Personal details would have gone to the AI ({angaben}); nothing was sent."},
-  "Die Antwort der KI enthält unbekannte Platzhalter ({platzhalter}).": {"fr": "La réponse de l'IA contient des espaces réservés inconnus ({platzhalter}).", "en": "The AI's answer contains unknown placeholders ({platzhalter})."}
+  "Die Antwort der KI enthält unbekannte Platzhalter ({platzhalter}).": {"fr": "La réponse de l'IA contient des espaces réservés inconnus ({platzhalter}).", "en": "The AI's answer contains unknown placeholders ({platzhalter})."},
+  "Die KI ist für «{funktion}» ausgeschaltet.": {"fr": "L'IA est désactivée pour «\u00a0{funktion}\u00a0».", "en": "The AI is off for “{funktion}”."},
+  "In den Einstellungen ändern": {"fr": "Modifier dans les paramètres", "en": "Change in the settings"},
+  "Die KI ist ausgeschaltet. Ohne sie nicht verfügbar: {liste}.": {"fr": "L'IA est désactivée. Indisponible sans elle\u00a0: {liste}.", "en": "The AI is off. Not available without it: {liste}."}
 }

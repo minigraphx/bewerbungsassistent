@@ -32,7 +32,8 @@ function moved(stored, pfad, body, query) {
  * detailRect: where the detail stands against the list's column, which starts at 0 (#586); hash: the tab to open.
  * `said` records every status message with the element it went to.
  */
-async function page({ narrow = false, reducedMotion = false, hits = HITS, hold = false, detailRect = null, hash = "#neu" } = {}) {
+async function page({ narrow = false, reducedMotion = false, hits = HITS, hold = false, detailRect = null, hash = "#neu",
+  ki = undefined, satz = "stelle-sie", art = "stelle" } = {}) {
   const document = createDocument();
   if (detailRect) document.getElementById("detail").rect = detailRect;
   document.documentElement.dataset.bewerbungsbegleiterErweiterung = "1";
@@ -62,12 +63,17 @@ async function page({ narrow = false, reducedMotion = false, hits = HITS, hold =
     return { treffer: structuredClone(before), bewerbung_entfernt: removed };
   }
   const failure = (status, message) => Object.assign(new Error(message), { status });
+  // #599: every GET the page asks for, and each time it asks for the hint on search terms
+  const asked = [];
+  const termHints = [];
   const window = {
     App: {
       holen: async pfad => {
+        asked.push(pfad);
+        if (pfad === "/api/ki/status" && ki !== undefined) return structuredClone(ki);
         if (pfad === "/api/suche/liste") {
           return { treffer: structuredClone(stored), einstellungen: { auto_bewerten: false, zuschauen: false, beruf_sterne: {}, sortierung: "note" },
-            paket: 10, grenze: 30, art: "stelle", portale: ["jobs.ch"], gesuchte_berufe: [], hinweise: [], hinweis_ziele: {},
+            paket: 10, grenze: 30, art, portale: ["jobs.ch"], gesuchte_berufe: [], hinweise: [], hinweis_ziele: {},
             letzte_suche: null, region: null, sperrgrund: "", zeitraum: {}, heute: "2026-10-26" };
         }
         if (pfad === "/api/firmen") return { firmen: [], heute: "2026-10-26" };
@@ -85,7 +91,7 @@ async function page({ narrow = false, reducedMotion = false, hits = HITS, hold =
         decisions.set(token, { before: structuredClone(before), removed: pfad === TAKE_OVER });
         return { ...structuredClone(result.answer), rueckgaengig: token };
       },
-      el: elOf(document), status() {}, datum: String, beobachten() {}, textsatz: async () => "stelle-sie",
+      el: elOf(document), status() {}, datum: String, beobachten() {}, textsatz: async () => satz,
     },
     TrefferLogik: require("../seiten/treffer-logik.js"), TrefferRueckgaengig: require("../seiten/treffer-rueckgaengig.js"),
     TrefferZurListe: require("../seiten/treffer-zur-liste.js"),
@@ -103,7 +109,8 @@ async function page({ narrow = false, reducedMotion = false, hits = HITS, hold =
       listenZeile: () => document.createElement("li"),
     },
     FirmenLogik: { nachTreffer: () => new Map() }, TrefferFirma: { zeile: () => null, marke: () => null },
-    HakenAusschluss: { liste: () => null }, SuchbegriffeStart: { zeige() {}, ids: () => null }, Sidebar: { currency: Promise.resolve("CHF") },
+    HakenAusschluss: { liste: () => null },
+    SuchbegriffeStart: { zeige: kind => termHints.push(kind), ids: () => null }, Sidebar: { currency: Promise.resolve("CHF") },
     addEventListener: (type, handler) => { (listeners[type] ||= []).push(handler); }, postMessage() {},
     matchMedia: query => ({ matches: (narrow && query === NARROW) || (reducedMotion && query === LESS_MOTION) }),
   };
@@ -115,12 +122,16 @@ async function page({ narrow = false, reducedMotion = false, hits = HITS, hold =
     setInterval: () => 0, clearInterval() {},
     requestAnimationFrame: callback => frames.push(callback),
   });
-  for (const file of ["treffer-wieder.js", "treffer.js"]) vm.runInContext(fs.readFileSync(path.join(SEITEN, file), "utf8"), context);
+  // with `ki` the page gets the scripts for switched-off AI features (#599) and that answer to GET /api/ki/status
+  const aiScripts = ki === undefined ? [] : ["ki-verwenden-logik.js", "ki-funktion-aus-logik.js", "ki-funktion-aus.js"];
+  for (const file of [...aiScripts, "treffer-wieder.js", "treffer.js"]) {
+    vm.runInContext(fs.readFileSync(path.join(SEITEN, file), "utf8"), context);
+  }
   await settle();
   const liste = document.getElementById("liste");
   const detail = document.getElementById("detail");
   return {
-    document, location, said, sent, release,
+    document, location, said, sent, release, asked, termHints,
     /** #588: «Rückgängig» from now on answers so: "restore", "changed", or failure(status, message). */
     undoAnswers: outcome => { undoOutcome = outcome; },
     failure,

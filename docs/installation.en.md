@@ -144,7 +144,7 @@ Then you choose the way to the AI:
 
 Once the AI is set up, you close the window with **Continue**. Without a code you close it with **Close**; the search, the documents and sending still work then. Either way you are back where you were.
 
-What the app uses the AI for, you choose under **Settings**, **AI, budget and language**, in the first card **Use the AI**: **On** for all features, **Off** for none, so nothing goes to the AI, and **Custom**. With **Custom** you switch each feature on or off under **Advanced**, **AI features**; **Choose features** leads there. If you switch a feature there while **On** or **Off** applies, the choice moves to **Custom**. If you later choose **Custom** again, the features are as you last set them. With **Off**, your consent stays in place.
+What the app uses the AI for, you choose under **Settings**, **AI, budget and language**, in the first card **Use the AI**: **On** for all features, **Off** for none, so nothing goes to the AI, and **Custom**. With **Custom** you switch each feature on or off under **Advanced**, **AI features**; **Choose features** leads there. If you switch a feature there while **On** or **Off** applies, the choice moves to **Custom**. If you later choose **Custom** again, the features are as you last set them. With **Off**, your consent stays in place. Where a switched-off feature would have its button, a line such as “The AI is off for “Rating jobs”.” stands instead, with the link **Change in the settings**, which leads straight to that feature's box. With **Off**, one line at the top of the page names what is missing without the AI.
 
 ### Add the browser extension
 

@@ -161,6 +161,9 @@ button.link:hover { background: none; color: var(--accent); text-decoration-thic
 .text-action { margin-inline-start: var(--space-3); white-space: nowrap; }
 button.link.text-action { color: var(--text-strong); }
 button.link.text-action:hover { color: var(--accent); }
+/* G134, #599: a switched-off AI feature is a quiet line at its spot, or one line near the top of the page */
+.ki-aus-seite { margin: 0 0 var(--space-4); }
+.ki-aus-slot .ki-aus { margin-top: var(--space-2); }
 .knoepfe { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; margin: var(--space-3) 0; }
 .knoepfe-inline { display: inline-flex; flex-wrap: wrap; gap: var(--space-2); }
 

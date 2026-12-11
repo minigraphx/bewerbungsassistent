@@ -27,6 +27,10 @@
   let lehrstelle = false;
   let bewertungslauf = null;  // { halt: bool } while a run is going
   let estimate = null;        // what „Alle prüfen“ would rate, cost and take (G44, #209), from the app
+  let ki = null;              // GET /api/ki/status: which AI features are off (G134, #599); null leaves them as they were
+  // ki-funktion-aus.js comes before this script; a page without it keeps every feature as it was
+  const funktionAus = window.KiFunktionAus || { stand: async () => null, spot: () => false, page: () => false };
+  const kiAus = key => funktionAus.spot(null, ki, key);
   let adsFetched = null;      // resolves with the extension's answer while it loads missing texts
   let letzterSuchlauf = "";
   let erweiterung = null;    // true once the extension answered, false when it stayed silent at the start
@@ -307,11 +311,18 @@
 
   /** Bewerten or Neu bewerten, only for new hits and never during a rating run; `where` is sentence or alone. */
   function bewertenKnopf(treffer, where) {
-    if (treffer.zustand !== "neu") return null;
+    if (treffer.zustand !== "neu" || kiAus("bewerten")) return null;
     const knopf = el("button", { type: "button", class: RATE_CLASS[where], disabled: bewertungslauf !== null },
       treffer.bewertung ? Texte.t("Neu bewerten") : Texte.t("Bewerten"));
     knopf.addEventListener("click", () => bewerte(treffer, knopf));
     return knopf;
+  }
+
+  /** With «Stellen bewerten» off under «Benutzerdefiniert»: its line in place of «Bewerten» (#599); else nothing. */
+  function bewertenAus() {
+    const slot = el("div", { class: "ki-aus-slot" });
+    funktionAus.spot(slot, ki, "bewerten");
+    return slot.hidden ? null : slot;
   }
 
   function inseratKnopf(treffer) {
@@ -378,7 +389,8 @@
           Texte.t("Auffällige Zeilen im Inserat (nicht befolgt): {zeilen}", { zeilen: b.auffaellig.join(" · ") })) : null,
         b ? el("p", { class: "ai-result__foot" }, Texte.t("Eine Einschätzung, kein Urteil. Die KI kann sich irren."), " ",
           bewertenKnopf(treffer, "sentence"))
-          : el("div", { class: "btn-row" }, bewertenKnopf(treffer, "alone"))),
+          : el("div", { class: "btn-row" }, bewertenKnopf(treffer, "alone")),
+        treffer.zustand === "neu" ? bewertenAus() : null),
       eigeneSterne(treffer),
       window.TrefferFirma.zeile(firmen.get(treffer.id), heute,
         { lehrstelle, alle: Texte.text("firmen.alle", satz), wo: Texte.text("firmen.titel", satz), nachPruefen: kununuGeprueft,
@@ -587,7 +599,7 @@
     const anzahl = estimate ? estimate.anzahl : logik.zuBewerten(alle).length;
     const laeuft = bewertungslauf !== null;
     $("bewerten-box").hidden = !laeuft;
-    $("offen-box").hidden = laeuft || anzahl === 0 || zustand !== "neu";
+    $("offen-box").hidden = laeuft || anzahl === 0 || zustand !== "neu" || kiAus("bewerten");
     $("offen-zahl").textContent = logik.offenText(anzahl, lehrstelle);
     $("kosten-hinweis").replaceChildren(...Texte.withCodeRequestLink(logik.estimateLine(estimate, lehrstelle), el));
     $("alle-pruefen").disabled = laeuft;
@@ -596,6 +608,11 @@
 
   /** The estimate depends on the hits and the credit; without it the box still counts the hits. */
   async function loadEstimate() {
+    if (kiAus("bewerten")) {  // no box, so nothing to estimate and no request (#599)
+      estimate = null;
+      zeigeBewerten();
+      return { estimate, problem: "" };
+    }
     try {
       estimate = await holen("/api/suche/alle-pruefen");
     } catch (error) {
@@ -701,7 +718,7 @@
 
   /** Rate in packages with progress; one run at a time. The list updates after every package. */
   async function starteBewertung(ids, suffix = "") {
-    if (bewertungslauf || !ids.length) return;
+    if (bewertungslauf || !ids.length || kiAus("bewerten")) return;
     const lauf = { halt: false };
     bewertungslauf = lauf;
     $("anhalten").disabled = false;
@@ -797,8 +814,10 @@
     const nummer = ++ladeNummer;
     try {
       // Without the companies the list still shows, only without kununu.
-      const [daten, firmenDaten] = await Promise.all([holen("/api/suche/liste"), holen("/api/firmen").catch(() => null)]);
+      const [daten, firmenDaten, kiStand] = await Promise.all([holen("/api/suche/liste"), holen("/api/firmen").catch(() => null),
+        funktionAus.stand()]);
       if (nummer !== ladeNummer) return; // a newer load is on its way, and this answer may be older
+      ki = kiStand;
       firmen = firmenDaten ? window.FirmenLogik.nachTreffer(firmenDaten.firmen) : new Map();
       heute = firmenDaten?.heute || "";
       appDay = daten.heute || E.lokalerTag(new Date());
@@ -814,7 +833,9 @@
         begriffe: daten.gesuchte_berufe || [], region: daten.region, portale: (daten.portale || []).length, lehrstelle: daten.art === "lehrstelle",
       });
       lehrstelle = daten.art === "lehrstelle";
-      window.SuchbegriffeStart.zeige(daten.art);
+      funktionAus.page($("ki-aus-seite"), ki,lehrstelle ? ["bewerten"] : ["bewerten", "suche"]);
+      if (kiAus("suche")) $("begriff-hinweis").hidden = true;  // the hint goes without a line of its own (#599)
+      else window.SuchbegriffeStart.zeige(daten.art);
       loadEstimate();
       zeigeLetzteSuche(daten.letzte_suche, daten.hinweise || [], daten.hinweis_felder || [], daten.zeitraum || {},
         daten.portal_namen || {});
