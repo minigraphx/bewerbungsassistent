@@ -9,6 +9,8 @@
   const $ = id => document.getElementById(id);
   const nichts = () => window.Texte.t("Nichts angegeben");
   const meldung = (inhalt, stufe) => status($("status"), inhalt, stufe);
+  // Switched-off AI features (G134, #599); a page without ki-funktion-aus.js keeps every feature as it was
+  const kiAus = window.KiFunktionAus || { stand: async () => null, spot: () => false, page: () => false };
   let ladeNummer = 0;
 
   // The region of the last /api/suche/liste, so a toggle or a reset redraws the Nischen row and the hint at once (G153)
@@ -69,9 +71,9 @@
   }
 
   /** The check of the terms (G45, G15) with its cost; only a job search has it. */
-  async function zeigePruefen(lehrstelle, nummer) {
+  async function zeigePruefen(lehrstelle, nummer, ki) {
     $("pruefen-block").hidden = true;
-    if (lehrstelle) return;
+    if (lehrstelle || kiAus.spot(null, ki, "suche")) return;  // off: no button and no line of its own (#599)
     let schaetzung = null;
     let fehler = null;
     try {
@@ -107,10 +109,12 @@
   async function lade() {
     const nummer = ++ladeNummer;
     try {
-      const [daten, rahmen, firmen, satz] = await Promise.all([holen("/api/suche/liste"), holen("/api/suche/rahmen"),
-        holen("/api/firmen/ausgeschlossen"), textsatz()]);
+      const [daten, rahmen, firmen, satz, ki] = await Promise.all([holen("/api/suche/liste"), holen("/api/suche/rahmen"),
+        holen("/api/firmen/ausgeschlossen"), textsatz(), kiAus.stand()]);
       if (nummer !== ladeNummer) return;  // a newer load is on its way
       const lehrstelle = daten.art === "lehrstelle";
+      // «Weitere Seiten» counts only with an own key, as on the card «KI-Funktionen» (#598)
+      kiAus.page($("ki-aus-seite"), ki, ki?.eigener_schluessel ? ["suche", "weitere_seiten"] : ["suche"]);
       $("ohne-profil").hidden = !daten.sperrgrund;
       $("ohne-profil-text").textContent = daten.sperrgrund || "";
       $("angebot-wahl").hidden = !lehrstelle;
@@ -124,7 +128,7 @@
       window.PortalWahl.zeige(daten.portale_wahl || [], lade);
       zeigeRahmen(daten, rahmen, lehrstelle, firmen.firmen, satz);
       zeigeAblauf(daten);
-      zeigePruefen(lehrstelle, nummer);
+      zeigePruefen(lehrstelle, nummer, ki);
       zeigeErtrag(nummer);
       window.DoppeltGesucht.lade();
       window.OrteHinweise.lade();
