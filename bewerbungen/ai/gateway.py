@@ -9,12 +9,13 @@ they are cached across tasks; the task instructions follow after it.
 import dataclasses
 import datetime
 import json
+from collections.abc import Callable
 
 import anthropic
 
 from ai import budget, errors
 from ai.personal import secrets_found_in
-from ai.pseudonym import Pseudonymizer, PseudonymError
+from ai.pseudonym import PLACEHOLDER, Pseudonymizer, PseudonymError
 from ai.usage import Usage, UsageLog, cost_usd
 
 CACHE = {"type": "ephemeral"}
@@ -77,6 +78,12 @@ class Gateway:
             return self._answer(request, pseudonymizer, response, model, usage)
         except errors.AnswerError as error:
             raise errors.AnswerError(_said(error), cost_usd=cost_usd(model, usage)) from error
+
+    def holds_personal(self, request: Request) -> Callable[[str], bool]:
+        """A test for a value of the answer, after the reset: does it keep a placeholder or hold a personal value of
+        this request? A task drops such a value where it would be stored apart from the text it belongs to (#582)."""
+        pseudonymizer = self._pseudonymizer.extended(secrets_found_in([request.context, request.prompt]))
+        return lambda value: PLACEHOLDER.search(value) is not None or pseudonymizer.finds(value)
 
     def preview(self, request: Request) -> str:
         """What `ask` would send, masked the same way, without sending it (G15): read before a call, costs nothing."""

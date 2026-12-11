@@ -66,8 +66,10 @@ def preview(k, parameter, body):
     index = _index_from_query(parameter.get("punkt"))
     hit, point = _point(k, parameter.get("id"), index)
     chars = profile_limits.of(search_plan.KIND_JOB, search_frame.FIELDS[rating_exclusion.AD].form_id).chars
+    terms = rating_exclusion.terms_of(hit.get("bewertung") or {})
+    term = terms[index] if index < len(terms) else ""
     found = rating_exclusion.propose(point, hit.get("stelle", ""), search_plan.title_terms(text, "positiv"),
-                                     search_plan.title_terms(text, "ausschluss"), chars)
+                                     search_plan.title_terms(text, "ausschluss"), chars, term)
     return json_antwort({"id": hit["id"], "punkt": index, "text": point, "art": found.kind,
                          "wert": found.value, "werte": _shown(text)})
 
@@ -76,10 +78,12 @@ def excluded_points(k, parameter, body):
     """Per point of the hit's rating, whether an entry already excludes it, so the page shows «Ausgeschlossen»."""
     _, text = _job_profile(k)
     hit = Hits(k.daten).get(parameter.get("id") if isinstance(parameter.get("id"), str) else "")
-    points = (hit.get("bewertung") or {}).get("haken") or []
+    rating = hit.get("bewertung") or {}
+    points = rating.get("haken") or []
     entries = [entry for values in _shown(text).values() for entry in values]
-    return json_antwort({"ausgeschlossen": [isinstance(point, str) and rating_exclusion.is_excluded(point, entries)
-                                            for point in points]})
+    terms = rating_exclusion.terms_of(rating)
+    return json_antwort({"ausgeschlossen": [isinstance(point, str) and rating_exclusion.is_excluded(point, entries, term)
+                                            for point, term in zip(points, terms)]})
 
 
 def _entry(body: dict) -> tuple[str, str]:
