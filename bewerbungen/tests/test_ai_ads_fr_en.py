@@ -53,6 +53,30 @@ def test_titles_without_a_name_in_ads_stay(text):
     assert contacts(text) == set()
 
 
+CAPITAL_SKILL_LINES = ["MS OFFICE KENNTNISSE\n", "MS EXCEL\n", "KENNTNISSE: MS OFFICE, MS EXCEL, MS TEAMS\n",
+                       "CONNAISSANCES MS WORD ET MS POWERPOINT\n", "SKILLS: MS OUTLOOK, MS ACCESS, MS SHAREPOINT\n",
+                       "MS OFFICE SKILLS REQUIRED\n"]
+
+
+@pytest.mark.parametrize("line", CAPITAL_SKILL_LINES)
+def test_capital_skill_lines_after_a_short_title_mask_nothing(line):
+    """#604: a common word after „MS“ in capitals is no person, in an ad or in the person's own documents."""
+    own = {s.value for s in personal.secrets_in_own_documents([line]) if s.kind == "name"}
+
+    assert contacts(line) == set()
+    assert own == set()
+
+
+@pytest.mark.parametrize("line, name", [("MME CLAIRE EXEMPLE\n", "CLAIRE EXEMPLE"),
+                                        ("MR JOHN SAMPLE\n", "JOHN SAMPLE"),
+                                        ("MS JANE SAMPLE, HR\n", "JANE SAMPLE")])
+def test_capital_names_after_a_short_title_are_still_found(line, name):
+    own = {s.value for s in personal.secrets_in_own_documents([line]) if s.kind == "name"}
+
+    assert name in contacts(line)
+    assert name in own
+
+
 @pytest.mark.parametrize("email", ["rh.exemple@exemple.example", "emploi.exemple@exemple.example",
                                    "recrutement.exemple@exemple.example", "candidature.exemple@exemple.example",
                                    "postuler.exemple@exemple.example"])
