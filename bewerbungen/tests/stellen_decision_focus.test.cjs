@@ -15,11 +15,12 @@ const { HITS, page } = require("./stellen_page.cjs");
 const PAGE = fs.readFileSync(path.join(__dirname, "..", "seiten", "treffer.html"), "utf8");
 const NAMES = ["Datenanalystin, Beispiel Versicherung AG", "Data Engineer, Muster Logistik AG", "BI-Entwicklerin, Exempel Bank AG"];
 const TITLES = HITS.map(hit => hit.stelle);
-// What each decision says about the hit, and at which level: ok for Merken, the neutral level for the others
+// What each decision says about the hit, and at which level: ok for Merken, the neutral level for the others; since
+// #588 each line ends with the text action «Rückgängig»
 const LINES = {
-  "Merken": { text: name => `Gemerkt: «${name}» steht jetzt unter Bewerbungen. Bewerbung öffnen`, stufe: "ok" },
-  "Nicht jetzt": { text: name => `«${name}» steht jetzt unter «Nicht jetzt».`, stufe: "" },
-  "Passt nicht": { text: name => `«${name}» steht jetzt unter «Passt nicht».`, stufe: "" },
+  "Merken": { text: name => `Gemerkt: «${name}» steht jetzt unter Bewerbungen. Bewerbung öffnen Rückgängig`, stufe: "ok" },
+  "Nicht jetzt": { text: name => `«${name}» steht jetzt unter «Nicht jetzt». Rückgängig`, stufe: "" },
+  "Passt nicht": { text: name => `«${name}» steht jetzt unter «Passt nicht». Rückgängig`, stufe: "" },
 };
 const DECISIONS = Object.keys(LINES);
 
