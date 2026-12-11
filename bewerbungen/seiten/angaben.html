@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-W1G7wdCuRRE10xViLnqZt3bgvzr4MmWfR2DfwAdJaOQ='; style-src 'sha256-Q07/r1h1jfcwE2wpZ1t0jKizCqWwlg8zbvkX9OBdKZ0='; font-src 'self'; img-src 'self'; connect-src 'self'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-VIMtOWoDclwZr8eLJAK6h9eatASP95yDRWszHEpLHEI='; style-src 'sha256-Q07/r1h1jfcwE2wpZ1t0jKizCqWwlg8zbvkX9OBdKZ0='; font-src 'self'; img-src 'self'; connect-src 'self'; form-action 'none'; base-uri 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="token" content="__TOKEN__">
 <meta name="bewerbungsbegleiter" content="app">
@@ -1665,9 +1665,12 @@ function linesView(field, ctx, id, describedBy, kind) {
     const toggle = languages ? el("button", {
       type: "button", className: "language-toggle",
       "aria-label": both ? T("Englisch aus Zeile {nummer} entfernen", { nummer: number }) : T("Zeile {nummer} auf Englisch ergänzen", { nummer: number }),
+      // the line as it is now, not as drawn: typed since, or emptied and so without its French (#563, #584)
       onclick: () => {
         const current = lines[index];
-        const text = both ? withoutEnglish(both) : withEnglish(bilingualOf(current) || lineText(current));
+        const now = bilingualOf(current);
+        const removed = now ? withoutEnglish(leftEmptied(now)) : lineText(current);
+        const text = both ? removed : withEnglish(now || lineText(current));
         change(lines.map((l, i) => (i === index ? kind.line(text, kind.extraOf(current)) : l)), index);
       },
     }, both ? "− EN" : "+ EN") : null;
