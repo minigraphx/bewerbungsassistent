@@ -5,6 +5,7 @@ import json
 
 import pytest
 
+import ai_settings
 import app
 import preferences
 import routes_ai
@@ -97,7 +98,7 @@ def _consented(server):
 def test_the_way_to_the_ai_is_closed_without_consent(tmp_path):
     k = dataclasses.make_dataclass("K", ["daten"])(tmp_path)
     with pytest.raises(AiError, match="Einwilligung"):
-        routes_ai.ai_gateway(k)
+        routes_ai.ai_gateway(k, ai_settings.RATING)
 
 
 def test_status_tells_the_page_about_consent(server):  # noqa: F811

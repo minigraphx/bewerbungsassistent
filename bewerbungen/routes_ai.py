@@ -8,6 +8,7 @@ from http import HTTPStatus
 
 import yaml
 
+import ai_settings
 import document_language
 import letter_approval
 import preferences
@@ -84,21 +85,34 @@ def _kind(k) -> str:
     return preferences.strictest_kind(k.daten)
 
 
-def require_consent(data_dir) -> None:
-    """Also before slow work that leads to an AI call, such as reading large documents: the answer comes at once."""
+def require_consent(data_dir, feature: str) -> None:
+    """Also before slow work that leads to an AI call, such as reading large documents: the answer comes at once.
+    The feature must be on (G134) before the consent is even looked at."""
+    ai_settings.require(data_dir, feature)
     consent.require(data_dir, preferences.strictest_kind(data_dir))
 
 
-def consented_client(data_dir):
-    """For the few calls without the material of `ai_gateway`: the same rule, no AI without consent."""
-    require_consent(data_dir)
+def consented_client(data_dir, feature: str):
+    """For the few calls without the material of `ai_gateway`: the same rules, no AI without the feature and consent."""
+    require_consent(data_dir, feature)
     return new_client()
 
 
-def ai_gateway(k, entry: dict | None = None, letter: dict | None = None, partial: bool = False):
+def ai_gateway(k, feature: str, entry: dict | None = None, letter: dict | None = None, partial: bool = False):
+    """The one way of a route to the AI. `feature` is a key of ai_settings.FEATURES: while it is off nothing is read
+    or sent (G134)."""
+    ai_settings.require(k.daten, feature)
     consent.require(k.daten, _kind(k))
     material = tasks.load_material(k.daten, partial)
     return tasks.make_gateway(k.daten, material, new_client(), entry, letter), material
+
+
+def preview_gateway(k, feature: str, entry: dict | None = None):
+    """For a feature's estimate and its text with placeholders (G15): nothing is sent, so no consent and no client, but
+    while the feature is off the person's files are not read for it either (G134)."""
+    ai_settings.require(k.daten, feature)
+    material = tasks.load_material(k.daten, partial=True)
+    return tasks.make_gateway(k.daten, material, client=None, entry=entry), material
 
 
 def run_ai(task):
@@ -134,28 +148,42 @@ def connected() -> bool:
     return True
 
 
-def usable(k) -> bool:
-    """Set up and agreed to. For a form that runs by itself: without consent it stays with the rules, no error."""
-    return connected() and consent.is_given(k.daten, _kind(k))
+def usable(k, feature: str) -> bool:
+    """Set up, agreed to and the feature on (G134). For a form that runs by itself: otherwise it stays with the rules,
+    no error."""
+    return ai_settings.enabled(k.daten, feature) and connected() and consent.is_given(k.daten, _kind(k))
 
 
 def form_fields(k, entry: dict, fields: list[form_help.FormField]) -> dict:
     """Help for the open fields of a form. The ad may be missing: then only the assignment runs."""
+    ai_settings.require(k.daten, ai_settings.FORM_HELP)  # before the ad and the letter are read for the AI
     path = _folder(k, entry["id"]) / STELLE_FILE
     ad = path.read_text(encoding="utf-8") if path.is_file() else ""
     letter, text = letter_for_ai(k, entry)
 
     def task():
-        gateway, material = ai_gateway(k, entry, letter, partial=True)
+        gateway, material = ai_gateway(k, ai_settings.FORM_HELP, entry, letter, partial=True)
         return form_help.assist(gateway, material, entry, ad, text, fields)
 
     return run_ai(task)
 
 
+def _settings_fields(setting: ai_settings.Setting) -> dict:
+    """For the pages (G134): the mode, the features off under «Benutzerdefiniert», and per feature whether it is on."""
+    return {"ki_einstellungen": {"modus": setting.mode, "ausgeschaltet": list(setting.off)},
+            "funktionen": {key: setting.enabled(key) for key in ai_settings.KEYS}}
+
+
+def settings_save(k, parameter, body):
+    """Neither the extension nor Claude reach this route (extension_access.ALLOWED, desktop/mcp_tools.py)."""
+    return json_antwort(_settings_fields(ai_settings.save(k, body)))
+
+
 def _status(k) -> dict:
     month = k.heute().strftime("%Y-%m")
     result = {"monat": month, "kosten_usd": UsageLog(k.daten).month_total_usd(month),
-              "einwilligung": {**consent.state(k.daten, _kind(k)), "code_wartet": WAITING_CODE in k.cache}}
+              "einwilligung": {**consent.state(k.daten, _kind(k)), "code_wartet": WAITING_CODE in k.cache},
+              **_settings_fields(ai_settings.load(k.daten))}
     try:
         connection = find_connection()
     except AiError as error:
@@ -232,17 +260,19 @@ def consent_withdraw(k, parameter, body):
 
 
 def rate(k, parameter, body):
+    ai_settings.require(k.daten, ai_settings.RATING)
     entry = k.register().hole(pflicht(parameter, "id"))
     ad = _ad_text(k, entry["id"])
 
     def task():
-        gateway, material = ai_gateway(k, entry, _letter(k, entry["id"]))
+        gateway, material = ai_gateway(k, ai_settings.RATING, entry, _letter(k, entry["id"]))
         return tasks.rate_match(gateway, material, ad)
 
     return json_antwort(run_ai(task))
 
 
 def draft(k, parameter, body):
+    ai_settings.require(k.daten, ai_settings.DRAFTS)  # before the suggested language is stored for the draft
     entry = k.register().hole(pflicht(parameter, "id"))
     if unterlagen.own_letter(k.daten, entry):
         raise ValueError(OWN_LETTER_NO_DRAFT)
@@ -252,7 +282,7 @@ def draft(k, parameter, body):
     language = document_language.build_language(k.daten, entry)
 
     def task():
-        gateway, material = ai_gateway(k, entry, _letter(k, entry["id"]))
+        gateway, material = ai_gateway(k, ai_settings.DRAFTS, entry, _letter(k, entry["id"]))
         return tasks.draft_letter(gateway, material, entry, ad, language=language), material
 
     result, material = run_ai(task)
@@ -269,6 +299,7 @@ def draft(k, parameter, body):
 
 
 def review(k, parameter, body):
+    ai_settings.require(k.daten, ai_settings.LETTER_CHECK)
     entry = k.register().hole(pflicht(parameter, "id"))
     if unterlagen.own_letter(k.daten, entry):  # the draft may say something else than what will go out
         raise ValueError(OWN_LETTER_NO_REVIEW)
@@ -278,7 +309,7 @@ def review(k, parameter, body):
         raise ValueError(NO_LETTER)
 
     def task():
-        gateway, material = ai_gateway(k, entry, letter)
+        gateway, material = ai_gateway(k, ai_settings.LETTER_CHECK, entry, letter)
         return tasks.review_content(gateway, material, ad, _letter_text(letter))
 
     result = run_ai(task)
@@ -289,4 +320,4 @@ def review(k, parameter, body):
 GET = {"/api/ki/status": status}
 POST = {"/api/ki/einladung": redeem, "/api/ki/einwilligung": consent_give, "/api/ki/einwilligung/widerruf": consent_withdraw,
         "/api/ki/bewerten": rate, "/api/ki/anschreiben": draft,
-        "/api/ki/pruefen": review}
+        "/api/ki/pruefen": review, "/api/ki/einstellungen": settings_save}

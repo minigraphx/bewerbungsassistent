@@ -7,6 +7,7 @@ with drafts (Entwürfe).
 """
 import threading
 
+import ai_settings
 import application_ads
 import excluded_companies
 import missing_ads
@@ -314,7 +315,7 @@ def _rate_ads(k, store: Hits, ads: list[tuple[str, str]]) -> dict:
     """One AI call and its results stored, the cost shared among the hits that got a rating. Good grades are then
     looked at again; they are stored first, so an aborted second look loses nothing."""
     def package():
-        gateway, material = routes_ai.ai_gateway(k)
+        gateway, material = routes_ai.ai_gateway(k, ai_settings.RATING)
         return gateway, material, tasks.rate_package(gateway, material, ads)
 
     gateway, material, result = routes_ai.run_ai(package)
@@ -331,6 +332,7 @@ def _rate_ads(k, store: Hits, ads: list[tuple[str, str]]) -> dict:
 
 
 def rate(k, parameter, body):
+    ai_settings.require(k.daten, ai_settings.RATING)
     store = _hits(k)
     hit = store.get(pflicht(parameter, "id"))
     if not store.text(hit["id"]).strip():
@@ -372,6 +374,7 @@ def _package_ids(body) -> list[str]:
 def rate_package(k, parameter, body):
     """Up to ten hits in one call. Hits without an answer stay unrated; an answer that cannot be used at all is no
     error for the others, the page tries those hits one by one. Connection, access and budget errors stop the run."""
+    ai_settings.require(k.daten, ai_settings.RATING)
     store = _hits(k)
     ids = _package_ids(body)
     for wanted in ids:

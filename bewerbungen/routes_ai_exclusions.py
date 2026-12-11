@@ -11,6 +11,7 @@ desktop/native_host.py or desktop/mcp_tools.py.
 import secrets
 
 import excluded_companies
+import ai_settings
 import language_settings
 import preferences
 import profile_limits
@@ -21,7 +22,7 @@ import routes_rate_all
 import routes_terms
 import search_frame
 import search_plan
-from ai import exclusion_reasons, tasks
+from ai import exclusion_reasons
 from ai.connection import currency_now
 from ai.errors import SETUP_ACTION, AiError, SetupNeeded
 from hits import Hits
@@ -75,13 +76,13 @@ def _frame(text: str) -> exclusion_reasons.Frame:
 def _preview(k, hits: list[dict]) -> str:
     """The text with placeholders, as it would go to the AI; nothing is sent, so no consent is needed to read it."""
     def task() -> str:
-        material = tasks.load_material(k.daten, partial=True)
-        gateway = tasks.make_gateway(k.daten, material, client=None)
+        gateway, material = routes_ai.preview_gateway(k, ai_settings.SEARCH)
         return gateway.preview(exclusion_reasons.request(exclusion_reasons.labelled(hits), material.language))
     return routes_ai.run_ai(task)
 
 
 def overview(k, parameter, body):
+    ai_settings.require(k.daten, ai_settings.SEARCH)
     text = _job_profile(k)
     if text is None:
         return json_antwort({"verfuegbar": False})
@@ -98,6 +99,7 @@ def overview(k, parameter, body):
 
 
 def sent_text(k, parameter, body):
+    ai_settings.require(k.daten, ai_settings.SEARCH)
     return json_antwort({"text": _preview(k, _dismissed(k, _required_profile(k)))})
 
 
@@ -123,12 +125,13 @@ def _keep(k, proposal: dict) -> None:
 
 def propose(k, parameter, body):
     """Asks the AI; the profile stays as it is."""
+    ai_settings.require(k.daten, ai_settings.SEARCH)
     text = _required_profile(k)
     hits = _dismissed(k, text)
     if len(hits) < exclusion_reasons.MIN_DISMISSED:
         raise ValueError(T(TOO_FEW, count=exclusion_reasons.MIN_DISMISSED))
     try:
-        gateway, _ = routes_ai.ai_gateway(k, partial=True)
+        gateway, _ = routes_ai.ai_gateway(k, ai_settings.SEARCH, partial=True)
         result = exclusion_reasons.propose(gateway, exclusion_reasons.labelled(hits), _frame(text),
                                            language_settings.app_language(k.daten))
     except AiError as error:
