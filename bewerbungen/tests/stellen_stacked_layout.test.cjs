@@ -26,8 +26,8 @@ const ANSWERS = {
 };
 const CHOSEN = "Controller";
 
-const script = ({ toList = false } = {}) => `
-  ${startPage("treffer.html", { language: "de", answers: ANSWERS, extension: true, lessMotion: true })}
+const script = ({ toList = false, answers = ANSWERS } = {}) => `
+  ${startPage("treffer.html", { language: "de", answers, extension: true, lessMotion: true })}
   try {
   for (let tries = 0; tries < 80 && !document.querySelector("#liste button.hit"); tries++) await wait(50);
   await document.fonts.ready;
@@ -62,7 +62,8 @@ const script = ({ toList = false } = {}) => `
     back.detailTop = detail.getBoundingClientRect().top;
     back.focusOnHeading = document.activeElement === document.getElementById("detail-titel");
   }
-  report({ wrapped, look, chosen, back, viewport: innerHeight });
+  report({ wrapped, look, chosen, back, viewport: innerHeight,
+    layoutWidth: document.querySelector(".search__layout").getBoundingClientRect().width });
   } catch (error) {
     report({ error: String(error && error.stack || error) });
   }`;
@@ -103,3 +104,23 @@ test("Stellen at 1000 px: «Zur Liste» goes back to the row, and choosing it ag
   assert.ok(Math.abs(seen.back.detailTop - SCROLL_MARGIN_PX) <= SUB_PIXEL, `the detail's top in view (${seen.back.detailTop})`);
   assert.equal(seen.back.focusOnHeading, true);
 });
+
+// UI/UX on #600: a title without a break point must not widen the list column past its basis, or the layout would wrap
+// at a width where the container query still says side by side. One invented compound word, far wider than 480 px.
+const UNBREAKABLE = "Datenbankinfrastrukturentwicklungsverantwortlicherstellvertretungskoordinationsassistentin";
+const LONG_TITLE = { ...ANSWERS, "/api/suche/liste": { ...ANSWERS["/api/suche/liste"],
+  treffer: [hit("erfunden-lang", UNBREAKABLE, "Beispiel Verwaltung AG"), ...HITS] } };
+// the column basis, the gap and the detail basis: 480 + 24 + 400 (stellen.css, stil.css)
+const WRAP_BELOW_PX = 904;
+
+for (const [width, layoutWidth] of [[STACKED_UP_TO + 1, WRAP_BELOW_PX], [STACKED_UP_TO, WRAP_BELOW_PX - 1]]) {
+  const stacked = layoutWidth < WRAP_BELOW_PX;
+  test(`Stellen with an unbreakable title, layout ${layoutWidth} px wide: ${stacked ? "stacked, with the stacked styles" : "side by side, with the side-by-side styles"}`, { skip: SKIP }, () => {
+    const seen = measure("treffer.html", width, script({ answers: LONG_TITLE }), { height: HEIGHT, budget: 15000 });
+    assert.equal(seen.error, undefined);
+    assert.ok(Math.abs(seen.layoutWidth - layoutWidth) <= SUB_PIXEL, `the layout is ${layoutWidth} px wide (${seen.layoutWidth})`);
+    assert.equal(seen.wrapped, stacked, `list and detail ${stacked ? "stack" : "sit side by side"}`);
+    assert.equal(seen.look.position, stacked ? "static" : "sticky", "the container query matches the real wrap");
+    assert.equal(seen.look.linkShown, stacked);
+  });
+}
