@@ -108,13 +108,13 @@ test('a login or a check on the page stops the site and leaves it to the person'
   assert.equal(d.browser.log.filter(([what]) => what === 'read').length, 1);
 });
 
-test('a wall while reading ads keeps what came before', async () => {
+test('a wall while reading ads keeps what came before, and the unread ad goes without text (#589)', async () => {
   const pages = (n) => ({ title: '', text: `Text ${n}`, links: [{ text: 'x', href: 'https://www.beispiel.ch/x' }], wall: n === 3 ? 'pruefung' : '' });
   const app = fakeApp({ found: () => [job('1'), job('2')] });
   const d = deps({ app, browser: fakeBrowser({ page: pages }) });
   const summary = await searchSite(SITE, { ...PLAN, stichworte: ['Daten'], orte: ['Bern'], nischen: [] }, d);
-  assert.deepEqual(app.sent().map((h) => h.portal_id), ['1']);
-  assert.equal(summary.neu, 1);
+  assert.deepEqual(app.sent().map((h) => [h.portal_id, h.text]), [['1', 'Text 2'], ['2', '']]);
+  assert.equal(summary.neu, 2);
   assert.deepEqual(codesOf(summary), ['pruefung']);
 });
 
@@ -368,7 +368,8 @@ test('an ad that redirects away is not stored with foreign text', async () => {
   const page = (n) => ({ title: '', text: `Text ${n}`, links: [], wall: '', host: n === 1 ? 'www.beispiel.ch' : 'anderswo.ch' });
   const d = deps({ browser: fakeBrowser({ page }) });
   const summary = await searchSite(SITE, { ...PLAN, stichworte: ['Daten'], orte: ['Bern'], nischen: [] }, d);
-  assert.deepEqual(d.app.sent(), []);
+  // #589: the hit itself still reaches the app, without the text of the page it was sent to
+  assert.deepEqual(d.app.sent().map((h) => [h.portal_id, h.text]), [['1', '']]);
   assert.ok(codesOf(summary).includes('weiterleitung'), codesOf(summary).join());
 });
 

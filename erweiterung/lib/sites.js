@@ -187,8 +187,8 @@ async function listFromAddress(site, plan, found, pages, deps) {
   return runQueries(formQueries(form, plan), site, found, pages, deps);
 }
 
-async function listAll(site, plan, pages, deps) {
-  const found = new Map();
+/** The hits of the site's list pages go into `found` as they come, so a stop later keeps them (#589). */
+async function listAll(site, plan, found, pages, deps) {
   if (!hasPlaceholders(site)) return { found, ...(await listFromAddress(site, plan, found, pages, deps)) };
   const planned = siteQueries(site, plan);
   if (!planned.queries.length) return { found, notes: [note(NOTE.noTerms)] };
@@ -202,47 +202,95 @@ function fittingFirst(hits, plan) {
   return [...hits.filter(fits), ...hits.filter((hit) => !fits(hit))];
 }
 
-async function sendTexts(site, wanted, pages, deps) {
-  let added = 0;
+/** Hits to the app; `taken` counts them and what the app took as new, so a stop later still says so (#589). */
+async function post(hits, deps, taken) {
+  if (!hits.length) return;
+  const answer = await deps.app.request('POST', '/api/suche/treffer', { treffer: hits });
+  taken.sent += hits.length;
+  taken.neu += answer.neu;
+  hits.forEach((hit) => taken.posted.add(hitKey(hit)));
+}
+
+/**
+ * Full texts, then the hits to the app. A part read but not yet sent waits in `taken.read`, so a stop while reading
+ * still sends it with its texts (#589). Returns the note of a page that stopped the reading, or null.
+ */
+async function sendTexts(site, wanted, pages, deps, taken) {
   let done = 0;
   let missing = 0;
   for (const part of chunks(wanted, SEND_SIZE)) {
-    const full = [];
-    let stop = null;
     for (const hit of part) {
       stopIfCancelled(deps);
       deps.report({ portal: site.portal, phase: 'texte', fertig: done, von: wanted.length });
       done += 1;
       const page = await pages.go(hit.link);
       await deps.sleep(SITE_DELAY_MS);
-      stop = pageProblem(page, site);
-      if (stop) break;
+      const stopped = pageProblem(page, site);
+      if (stopped) return { missing, stopped };
       if (!page.text) missing += 1;
-      full.push({ ...hit, text: page.text || '' });
+      taken.read.push({ ...hit, text: page.text || '' });
     }
-    if (full.length) added += (await deps.app.request('POST', '/api/suche/treffer', { treffer: full })).neu;
-    if (stop) return { added, missing, stopped: stop };
+    await post(taken.read, deps, taken);
+    taken.read = [];
   }
-  return { added, missing, stopped: null };
+  return { missing, stopped: null };
+}
+
+/**
+ * #589, as #576 for portals: the wanted hits found before a stop that have not reached the app, within the run's limit
+ * of texts. One read goes with its text; one not read goes without, like an ad without readable text. The site's
+ * pages are not opened again.
+ */
+async function sendRest(found, plan, deps, taken) {
+  const wanted = taken.wanted || fittingFirst(await screen(found, deps.app), plan);
+  const read = new Map(taken.read.map((hit) => [hitKey(hit), hit]));
+  const rest = wanted.slice(0, MAX_SITE_TEXTS).filter((hit) => !taken.posted.has(hitKey(hit)))
+    .map((hit) => read.get(hitKey(hit)) || { ...hit, text: '' });
+  taken.read = [];
+  for (const part of chunks(rest, SEND_SIZE)) await post(part, deps, taken);
+}
+
+/** After an error: the hits found so far still go to the app; false when the app could not take them. */
+async function sendAfterStop(site, plan, found, deps, taken) {
+  try {
+    await sendRest(found, plan, deps, taken);
+    return true;
+  } catch (error) {
+    console.warn(`${site.portal}: hits found before the stop did not reach the app: ${error.message}`);
+    return false;
+  }
+}
+
+/** The summary of a site that stopped with an error: what it found and the app took, never «0 gefunden» (#589). */
+async function stoppedSummary(site, plan, error, found, deps, taken) {
+  const reached = await sendAfterStop(site, plan, found, deps, taken);
+  // hits the app could not take are `nicht_uebernommen`, so the popup does not say «0 neu» as if the app knew them all
+  const dropped = found.size > 0 && !reached && taken.sent === 0 ? { nicht_uebernommen: true } : {};
+  const sofar = { treffer: found.size, neu: taken.neu, problem: '', notizen: [], ...dropped };
+  if (error.cancelled || deps.cancelled?.()) return { ...sofar, notizen: [note(NOTE.cancelled)] };
+  // Only the app's own message, in the app language, stays text (#520)
+  if (error.appMessage) return { ...sofar, problem: `${site.portal}: ${error.message}` };
+  return { ...sofar, grund: reasonOf(site.portal, error) };
 }
 
 /** Search one further site; problems end up in the summary. */
 export async function searchSite(site, plan, deps) {
   const pages = pageOpener(plan, site, deps);
+  const found = new Map();
+  // what went to the app, and what the run screened and read but has not sent yet
+  const taken = { sent: 0, neu: 0, posted: new Set(), wanted: null, read: [] };
   try {
-    const { found, notes, problem = '', grund } = await listAll(site, plan, pages, deps);
-    const wanted = fittingFirst(await screen(found, deps.app), plan);
-    const left = wanted.length - MAX_SITE_TEXTS;
-    const { added, missing, stopped } = await sendTexts(site, wanted.slice(0, MAX_SITE_TEXTS), pages, deps);
+    const { notes, problem = '', grund } = await listAll(site, plan, found, pages, deps);
+    taken.wanted = fittingFirst(await screen(found, deps.app), plan);
+    const left = taken.wanted.length - MAX_SITE_TEXTS;
+    const { missing, stopped } = await sendTexts(site, taken.wanted.slice(0, MAX_SITE_TEXTS), pages, deps, taken);
+    if (stopped) await sendRest(found, plan, deps, taken);
     const nothing = !found.size && !notes.length && !problem && !grund ? note(NOTE.nothingFound) : null;
     const notizen = [...notes, nothing, stopped, missing ? note(NOTE.unreadable, { anzahl: missing }) : null,
       left > 0 ? note(NOTE.siteLater, { anzahl: left }) : null].filter(Boolean);
-    return { treffer: found.size, neu: added, problem, notizen, ...(grund ? { grund } : {}) };
+    return { treffer: found.size, neu: taken.neu, problem, notizen, ...(grund ? { grund } : {}) };
   } catch (error) {
-    if (error.cancelled || deps.cancelled?.()) return { treffer: 0, neu: 0, problem: '', notizen: [note(NOTE.cancelled)] };
-    // Only the app's own message, in the app language, stays text (#520)
-    if (error.appMessage) return { treffer: 0, neu: 0, problem: `${site.portal}: ${error.message}`, notizen: [] };
-    return { treffer: 0, neu: 0, problem: '', notizen: [], grund: reasonOf(site.portal, error) };
+    return await stoppedSummary(site, plan, error, found, deps, taken);
   } finally {
     if (pages.tab() !== null) await deps.browser.closeTab(pages.tab()).catch(() => {});
   }
