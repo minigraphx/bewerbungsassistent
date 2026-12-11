@@ -431,6 +431,9 @@
     return removed ? `${text} ${Texte.t("Die dafür angelegte Bewerbung ist entfernt.")}` : text;
   }
 
+  /** #588: the text action of the line; here, so treffer.js keeps only the shared words of Firmen (#226). */
+  const undoLabel = () => Texte.t("Rückgängig");
+
   /** #588: undoing Merken found the application changed, so it stays. */
   const undoRefusedWords = () => Texte.t("Die Bewerbung hat sich inzwischen geändert und bleibt darum unter Bewerbungen.");
 
@@ -447,7 +450,7 @@
     return unsicher ? Texte.t("Note {wert} von 6, {wort}, unsicher", werte) : Texte.t("Note {wert} von 6, {wort}", werte);
   }
 
-  const logik = { reiterAus, reiterName, istAbgeschlossen, reiterZahl, standMarke, abgeschlossenText, offenText, STILLE_MS, laufNachStatus, sucheText, gesuchtText, wahlAus, beideArten, nachArt, istSchnupperlehre, zuBewerten, alleBewertet, sortiert, gueltigeSortierung, pakete, bewerteAlle, pruefSchritt, inseratSchritt, estimateLine, costLine, estimateFailedText, confirmation, schlussText, nachpruefungText, fehlenderText, nichtGeladenText, money, minutes, seconds, notenWort, notenLabel, nextHitId, decisionWords, DECISION_WORDS_MS, UNDOABLE, undoWords, undoRefusedWords };
+  const logik = { reiterAus, reiterName, istAbgeschlossen, reiterZahl, standMarke, abgeschlossenText, offenText, STILLE_MS, laufNachStatus, sucheText, gesuchtText, wahlAus, beideArten, nachArt, istSchnupperlehre, zuBewerten, alleBewertet, sortiert, gueltigeSortierung, pakete, bewerteAlle, pruefSchritt, inseratSchritt, estimateLine, costLine, estimateFailedText, confirmation, schlussText, nachpruefungText, fehlenderText, nichtGeladenText, money, minutes, seconds, notenWort, notenLabel, nextHitId, decisionWords, DECISION_WORDS_MS, UNDOABLE, undoWords, undoLabel, undoRefusedWords };
   if (typeof module !== "undefined") module.exports = logik;
   else global.TrefferLogik = logik;
 })(typeof window !== "undefined" ? window : globalThis);

@@ -148,7 +148,7 @@
    */
   function undoAction(answer, link = null) {
     return window.TrefferRueckgaengig.button({
-      token: answer.rueckgaengig, label: Texte.t("Rückgängig"), el, send: senden, on: {
+      token: answer.rueckgaengig, label: logik.undoLabel(), el, send: senden, on: {
         restored: afterUndo,
         changed: () => {
           showInLine([logik.undoRefusedWords(), link], "hinweis");
