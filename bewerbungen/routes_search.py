@@ -26,6 +26,7 @@ from ai.errors import AnswerError
 from dateien import schreibe_atomar
 from reposts import KEY as REPOSTS
 import routes_career
+import routes_decision_undo
 import routes_missing_ads
 import routes_window
 import run_notes
@@ -452,8 +453,12 @@ def _fill_in_ad(k, store: Hits, hit: dict, entry: dict) -> dict:
 
 
 def take_over(k, parameter, body):
-    store = _hits(k)
-    return json_antwort(with_stage(take_over_hit(k, store, pflicht(parameter, "id")), _register_stages(k)))
+    store, wanted = _hits(k), pflicht(parameter, "id")
+    before = store.get(wanted)
+    known = set(_register_stages(k))
+    taken = with_stage(take_over_hit(k, store, wanted), _register_stages(k))
+    # #588: «Rückgängig» on the page; the other ways of Merken (Claude, «Alle ab Note») offer none
+    return json_antwort({**taken, routes_decision_undo.UNDO_KEY: routes_decision_undo.remember_take_over(k, before, store, known)})
 
 
 def take_over_hit(k, store: Hits, wanted: str, may_take=lambda hit: True) -> dict | None:
@@ -512,9 +517,11 @@ def _move_target(body) -> str:
 def discard(k, parameter, body):
     target = _move_target(body)
     store, wanted = _hits(k), pflicht(parameter, "id")
-    if store.get(wanted).get("zustand") == "uebernommen":  # it could be taken over a second time
+    before = store.get(wanted)
+    if before.get("zustand") == "uebernommen":  # it could be taken over a second time
         raise ValueError(_already_saved(k))
-    return json_antwort(store.update(wanted, zustand=target))
+    after = store.update(wanted, zustand=target)
+    return json_antwort({**after, routes_decision_undo.UNDO_KEY: routes_decision_undo.remember_move(k, before, after)})
 
 
 GET = {"/api/suche/plan": plan, "/api/suche/liste": overview, "/api/suche/text": text}

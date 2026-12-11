@@ -286,6 +286,14 @@ test("«Löschen» deletes it, leaves a status line with «Rückgängig» in its
   assert.deepEqual(p.events, [HITS_CHANGED], "Heute and the badge count again");
 });
 
+test("the line's «Rückgängig» is a text action set a gap apart from the words, the plain space kept (#588)", async () => {
+  const p = await page();
+  await confirmDelete(p, "g1");
+  const undo = called(statusLine(p), "Rückgängig");
+  assert.equal(undo.className, "link text-action", "text_action_gap_layout.test.cjs measures the gap of .text-action");
+  assert.match(statusLine(p).textContent, /\. Rückgängig$/, "one plain space before it");
+});
+
 test("«Rückgängig» puts the application back exactly, in its place, with the focus on its title link (fails on main)", async () => {
   const p = await page();
   await confirmDelete(p, "g2");

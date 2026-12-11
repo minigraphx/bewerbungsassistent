@@ -45,9 +45,9 @@ JOBS_DE = ("Jetzt suchen", "Die Erweiterung fehlt", ">Neu <", "In Bewerbungen <"
            "Nach Note der KI", "Jetzt prüfen", ">Merken<", "Mehrere auf einmal:", "Anhalten", "Zeitfenster ändern")
 PAGE_FILES = ("seiten/treffer.html", "seiten/suchlauf-logik.js", "seiten/treffer-firma.js", "seiten/suchbegriffe-start.js",
               "seiten/haken-ausschluss-logik.js", "seiten/haken-ausschluss.js", "seiten/treffer-wieder.js",
-              "seiten/treffer.js", "seiten/merken-ab-note-logik.js", "seiten/merken-ab-note.js", "seiten/entschieden-logik.js")
+              "seiten/treffer.js", "seiten/treffer-rueckgaengig.js", "seiten/merken-ab-note-logik.js", "seiten/merken-ab-note.js", "seiten/entschieden-logik.js")
 # The modules behind the routes the page calls that serve mainly this page, and what they word for it.
-ROUTE_FILES = ("routes_search.py", "routes_rate_all.py", "rate_all.py", "routes_adopt_by_grade.py",
+ROUTE_FILES = ("routes_search.py", "routes_decision_undo.py","routes_rate_all.py", "rate_all.py", "routes_adopt_by_grade.py",
                "routes_adopt_exclusion.py", "excluded_companies.py", "search_window.py", "search_stages.py",
                "amount_text.py")
 

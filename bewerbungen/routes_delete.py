@@ -47,8 +47,9 @@ def _refuse_sent(entry: dict) -> None:
         raise StatusError(T(SENT), HTTPStatus.CONFLICT)
 
 
-def _draft_folder(k, folder: pathlib.Path, entry_id: str) -> None:
-    """Every file of the folder as a draft, so it stays under Entwürfe; the copies for forms are only copies."""
+def draft_folder(k, folder: pathlib.Path, entry_id: str) -> None:
+    """Every file of the folder as a draft, so it stays under Entwürfe; the copies for forms are only copies. Undoing
+    Merken removes an application the same way (#588)."""
     if folder.is_dir():
         for path in sorted(p for p in folder.iterdir() if p.is_file() and not p.name.startswith(".")):
             k.ablage.speichere(path, f"Stand vor: Bewerbung {entry_id} gelöscht")
@@ -69,7 +70,7 @@ def delete(k, parameter, body):
     register = k.register()
     _refuse_sent(register.hole(entry_id))  # a missing entry is a 404, a sent one a 409, before any draft
     folder = unterlagen.bewerbungsordner(k.daten, entry_id)
-    _draft_folder(k, folder, entry_id)
+    draft_folder(k, folder, entry_id)
     entry, before, after = k.mit_entwurf(register.pfad, f"Bewerbung {entry_id} gelöscht",
                                          lambda: register.remove(entry_id, _refuse_sent))
     token = secrets.token_hex(8)

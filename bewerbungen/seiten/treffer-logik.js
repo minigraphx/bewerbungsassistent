@@ -417,6 +417,26 @@
     return { text: words[target](), stufe: target === "uebernommen" ? "ok" : "" };
   }
 
+  /** #588: the decisions whose line offers «Rückgängig»; bringing a hit back to Neu offers none. */
+  const UNDOABLE = ["uebernommen", "archiviert", "verworfen"];
+
+  /**
+   * #588: the line after «Rückgängig», `hit` being the restored one, back in the tab it came from; `removed` when the
+   * application Merken created went with it.
+   */
+  function undoWords(hit, removed) {
+    const treffer = [hit.stelle, hit.firma].filter(Boolean).join(", ");
+    const tabs = { neu: () => Texte.t("Neu"), archiviert: () => Texte.t("Nicht jetzt"), verworfen: () => Texte.t("Passt nicht") };
+    const text = Texte.t("Rückgängig gemacht: «{treffer}» steht wieder unter «{reiter}».", { treffer, reiter: tabs[hit.zustand]() });
+    return removed ? `${text} ${Texte.t("Die dafür angelegte Bewerbung ist entfernt.")}` : text;
+  }
+
+  /** #588: the text action of the line; here, so treffer.js keeps only the shared words of Firmen (#226). */
+  const undoLabel = () => Texte.t("Rückgängig");
+
+  /** #588: undoing Merken found the application changed, so it stays. */
+  const undoRefusedWords = () => Texte.t("Die Bewerbung hat sich inzwischen geändert und bleibt darum unter Bewerbungen.");
+
   /** The word beside a grade on Stellen. */
   const notenWort = n => (n >= 5.5 ? Texte.t("passt sehr gut") : n >= 4.5 ? Texte.t("passt gut")
     : n >= 4 ? Texte.t("passt knapp") : Texte.t("passt wenig"));
@@ -430,7 +450,7 @@
     return unsicher ? Texte.t("Note {wert} von 6, {wort}, unsicher", werte) : Texte.t("Note {wert} von 6, {wort}", werte);
   }
 
-  const logik = { reiterAus, reiterName, istAbgeschlossen, reiterZahl, standMarke, abgeschlossenText, offenText, STILLE_MS, laufNachStatus, sucheText, gesuchtText, wahlAus, beideArten, nachArt, istSchnupperlehre, zuBewerten, alleBewertet, sortiert, gueltigeSortierung, pakete, bewerteAlle, pruefSchritt, inseratSchritt, estimateLine, costLine, estimateFailedText, confirmation, schlussText, nachpruefungText, fehlenderText, nichtGeladenText, money, minutes, seconds, notenWort, notenLabel, nextHitId, decisionWords, DECISION_WORDS_MS };
+  const logik = { reiterAus, reiterName, istAbgeschlossen, reiterZahl, standMarke, abgeschlossenText, offenText, STILLE_MS, laufNachStatus, sucheText, gesuchtText, wahlAus, beideArten, nachArt, istSchnupperlehre, zuBewerten, alleBewertet, sortiert, gueltigeSortierung, pakete, bewerteAlle, pruefSchritt, inseratSchritt, estimateLine, costLine, estimateFailedText, confirmation, schlussText, nachpruefungText, fehlenderText, nichtGeladenText, money, minutes, seconds, notenWort, notenLabel, nextHitId, decisionWords, DECISION_WORDS_MS, UNDOABLE, undoWords, undoLabel, undoRefusedWords };
   if (typeof module !== "undefined") module.exports = logik;
   else global.TrefferLogik = logik;
 })(typeof window !== "undefined" ? window : globalThis);
