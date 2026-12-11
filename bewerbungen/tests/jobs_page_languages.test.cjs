@@ -252,6 +252,7 @@ async function page({ hits = [HIT], art = "stelle", satz = "stelle-sie", hash = 
     HakenAusschluss: { liste: (treffer, titel) => { seen.haken.push(titel); return null; } },
     SuchbegriffeStart: { zeige() {}, ids: () => null }, Sidebar: { currency: Promise.resolve("CHF") },
     addEventListener() {}, postMessage() {}, matchMedia: () => ({ matches: false }),
+    getComputedStyle: () => ({ getPropertyValue: () => "" }),  // #600: side by side, never --search-stacked
   };
   vm.runInNewContext(CODE, {
     window, document, URLSearchParams, console, CustomEvent: class { constructor(type) { this.type = type; } },

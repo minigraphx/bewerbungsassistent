@@ -113,6 +113,7 @@ function page({ hits = [NEW_HIT], art = "stelle", hash = "", failing = [], zeitr
     addEventListener() {},
     postMessage() {},
     matchMedia: () => ({ matches: false }),
+    getComputedStyle: () => ({ getPropertyValue: () => "" }),  // #600: side by side, never --search-stacked
   };
   const context = {
     window, document, URLSearchParams, console,

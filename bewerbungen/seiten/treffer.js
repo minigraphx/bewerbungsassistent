@@ -48,7 +48,6 @@
   let heute = "";
   let appDay = "";           // the app's day, from which those weeks count
   let satz = "stelle-sie";
-  const STACKED = "(max-width: 900px)";  // list and detail stacked (stil.css): choosing a hit scrolls to the detail
   const LESS_MOTION = "(prefers-reduced-motion: reduce)";
   const zeile = (element, inhalt, stufe = "", optionen = {}) => window.Meldungen.zeige(element, inhalt, stufe, optionen);
   /** A «·» line of whole parts (#342, dot-line.js): never starts with «·», screen readers hear commas. */
@@ -483,16 +482,13 @@
       gewaehlt = treffer.id;
       zeigeListe({ focusRow: true });  // #537: also when the click did not focus the row, as Safari does with the mouse
       $("detail").scrollTop = 0;  // the next hit starts at its top, not where the last one was left
-      if (!window.matchMedia(STACKED).matches) return;
+      if (!toList.stacked($("detail"), node => window.getComputedStyle(node))) return;  // #600: the rule of stil.css
       // #572: the page scrolls to the detail, so focus goes along and stays on screen; set without waiting for the scroll
       $("detail").scrollIntoView({ behavior: window.matchMedia(LESS_MOTION).matches ? "auto" : "smooth", block: "start" });
       $("detail").querySelector("#detail-titel")?.focus({ preventScroll: true });
     });
     return knopf;
   }
-
-  /** #586: «↑ Zur Liste» shows only while the detail sits under the list; measured again on every render and resize. */
-  const placeToList = () => toList.place(toListLine, $("liste-spalte"), $("detail"));
 
   /**
    * #586: back to the chosen row, into view like #572's row. A finished hit behind «Anzeigen» opens that part of the
@@ -562,7 +558,6 @@
     wieder.fokus($("liste"), zustand);  // #484: after link F, on the row of the old hit
     // with every hit of the tab finished, the footer still offers them (#373)
     $("ergebnisse").hidden = sichtbar.length === 0 && fertig.length === 0;
-    placeToList();
     zeigeFuss(fertig);
     $("leer").hidden = sichtbar.length > 0;
     const leer = anzeige.leer(zustand, gesucht, Texte.text("suche.keine", satz), fertig.length > 0);
@@ -919,9 +914,6 @@
   // The tabs are links (#in-bewerbungen), so the page Firmen can lead to a tab and the back button returns to the last one.
   window.addEventListener("hashchange", () => { zustand = logik.reiterAus(location.hash); abgeschlossenZeigen = false; zeigeListe(); });
   $("liste-fuss-knopf").addEventListener("click", () => { abgeschlossenZeigen = !abgeschlossenZeigen; zeigeListe(); });
-  // #586: whether the detail sits under the list changes with the window and with what the list and detail hold
-  window.addEventListener("resize", placeToList);
-  if (typeof ResizeObserver === "function") new ResizeObserver(placeToList).observe($("ergebnisse"));
   $("art").addEventListener("change", zeigeListe);
   $("sortierung").addEventListener("change", () => {
     senden("/api/suche/einstellungen", { sortierung: $("sortierung").value })

@@ -91,6 +91,7 @@ function page({ hits = [HIT], art = "stelle", hash = "#in-bewerbungen", satz = "
     TrefferWieder: { zeile: () => null, zurueckgestellt: () => null, fokus() {}, vermittler: () => null, marke: () => "", gleicheInserate: () => null }, HakenAusschluss: { liste: () => null }, PortalWahl: { zeige() {} }, Suchbegriffe: { zeige() {} },
     SuchbegriffeStart: { zeige() {}, ids: () => null }, Sidebar: { currency: Promise.resolve("USD") },
     addEventListener() {}, postMessage() {}, matchMedia: () => ({ matches: false }),
+    getComputedStyle: () => ({ getPropertyValue: () => "" }),  // #600: side by side, never --search-stacked
   };
   const location = { origin: ORIGIN, hash, pathname: "/treffer", search: "", href: "" };
   let hashchange = null;

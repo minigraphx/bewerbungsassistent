@@ -196,6 +196,7 @@ async function page({ hits = [HIT], art = "stelle", satz = "stelle-sie", hash = 
     HakenAusschluss: { liste: () => null },
     SuchbegriffeStart: { zeige() {}, ids: () => null }, Sidebar: { currency: Promise.resolve("CHF") },
     addEventListener() {}, postMessage() {}, matchMedia: () => ({ matches: false }),
+    getComputedStyle: () => ({ getPropertyValue: () => "" }),  // #600: side by side, never --search-stacked
   };
   const location = { origin: "http://127.0.0.1:1", hash, pathname: "/treffer", search: "", href: "" };
   vm.runInNewContext(CODE, {
