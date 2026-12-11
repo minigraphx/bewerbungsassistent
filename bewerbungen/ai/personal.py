@@ -44,9 +44,16 @@ _DEGREES = r"(?:(?:Dr|DR|Prof|PROF|Pr)\.?\s+)*"
 _CAPITALS = r"[A-ZÀ-ÖØ-Þ][A-ZÀ-ÖØ-Þ'’-]+"
 OWN_TITLE_NAME = re.compile(
     rf"(?<![\w.])(?:Docteure?|Ma[îi]tre|MONSIEUR|MADAME|MADEMOISELLE|DOCTEURE?|MA[ÎI]TRE)\.?\s+{_DEGREES}({_NAME})")
+# In capitals „MS“ is far more often Microsoft than a title, and skill lines are often all capitals
+# („MS OFFICE KENNTNISSE“, #604): after a short title in capitals, these words start no name.
+CAPITAL_NOT_NAMES = (
+    "OFFICE", "EXCEL", "WORD", "TEAMS", "OUTLOOK", "POWERPOINT", "ACCESS", "PROJECT", "VISIO", "SHAREPOINT",
+    "DYNAMICS", "AZURE", "WINDOWS", "SQL", "EXCHANGE", "ONENOTE", "POWER", "KENNTNISSE", "ANWENDERKENNTNISSE",
+    "CONNAISSANCES", "SKILLS", "KNOWLEDGE")
 # A short title in capitals only before a name in capitals, so „MS Office“ in an ad stays.
-CAPITAL_TITLE_NAME = re.compile(rf"(?<![\w.])(?:MME|MLLE|MISS|MRS|MR|MS|MX)"
-                                rf"\.?[ \t]+{_DEGREES}({_CAPITALS}(?:[ \t]+{_CAPITALS})?)(?![\w'’-])")
+CAPITAL_TITLE_NAME = re.compile(rf"(?<![\w.])(?:MME|MLLE|MISS|MRS|MR|MS|MX)\.?[ \t]+{_DEGREES}"
+                                rf"(?!(?:{'|'.join(CAPITAL_NOT_NAMES)})(?![\w'’-]))"
+                                rf"({_CAPITALS}(?:[ \t]+{_CAPITALS})?)(?![\w'’-])")
 DOCTOR_NAME = re.compile(rf"(?<![\w.])(?:Dr|DR)\.?\s+{_DEGREES}({_NAME})")
 JOINED_NAME = re.compile(
     rf"\s+(?:et|and|&)\s+(?:(?:{OTHER_TITLE_WORDS}|Dr|Docteure?|Ma[îi]tre)\.?\s+|M\.\s+)?{_DEGREES}({_NAME})")
