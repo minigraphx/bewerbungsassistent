@@ -43,6 +43,7 @@ function page() {
       senden: async () => ({}), el: (tag, attrs, ...children) => element(attrs || {}, children.flat()), status() {}, datum: String, beobachten() {}, textsatz: async () => "stelle-sie",
     },
     TrefferLogik: logik,
+    TrefferZurListe: require("../seiten/treffer-zur-liste.js"),
     EntschiedenLogik: require("../seiten/entschieden-logik.js"),
     SuchlaufLogik: require("../seiten/suchlauf-logik.js"),
     SucheAnzeige: require("../seiten/suche-anzeige.js"),

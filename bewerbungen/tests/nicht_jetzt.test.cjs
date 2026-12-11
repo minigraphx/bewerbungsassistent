@@ -138,8 +138,9 @@ function element(tag = "div", attrs = {}, children = []) {
     setAttribute(key, value) { this.attributes[key] = value; },
     removeAttribute(key) { delete this.attributes[key]; },
     replaceChildren(...items) { this.children = items; },
-    prepend(...items) { this.children = [...items, ...this.children]; }, before() {},
+    prepend(...items) { this.children = [...items, ...this.children]; }, before() {}, after() {},
     scrollIntoView() {}, focus() {}, showModal() {}, close() {},
+    getBoundingClientRect: () => ({ top: 0, bottom: 0 }),  // no layout: the detail counts as beside the list (#586)
     classList: { toggle() {}, add() {}, remove() {} },
   };
 }
@@ -186,6 +187,7 @@ async function page({ hits = [HIT], art = "stelle", satz = "stelle-sie", hash = 
       status() {}, datum: String, beobachten() {}, textsatz: async () => satz,
     },
     TrefferLogik: logik, SuchlaufLogik: L, SucheAnzeige: anzeige, DotLine, Texte: texte, SidebarLogic: sidebarLogic,
+    TrefferZurListe: require("../seiten/treffer-zur-liste.js"),
     Meldungen: { zeige: (where, inhalt) => { const text = textOf({ children: [inhalt].flat() }); if (text) said.push(text); }, leere() {},
       listenZeile: (doc, inhalt) => element("li", {}, [inhalt]) },
     FirmenLogik: { nachTreffer: () => new Map() }, TrefferFirma: { zeile: () => null, marke: () => null },

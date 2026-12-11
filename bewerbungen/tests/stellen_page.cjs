@@ -29,10 +29,12 @@ function moved(stored, pfad, body, query) {
 
 /**
  * narrow: the width where list and detail stack (stil.css, 900 px); reducedMotion: the person asked for less motion.
+ * detailRect: where the detail stands against the list's column, which starts at 0 (#586); hash: the tab to open.
  * `said` records every status message with the element it went to.
  */
-async function page({ narrow = false, reducedMotion = false, hits = HITS, hold = false } = {}) {
+async function page({ narrow = false, reducedMotion = false, hits = HITS, hold = false, detailRect = null, hash = "#neu" } = {}) {
   const document = createDocument();
+  if (detailRect) document.getElementById("detail").rect = detailRect;
   document.documentElement.dataset.bewerbungsbegleiterErweiterung = "1";
   for (const state of ["neu", "uebernommen", "archiviert", "verworfen"]) {
     const count = document.createElement("span");
@@ -86,6 +88,7 @@ async function page({ narrow = false, reducedMotion = false, hits = HITS, hold =
       el: elOf(document), status() {}, datum: String, beobachten() {}, textsatz: async () => "stelle-sie",
     },
     TrefferLogik: require("../seiten/treffer-logik.js"), TrefferRueckgaengig: require("../seiten/treffer-rueckgaengig.js"),
+    TrefferZurListe: require("../seiten/treffer-zur-liste.js"),
     SuchlaufLogik: require("../seiten/suchlauf-logik.js"),
     SucheAnzeige: require("../seiten/suche-anzeige.js"), DotLine: require("../seiten/dot-line.js"), Texte: require("../seiten/texte.js"),
     SidebarLogic: require("../seiten/sidebar-logic.js"), WiederLogik: require("../seiten/wieder-logik.js"),
@@ -104,7 +107,7 @@ async function page({ narrow = false, reducedMotion = false, hits = HITS, hold =
     addEventListener: (type, handler) => { (listeners[type] ||= []).push(handler); }, postMessage() {},
     matchMedia: query => ({ matches: (narrow && query === NARROW) || (reducedMotion && query === LESS_MOTION) }),
   };
-  const location = { origin: "http://127.0.0.1:1", hash: "#neu", pathname: "/treffer", search: "", href: "" };
+  const location = { origin: "http://127.0.0.1:1", hash, pathname: "/treffer", search: "", href: "" };
   const context = vm.createContext({
     window, document, location, URLSearchParams, console, CustomEvent: class { constructor(type) { this.type = type; } },
     // a timer runs only when the test says: the words of the line after a decision come with wordsCome()
@@ -136,6 +139,11 @@ async function page({ narrow = false, reducedMotion = false, hits = HITS, hold =
     /** The button of the detail's decision with this label. */
     decisionButton: label => detail.querySelectorAll("button").find(button => button.textContent === label) || null,
     // what the browser does when the address changes: every hashchange handler, then the next frame
+    /** What the browser does when the window changes size: every resize handler (#586). */
+    resized: async () => {
+      for (const handler of listeners.resize || []) handler({ type: "resize" });
+      await settle();
+    },
     hashChanged: async () => {
       for (const handler of listeners.hashchange || []) handler({ type: "hashchange" });
       for (const callback of frames.splice(0)) callback(0);

@@ -139,6 +139,7 @@ function element(tag = "div", attrs = {}, children = []) {
     querySelector(selector) { return nodes({ children: this.children }).find(node => matches(node, selector)) ?? null; },
     contains(node) { return nodes(this).includes(node); },
     scrollIntoView(options) { this.scrolled = options ?? {}; }, focus() { focused.element = this; },
+    getBoundingClientRect: () => ({ top: 0, bottom: 0 }),  // no layout: the detail counts as beside the list (#586)
     showModal() {}, close() {}, classList: { toggle() {}, add() {}, remove() {}, contains: name => String(attrs.class || "").split(" ").includes(name) },
   };
 }
@@ -187,6 +188,7 @@ async function page({ hits = [OLD, NEW], hash = "#neu", satz = "stelle-sie" } = 
       status() {}, datum: String, beobachten() {}, textsatz: async () => satz,
     },
     TrefferLogik: require("../seiten/treffer-logik.js"), SuchlaufLogik: require("../seiten/suchlauf-logik.js"),
+    TrefferZurListe: require("../seiten/treffer-zur-liste.js"),
     SucheAnzeige: require("../seiten/suche-anzeige.js"), DotLine: require("../seiten/dot-line.js"), Texte: texte,
     SidebarLogic: require("../seiten/sidebar-logic.js"),
     Meldungen: { zeige() {}, leere() {}, listenZeile: (doc, inhalt) => element("li", {}, [inhalt]) },

@@ -10,6 +10,7 @@
   const E = window.EntschiedenLogik;  // #492: Nicht jetzt and Passt nicht by the week of the decision
   const wieder = window.TrefferWieder;  // G109: reposts, the same ad of one portal, recruiter suggestions
   const anzeige = window.SucheAnzeige;
+  const toList = window.TrefferZurListe;  // #586: «↑ Zur Liste» while the detail sits under the list
   // Texts in the app language (#422): fixed words through Texte.t, the sets of texte.js through Texte.text with
   // their key written out, so the scanner finds every one.
   const Texte = window.Texte;
@@ -41,6 +42,7 @@
   let stille = null;         // timer: no word from the extension for a while
   let zustand = logik.reiterAus(location.hash);  // which hits the list shows, from the tab in the address
   let gewaehlt = null;       // id of the hit in the detail column
+  let toListLine = null;     // #586: the line «↑ Zur Liste» of the detail shown
   let abgeschlossenZeigen = false;  // the finished hits of the tab are shown at the end, after „Anzeigen“ (#373)
   let firmen = new Map();    // hit id → its company with what kununu says (#190)
   let heute = "";
@@ -115,12 +117,16 @@
     wordsLater([text, extra, undo], stufe);
   }
 
-  /** The line, empty, above the heading of the detail or the empty tab (#573). */
+  /**
+   * The line, empty, above the heading of the detail or the empty tab (#573). In the detail «↑ Zur Liste» stays first
+   * (#586), so Shift+Tab from the heading still reaches the line's actions first and the link after them.
+   */
   function placeDecisionLine() {
     window.Meldungen.leere(decisionLine);  // the words of an earlier decision must not show again
     decisionLine.removeAttribute("tabindex");
-    if (!$("detail").hidden) $("detail").prepend(decisionLine);
-    else ($("leer").hidden ? $("ergebnisse") : $("leer")).before(decisionLine);
+    if ($("detail").hidden) ($("leer").hidden ? $("ergebnisse") : $("leer")).before(decisionLine);
+    else if (toListLine) toListLine.after(decisionLine);
+    else $("detail").prepend(decisionLine);
     decisionLine.scrollIntoView({ block: "nearest" });
   }
 
@@ -336,13 +342,16 @@
   const zeigeFrueher = id => { gewaehlt = id; zustand = "archiviert"; if (location.hash === "#nicht-jetzt") zeigeListe(); else location.hash = "#nicht-jetzt"; };
 
   function zeigeDetail(treffer) {
+    toListLine = null;
     if (!treffer) return $("detail").replaceChildren();
     const b = treffer.bewertung;
     const weitere = W.otherPortals(treffer, suchStand.namen).map(w => el("li", {}, el("a", { href: w.link, target: "_blank", rel: "noopener" }, w.text)));
     const schonHinweis = treffer.hinweis && !W.suspected(treffer) ? treffer.hinweis : "";
     const [knopf, textFeld] = inseratKnopf(treffer);
     const online = onlineText(treffer.alter_tage);
+    toListLine = toList.line({ el, label: Texte.t("Zur Liste"), onClick: backToList });  // #586: first in the detail
     $("detail").replaceChildren(...[
+      toListLine,
       el("div", { class: "search__detail-head" },
         el("h2", { id: "detail-titel", tabindex: "-1" }, treffer.stelle),  // #572: focus follows to it
         el("p", {}, dotLine([[treffer.firma, treffer.ort].filter(Boolean).join(", "), treffer.pensum || treffer.lehrbeginn])),
@@ -482,6 +491,27 @@
     return knopf;
   }
 
+  /** #586: «↑ Zur Liste» shows only while the detail sits under the list; measured again on every render and resize. */
+  const placeToList = () => toList.place(toListLine, $("liste-spalte"), $("detail"));
+
+  /**
+   * #586: back to the chosen row, into view like #572's row. A finished hit behind «Anzeigen» opens that part of the
+   * list first; a row that cannot be shown leaves the focus on the first row, never on a hidden element.
+   */
+  function backToList() {
+    const openFinished = () => {
+      const chosen = alle.find(x => x.id === gewaehlt);
+      if (!chosen || !logik.istAbgeschlossen(chosen)) return false;
+      abgeschlossenZeigen = true;
+      zeigeListe();
+      return true;
+    };
+    const row = toList.target($("liste"), openFinished);
+    if (!row) return;
+    row.scrollIntoView({ block: "nearest" });
+    row.focus({ preventScroll: true });
+  }
+
   /**
    * #572: a render rebuilt the detail under the focus. Focus goes to the heading of the hit now shown, or without a
    * detail to the first row or the active tab, never to the body.
@@ -532,6 +562,7 @@
     wieder.fokus($("liste"), zustand);  // #484: after link F, on the row of the old hit
     // with every hit of the tab finished, the footer still offers them (#373)
     $("ergebnisse").hidden = sichtbar.length === 0 && fertig.length === 0;
+    placeToList();
     zeigeFuss(fertig);
     $("leer").hidden = sichtbar.length > 0;
     const leer = anzeige.leer(zustand, gesucht, Texte.text("suche.keine", satz), fertig.length > 0);
@@ -888,6 +919,9 @@
   // The tabs are links (#in-bewerbungen), so the page Firmen can lead to a tab and the back button returns to the last one.
   window.addEventListener("hashchange", () => { zustand = logik.reiterAus(location.hash); abgeschlossenZeigen = false; zeigeListe(); });
   $("liste-fuss-knopf").addEventListener("click", () => { abgeschlossenZeigen = !abgeschlossenZeigen; zeigeListe(); });
+  // #586: whether the detail sits under the list changes with the window and with what the list and detail hold
+  window.addEventListener("resize", placeToList);
+  if (typeof ResizeObserver === "function") new ResizeObserver(placeToList).observe($("ergebnisse"));
   $("art").addEventListener("change", zeigeListe);
   $("sortierung").addEventListener("change", () => {
     senden("/api/suche/einstellungen", { sortierung: $("sortierung").value })

@@ -147,6 +147,7 @@ function element(tag = "div", attrs = {}, children = []) {
     removeAttribute(key) { delete this.attributes[key]; },
     replaceChildren(...items) { this.children = items; },
     scrollIntoView() {}, focus() {}, showModal() {}, close() {},
+    getBoundingClientRect: () => ({ top: 0, bottom: 0 }),  // no layout: the detail counts as beside the list (#586)
     classList: { toggle() {}, add() {}, remove() {} },
   };
 }
@@ -185,6 +186,7 @@ async function page({ hits, hash, heute = "2026-12-06", sortierung = "note" }) {
       status() {}, datum: String, beobachten() {}, textsatz: async () => "stelle-sie",
     },
     TrefferLogik: logik, SuchlaufLogik: L, SucheAnzeige: anzeige, DotLine, Texte: texte, SidebarLogic: sidebarLogic,
+    TrefferZurListe: require("../seiten/treffer-zur-liste.js"),
     EntschiedenLogik: E,
     Meldungen: { zeige() {}, leere() {}, listenZeile: (doc, inhalt) => element("li", {}, [inhalt]) },
     FirmenLogik: { nachTreffer: () => new Map() }, TrefferFirma: { zeile: () => null, marke: () => null },
