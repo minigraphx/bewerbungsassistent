@@ -86,6 +86,7 @@ function page({ liste = {}, uebernehmen = {}, erweiterung = true, hash = "" } = 
     addEventListener() {},
     postMessage(nachricht) { posted.push(nachricht); },
     matchMedia: () => ({ matches: false }),
+    getComputedStyle: () => ({ getPropertyValue: () => "" }),  // #600: side by side, never --search-stacked
   };
   const context = {
     window, document, URLSearchParams, console,

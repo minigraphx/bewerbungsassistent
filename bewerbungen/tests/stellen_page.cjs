@@ -8,7 +8,7 @@ const { createDocument, elOf, settle } = require("./fake_dom.cjs");
 
 const SEITEN = path.join(__dirname, "..", "seiten");
 const SELECTED = 'button.hit[aria-current="true"]';
-const NARROW = "(max-width: 900px)";
+const STACKED = "--search-stacked";  // stil.css, #600
 const LESS_MOTION = "(prefers-reduced-motion: reduce)";
 
 const hit = (id, stelle, firma) => ({ id, stelle, firma, ort: "Bern", portal: "jobs.ch", zustand: "neu", gefunden_am: "2026-10-26",
@@ -28,13 +28,12 @@ function moved(stored, pfad, body, query) {
 }
 
 /**
- * narrow: the width where list and detail stack (stil.css, 900 px); reducedMotion: the person asked for less motion.
- * detailRect: where the detail stands against the list's column, which starts at 0 (#586); hash: the tab to open.
+ * narrow: list and detail stack, so the detail has --search-stacked from the @container rule of stil.css (#600);
+ * reducedMotion: the person asked for less motion; hash: the tab to open.
  * `said` records every status message with the element it went to.
  */
-async function page({ narrow = false, reducedMotion = false, hits = HITS, hold = false, detailRect = null, hash = "#neu" } = {}) {
+async function page({ narrow = false, reducedMotion = false, hits = HITS, hold = false, hash = "#neu" } = {}) {
   const document = createDocument();
-  if (detailRect) document.getElementById("detail").rect = detailRect;
   document.documentElement.dataset.bewerbungsbegleiterErweiterung = "1";
   for (const state of ["neu", "uebernommen", "archiviert", "verworfen"]) {
     const count = document.createElement("span");
@@ -105,7 +104,8 @@ async function page({ narrow = false, reducedMotion = false, hits = HITS, hold =
     FirmenLogik: { nachTreffer: () => new Map() }, TrefferFirma: { zeile: () => null, marke: () => null },
     HakenAusschluss: { liste: () => null }, SuchbegriffeStart: { zeige() {}, ids: () => null }, Sidebar: { currency: Promise.resolve("CHF") },
     addEventListener: (type, handler) => { (listeners[type] ||= []).push(handler); }, postMessage() {},
-    matchMedia: query => ({ matches: (narrow && query === NARROW) || (reducedMotion && query === LESS_MOTION) }),
+    matchMedia: query => ({ matches: reducedMotion && query === LESS_MOTION }),
+    getComputedStyle: node => ({ getPropertyValue: name => (narrow && node.id === "detail" && name === STACKED ? " 1" : "") }),
   };
   const location = { origin: "http://127.0.0.1:1", hash, pathname: "/treffer", search: "", href: "" };
   const context = vm.createContext({
@@ -139,11 +139,6 @@ async function page({ narrow = false, reducedMotion = false, hits = HITS, hold =
     /** The button of the detail's decision with this label. */
     decisionButton: label => detail.querySelectorAll("button").find(button => button.textContent === label) || null,
     // what the browser does when the address changes: every hashchange handler, then the next frame
-    /** What the browser does when the window changes size: every resize handler (#586). */
-    resized: async () => {
-      for (const handler of listeners.resize || []) handler({ type: "resize" });
-      await settle();
-    },
     hashChanged: async () => {
       for (const handler of listeners.hashchange || []) handler({ type: "hashchange" });
       for (const callback of frames.splice(0)) callback(0);
