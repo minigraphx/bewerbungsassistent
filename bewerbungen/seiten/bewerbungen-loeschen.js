@@ -227,7 +227,7 @@
                         onfocusout: () => global.setTimeout(() => tryClose(id), 0) },
         el("td", { colspan: String(COLUMNS) },
           el("p", { role: "status", class: "row-gone__text", tabindex: "-1" }, line.text,
-            line.undoable ? [" ", el("button", { type: "button", class: "link", "data-geloescht-rueckgaengig": id,
+            line.undoable ? [" ", el("button", { type: "button", class: "link text-action", "data-geloescht-rueckgaengig": id,
               onclick: () => undo(id) }, W().undo())] : null)));
     }
 

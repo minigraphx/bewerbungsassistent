@@ -155,6 +155,12 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 /* #522: one look for every text action, the same as .btn--quiet: a solid underline 3 px under the text */
 button.link { display: inline; min-height: 0; border: 0; background: none; padding: 0; color: inherit; font: inherit; font-weight: 500; text-align: left; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
 button.link:hover { background: none; color: var(--accent); text-decoration-thickness: 2px; }
+/* #588: a text action after the words of a status line, or after another action, stands a visible gap away; the plain
+   space before it stays for screen readers and copying. Its label wraps only as a whole. It takes the link colour,
+   whatever the level of the line */
+.text-action { margin-inline-start: var(--space-3); white-space: nowrap; }
+button.link.text-action { color: var(--text-strong); }
+button.link.text-action:hover { color: var(--accent); }
 .knoepfe { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; margin: var(--space-3) 0; }
 .knoepfe-inline { display: inline-flex; flex-wrap: wrap; gap: var(--space-2); }
 

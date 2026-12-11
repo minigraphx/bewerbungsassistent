@@ -105,31 +105,88 @@
    * screen reader hears them (as Meldungen.ansagen, #570; a timer, since a frame never comes in a hidden tab). It does
    * not fade and has no ×, so one Shift+Tab from the heading reaches its link; the next render takes it away.
    */
-  function afterDecision(changed, target, nextId, extra = null) {
+  function afterDecision(changed, target, nextId, extra = null, undo = null) {
     if (nextId) gewaehlt = nextId;
     anzeigen(changed);
     const ziel = decisionFocus();
     ziel?.focus({ preventScroll: true });
+    placeDecisionLine();
+    const { text, stufe } = logik.decisionWords(changed, target);
+    wordsLater([text, extra, undo], stufe);
+  }
+
+  /** The line, empty, above the heading of the detail or the empty tab (#573). */
+  function placeDecisionLine() {
     window.Meldungen.leere(decisionLine);  // the words of an earlier decision must not show again
+    decisionLine.removeAttribute("tabindex");
     if (!$("detail").hidden) $("detail").prepend(decisionLine);
     else ($("leer").hidden ? $("ergebnisse") : $("leer")).before(decisionLine);
     decisionLine.scrollIntoView({ block: "nearest" });
+  }
+
+  /** The line's words and actions, one space apart; words alone stay one text. */
+  function spaced(parts) {
+    const kept = parts.filter(Boolean);
+    if (kept.length === 1) return kept[0];
+    return kept.flatMap((part, at) => (at === kept.length - 1 ? [part] : typeof part === "string" ? [`${part} `] : [part, " "]));
+  }
+  const showInLine = (parts, stufe) => zeile(decisionLine, spaced(parts), stufe, { bleiben: true, schliessbar: false });
+
+  /** The words come a moment after the focus moved, more than a frame, so a screen reader hears them (#573). */
+  function wordsLater(parts, stufe) {
     const ticket = decisionTicket;
-    const { text, stufe } = logik.decisionWords(changed, target);
     setTimeout(() => {
-      if (ticket !== decisionTicket) return;
-      zeile(decisionLine, extra ? [`${text} `, extra] : text, stufe, { bleiben: true, schliessbar: false });
+      if (ticket === decisionTicket) showInLine(parts, stufe);
     }, logik.DECISION_WORDS_MS);
   }
+
+  /**
+   * #588: «Rückgängig» for the decision the route answered with `answer`; `link` is «Bewerbung öffnen» after Merken.
+   * Success shows the restored hit with focus on its heading; a refused Merken keeps the link and focuses it; a hit
+   * changed meanwhile (409) says so and focuses the link after Merken, else the line; any other error keeps
+   * «Rückgängig» to try again.
+   */
+  function undoAction(answer, link = null) {
+    return window.TrefferRueckgaengig.button({
+      token: answer.rueckgaengig, label: Texte.t("Rückgängig"), el, send: senden, on: {
+        restored: afterUndo,
+        changed: () => {
+          showInLine([logik.undoRefusedWords(), link], "hinweis");
+          link?.focus();
+        },
+        tooLate: message => {
+          showInLine([message, link], "hinweis");
+          if (link) return link.focus();  // after Merken the application stays, so its link keeps the focus
+          decisionLine.setAttribute("tabindex", "-1");
+          decisionLine.focus();
+        },
+        failed: message => meldung(message, "fehler"),
+      },
+    });
+  }
+
+  /** #588: the hit is back in the tab it came from, chosen, its row in view and its heading focused. */
+  function afterUndo(hit, removed) {
+    gewaehlt = hit.id;
+    anzeigen(hit);
+    $("liste").querySelector('button.hit[aria-current="true"]')?.scrollIntoView({ block: "nearest" });
+    $("detail").querySelector("#detail-titel")?.focus({ preventScroll: true });
+    placeDecisionLine();
+    wordsLater([logik.undoWords(hit, removed)], "");
+  }
+
+  /** The hit as the route answered, without the token of its «Rückgängig». */
+  const withoutToken = ({ rueckgaengig, ...hit }) => hit;
 
   async function uebernimm(t, knopf) {
     if (knopf.getAttribute("aria-disabled") === "true") return;
     const nextId = logik.nextHitId(shownIds, t.id);
     knopf.setAttribute("aria-disabled", "true");  // #573: disabled would drop focus to the body while it waits
     try {
-      const neu = await senden("/api/suche/uebernehmen", {}, { id: t.id });
-      const ziel = "/bewerbung?" + new URLSearchParams({ id: neu.bewerbung_id });
-      afterDecision(neu, "uebernommen", nextId, el("a", { href: ziel }, Texte.t("Bewerbung öffnen")));
+      const answer = await senden("/api/suche/uebernehmen", {}, { id: t.id });
+      const ziel = "/bewerbung?" + new URLSearchParams({ id: answer.bewerbung_id });
+      const link = el("a", { href: ziel, class: "text-action" }, Texte.t("Bewerbung öffnen"));
+      afterDecision(withoutToken(answer), "uebernommen", nextId, link, answer.rueckgaengig ? undoAction(answer, link) : null);
     } catch (fehler) {
       meldung(fehler.message, "fehler");
       knopf.removeAttribute("aria-disabled");
@@ -155,7 +212,9 @@
   async function verschiebe(t, nach) {
     const nextId = logik.nextHitId(shownIds, t.id);
     try {
-      afterDecision(await senden("/api/suche/verwerfen", { nach }, { id: t.id }), nach, nextId);
+      const answer = await senden("/api/suche/verwerfen", { nach }, { id: t.id });
+      const undo = answer.rueckgaengig && logik.UNDOABLE.includes(nach) ? undoAction(answer) : null;
+      afterDecision(withoutToken(answer), nach, nextId, null, undo);
     } catch (fehler) {
       meldung(fehler.message, "fehler");
     }

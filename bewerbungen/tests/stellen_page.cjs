@@ -16,6 +16,9 @@ const hit = (id, stelle, firma) => ({ id, stelle, firma, ort: "Bern", portal: "j
 const HITS = [hit("beispiel-a", "Datenanalystin", "Beispiel Versicherung AG"), hit("muster-b", "Data Engineer", "Muster Logistik AG"),
   hit("exempel-c", "BI-Entwicklerin", "Exempel Bank AG")];
 
+const UNDO = "/api/suche/entscheid/rueckgaengig";
+const TAKE_OVER = "/api/suche/uebernehmen";
+
 /** What the server answers to a move: the hit in its new state, as /api/suche/verwerfen and /uebernehmen do. */
 function moved(stored, pfad, body, query) {
   const target = pfad === "/api/suche/uebernehmen" ? "uebernommen" : body.nach;
@@ -45,6 +48,18 @@ async function page({ narrow = false, reducedMotion = false, hits = HITS, hold =
   // hold: each answer of the server waits until the test calls release()
   const waiting = [];
   const release = async () => { for (const resolve of waiting.splice(0)) resolve(); await settle(); };
+  // #588: what «Rückgängig» gets back: the hit as it was (default), `changed` for an application no longer untouched,
+  // or an error with its status, as App.senden throws it
+  const decisions = new Map();
+  let undoOutcome = "restore";
+  function undone(token) {
+    if (undoOutcome instanceof Error) throw undoOutcome;
+    if (undoOutcome === "changed") return { geaendert: true };
+    const { before, removed } = decisions.get(token);
+    stored = stored.map(one => (one.id === before.id ? before : one));
+    return { treffer: structuredClone(before), bewerbung_entfernt: removed };
+  }
+  const failure = (status, message) => Object.assign(new Error(message), { status });
   const window = {
     App: {
       holen: async pfad => {
@@ -59,13 +74,19 @@ async function page({ narrow = false, reducedMotion = false, hits = HITS, hold =
       senden: async (pfad, body, query) => {
         sent.push([pfad, body, query]);
         if (hold) await new Promise(resolve => waiting.push(resolve));
+        if (pfad === UNDO) return undone(body.token);
+        const before = stored.find(one => one.id === query.id);
         const result = moved(stored, pfad, body, query);
         stored = result.stored;
-        return structuredClone(result.answer);
+        // #588: each decision's answer carries the token of its «Rückgängig», as routes_decision_undo gives it
+        const token = `entscheid-${decisions.size + 1}`;
+        decisions.set(token, { before: structuredClone(before), removed: pfad === TAKE_OVER });
+        return { ...structuredClone(result.answer), rueckgaengig: token };
       },
       el: elOf(document), status() {}, datum: String, beobachten() {}, textsatz: async () => "stelle-sie",
     },
-    TrefferLogik: require("../seiten/treffer-logik.js"), SuchlaufLogik: require("../seiten/suchlauf-logik.js"),
+    TrefferLogik: require("../seiten/treffer-logik.js"), TrefferRueckgaengig: require("../seiten/treffer-rueckgaengig.js"),
+    SuchlaufLogik: require("../seiten/suchlauf-logik.js"),
     SucheAnzeige: require("../seiten/suche-anzeige.js"), DotLine: require("../seiten/dot-line.js"), Texte: require("../seiten/texte.js"),
     SidebarLogic: require("../seiten/sidebar-logic.js"), WiederLogik: require("../seiten/wieder-logik.js"),
     EntschiedenLogik: require("../seiten/entschieden-logik.js"),
@@ -97,6 +118,11 @@ async function page({ narrow = false, reducedMotion = false, hits = HITS, hold =
   const detail = document.getElementById("detail");
   return {
     document, location, said, sent, release,
+    /** #588: «Rückgängig» from now on answers so: "restore", "changed", or failure(status, message). */
+    undoAnswers: outcome => { undoOutcome = outcome; },
+    failure,
+    /** The hit as the stand-in app stores it now. */
+    storedHit: id => structuredClone(stored.find(one => one.id === id)),
     /** The moment after a decision when its line gets its words (TrefferLogik.DECISION_WORDS_MS). */
     wordsCome: async () => {
       const due = timers.filter(timer => timer.ms === window.TrefferLogik.DECISION_WORDS_MS);
