@@ -37,7 +37,12 @@ async function decide(shown, index, label) {
 }
 
 const detail = shown => shown.document.getElementById("detail");
-const firstInDetail = shown => detail(shown).firstElementChild;
+// #586: «↑ Zur Liste» may come first in the detail; the line of #573 stands directly above the heading block
+const firstInDetail = shown => {
+  const parts = detail(shown).children.filter(node => typeof node === "object");
+  const head = parts.findIndex(node => node.classList.contains("search__detail-head"));
+  return head > 0 ? parts[head - 1] : null;
+};
 
 for (const label of DECISIONS) {
   test(`after «${label}» the detail shows the hit that followed, and focus is on its heading`, async () => {

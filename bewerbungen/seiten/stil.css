@@ -985,6 +985,8 @@ label.check input { margin-top: 3px; }
 .search__detail-head { display: flex; flex-direction: column; gap: var(--space-1); }
 .search__detail-head h2 { margin: 0; padding: 0; border: 0; font-size: 18px; line-height: 24px; }
 .search__detail-head p { margin: 0; }
+/* #586: «↑ Zur Liste» on its own line above the heading while the detail sits under the list; a 24 px target */
+button.search__to-list { display: inline-flex; align-items: center; gap: var(--space-1); min-height: 24px; }
 .search__detail .notice { margin: 0; }
 .search__grades { display: flex; flex-direction: column; gap: var(--space-1); align-items: flex-end; }
 .search__grade-name { min-width: 64px; font-size: 12px; line-height: 16px; color: var(--text-muted); }
@@ -1010,6 +1012,7 @@ button.hit[aria-current="true"] { background: var(--accent-subtle); }
   .search__detail pre.inserat { max-height: none; }
   /* #573: the heading spans the detail, whose 2 px padding is all the room the ring has before the scroll box clips it */
   .search__detail-head h2:focus-visible { outline-offset: 0; }
+  button.search__to-list:focus-visible { outline-offset: 0; }  /* #586: the same 2 px at the detail's left edge */
 }
 
 /* ---------- Pages of the menu „Mehr“ (step 6) ---------- */

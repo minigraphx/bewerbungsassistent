@@ -31,9 +31,10 @@ function element(tag = "div", attrs = {}, children = []) {
     setAttribute(key, value) { this.attributes[key] = value; },
     removeAttribute(key) { delete this.attributes[key]; },
     getAttribute(key) { return this.attributes[key] ?? null; },
-    prepend(...items) { this.children = [...items, ...(this.children || [])]; }, before() {},
+    prepend(...items) { this.children = [...items, ...(this.children || [])]; }, before() {}, after() {},
     replaceChildren(...items) { this.children = items; },
     scrollIntoView() {}, focus() { this.focused = true; },
+    getBoundingClientRect: () => ({ top: 0, bottom: 0 }),  // no layout: the detail counts as beside the list (#586)
     classList: { toggle() {}, add() {}, remove() {} },
   };
 }
@@ -83,6 +84,7 @@ function page({ hits = [HIT], art = "stelle", hash = "#in-bewerbungen", satz = "
       status() {}, datum: String, beobachten: callback => { watch = callback; }, textsatz: async () => satz,
     },
     TrefferLogik: logik, SuchlaufLogik: require("../seiten/suchlauf-logik.js"), SucheAnzeige: anzeige, DotLine, Texte: texte,
+    TrefferZurListe: require("../seiten/treffer-zur-liste.js"),
     SidebarLogic: sidebarLogic, Meldungen: { zeige() {}, leere() {} }, FirmenLogik: { nachTreffer: () => new Map() },
     TrefferFirma: { zeile: () => null, marke: () => null }, WiederLogik: require("../seiten/wieder-logik.js"),
     EntschiedenLogik: require("../seiten/entschieden-logik.js"),

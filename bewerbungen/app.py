@@ -146,6 +146,7 @@ SEITEN = {
     "/wieder-logik.js": "wieder-logik.js",
     "/treffer-wieder.js": "treffer-wieder.js",
     "/treffer-rueckgaengig.js": "treffer-rueckgaengig.js",
+    "/treffer-zur-liste.js": "treffer-zur-liste.js",
     "/entschieden-logik.js": "entschieden-logik.js",
     "/bewerbung-wieder.js": "bewerbung-wieder.js",
     "/suchlauf-logik.js": "suchlauf-logik.js",

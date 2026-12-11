@@ -30,9 +30,10 @@ function element(tag = "div", attrs = {}, children = []) {
     setAttribute(key, value) { this.attributes[key] = value; },
     removeAttribute(key) { delete this.attributes[key]; },
     getAttribute(key) { return this.attributes[key] ?? null; },
-    prepend(...items) { this.children = [...items, ...(this.children || [])]; }, before() {},
+    prepend(...items) { this.children = [...items, ...(this.children || [])]; }, before() {}, after() {},
     replaceChildren(...items) { this.children = items; },
     scrollIntoView() {}, focus() {},
+    getBoundingClientRect: () => ({ top: 0, bottom: 0 }),  // no layout: the detail counts as beside the list (#586)
     classList: { toggle() {}, add() {}, remove() {} },
   };
 }
@@ -94,6 +95,7 @@ function page({ hits = [NEW_HIT], art = "stelle", hash = "", failing = [], zeitr
       status() {}, datum: String, beobachten: callback => { watch = callback; }, textsatz: async () => "stelle-sie",
     },
     TrefferLogik: logik,
+    TrefferZurListe: require("../seiten/treffer-zur-liste.js"),
     SuchlaufLogik: require("../seiten/suchlauf-logik.js"),
     SucheAnzeige: anzeige,
     DotLine,

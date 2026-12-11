@@ -97,7 +97,8 @@ const script = `
     const leer = document.getElementById("leer");
     results.push({ waiting, placed: [...placed], focus: document.activeElement.id, heading: heading?.textContent ?? null,
       text: line ? said(line) : null, level: line ? line.dataset.level || "" : null,
-      firstInDetail: Boolean(line) && document.getElementById("detail").firstElementChild === line,
+      // #586: «↑ Zur Liste» may come first in the detail; the line stands directly above the heading block
+      aboveHeading: Boolean(line) && line.nextElementSibling === document.querySelector("#detail .search__detail-head"),
       aboveLeer: Boolean(line) && line.nextElementSibling === leer && !leer.hidden, line: line ? box(line) : null,
       target: box(document.activeElement), viewport: innerHeight, ring: ringRoom(document.activeElement),
       lineButtons: line ? line.querySelectorAll("button").length : null, shiftTab: shiftTab(document.activeElement) });
@@ -127,7 +128,7 @@ for (const width of WIDTHS) {
       assert.deepEqual(seen.placed, [{ text: "", focus: seen.focus }], `${where}: the line came empty, after focus moved`);
       assert.equal(seen.text, WORDS[step.button](nameOf(step.row)), `${where}: its words`);
       assert.equal(seen.level, step.button === "Merken" ? "success" : "", `${where}: its level`);
-      assert.ok(step.next ? seen.firstInDetail : seen.aboveLeer, `${where}: above the heading or the empty state`);
+      assert.ok(step.next ? seen.aboveHeading : seen.aboveLeer, `${where}: above the heading or the empty state`);
       assert.ok(seen.line && seen.line.bottom <= seen.target.top + SUB_PIXEL, `${where}: the line stands above the focus`);
       if (step.next) {
         assert.ok(Math.abs(seen.target.top - seen.line.bottom - LINE_GAP_PX) <= SUB_PIXEL,
