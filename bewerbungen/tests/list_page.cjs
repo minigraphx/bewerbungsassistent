@@ -8,6 +8,7 @@ const os = require("node:os");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 const { pathToFileURL } = require("node:url");
+const { FONTS_IN } = require("./page_layout.cjs");
 
 const SEITEN = path.join(__dirname, "..", "seiten");
 const CATALOG = path.join(__dirname, "..", "sprachen");
@@ -101,7 +102,10 @@ const FRAMES = (page, widths) => `<!doctype html><body style="margin:0">
     });
   </script></body>`;
 
-/** The page as one file: styles inline with the fonts on disk, its scripts with the stand-in App, `script` last. */
+/**
+ * The page as one file: styles inline with the fonts on disk, its scripts with the stand-in App, `script` last, once
+ * every face is in (#591).
+ */
 function pageHtml(page, language, answers, script, before) {
   const html = read(page);
   const styles = [...html.matchAll(/<link rel="stylesheet" href="\/([^"]+)">/g)].map((found) => read(found[1])).join("\n")
@@ -110,7 +114,7 @@ function pageHtml(page, language, answers, script, before) {
     .filter((name) => !LEFT_OUT.includes(name));
   const inline = (code) => `<script>${code.replace(/<\/script/g, "<\\/script")}</script>`;
   const body = [inline(standIn(language, answers, before)),
-    ...scripts.flatMap((name) => [inline(read(name)), name === "texte.js" ? inline(TRANSLATE) : ""]), inline(script)].join("\n");
+    ...scripts.flatMap((name) => [inline(read(name)), name === "texte.js" ? inline(TRANSLATE) : ""]), inline(`(async () => {${FONTS_IN}\n${script}\n})();`)].join("\n");
   return html.replace(/<link rel="stylesheet"[^>]*>\s*/g, "").replace("</head>", () => `<style>${styles}</style></head>`)
     .replace(/<script\b[\s\S]*?<\/script>\s*/g, "").replace("</body>", () => `${body}</body>`);
 }
