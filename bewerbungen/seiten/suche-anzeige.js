@@ -69,6 +69,46 @@
   /** G125: the switch for remote niche hits shows where the Nischen row speaks of the cantons. */
   const nischenSchalter = (region, lehrstelle) => nischenInRegion(region, lehrstelle);
 
+  /** G153: where the profile alone sets the switch; only «Remote: nein» turns it off (`nischen_remote_profil` "nein"). */
+  const nischenVorgabe = region => !region || region.nischen_remote_profil !== "nein";
+
+  /** G153: the hint under the switch (UI/UX 11.12.2026): the person's own choice, else why the profile sets it so. */
+  function nischenHinweis(region, du = false) {
+    const an = nischenVorgabe(region);
+    if (region && region.nischen_remote_gewaehlt) {
+      if (du) {
+        return an ? Texte.t("Von dir gewählt. Nach deinem Suchprofil wäre der Schalter an.")
+          : Texte.t("Von dir gewählt. Nach deinem Suchprofil wäre der Schalter aus.");
+      }
+      return an ? Texte.t("Von Ihnen gewählt. Nach Ihrem Suchprofil wäre der Schalter an.")
+        : Texte.t("Von Ihnen gewählt. Nach Ihrem Suchprofil wäre der Schalter aus.");
+    }
+    if (!an) {
+      return du ? Texte.t("Voreingestellt aus, weil dein Suchprofil Remote ausschliesst. Eingeschaltet behält die App sie trotzdem.")
+        : Texte.t("Voreingestellt aus, weil Ihr Suchprofil Remote ausschliesst. Eingeschaltet behält die App sie trotzdem.");
+    }
+    if (region && region.nischen_remote_profil === "ja") {
+      return du ? Texte.t("Voreingestellt an, weil dein Suchprofil Remote zulässt. Ausgeschaltet sortiert die App sie aus wie andere Treffer ausserhalb der Region.")
+        : Texte.t("Voreingestellt an, weil Ihr Suchprofil Remote zulässt. Ausgeschaltet sortiert die App sie aus wie andere Treffer ausserhalb der Region.");
+    }
+    return du ? Texte.t("Voreingestellt an, weil dein Suchprofil Remote nicht ausschliesst. Ausgeschaltet sortiert die App sie aus wie andere Treffer ausserhalb der Region.")
+      : Texte.t("Voreingestellt an, weil Ihr Suchprofil Remote nicht ausschliesst. Ausgeschaltet sortiert die App sie aus wie andere Treffer ausserhalb der Region.");
+  }
+
+  /**
+   * G153: the region as the next /api/suche/liste gives it after the switch was set to `wahl` (true, false) or reset
+   * (null). Off is always written as an own choice; on only where the profile would screen them out (search_frame).
+   */
+  function nischenNach(region, wahl) {
+    const vorgabe = nischenVorgabe(region);
+    if (wahl === null) return { ...region, nischen_remote: vorgabe, nischen_remote_gewaehlt: false };
+    return { ...region, nischen_remote: wahl, nischen_remote_gewaehlt: wahl === false || !vorgabe };
+  }
+
+  /** G153: the status line after «Wie im Suchprofil». */
+  const nischenZurueck = region => (nischenVorgabe(region) ? Texte.t("Wieder wie im Suchprofil: an.")
+    : Texte.t("Wieder wie im Suchprofil: aus."));
+
   /** „1 Portal“ or „3 Portale“. */
   const portaleText = anzahl => (anzahl === 1 ? Texte.t("1 Portal") : Texte.t("{anzahl} Portale", { anzahl }));
 
@@ -214,7 +254,7 @@
 
   // OHNE_ERWEITERUNG and NOCH_NICHT are read when they are shown, so they follow the app language.
   const anzeige = { get OHNE_ERWEITERUNG() { return ohneErweiterung(); }, get NOCH_NICHT() { return nochNicht(); },
-    zusammenfassung, regionText, nischenText, nischenSchalter, sperrgrund, leer, letzteSuche, trefferZahl, portalName, problemZeile, problemZeilen, problemStufen, zeitfensterWahl, portalStand };
+    zusammenfassung, regionText, nischenText, nischenSchalter, nischenVorgabe, nischenHinweis, nischenNach, nischenZurueck, sperrgrund, leer, letzteSuche, trefferZahl, portalName, problemZeile, problemZeilen, problemStufen, zeitfensterWahl, portalStand };
   if (typeof module !== "undefined") module.exports = anzeige;
   else global.SucheAnzeige = anzeige;
 })(typeof window !== "undefined" ? window : globalThis);

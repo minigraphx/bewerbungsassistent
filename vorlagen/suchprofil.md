@@ -45,7 +45,7 @@ Nutzungsbedingungen; der Lauf erinnert nur daran) oder `aus`.
 - Pendelgrenze: ausserhalb davon (z.B. Zürich, Basel, Genf) nur mit Remote
 - Remote: ja
 
-Nischen sucht die App ohne Ort; behalten werden Stellen in den Kantonen und an den Orten oben oder mit Remote. Mit `- Nischen mit Remote ausserhalb der Region: aussortieren` behält die App nur Stellen in den Kantonen und an den Orten oben. Die Pendelgrenze liest die KI.
+Nischen sucht die App ohne Ort; behalten werden Stellen in den Kantonen und an den Orten oben, mit `- Remote: ja` oder ohne Remote-Zeile auch Stellen mit Remote, mit `- Remote: nein` nicht. Eine eigene Zeile `- Nischen mit Remote ausserhalb der Region: aussortieren` oder `…: behalten` geht vor. Pendelgrenze und Remote liest auch die KI; mit `- Remote: ja` zieht sie einer Stelle mit Remote für den Ort nichts ab.
 
 jobscout24 sucht im ganzen Kanton jeder PLZ, pro Begriff einmal in allen diesen Kantonen; eine PLZ ohne bekannten Kanton nennt die App auf der Seite Stellen, und jobscout24 sucht dort nicht. Eine Zeile wie `- Regionen (jobscout24): Region Bern (BE/FR/SO), Homeoffice / Remote` lässt jobscout24 stattdessen in den Kantonen der genannten Regionen suchen, mit Homeoffice / Remote in der ganzen Schweiz; die Namen schreibt man wie jobscout24 sie zeigt, die Kantone in Klammern dürfen fehlen. Solange eine Region gewählt ist, gilt die Zeile mit den PLZ nicht, bleibt aber stehen. jobs.ch sucht bei jedem Ort auch im ganzen Kanton; ein zweiter Ort im selben Kanton bringt darum kaum neue Stellen.
 

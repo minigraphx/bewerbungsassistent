@@ -5,7 +5,8 @@ import pathlib
 from translation_catalog import current
 
 SWITCH = "Nischen-Treffer ausserhalb der Region behalten, wenn das Inserat Remote nennt"
-HELP = ("Gilt auch, wenn das Suchprofil Remote ausschliesst. Ist der Schalter aus, sortiert die App sie aus wie andere "
+# the hint under the switch since G153 (UI/UX 11.12.2026), case a1
+HELP = ("Voreingestellt an, weil Ihr Suchprofil Remote zulässt. Ausgeschaltet sortiert die App sie aus wie andere "
         "Treffer ausserhalb der Region.")
 GUIDE = pathlib.Path(__file__).resolve().parents[2] / "docs" / "installation.en.md"
 

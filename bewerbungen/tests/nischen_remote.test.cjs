@@ -75,6 +75,7 @@ class FakeElement {
   replaceChildren(...nodes) { this.text = nodes.map(String).join(""); }
   addEventListener(type, handler) { (this.listeners[type] ||= []).push(handler); }
   querySelectorAll() { return []; }
+  focus() { FakeElement.focused = this; }
 }
 
 const settle = async () => { for (let i = 0; i < 10; i += 1) await new Promise(resolve => setImmediate(resolve)); };
@@ -116,7 +117,15 @@ async function settingsPage(region, senden) {
     for (const handler of schalter.listeners.change || []) handler({ target: schalter });
     await settle();
   };
-  return { section: doc.getElementById("nischen-remote"), schalter, umschalten, events, said };
+  const zurueck = doc.getElementById("nischen-remote-zurueck");
+  const zuruecksetzen = async () => {
+    for (const handler of zurueck.listeners.click || []) handler({ target: zurueck });
+    await settle();
+  };
+  FakeElement.focused = null;
+  return { section: doc.getElementById("nischen-remote"), schalter, umschalten, events, said, zurueck, zuruecksetzen,
+    hinweis: doc.getElementById("nischen-remote-hinweis"), nischenText: doc.getElementById("nischen-text"),
+    focused: () => FakeElement.focused };
 }
 
 test("the page shows the switch where it applies, set as the profile says", async () => {
@@ -154,7 +163,105 @@ test("Suche einstellen has the switch in its own section Nischen under Erweitert
   const teil = erweitert.slice(nischen, ablauf);
   assert.match(teil, /<h3 id="nischen-remote-titel">Nischen<\/h3>/);
   assert.match(teil, /<label class="switch"><input type="checkbox" role="switch" id="nischen-remote-schalter"/);
-  assert.match(teil, /Nischen-Treffer ausserhalb der Region behalten, wenn das Inserat Remote nennt/);
-  assert.match(teil, /<span class="search__hint">Gilt auch, wenn das Suchprofil Remote ausschliesst\. Ist der Schalter aus, sortiert die App sie aus wie andere Treffer ausserhalb der Region\.<\/span>/);
+  assert.match(teil, /Nischen-Treffer ausserhalb der Region behalten, wenn das Inserat Remote nennt<\/span><\/label>/);
   assert.match(teil, /<section id="nischen-remote"[^>]* hidden>/, "hidden until the page knows it applies");
+});
+
+test("the hint stands outside the label in its own element that describes the switch, with the reset after it (G153)", () => {
+  const html = fs.readFileSync(path.join(__dirname, "..", "seiten", "suche-einstellen.html"), "utf8");
+  const teil = html.slice(html.indexOf('<section id="nischen-remote"'), html.indexOf('id="nischen-remote-meldung"'));
+  assert.match(teil, /id="nischen-remote-schalter" aria-describedby="nischen-remote-hinweis"/);
+  const label = teil.slice(teil.indexOf("<label"), teil.indexOf("</label>"));
+  assert.doesNotMatch(label, /search__hint|id="nischen-remote-hinweis"/, "the hint is not part of the switch's name");
+  assert.match(teil, /<span id="nischen-remote-hinweis"><\/span> <button type="button" class="link switch__action" id="nischen-remote-zurueck" hidden>Wie im Suchprofil<\/button>/);
+  for (const name of fs.readdirSync(path.join(__dirname, "..", "sprachen"))) {
+    const katalog = fs.readFileSync(path.join(__dirname, "..", "sprachen", name), "utf8");
+    assert.doesNotMatch(katalog, /Gilt auch, wenn das Suchprofil Remote ausschliesst/, `old hint left in ${name}`);
+  }
+});
+
+// G153: the four states of the hint (UI/UX 11.12.2026), as /api/suche/liste gives the region
+const JA = { ...REGION, nischen_remote: true, nischen_remote_profil: "ja", nischen_remote_gewaehlt: false };
+const FEHLT = { ...REGION, nischen_remote: true, nischen_remote_profil: "", nischen_remote_gewaehlt: false };
+const NEIN = { ...REGION, nischen_remote: false, nischen_remote_profil: "nein", nischen_remote_gewaehlt: false };
+const NEIN_BEHALTEN = { ...NEIN, nischen_remote: true, nischen_remote_gewaehlt: true };
+const JA_AUS = { ...JA, nischen_remote: false, nischen_remote_gewaehlt: true };
+
+test("the hint says why the profile sets the switch, or that it is the person's own choice", () => {
+  assert.equal(Anzeige.nischenHinweis(JA), "Voreingestellt an, weil Ihr Suchprofil Remote zulässt. Ausgeschaltet sortiert "
+    + "die App sie aus wie andere Treffer ausserhalb der Region.");
+  assert.equal(Anzeige.nischenHinweis(FEHLT), "Voreingestellt an, weil Ihr Suchprofil Remote nicht ausschliesst. "
+    + "Ausgeschaltet sortiert die App sie aus wie andere Treffer ausserhalb der Region.");
+  assert.equal(Anzeige.nischenHinweis(NEIN), "Voreingestellt aus, weil Ihr Suchprofil Remote ausschliesst. Eingeschaltet "
+    + "behält die App sie trotzdem.");
+  assert.equal(Anzeige.nischenHinweis(NEIN_BEHALTEN), "Von Ihnen gewählt. Nach Ihrem Suchprofil wäre der Schalter aus.");
+  assert.equal(Anzeige.nischenHinweis(JA_AUS), "Von Ihnen gewählt. Nach Ihrem Suchprofil wäre der Schalter an.");
+  assert.equal(Anzeige.nischenHinweis({ ...JA_AUS, nischen_remote_profil: "nein" }),
+    "Von Ihnen gewählt. Nach Ihrem Suchprofil wäre der Schalter aus.", "an own choice equal to the profile is still own");
+});
+
+test("the hint in the du form", () => {
+  assert.match(Anzeige.nischenHinweis(JA, true), /^Voreingestellt an, weil dein Suchprofil Remote zulässt\./);
+  assert.match(Anzeige.nischenHinweis(FEHLT, true), /^Voreingestellt an, weil dein Suchprofil Remote nicht ausschliesst\./);
+  assert.match(Anzeige.nischenHinweis(NEIN, true), /^Voreingestellt aus, weil dein Suchprofil Remote ausschliesst\./);
+  assert.equal(Anzeige.nischenHinweis(JA_AUS, true), "Von dir gewählt. Nach deinem Suchprofil wäre der Schalter an.");
+});
+
+test("after a toggle or a reset the region reads as the next list would give it", () => {
+  assert.deepEqual(Anzeige.nischenNach(JA, false), JA_AUS, "off is always an own choice");
+  assert.deepEqual(Anzeige.nischenNach(JA_AUS, true), JA, "on where the profile keeps them writes no line");
+  assert.deepEqual(Anzeige.nischenNach(NEIN, true), NEIN_BEHALTEN);
+  assert.deepEqual(Anzeige.nischenNach(NEIN_BEHALTEN, null), NEIN);
+  assert.deepEqual(Anzeige.nischenNach(JA_AUS, null), JA);
+  assert.equal(Anzeige.nischenZurueck(NEIN), "Wieder wie im Suchprofil: aus.");
+  assert.equal(Anzeige.nischenZurueck(JA), "Wieder wie im Suchprofil: an.");
+});
+
+for (const [name, region, an, hinweis, zurueck] of [
+  ["a1 «Remote: ja»", JA, true, /^Voreingestellt an, weil Ihr Suchprofil Remote zulässt\./, false],
+  ["a2 no Remote line", FEHLT, true, /^Voreingestellt an, weil Ihr Suchprofil Remote nicht ausschliesst\./, false],
+  ["b «Remote: nein»", NEIN, false, /^Voreingestellt aus, weil Ihr Suchprofil Remote ausschliesst\./, false],
+  ["c own choice", NEIN_BEHALTEN, true, /^Von Ihnen gewählt\. Nach Ihrem Suchprofil wäre der Schalter aus\.$/, true],
+]) {
+  test(`the page shows state ${name}: switch, hint and reset`, async () => {
+    const page = await settingsPage(region, async () => ({}));
+    assert.equal(page.schalter.checked, an);
+    assert.match(page.hinweis.textContent, hinweis);
+    assert.equal(page.zurueck.hidden, !zurueck);
+  });
+}
+
+test("«Wie im Suchprofil» removes the own choice, says so and puts the focus on the switch (c to b)", async () => {
+  const sent = [];
+  const page = await settingsPage(NEIN_BEHALTEN, async (route, body) => { sent.push([route, body]); return {}; });
+  assert.equal(page.nischenText.textContent, "Ohne Ort gesucht. Behalten werden Stellen in BE und SO, an Ihren Orten oder mit Remote.");
+  await page.zuruecksetzen();
+  assert.deepEqual(JSON.parse(JSON.stringify(sent)), [["/api/suche/rahmen", { nischen_remote: null }]]);
+  assert.equal(page.schalter.checked, false);
+  assert.match(page.hinweis.textContent, /^Voreingestellt aus, weil Ihr Suchprofil Remote ausschliesst\./);
+  assert.equal(page.zurueck.hidden, true);
+  assert.equal(page.focused(), page.schalter, "never the body");
+  assert.deepEqual(page.said.map(m => [m.text, m.stufe]), [["Wieder wie im Suchprofil: aus.", "ok"]]);
+  assert.equal(page.nischenText.textContent, "Ohne Ort gesucht. Behalten werden Stellen in BE und SO und an Ihren Orten.",
+    "the Nischen row follows at once");
+});
+
+test("a toggle redraws the Nischen row and the hint at once", async () => {
+  const page = await settingsPage(JA, async () => ({}));
+  await page.umschalten();
+  assert.equal(page.nischenText.textContent, "Ohne Ort gesucht. Behalten werden Stellen in BE und SO und an Ihren Orten.");
+  assert.equal(page.hinweis.textContent, "Von Ihnen gewählt. Nach Ihrem Suchprofil wäre der Schalter an.");
+  assert.equal(page.zurueck.hidden, false);
+  await page.umschalten();
+  assert.equal(page.nischenText.textContent, "Ohne Ort gesucht. Behalten werden Stellen in BE und SO, an Ihren Orten oder mit Remote.");
+  assert.match(page.hinweis.textContent, /^Voreingestellt an, weil Ihr Suchprofil Remote zulässt\./);
+  assert.equal(page.zurueck.hidden, true);
+});
+
+test("a refused reset leaves the switch and the choice as they were", async () => {
+  const page = await settingsPage(NEIN_BEHALTEN, async () => { throw new Error("Zuerst Meine Angaben abschliessen."); });
+  await page.zuruecksetzen();
+  assert.equal(page.schalter.checked, true);
+  assert.equal(page.zurueck.hidden, false);
+  assert.deepEqual(page.said.map(m => [m.text, m.stufe]), [["Nicht gespeichert. Zuerst Meine Angaben abschliessen.", "fehler"]]);
 });

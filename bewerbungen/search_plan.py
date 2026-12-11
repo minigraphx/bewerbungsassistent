@@ -118,10 +118,15 @@ UNKNOWN_JOBSCOUT24_POSTCODE = ("jobscout24: Zur PLZ {postcode} kennt die App kei
                                "Mit einer anderen PLZ desselben Orts oder mit einer Region für jobscout24 geht es.")
 REGIONS_LABEL = "regionen"
 JOBSCOUT24 = "jobscout24"
-# G125: whether a remote mention keeps a niche hit outside the region (G111); only this value switches it off, any
-# other, such as «behalten», or no line at all keeps it
+# G125, G153: whether a remote mention keeps a niche hit outside the region (G111). «aussortieren» and «behalten» are
+# the person's own choice on Suche einstellen; without either, the profile's «Remote:» line decides
 NICHE_REMOTE_LABEL = "Nischen mit Remote ausserhalb der Region"
 NICHE_REMOTE_SCREEN_OUT = "aussortieren"
+NICHE_REMOTE_KEEP = "behalten"
+REMOTE_LABEL = "remote"
+REMOTE_YES, REMOTE_NO, REMOTE_UNSAID = "ja", "nein", ""
+# A «Remote:» value that starts with one of these excludes remote work; any other value allows it
+REMOTE_NO_WORDS = ("nein", "no", "non", "kein", "keine")
 NO_PROFILE = T("Es gibt noch kein Suchprofil. Zuerst Meine Angaben abschliessen.")
 NOTHING_OF_KIND = {KIND_APPRENTICESHIP: NO_PROFESSION, KIND_JOB: NO_TERMS}
 OFFERS_SECTION = "## Gesucht"
@@ -177,6 +182,22 @@ class ProfileGap(ValueError):
 
 
 @dataclasses.dataclass(frozen=True)
+class NicheRemote:
+    """G125, G153: whether a remote mention keeps a niche hit outside the region, and why."""
+    remote: str = REMOTE_UNSAID  # what «Remote:» says: REMOTE_YES, REMOTE_NO or REMOTE_UNSAID
+    chosen: bool | None = None  # the person's own choice on Suche einstellen; None without one
+
+    @property
+    def default(self) -> bool:
+        """What the profile alone says: only «Remote: nein» drops them, as before G153 nothing did."""
+        return self.remote != REMOTE_NO
+
+    @property
+    def kept(self) -> bool:
+        return self.default if self.chosen is None else self.chosen
+
+
+@dataclasses.dataclass(frozen=True)
 class SearchPlan:
     keywords: tuple[str, ...]
     niche_keywords: tuple[str, ...] = ()
@@ -201,7 +222,11 @@ class SearchPlan:
     jobscout24_cantons: tuple[str, ...] = ()  # #462: what jobscout24 searches, from its regions or else its postcodes
     # #462: the postcodes it cannot search; the extension reports them, so the run is no success and keeps its window
     jobscout24_problems: tuple[str, ...] = ()
-    niche_remote_kept: bool = True  # G125: a remote mention keeps a niche hit outside the region, as in 0.3.3
+    niche_remote: NicheRemote = NicheRemote()  # G125, G153
+
+    @property
+    def niche_remote_kept(self) -> bool:
+        return self.niche_remote.kept
 
     def runs_on(self, term: str, portal: str) -> bool:
         return portal in dict(self.portal_limits).get(term, (portal,))
@@ -723,7 +748,7 @@ def parse(text: str, postal_code: str | None = None) -> SearchPlan:
                       title_exclude=_title_terms(_value(titles, "ausschluss"), MAX_LISTED),
                       title_positive=_title_terms(_value(titles, "positiv"), MAX_LISTED), portals=portals,
                       hints=(*window_hint, *region_hints, *(hint for hint, _ in targets)), nationwide=nationwide,
-                      hint_targets=targets, max_age_days=window, niche_remote_kept=niche_remote_kept(region))
+                      hint_targets=targets, max_age_days=window, niche_remote=niche_remote(region))
 
 
 def _jobscout24_cantons(region_ids: tuple[str, ...],
@@ -734,9 +759,29 @@ def _jobscout24_cantons(region_ids: tuple[str, ...],
     return postcode_cantons.cantons_for(postal_codes)
 
 
+def remote_said(value: str) -> str:
+    """What a «Remote:» value says (G153): nothing, yes, or no when it starts with a word such as «nein»."""
+    words = re.findall(r"\w+", (value or "").casefold())
+    if not words:
+        return REMOTE_UNSAID
+    return REMOTE_NO if words[0] in REMOTE_NO_WORDS else REMOTE_YES
+
+
+def niche_remote(region: dict[str, str]) -> NicheRemote:
+    """G125, G153: the own choice from its line, «aussortieren» or «behalten»; any other value is none, and then
+    «Remote:» decides."""
+    line = region.get(NICHE_REMOTE_LABEL.lower(), "").strip().casefold()
+    chosen = {NICHE_REMOTE_SCREEN_OUT: False, NICHE_REMOTE_KEEP: True}.get(line)
+    return NicheRemote(remote_said(region.get(REMOTE_LABEL, "")), chosen)
+
+
 def niche_remote_kept(region: dict[str, str]) -> bool:
-    """G125: only «aussortieren» drops a remote niche hit outside the region; a missing line or any other value keeps it."""
-    return region.get(NICHE_REMOTE_LABEL.lower(), "").strip().casefold() != NICHE_REMOTE_SCREEN_OUT
+    return niche_remote(region).kept
+
+
+def niche_remote_of(text: str) -> NicheRemote:
+    """The same from a profile's text, also one the search cannot run yet (Suche einstellen, writing the switch)."""
+    return niche_remote(_pairs(_sections(text).get("region", [])))
 
 
 def window_days(value: str) -> int | None:
