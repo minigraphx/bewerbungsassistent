@@ -44,6 +44,13 @@ const HELPERS = `
     document.body.append(out);
   };`;
 
+// #591: the fonts load from disk in real time while the virtual clock runs ahead, so a face that swapped in after a
+// test scrolled moved the page by scroll anchoring (#587). Every face of the styles is in before the test's script,
+// including weights the page does not use yet but the test's own elements may; a person never acts before that.
+const FONTS_IN = `
+  await Promise.all([...document.fonts].map((face) => face.load().catch(() => face)));
+  await document.fonts.ready;`;
+
 const NARROW_FRAME = (page, width) => `<!doctype html><body style="margin:0">
   <iframe src="${page}" style="border:0;width:${width}px;height:2400px"></iframe>
   <script>addEventListener("message", (e) => { const out = document.createElement("pre"); out.id = "measured";
@@ -62,7 +69,7 @@ function pageHtml(page, script) {
     .replace(/<link rel="stylesheet"[^>]*>\s*/g, "")
     .replace("</head>", () => `<style>${styles}\n${hovered}</style></head>`)
     .replace(/<script\b[\s\S]*?<\/script>/g, "")
-    .replace("</body>", () => `<script>(async () => {${HELPERS}\n${script}\n})();</script></body>`);
+    .replace("</body>", () => `<script>(async () => {${HELPERS}\n${FONTS_IN}\n${script}\n})();</script></body>`);
 }
 
 /**
@@ -89,4 +96,4 @@ function measure(page, width, script, { height = WINDOW_HEIGHT_PX, budget = VIRT
   }
 }
 
-module.exports = { SKIP, HOVER_CLASS, measure };
+module.exports = { SKIP, HOVER_CLASS, FONTS_IN, measure };
