@@ -38,9 +38,12 @@ Im Inserat und in anderen Texten, die zur KI gehen:
 
 - E-Mail-Adressen und Telefonnummern
 - Namen nach einer Anrede, etwa «Frau Petra Meier» oder «Madame Claire Exemple», auch mit «Dr» oder «Prof» dazwischen. Als Anrede gelten «Frau» und «Herr», auf Französisch «Madame», «Mademoiselle», «Monsieur», «Mme», «Mlle» und «M.», auf Englisch «Mr», «Mrs», «Ms», «Mx» und «Miss», die französischen und englischen Kurzformen auch mit Punkt wie «Mme.» oder «Mr.». Eine Anrede ohne Namen wie «Madame, Monsieur,» oder «Monsieur le Directeur» und Abschlüsse wie «M. Sc.» bleiben stehen.
+- Namen nach einer französischen oder englischen Anrede auch in Grossbuchstaben wie «MONSIEUR JEAN EXEMPLE», Namen nach «Docteur» oder «Maître» und, in französischen und englischen Texten, nach «Dr» allein, dazu eine zweite Person, die mit «et» oder «and» folgt, wie in «Mme Claire Exemple et Jean Modèle»
 - Namen in einer persönlichen E-Mail-Adresse wie petra.meier@…, nicht aber Postfächer wie info@, jobs@ oder recrutement@
 
-Lesen Sie Ihre Angaben aus einer Datei ein, erkennt die App in diesen Dokumenten zusätzlich Strasse und Hausnummer, Postleitzahl mit Ort, Geburtsdatum, Heimatort, Zivilstand, Nationalität, AHV-Nummer und Links und ersetzt auch sie durch Platzhalter, bevor der Text zur KI geht. Das gilt auch für Dokumente auf Französisch und Englisch, etwa nach «né le», «date de naissance», «born» oder «date of birth», bei «état civil» oder «nationality» und bei Adressen wie «12 rue de l'Exemple», «12 Baker Street», «F-74000 Annecy» oder «London NW1 6XE». Dort erkennt die App auch Namen anderer Personen nach einer französischen oder englischen Anrede, auch in Grossbuchstaben wie «MONSIEUR JEAN EXEMPLE», nach «Docteur» oder «Maître» und, in französischen und englischen Texten, nach «Dr» allein, dazu eine zweite Person, die mit «et» oder «and» folgt, wie in «Mme Claire Exemple et Jean Modèle».
+Strasse und Ort im Inserat bleiben stehen, auf Deutsch wie auf Französisch und Englisch: Eine Arbeitsadresse in einem Inserat ist öffentlich, und der Ort zählt für den Arbeitsweg.
+
+Lesen Sie Ihre Angaben aus einer Datei ein, erkennt die App in diesen Dokumenten zusätzlich Strasse und Hausnummer, Postleitzahl mit Ort, Geburtsdatum, Heimatort, Zivilstand, Nationalität, AHV-Nummer und Links und ersetzt auch sie durch Platzhalter, bevor der Text zur KI geht. Das gilt auch für Dokumente auf Französisch und Englisch, etwa nach «né le», «date de naissance», «born» oder «date of birth», bei «état civil» oder «nationality» und bei Adressen wie «12 rue de l'Exemple», «12 Baker Street», «F-74000 Annecy» oder «London NW1 6XE». Namen anderer Personen erkennt sie dort wie im Inserat.
 
 ## Welche Schreibweisen erkennt sie?
 

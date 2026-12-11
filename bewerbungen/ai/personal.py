@@ -4,9 +4,10 @@ and found in free text such as a job ad (MIN-334). `ai.pseudonym` replaces them.
 Limits, on purpose: a postal code that looks like a year (1900–2099) is not replaced on its own, so years in
 the CV stay readable; names in an ad are only found after a title („Frau“, „Herr“, „Madame“, „Monsieur“, „Mme“,
 „Mlle“, „M.“, „Mr“, „Mrs“, „Ms“, „Mx“, „Miss“, #456) or in a personal e-mail address.
-Other names of contact persons belong into the field „Kontaktperson“ of the application. In the person's own
-documents, French and English titles also count in capitals, with „Dr“, „Docteur“ or „Maître“ alone, and for a
-second person joined with „et“ or „and“ (#457); „Dr“ alone only outside German text, where it stays as it was.
+Other names of contact persons belong into the field „Kontaktperson“ of the application. French and English titles
+also count in capitals, with „Dr“, „Docteur“ or „Maître“ alone, and for a second person joined with „et“ or „and“,
+in the person's own documents (#457) and in ads (#603); „Dr“ alone only outside German text, where it stays as it
+was. Streets and postcodes in an ad stay: a work address is public there, and the town matters for the commute.
 """
 import re
 
@@ -37,12 +38,15 @@ _DEGREE_AFTER_M = r"(?!(?:Sc|Sci|Eng|Ed|Phil|Mus|Arch|Litt|Des|Res|Jur|Iur|Th|Th
 _NAME = rf"(?:[dD]['’]|(?:[dD]e|[dD]u|[vV]an|[vV]on)\s+)?{_CAPITAL_WORD}(?:\s+{_PARTICLE}?{_CAPITAL_WORD})?"
 OTHER_TITLE_NAME = re.compile(
     rf"(?<![\w.])(?:(?:{OTHER_TITLE_WORDS})\.?\s+|M\.\s+{_DEGREE_AFTER_M})(?:(?:Dr|Prof|Pr)\.?\s+)*({_NAME})")
-# Only in the person's own documents (#457): titles in capitals and „Docteur“ or „Maître“ alone, „Dr“ alone
+# French and English beside the German pattern (#457, #603): titles in capitals and „Docteur“ or „Maître“ alone, „Dr“ alone
 # outside German text, and a second person after „et“ or „and“ („Mme Claire Exemple et Jean Modèle“).
 _DEGREES = r"(?:(?:Dr|DR|Prof|PROF|Pr)\.?\s+)*"
+_CAPITALS = r"[A-ZÀ-ÖØ-Þ][A-ZÀ-ÖØ-Þ'’-]+"
 OWN_TITLE_NAME = re.compile(
-    rf"(?<![\w.])(?:Docteure?|Ma[îi]tre|MONSIEUR|MADAME|MADEMOISELLE|MME|MLLE|MISS|MRS|MR|MS|MX|DOCTEURE?|MA[ÎI]TRE)"
-    rf"\.?\s+{_DEGREES}({_NAME})")
+    rf"(?<![\w.])(?:Docteure?|Ma[îi]tre|MONSIEUR|MADAME|MADEMOISELLE|DOCTEURE?|MA[ÎI]TRE)\.?\s+{_DEGREES}({_NAME})")
+# A short title in capitals only before a name in capitals, so „MS Office“ in an ad stays.
+CAPITAL_TITLE_NAME = re.compile(rf"(?<![\w.])(?:MME|MLLE|MISS|MRS|MR|MS|MX)"
+                                rf"\.?[ \t]+{_DEGREES}({_CAPITALS}(?:[ \t]+{_CAPITALS})?)(?![\w'’-])")
 DOCTOR_NAME = re.compile(rf"(?<![\w.])(?:Dr|DR)\.?\s+{_DEGREES}({_NAME})")
 JOINED_NAME = re.compile(
     rf"\s+(?:et|and|&)\s+(?:(?:{OTHER_TITLE_WORDS}|Dr|Docteure?|Ma[îi]tre)\.?\s+|M\.\s+)?{_DEGREES}({_NAME})")
@@ -200,8 +204,8 @@ def _mailbox_names(email: str) -> list[Secret]:
 
 
 def secrets_found_in(texts: list[str]) -> list[Secret]:
-    """E-mail addresses, phone numbers and people („Frau Petra Meier“, „Madame Claire Exemple“, „Mr John Sample“)
-    in free text, e.g. a job ad or a reference."""
+    """E-mail addresses, phone numbers and people („Frau Petra Meier“, „Madame Claire Exemple“, „Mr John Sample“,
+    „MONSIEUR JEAN EXEMPLE“, „Dr Jane Sample and John Sample“) in free text, e.g. a job ad or a reference."""
     result = []
     for text in texts:
         for email in EMAIL.findall(text):
@@ -211,9 +215,7 @@ def secrets_found_in(texts: list[str]) -> list[Secret]:
             tokens = [t for t in match.groups() if t and t.lower() not in NOT_NAMES]
             if tokens:
                 result += name_secrets("FOUND_CONTACT", " ".join(tokens))
-        for match in OTHER_TITLE_NAME.finditer(text):
-            if name := _name_after_other_title(match.group(1)):
-                result += name_secrets("FOUND_CONTACT", name)
+        result += _titled_people_in(text)
     return result
 
 
@@ -258,8 +260,8 @@ def _french_and_english_lines(text: str) -> list[Secret]:
 
 
 def _titled_people_in(text: str) -> list[Secret]:
-    """Other people in the person's own documents after a French or English title, and the one joined to them."""
-    patterns = [OTHER_TITLE_NAME, OWN_TITLE_NAME] + ([] if language_markers.reads_german(text) else [DOCTOR_NAME])
+    """People after a French or English title in an ad or the person's own documents, and the one joined to them."""
+    patterns = [OTHER_TITLE_NAME, OWN_TITLE_NAME, CAPITAL_TITLE_NAME] + ([] if language_markers.reads_german(text) else [DOCTOR_NAME])
     result = []
     for match in (m for pattern in patterns for m in pattern.finditer(text)):
         first = _name_after_other_title(match.group(1))
