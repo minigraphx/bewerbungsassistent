@@ -11,15 +11,26 @@
   const meldung = (inhalt, stufe) => status($("status"), inhalt, stufe);
   let ladeNummer = 0;
 
+  // The region of the last /api/suche/liste, so a toggle or a reset redraws the Nischen row and the hint at once (G153)
+  let nischen = { region: null, lehrstelle: false, du: false };
+
+  function zeigeNischen() {
+    const { region, lehrstelle, du } = nischen;
+    const text = anzeige.nischenText(region, lehrstelle, du);  // G111
+    $("nischen-titel").hidden = !text;
+    $("nischen-text").hidden = !text;
+    $("nischen-text").textContent = text;
+    // G125: the switch under Erweitert only where the niches are bound to the cantons
+    $("nischen-remote").hidden = !anzeige.nischenSchalter(region, lehrstelle);
+    $("nischen-remote-schalter").checked = !region || region.nischen_remote !== false;
+    $("nischen-remote-hinweis").textContent = anzeige.nischenHinweis(region, du);  // G153
+    $("nischen-remote-zurueck").hidden = !(region && region.nischen_remote_gewaehlt);
+  }
+
   function zeigeRahmen(daten, rahmen, lehrstelle, ausgeschlossen, satz) {
     $("region-text").textContent = anzeige.regionText(daten.region, lehrstelle) || nichts();
-    const nischen = anzeige.nischenText(daten.region, lehrstelle, satz === "stelle-du");  // G111
-    $("nischen-titel").hidden = !nischen;
-    $("nischen-text").hidden = !nischen;
-    $("nischen-text").textContent = nischen;
-    // G125: the switch under Erweitert only where the niches are bound to the cantons
-    $("nischen-remote").hidden = !anzeige.nischenSchalter(daten.region, lehrstelle);
-    $("nischen-remote-schalter").checked = !daten.region || daten.region.nischen_remote !== false;
+    nischen = { region: daten.region, lehrstelle, du: satz === "stelle-du" };
+    zeigeNischen();
     $("pensum-titel").hidden = lehrstelle;
     $("pensum-text").hidden = lehrstelle;
     $("pensum-text").textContent = rahmen.pensum || nichts();
@@ -137,15 +148,34 @@
     status($("nischen-remote-meldung"), window.Texte.t("Nicht gespeichert. {fehler}", { fehler: fehler.message }), "fehler");
   }
 
-  /** G125: the line in the search profile, written through the card route; the page then reads its texts anew. */
+  /**
+   * G125: the line in the search profile, written through the card route; the Nischen row and the hint follow at once
+   * (G153), then the page reads its texts anew.
+   */
   async function nischenRemote(event) {
     const schalter = event.target;
     try {
       await senden("/api/suche/rahmen", { nischen_remote: schalter.checked });
+      nischen = { ...nischen, region: anzeige.nischenNach(nischen.region, schalter.checked) };
+      zeigeNischen();
       status($("nischen-remote-meldung"), window.Texte.t("Gespeichert. Gilt ab der nächsten Suche."), "ok");
       document.dispatchEvent(new CustomEvent("suchprofil-geaendert"));
     } catch (fehler) {
       reportSwitchNotSaved(schalter, fehler);
+    }
+  }
+
+  /** G153: «Wie im Suchprofil» removes the own choice; focus goes to the switch before the button hides. */
+  async function nischenWieImProfil() {
+    try {
+      await senden("/api/suche/rahmen", { nischen_remote: null });
+      nischen = { ...nischen, region: anzeige.nischenNach(nischen.region, null) };
+      $("nischen-remote-schalter").focus();
+      zeigeNischen();
+      status($("nischen-remote-meldung"), anzeige.nischenZurueck(nischen.region), "ok");
+      document.dispatchEvent(new CustomEvent("suchprofil-geaendert"));
+    } catch (fehler) {
+      status($("nischen-remote-meldung"), window.Texte.t("Nicht gespeichert. {fehler}", { fehler: fehler.message }), "fehler");
     }
   }
 
@@ -172,6 +202,7 @@
   schalter("auto-bewerten", "auto_bewerten");
   schalter("zuschauen", "zuschauen");
   $("nischen-remote-schalter").addEventListener("change", nischenRemote);
+  $("nischen-remote-zurueck").addEventListener("click", nischenWieImProfil);
   $("ki-text-ansehen").addEventListener("click", textAnsehen);
   $("ki-text-schliessen").addEventListener("click", () => $("ki-text").close());
   document.addEventListener("suchprofil-geaendert", lade);

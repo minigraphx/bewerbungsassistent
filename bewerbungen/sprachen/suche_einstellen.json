@@ -96,9 +96,54 @@
     "fr": "Garder les résultats de niche hors région quand l'annonce mentionne le télétravail",
     "en": "Keep niche results outside the region when the ad mentions remote work"
   },
-  "Gilt auch, wenn das Suchprofil Remote ausschliesst. Ist der Schalter aus, sortiert die App sie aus wie andere Treffer ausserhalb der Region.": {
-    "fr": "S'applique aussi quand le profil de recherche exclut le télétravail. Désactivé, l'app les écarte comme les autres résultats hors région.",
-    "en": "Applies even when the search profile rules out remote work. When off, the app sorts them out like other results outside the region."
+  "Voreingestellt an, weil Ihr Suchprofil Remote zulässt. Ausgeschaltet sortiert die App sie aus wie andere Treffer ausserhalb der Region.": {
+    "fr": "Activé par défaut, car votre profil de recherche accepte le télétravail. Désactivé, l'app les écarte comme les autres résultats hors région.",
+    "en": "On by default, because your search profile allows remote work. When off, the app filters them out like other results outside the region."
+  },
+  "Voreingestellt an, weil dein Suchprofil Remote zulässt. Ausgeschaltet sortiert die App sie aus wie andere Treffer ausserhalb der Region.": {
+    "fr": "Activé par défaut, car ton profil de recherche accepte le télétravail. Désactivé, l'app les écarte comme les autres résultats hors région.",
+    "en": "On by default, because your search profile allows remote work. When off, the app filters them out like other results outside the region."
+  },
+  "Voreingestellt an, weil Ihr Suchprofil Remote nicht ausschliesst. Ausgeschaltet sortiert die App sie aus wie andere Treffer ausserhalb der Region.": {
+    "fr": "Activé par défaut, car votre profil de recherche n'exclut pas le télétravail. Désactivé, l'app les écarte comme les autres résultats hors région.",
+    "en": "On by default, because your search profile does not rule out remote work. When off, the app filters them out like other results outside the region."
+  },
+  "Voreingestellt an, weil dein Suchprofil Remote nicht ausschliesst. Ausgeschaltet sortiert die App sie aus wie andere Treffer ausserhalb der Region.": {
+    "fr": "Activé par défaut, car ton profil de recherche n'exclut pas le télétravail. Désactivé, l'app les écarte comme les autres résultats hors région.",
+    "en": "On by default, because your search profile does not rule out remote work. When off, the app filters them out like other results outside the region."
+  },
+  "Voreingestellt aus, weil Ihr Suchprofil Remote ausschliesst. Eingeschaltet behält die App sie trotzdem.": {
+    "fr": "Désactivé par défaut, car votre profil de recherche exclut le télétravail. Activé, l'app les garde quand même.",
+    "en": "Off by default, because your search profile rules out remote work. When on, the app keeps them anyway."
+  },
+  "Voreingestellt aus, weil dein Suchprofil Remote ausschliesst. Eingeschaltet behält die App sie trotzdem.": {
+    "fr": "Désactivé par défaut, car ton profil de recherche exclut le télétravail. Activé, l'app les garde quand même.",
+    "en": "Off by default, because your search profile rules out remote work. When on, the app keeps them anyway."
+  },
+  "Von Ihnen gewählt. Nach Ihrem Suchprofil wäre der Schalter an.": {
+    "fr": "Choisi par vous. Selon votre profil de recherche, l'interrupteur serait activé.",
+    "en": "Your own choice. Based on your search profile, the switch would be on."
+  },
+  "Von Ihnen gewählt. Nach Ihrem Suchprofil wäre der Schalter aus.": {
+    "fr": "Choisi par vous. Selon votre profil de recherche, l'interrupteur serait désactivé.",
+    "en": "Your own choice. Based on your search profile, the switch would be off."
+  },
+  "Von dir gewählt. Nach deinem Suchprofil wäre der Schalter an.": {
+    "fr": "Choisi par toi. Selon ton profil de recherche, l'interrupteur serait activé.",
+    "en": "Your own choice. Based on your search profile, the switch would be on."
+  },
+  "Von dir gewählt. Nach deinem Suchprofil wäre der Schalter aus.": {
+    "fr": "Choisi par toi. Selon ton profil de recherche, l'interrupteur serait désactivé.",
+    "en": "Your own choice. Based on your search profile, the switch would be off."
+  },
+  "Wie im Suchprofil": {"fr": "Comme dans le profil de recherche", "en": "As in the search profile"},
+  "Wieder wie im Suchprofil: an.": {
+    "fr": "De nouveau comme dans le profil de recherche\u00a0: activé.",
+    "en": "Back to the search profile: on."
+  },
+  "Wieder wie im Suchprofil: aus.": {
+    "fr": "De nouveau comme dans le profil de recherche\u00a0: désactivé.",
+    "en": "Back to the search profile: off."
   },
   "Text an die KI": {"fr": "Texte envoyé à l'IA", "en": "Text sent to the AI"},
   "So geht der Text an die KI. Platzhalter wie {{NAME}} setzt die App erst wieder ein, wenn die Antwort zurückkommt.": {

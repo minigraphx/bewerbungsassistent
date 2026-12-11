@@ -37,8 +37,15 @@ const inline = (value) => JSON.stringify(value).replace(/</g, "\\u003c");
  * from leaving (the extension answers only as the test says), the extension mark if `extension`, then the page's
  * scripts. `asked` holds what the page sent the extension.
  */
-const startPage = (page, { language, answers, extension = false, search = "" }) => `
+// lessMotion: the person asked for less motion. A test that measures where a scroll ends needs it: this headless
+// Chrome runs on virtual time and draws no frames, so a smooth scroll never moves the page (#600).
+const startPage = (page, { language, answers, extension = false, search = "", lessMotion = false }) => `
   ${search ? `history.replaceState(null, "", ${inline(search)});` : ""}
+  if (${lessMotion}) {
+    const pageMatchMedia = window.matchMedia.bind(window);
+    window.matchMedia = (query) => query === "(prefers-reduced-motion: reduce)"
+      ? { matches: true, media: query, addEventListener() {}, removeEventListener() {} } : pageMatchMedia(query);
+  }
   document.documentElement.lang = ${inline(language)};
   if (${inline(language)} !== "de") window.Uebersetzung = ${inline(catalogFor(language))};
   const answers = ${inline(answers)};
