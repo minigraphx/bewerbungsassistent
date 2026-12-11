@@ -117,8 +117,40 @@
     return `${Texte.t("KI eingerichtet (über die Vermittlung).")}${Texte.budgetPart(s)}${s.hinweis ? " " + s.hinweis : ""}`;
   }
 
+  // G134, #599: the feature of each button, in the order of the work; the CV's suggestions have their own part
+  const FUNKTION = { "ki-bewerten": "bewerten", "ki-entwerfen": "entwuerfe", "ki-pruefen": "anschreiben_pruefen" };
+  const SEITE = ["bewerten", "entwuerfe", "anschreiben_pruefen", "lebenslauf"];
+
+  /**
+   * A switched-off feature has no button; under «Benutzerdefiniert» its line stands below the row, under «Aus» the one
+   * line at the top names them all. Returns whether every button of the card is off, so no line on setting up the AI
+   * shows.
+   */
+  function zeigeAus(s) {
+    const aus = window.KiFunktionAus;
+    if (!aus) return false;
+    aus.page($("ki-aus-seite"), s, SEITE);
+    const off = KNOEPFE.filter(knopf => aus.spot($(`ki-aus-${FUNKTION[knopf]}`), s, FUNKTION[knopf]));
+    KNOEPFE.forEach(knopf => { $(knopf).hidden = off.includes(knopf); });
+    // with drafts off the intro of «Unterlagen erstellen und prüfen» promises no draft (UI/UX ruling d136db1b)
+    if (window.KiFunktionAusLogik?.offReason(s, "entwuerfe")) {
+      window.App.textsatz().then(satz => {
+        $("pruefen-hinweis").textContent = Texte.text("bewerbung.pruefen-entwuerfe-aus", satz);
+      });
+    }
+    const alle = off.length === KNOEPFE.length;
+    $("ki-knoepfe").hidden = alle;
+    $("ki-hinweis").hidden = alle;
+    return alle;
+  }
+
   function zeigeStatus(s) {
     waehrung = s.waehrung || "USD";
+    if (zeigeAus(s)) {
+      $("ki-status").hidden = true;
+      $("ki-einwilligung").hidden = true;
+      return;
+    }
     const einwilligungOffen = Boolean(s.einwilligung && !s.einwilligung.erteilt);
     const einrichten = s.eingerichtet ? null
       : el("button", { type: "button", class: "btn btn--quiet btn--sm", onclick: () => window.App.kiEinrichten() }, Texte.t("KI einrichten"));

@@ -320,7 +320,9 @@
     if (!$("cv-erstellen").hidden) return setOpen(false);
     $("cv-erstellen-pdf").hidden = true;
     try {
-      const [answer, set] = await Promise.all([holen(ROUTE, { id: ID }), textsatz()]);
+      const funktionAus = window.KiFunktionAus;
+      const [answer, set, ai] = await Promise.all([holen(ROUTE, { id: ID }), textsatz(),
+        funktionAus ? funktionAus.stand() : null]);
       opened += 1;
       satz = set;
       showForm(answer);
@@ -329,7 +331,10 @@
       aiMessage("");
       $("cv-erstellen-ki-text").open = false;
       $("cv-erstellen-ki-text-inhalt").textContent = "";
-      startAi(answer);
+      // G134, #599: with the suggestions off their line stands in place of the box, which asks for nothing
+      const off = Boolean(funktionAus && funktionAus.spot($("ki-aus-lebenslauf"), ai, "lebenslauf"));
+      $("cv-erstellen-ki").hidden = off;
+      if (!off) startAi(answer);
     } catch (error) {
       setOpen(true);
       message(window.Texte.t("Lebenslauf erstellen geht gerade nicht: {grund}", { grund: error.message }), "fehler");

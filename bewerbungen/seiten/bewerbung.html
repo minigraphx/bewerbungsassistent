@@ -31,6 +31,7 @@
   </header>
   <div id="wieder-hinweis" class="notice" role="region" aria-labelledby="wieder-titel" hidden><span class="notice__title" id="wieder-titel">Wieder ausgeschrieben</span><p class="notice__body" id="wieder-text"></p></div>
   <p id="status-oben" class="status-line" role="status" aria-live="polite"></p>
+  <div id="ki-aus-seite" class="ki-aus-seite" hidden></div>
   <p id="stand-ansage" class="visually-hidden" role="status" aria-live="polite"></p>
   <ol id="schritte" class="steps" aria-label="Stand der Bewerbung"></ol>
 
@@ -79,6 +80,7 @@
             <p class="status-line" id="cv-erstellen-ki-status" role="status" aria-live="polite" tabindex="-1"></p>
             <p class="cv-create__ai-note"><span data-text="lebenslauf.ki-grenze">Die KI stellt nur um und kürzt und fügt nichts hinzu, was nicht in Ihren Angaben steht.</span> <a href="/angaben">Angaben selbst ändern</a></p>
           </section>
+          <div id="ki-aus-lebenslauf" class="ki-aus-slot" hidden></div>
           <div id="cv-erstellen-stationen"></div>
           <div class="field"><label class="field__label" for="cv-erstellen-beruf">Berufsbezeichnung</label><input class="input" id="cv-erstellen-beruf" maxlength="120" autocomplete="off"></div>
           <div class="field"><label class="field__label" for="cv-erstellen-profil">Kurzprofil</label><textarea class="input" id="cv-erstellen-profil" maxlength="2000"></textarea>
@@ -163,14 +165,17 @@
         <div class="application__ai">
           <p class="status-line" id="ki-status">KI-Verbindung wird geprüft …</p>
           <div id="ki-einwilligung" class="field einwilligung" hidden></div>
-          <div class="btn-row">
+          <div class="btn-row" id="ki-knoepfe">
             <button type="button" class="btn" id="ki-entwerfen" data-text="bewerbung.ki-entwerfen">Anschreiben entwerfen</button>
             <button type="button" class="btn" id="ki-pruefen">Inhalt prüfen</button>
             <button type="button" class="btn btn--quiet" id="ki-bewerten">Passung bewerten</button>
           </div>
+          <div id="ki-aus-entwuerfe" class="ki-aus-slot" hidden></div>
+          <div id="ki-aus-anschreiben_pruefen" class="ki-aus-slot" hidden></div>
+          <div id="ki-aus-bewerten" class="ki-aus-slot" hidden></div>
           <div id="ki-meldung" class="status" role="status" aria-live="polite"></div>
           <div id="ki-ergebnis"></div>
-          <p class="field__hint">Vor dem Senden ersetzt die App Name, Adresse, Kontakte und Ansprechpersonen durch Platzhalter; Bilder und Scans gehen nie an die KI. Eine Einschätzung, kein Urteil: Die KI kann sich irren.</p>
+          <p class="field__hint" id="ki-hinweis">Vor dem Senden ersetzt die App Name, Adresse, Kontakte und Ansprechpersonen durch Platzhalter; Bilder und Scans gehen nie an die KI. Eine Einschätzung, kein Urteil: Die KI kann sich irren.</p>
         </div>
         <div id="eigenes-anschreiben" class="application__own">
           <h3>Eigenes Anschreiben</h3>
@@ -183,7 +188,7 @@
 
       <section class="card" id="s-pruefen" aria-labelledby="pruefen-titel">
         <h2 id="pruefen-titel" tabindex="-1">Unterlagen erstellen und prüfen</h2>
-        <p class="field__hint">Erstellt Lebenslauf und Anschreiben als PDF und prüft sie. Fehlt noch ein Anschreiben, entwirft die KI zuerst eines, wenn sie eingerichtet ist.</p>
+        <p class="field__hint" id="pruefen-hinweis">Erstellt Lebenslauf und Anschreiben als PDF und prüft sie. Fehlt noch ein Anschreiben, entwirft die KI zuerst eines, wenn sie eingerichtet ist.</p>
         <fieldset class="form-tiles" id="unterlagen-wahl">
           <legend>Unterlagen als</legend>
           <label class="form-tile"><input type="radio" name="unterlagen" value="einzeln" checked><span class="form-tile__name">Anschreiben und Lebenslauf</span><span class="form-tile__text">Zwei PDF. Vorgabe.</span></label>
@@ -373,6 +378,7 @@
             <div class="field"><label class="field__label" for="dossier-gruss">Begrüssung („Kurz vorgestellt“)</label><textarea class="input" id="dossier-gruss" rows="5" maxlength="2000"></textarea></div>
             <div class="field"><label class="field__label" for="dossier-dank">Dank (letzte Seite)</label><textarea class="input" id="dossier-dank" rows="2" maxlength="2000"></textarea></div>
             <div class="btn-row"><button type="button" class="btn btn--sm" id="dossier-entwerfen" aria-describedby="dossier-ki-aus" disabled>Von der KI entwerfen</button><p class="field__hint" id="dossier-ki-aus" hidden>Für einen Entwurf zuerst die KI unter «Anschreiben» einrichten. Die Texte lassen sich auch selbst schreiben.</p></div>
+            <div id="ki-aus-dossier" class="ki-aus-slot" hidden></div>
             <div id="dossier-status" class="status" role="status" aria-live="polite"></div>
           </div>
         </section>
@@ -415,6 +421,9 @@
 <script src="/sprache-logik.js"></script>
 <script src="/sprachwahl.js"></script>
 <script src="/einwilligung.js"></script>
+<script src="/ki-verwenden-logik.js"></script>
+<script src="/ki-funktion-aus-logik.js"></script>
+<script src="/ki-funktion-aus.js"></script>
 <script src="/formular-logik.js"></script>
 <script src="/bewerbung-logik.js"></script>
 <script src="/bewerbung-texte.js"></script>
