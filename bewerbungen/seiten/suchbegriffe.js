@@ -317,6 +317,18 @@
     }
   }
 
+  /**
+   * G134, #599: opened while «Suche verbessern» is off, the page says so with its way to the settings, before and in
+   * place of the consent line, and sends nothing; the counted numbers stay. Returns whether it is off.
+   */
+  async function kiAus() {
+    const aus = window.KiFunktionAus;
+    if (!aus) return false;
+    const ki = await aus.stand();
+    aus.page($("ki-aus-seite"), ki, ["suche"]);
+    return aus.spot($("ki-aus-suche"), ki, "suche");
+  }
+
   async function start() {
     satz = await textsatz();
     texte = L.texte(satz);
@@ -325,8 +337,11 @@
       meldung(Texte.t("Nur bei der Stellensuche"), Texte.t("Suchbegriffe prüfen gibt es vorerst nur bei der Stellensuche."));
       return;
     }
-    $("gesehen").textContent = texte.gesehen(vorab.treffer, vorab.seit);
+    const aus = await kiAus();
+    // «Die KI hat … angesehen» would not be true with the feature off (#599); the counts are the app's own
+    if (!aus) $("gesehen").textContent = texte.gesehen(vorab.treffer, vorab.seit);
     window.SuchbegriffeGezaehlt.zeige();  // counted by the app (G108): shown while the AI works, not awaited
+    if (aus) return;
     const offen = await einwilligungOffen();
     if (!offen) {
       holeVorschlag();

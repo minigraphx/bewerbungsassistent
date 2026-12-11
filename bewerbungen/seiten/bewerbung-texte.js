@@ -87,7 +87,9 @@
     freigeben: c => [Texte.t("Anschreiben lesen und freigeben"), approvalText(c)],
     entwerfen: c => [c.t("bewerbung.ki-entwerfen"),
       Texte.t("Die KI entwirft das Anschreiben aus dem Inserat und den Angaben. Jede Aussage nennt ihren Beleg; was sich nicht belegen lässt, kommt nicht in den Brief.")],
-    eigenes: c => [Texte.t("Anschreiben hinzufügen"), c.t("bewerbung.eigenes")],
+    // drafts off in the settings (G134, #599): the card says so instead of «not set up»
+    eigenes: c => [Texte.t("Anschreiben hinzufügen"), c.t({ aus: "bewerbung.eigenes-ki-aus", entwuerfe: "bewerbung.eigenes-entwuerfe-aus" }[c.entwuerfeAus]
+      || "bewerbung.eigenes")],
     bestaetigen: () => [Texte.t("Unterlagen ansehen"),
       Texte.t("Die Prüfung meldet etwas am Satz der PDFs, mit Dokument und Seite. Erst nach «So lassen» öffnet sich ein Formular.")],
     formular: c => [Texte.t("Formular bei {firma} ausfüllen", { firma: c.firma }), c.t("bewerbung.formular")],

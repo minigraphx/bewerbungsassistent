@@ -508,6 +508,19 @@
       sie: "Die KI ist nicht eingerichtet. Laden Sie ein eigenes Anschreiben als PDF hoch. Alles andere funktioniert auch ohne KI.",
       du: "Die KI ist nicht eingerichtet. Lade ein eigenes Anschreiben als PDF hoch. Alles andere funktioniert auch ohne KI.",
     },
+    // switched off in the settings rather than not set up (G134, #599)
+    "bewerbung.eigenes-ki-aus": {
+      sie: "Die KI ist ausgeschaltet. Laden Sie ein eigenes Anschreiben als PDF hoch. Alles andere funktioniert auch ohne KI.",
+      du: "Die KI ist ausgeschaltet. Lade ein eigenes Anschreiben als PDF hoch. Alles andere funktioniert auch ohne KI.",
+    },
+    "bewerbung.pruefen-entwuerfe-aus": {
+      sie: "Erstellt Lebenslauf und Anschreiben als PDF und prüft sie. Fehlt noch ein Anschreiben, laden Sie zuerst ein eigenes hoch.",
+      du: "Erstellt Lebenslauf und Anschreiben als PDF und prüft sie. Fehlt noch ein Anschreiben, lade zuerst ein eigenes hoch.",
+    },
+    "bewerbung.eigenes-entwuerfe-aus": {
+      sie: "Entwürfe sind in den Einstellungen ausgeschaltet. Laden Sie ein eigenes Anschreiben als PDF hoch. Alles andere funktioniert auch ohne KI.",
+      du: "Entwürfe sind in den Einstellungen ausgeschaltet. Lade ein eigenes Anschreiben als PDF hoch. Alles andere funktioniert auch ohne KI.",
+    },
     "bewerbung.formular": {
       sie: "Die App öffnet das Formular der Firma in einem neuen Tab. Die Erweiterung füllt aus, was sie weiss, und markiert, was offen ist. Sie prüfen und schicken selbst ab.",
       du: "Die App öffnet das Formular der Firma in einem neuen Tab. Die Erweiterung füllt aus, was sie weiss, und markiert, was offen ist. Du prüfst und schickst selbst ab.",

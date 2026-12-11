@@ -274,8 +274,11 @@ window.Suchbegriffe = (() => {
     $("vorschlag-label-staerken").textContent = texte.staerken;
     $("vorschlag-label-vermeiden").textContent = texte.vermeiden;
     $("vorschlag-holen").textContent = texte.knopf;
-    $("vorschlag").hidden = false;
-    if (!begriffe.length && !schonGeoeffnet) {
+    // G134, #599: with «Suche verbessern» off its line stands in place of the box, and the list stays
+    const kiAus = window.KiFunktionAus;
+    const aus = kiAus ? kiAus.spot($("ki-aus-suche"), await kiAus.stand(), "suche") : false;
+    $("vorschlag").hidden = aus;
+    if (!aus && !begriffe.length && !schonGeoeffnet) {
       $("vorschlag").open = true;
       schonGeoeffnet = true;
     }

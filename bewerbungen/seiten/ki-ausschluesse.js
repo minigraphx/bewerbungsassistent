@@ -72,6 +72,12 @@
   }
 
   async function lade() {
+    // G134, #599: with «Suche verbessern» off the box goes without a line of its own and asks for nothing
+    const kiAus = window.KiFunktionAus;
+    if (kiAus && kiAus.spot(null, await kiAus.stand(), "suche")) {
+      $("ki-ausschluesse").hidden = true;
+      return;
+    }
     try {
       const [stand, neu] = await Promise.all([holen(ROUTE), textsatz()]);
       satz = neu;

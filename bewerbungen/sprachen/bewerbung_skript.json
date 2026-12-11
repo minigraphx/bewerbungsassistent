@@ -483,6 +483,27 @@
     },
     "en": {"sie": "The AI is not set up. Upload your own cover letter as a PDF. Everything else works without AI too."}
   },
+  "texte:bewerbung.eigenes-ki-aus": {
+    "fr": {
+      "sie": "L'IA est désactivée. Téléversez votre propre lettre de motivation en PDF. Tout le reste fonctionne aussi sans IA.",
+      "du": "L'IA est désactivée. Téléverse ta propre lettre de motivation en PDF. Tout le reste fonctionne aussi sans IA."
+    },
+    "en": {"sie": "The AI is off. Upload your own cover letter as a PDF. Everything else works without AI too."}
+  },
+  "texte:bewerbung.pruefen-entwuerfe-aus": {
+    "fr": {
+      "sie": "Crée le CV et la lettre de motivation en PDF et les vérifie. S'il manque encore une lettre de motivation, téléversez d'abord la vôtre.",
+      "du": "Crée le CV et la lettre de motivation en PDF et les vérifie. S'il manque encore une lettre de motivation, téléverse d'abord la tienne."
+    },
+    "en": {"sie": "Creates CV and cover letter as PDF and checks them. If a cover letter is still missing, upload your own first."}
+  },
+  "texte:bewerbung.eigenes-entwuerfe-aus": {
+    "fr": {
+      "sie": "Les brouillons sont désactivés dans les paramètres. Téléversez votre propre lettre de motivation en PDF. Tout le reste fonctionne aussi sans IA.",
+      "du": "Les brouillons sont désactivés dans les paramètres. Téléverse ta propre lettre de motivation en PDF. Tout le reste fonctionne aussi sans IA."
+    },
+    "en": {"sie": "Drafts are off in the settings. Upload your own cover letter as a PDF. Everything else works without AI too."}
+  },
   "texte:bewerbung.versand": {
     "fr": {
       "sie": "Il n'y a pas de lien vers un formulaire. Envoyez vous-même les documents, par exemple par e-mail, puis enregistrez l'envoi.",

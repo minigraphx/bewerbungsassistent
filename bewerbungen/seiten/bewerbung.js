@@ -37,7 +37,7 @@
   let pdfStand = "";
   let befunde = null;        // null until checked
   let satz = "stelle-sie";
-  let rav = false, kiBereit = false;
+  let rav = false, kiBereit = false, entwuerfeAus = null;  // why drafts are off (G134, #599): "aus", "entwuerfe" or null
   let answerTimer = null;
   let versandDatumGesetzt = false;
   let zertifikateDa = [];    // the certificates offered, for the line under «Beilagen ändern»
@@ -120,9 +120,9 @@
 
   // Title and text of most cards come from bewerbung-texte.js, with the dates as this page writes them.
   function karten(b, fehlerZahl) {
-    const c = { t, firma: b.firma, offen: offeneAussagen().length, gespraech: datum(b.gespraech_am), status: b.status,
+    const c = { t, firma: b.firma, offen: offeneAussagen().length, gespraech: datum(b.gespraech_am), status: b.status, entwuerfeAus,
       abgeschlossen: SM.closedLine(b.status, datum(SM.closedDate(b))), ...L.waitingCard(b, t, L.heute()) };
-    const karte = (art, ...knoepfe) => [...BT.card(art, c), knoepfe];
+    const karte = (art, ...knoepfe) => [...BT.card(art, c), knoepfe.filter(Boolean)];
     const versandErfassen = () => knopf(Texte.t("Versand erfassen"), zuAbschnitt("versand-titel"));
     const zurPruefung = () => knopf(Texte.t("Zur Prüfung"), zuAbschnitt("s-pruefen"));
     return {
@@ -132,7 +132,7 @@
       entwerfen: () => karte("entwerfen", knopf(t("bewerbung.ki-entwerfen"), () => $("ki-entwerfen").click()),
         knopf(Texte.t("Eigenes Anschreiben verwenden"), zuAbschnitt("eigenes-anschreiben"), false)),
       eigenes: () => karte("eigenes", knopf(Texte.t("Eigenes Anschreiben hochladen"), () => $("anschreiben-datei").click()),
-        knopf(Texte.t("KI einrichten"), () => window.App.kiEinrichten(), false)),
+        entwuerfeAus ? null : knopf(Texte.t("KI einrichten"), () => window.App.kiEinrichten(), false)),
       erstellen: () => [Texte.t("Unterlagen erstellen"), R.NEXT_CREATE, [knopf(Texte.t("Unterlagen erstellen"), () => $("erstellen").click())]],
       pruefen: () => [R.STEP_TITLE, Texte.t("Die Prüfung läuft."), []],
       klaeren: () => [R.STEP_TITLE, R.nextClarify(fehlerZahl), [zurPruefung()]],
@@ -573,7 +573,7 @@
 
   /** The note for the person when no letter could be drafted; the rest of the documents is still worth building. */
   async function entwirfFehlendes() {
-    if (!daten || !fehltAnschreiben(daten)) return "";
+    if (!daten || !fehltAnschreiben(daten) || entwuerfeAus) return "";  // drafts off: nothing goes to the AI (#599)
     meldungOben(Texte.t("Anschreiben wird entworfen … das kann bis zu einer Minute dauern."));
     try {
       const ergebnis = await senden("/api/ki/anschreiben", {}, { id: ID });
@@ -762,12 +762,12 @@
   (async () => {
     const [satzJetzt, wahl, kiStatus] = await Promise.all([window.App.textsatz(), window.App.wahl(),
       holen("/api/ki/status").catch(() => null)]);
-    satz = satzJetzt;
+    [satz, entwuerfeAus] = [satzJetzt, window.KiFunktionAusLogik?.offReason(kiStatus, "entwuerfe") ?? null];  // G134, #599
     rav = wahl ? Boolean(wahl.rav) : true;
-    kiBereit = Boolean(kiStatus && kiStatus.eingerichtet && kiStatus.einwilligung?.erteilt);
+    kiBereit = Boolean(kiStatus?.eingerichtet && kiStatus.einwilligung?.erteilt && !entwuerfeAus);
     // After the window „KI einrichten“ (G60) the next step may be the draft instead of an own letter
     document.addEventListener("ki-fenster-geschlossen", event => {
-      kiBereit = Boolean(event.detail?.eingerichtet && event.detail.einwilligung?.erteilt);
+      kiBereit = Boolean(event.detail?.eingerichtet && event.detail.einwilligung?.erteilt && !window.KiFunktionAusLogik?.offReason(event.detail, "entwuerfe"));
       if (daten) zeigeNaechster();
     });
     await laden();

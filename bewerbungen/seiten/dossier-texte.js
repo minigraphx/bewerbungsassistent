@@ -87,13 +87,27 @@
     }
   }
 
+  /**
+   * G134, #599: with drafts off the dialog has no «Von der KI entwerfen» and no line on setting up the AI; under
+   * «Benutzerdefiniert» its own line says so, under «Aus» the page's line does. Returns whether drafts are off.
+   */
+  function zeigeAus(s) {
+    const aus = window.KiFunktionAus;
+    const off = Boolean(aus && aus.spot($("ki-aus-dossier"), s, "entwuerfe"));
+    $("dossier-entwerfen").hidden = off;
+    if (off) $("dossier-ki-aus").hidden = true;
+    return off;
+  }
+
   async function ladeKi() {
+    let s = null;
     try {
-      const s = await holen("/api/ki/status");
+      s = await holen("/api/ki/status");
       kiBereit = Boolean(s.eingerichtet && s.einwilligung?.erteilt);
     } catch {
       kiBereit = false; // the AI section of the page says why
     }
+    if (zeigeAus(s)) return;
     $("dossier-entwerfen").disabled = !kiBereit;
     // a lasting reason beside the switched-off button, not a message that fades
     $("dossier-ki-aus").hidden = kiBereit;
