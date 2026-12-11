@@ -18,7 +18,6 @@ INSTANCE_FILE = "instanz.json"
 LOG_FILE = "protokoll.txt"
 EXTENSIONS_FILE = "erweiterungen.json"
 CLAUDE_ACCESS = "claude_zugang"
-QUESTIONS_PAGE = "fragen_seite"
 BETA_UPDATES = "vorabversionen"
 APP_BROWSER = "browser"
 DEFAULT_BROWSER = "standard"
@@ -118,11 +117,6 @@ def set_app_browser(paths: Paths, choice: str) -> dict:
     if choice not in BROWSER_CHOICES:
         raise ValueError("Unbekannter Browser.")
     return save(paths, {**load(paths), APP_BROWSER: choice})
-
-
-def questions_page(paths: Paths) -> bool:
-    """Whether the page „Fragen“ is there (MIN-376); off until Andy decides how it should work, on by hand in the settings file."""
-    return load(paths).get(QUESTIONS_PAGE) is True
 
 
 def chosen_data_dir(paths: Paths) -> pathlib.Path | None:

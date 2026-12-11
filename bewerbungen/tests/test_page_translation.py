@@ -24,7 +24,7 @@ HERE = pathlib.Path(__file__).parent
 FIXTURES = HERE / "fixtures" / "sprachen"
 TEXTE_JS = HERE.parent / "seiten" / "texte.js"
 MISSING_TEXT = "Dieser Satz steht absichtlich nicht im Katalog."
-ALL_PAGES = sorted({name for name in {**app.SEITEN, **app.QUESTIONS_PAGES}.values() if name.endswith(".html")}
+ALL_PAGES = sorted({name for name in app.SEITEN.values() if name.endswith(".html")}
                    | {app.DESKTOP_ONLY_PAGE})
 
 
@@ -52,7 +52,7 @@ def fixture_catalog(monkeypatch):
 @pytest.fixture
 def serve(folder):
     """A server with the fixture page next to the pages of the app."""
-    pages = {**app.SEITEN, **app.QUESTIONS_PAGES, "/probe": str(FIXTURES / "probe.html"),
+    pages = {**app.SEITEN, "/probe": str(FIXTURES / "probe.html"),
              "/probe.js": str(FIXTURES / "probe.js")}
     s = server_module.Server(types.SimpleNamespace(daten=folder), {}, {}, pages)
     thread = threading.Thread(target=s.serve_forever, kwargs={"poll_interval": 0.01}, daemon=True)
@@ -85,7 +85,7 @@ def page_as_today(s, name: str) -> bytes:
 
 
 def path_of(name: str) -> str:
-    return next((path for path, file in {**app.SEITEN, **app.QUESTIONS_PAGES}.items() if file == name), None)
+    return next((path for path, file in app.SEITEN.items() if file == name), None)
 
 
 # German stays byte for byte

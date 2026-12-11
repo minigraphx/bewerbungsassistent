@@ -168,15 +168,6 @@ def test_mcp_flag_goes_to_the_mcp_server_before_anything_else(monkeypatch, tmp_p
     assert start.main(["--mcp"]) == 42
 
 
-def test_the_page_for_questions_is_off_until_switched_on_in_the_settings(tmp_path):
-    paths = settings.Paths(tmp_path)
-    assert settings.questions_page(paths) is False
-    settings.save(paths, {settings.QUESTIONS_PAGE: "ja"})
-    assert settings.questions_page(paths) is False
-    settings.save(paths, {settings.QUESTIONS_PAGE: True})
-    assert settings.questions_page(paths) is True
-
-
 def test_check_after_an_update_confirms_and_ends(monkeypatch):
     confirmed = []
     monkeypatch.setattr(start.updates_macos, "confirm_started", confirmed.append)

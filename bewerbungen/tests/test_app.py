@@ -11,6 +11,7 @@ import urllib.parse
 import pypdf
 import pytest
 
+import ai_settings
 import app
 import build
 import server as server_modul
@@ -22,7 +23,7 @@ from versionen import GitVersionen
 
 
 @pytest.fixture
-def server(request, datenordner, tmp_path, monkeypatch):
+def server(datenordner, tmp_path, monkeypatch):
     monkeypatch.setenv("HOME", str(tmp_path / "home"))
     monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")
     shutil.copy(build.ROOT / "tests" / "halbe.png", datenordner / "foto.png")
@@ -30,7 +31,7 @@ def server(request, datenordner, tmp_path, monkeypatch):
     cv.write_text(cv.read_text(encoding="utf-8").replace("basics:\n", "basics:\n  image: foto.png\n", 1), encoding="utf-8")
     k = Kontext(daten=datenordner.resolve(), build=(tmp_path / "build").resolve(), ablage=Ablage(datenordner),
                 versionierung=GitVersionen(datenordner), heute=lambda: datetime.date(2026, 10, 26))
-    s = app.erstelle_server(datenordner, kontext=k, questions_page=request.node.get_closest_marker("questions_page") is not None)
+    s = app.erstelle_server(datenordner, kontext=k)
     thread = threading.Thread(target=s.serve_forever, kwargs={"poll_interval": 0.01}, daemon=True)
     thread.start()
     yield s
@@ -589,14 +590,39 @@ def test_details_say_when_the_documents_were_built(server):
 PAGES_WITH_MENU = ["/", "/bewerbung", "/bewerbungen", "/dateien", "/entwuerfe", "/foto", "/inhalte", "/treffer", "/einstellungen", "/einrichtung"]
 
 
-def test_the_page_for_questions_is_off_unless_switched_on(server):
-    assert get(server, "/fragen")[0] == 404
-    assert get(server, "/fragen.js")[0] == 404
-    assert get(server, "/api/fragen/stand")[0] == 404
-    assert post(server, "/api/fragen/senden", {"frage": "Was fehlt?"})[0] == 404
+def test_without_a_settings_file_the_page_for_questions_is_there_and_in_the_menu(server):
+    # Andy, 11.12.2026 (#598): «An» is every feature, «Fragen an die KI» too, also in existing installs
+    assert not (server.kontext.daten / ai_settings.FILE).exists()
+    assert get(server, "/fragen")[0] == 200
+    assert get(server, "/fragen.js")[0] == 200
+    assert get(server, "/api/fragen/stand")[0] == 200
+    for path in PAGES_WITH_MENU:
+        assert b'href="/fragen"' in get(server, path)[2], path
+
+
+@pytest.mark.parametrize("setting", [{"modus": "benutzerdefiniert", "ausgeschaltet": ["fragen"]}, {"modus": "aus"}])
+def test_with_questions_off_the_menu_has_no_link_and_the_page_stays_quiet(server, setting):
+    assert post(server, "/api/ki/einstellungen", setting)[0] == 200
     for path in PAGES_WITH_MENU:
         status, _, content = get(server, path)
-        assert status == 200 and b"/fragen" not in content, path
+        assert status == 200 and b'href="/fragen"' not in content, path
+    # opened directly the page still loads (its line comes with #599), and nothing goes to the AI
+    assert get(server, "/fragen")[0] == 200
+    assert get(server, "/api/fragen/stand")[0] == 200
+    assert post(server, "/api/fragen/senden", {"frage": "Was fehlt?"})[0] == 409
+
+
+def test_the_link_for_questions_follows_the_setting_without_a_restart(server):
+    post(server, "/api/ki/einstellungen", {"modus": "benutzerdefiniert", "ausgeschaltet": ["fragen"]})
+    assert b'href="/fragen"' not in get(server, "/")[2]
+    post(server, "/api/ki/einstellungen", {"modus": "an"})
+    assert b'href="/fragen"' in get(server, "/")[2]
+
+
+def test_an_unreadable_settings_file_hides_the_link(server):
+    (server.kontext.daten / ai_settings.FILE).write_text("modus: [\n", encoding="utf-8")
+    status, _, content = get(server, "/")
+    assert status == 200 and b'href="/fragen"' not in content
 
 
 def test_every_script_of_the_pages_is_served(server):
@@ -606,9 +632,3 @@ def test_every_script_of_the_pages_is_served(server):
             assert get(server, script)[0] == 200, (path, script)
 
 
-@pytest.mark.questions_page
-def test_switched_on_the_page_for_questions_is_in_the_menu(server):
-    assert get(server, "/fragen")[0] == 200
-    assert get(server, "/api/fragen/stand")[0] == 200
-    for path in PAGES_WITH_MENU:
-        assert b'href="/fragen"' in get(server, path)[2], path

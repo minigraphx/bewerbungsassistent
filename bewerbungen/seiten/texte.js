@@ -251,6 +251,39 @@
       sie: "Sie haben eingewilligt. Sie können das jederzeit widerrufen; danach gehen keine Texte mehr an die KI, bis Sie wieder einwilligen.",
       du: "Du hast eingewilligt. Du kannst das jederzeit widerrufen; danach gehen keine Texte mehr an die KI, bis du wieder einwilligst.",
     },
+    // «KI verwenden» and «KI-Funktionen» (G134, #598)
+    "einstellungen.ki-benutzerdefiniert": {
+      sie: "Sie wählen unter «Erweitert», welche Funktionen die KI nutzen.",
+      du: "Du wählst unter «Erweitert», welche Funktionen die KI nutzen.",
+    },
+    "einstellungen.ki-einwilligung-fehlt": {
+      sie: "Vor der ersten Anfrage an die KI fragt die App nach Ihrer Einwilligung.",
+      du: "Vor der ersten Anfrage an die KI fragt die App nach deiner Einwilligung.",
+    },
+    "einstellungen.ki-einwilligung-bleibt": {
+      sie: "Die Einwilligung bleibt bestehen; widerrufen können Sie sie in der Karte «Einwilligung».",
+      du: "Die Einwilligung bleibt bestehen; widerrufen kannst du sie in der Karte «Einwilligung».",
+    },
+    "einstellungen.ki-vorbefuellen": {
+      sie: "Die KI liest Ihren Lebenslauf und schlägt Angaben vor; Sie prüfen sie.",
+      du: "Die KI liest deinen Lebenslauf und schlägt Angaben vor; du prüfst sie.",
+    },
+    "einstellungen.ki-suche": {
+      sie: "Vorschläge, was Sie suchen könnten, Prüfung der Suchbegriffe und Ausschlüsse aus Stellen, die nicht passen.",
+      du: "Vorschläge, was du suchen könntest, Prüfung der Suchbegriffe und Ausschlüsse aus Stellen, die nicht passen.",
+    },
+    "einstellungen.ki-entwuerfe": {
+      sie: "Die KI schreibt einen ersten Entwurf; Sie passen ihn an.",
+      du: "Die KI schreibt einen ersten Entwurf; du passt ihn an.",
+    },
+    "einstellungen.ki-formulare": {
+      sie: "Die Erweiterung füllt offene Felder mit Hilfe der KI. Ausgeschaltet füllt sie nur, was in Ihren Angaben steht.",
+      du: "Die Erweiterung füllt offene Felder mit Hilfe der KI. Ausgeschaltet füllt sie nur, was in deinen Angaben steht.",
+    },
+    "einstellungen.ki-fragen": {
+      sie: "Fragen zur App und zu Ihren Unterlagen stellen.",
+      du: "Fragen zur App und zu deinen Unterlagen stellen.",
+    },
     "einstellungen.schluessel": {
       sie: "Sie brauchen das nicht, die App läuft auch ohne. Mit einem eigenen Schlüssel von Anthropic gehen die KI-Aufrufe direkt an die Claude API statt über die Vermittlung. Namen und andere persönliche Angaben werden auch dann vor dem Senden ersetzt.",
       du: "Du brauchst das nicht, die App läuft auch ohne. Mit einem eigenen Schlüssel von Anthropic gehen die KI-Aufrufe direkt an die Claude API statt über die Vermittlung. Namen und andere persönliche Angaben werden auch dann vor dem Senden ersetzt.",

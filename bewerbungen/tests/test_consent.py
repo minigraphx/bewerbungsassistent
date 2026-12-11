@@ -153,7 +153,6 @@ def test_a_failed_waiting_code_is_named_but_the_consent_stays(server, monkeypatc
     assert status == 200 and answer["einwilligung"]["erteilt"] is True and "Der Code gilt nicht." in answer["einladung_fehler"]
 
 
-@pytest.mark.questions_page
 def test_chat_is_refused_on_the_apprenticeship_track(server):  # noqa: F811
     (server.kontext.daten / preferences.FILE).write_text(APPRENTICESHIP_CHOSEN, encoding="utf-8")
     status, answer = post(server, "/api/fragen/senden", {"frage": "Was fehlt noch?"})

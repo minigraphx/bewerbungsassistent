@@ -126,7 +126,6 @@ def test_with_cv_suggestions_off_the_panel_offers_no_ai(everything):  # noqa: F8
     assert routes_cv_suggestions.ai_state(everything.kontext, entry) != routes_cv_suggestions.OFF
 
 
-@pytest.mark.questions_page
 def test_questions_off_send_nothing_and_on_send_again(ki, monkeypatch):  # noqa: F811
     client = rate_limited()
     monkeypatch.setattr(routes_ai, "new_client", lambda: client)

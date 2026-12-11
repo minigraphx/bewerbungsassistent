@@ -144,6 +144,8 @@ Danach wählen Sie den Weg zur KI:
 
 Ist die KI eingerichtet, schliessen Sie das Fenster mit **Weiter**. Ohne Code schliessen Sie es mit **Schliessen**; Suche, Unterlagen und Versand funktionieren dann trotzdem. In beiden Fällen sind Sie wieder dort, wo Sie waren.
 
+Wofür die App die KI nutzt, wählen Sie unter **Einstellungen**, **KI, Budget und Sprache**, in der ersten Karte **KI verwenden**: **An** für alle Funktionen, **Aus** für keine, dann geht nichts an die KI, und **Benutzerdefiniert**. Mit **Benutzerdefiniert** schalten Sie unter **Erweitert**, **KI-Funktionen** jede Funktion einzeln ein oder aus; **Funktionen wählen** führt dorthin. Schalten Sie dort eine Funktion um, während **An** oder **Aus** gilt, wechselt die Wahl zu **Benutzerdefiniert**. Wählen Sie später wieder **Benutzerdefiniert**, sind die Funktionen so, wie Sie sie zuletzt eingestellt haben. Ihre Einwilligung bleibt bei **Aus** bestehen.
+
 ### Browser-Erweiterung hinzufügen
 
 Das ist Schritt 2 der Einrichtung. Die Erweiterung sucht in Ihrem Browser nach Stellen und füllt Bewerbungsformulare aus; abschicken macht sie nie. Ausserdem liest sie auf Klick das Inserat ein, das Sie gerade offen haben, zum Beispiel auf LinkedIn oder der Karriereseite einer Firma: Inserat öffnen, auf ihr Symbol klicken, **Stelle speichern**.

@@ -149,7 +149,7 @@ class Server(ThreadingHTTPServer):
 
     def __init__(self, kontext: Any, routen_get: dict[str, Route], routen_post: dict[str, Route],
                  seiten: dict[str, str], port: int = 0, grenzen: dict[str, int] | None = None,
-                 hidden_links: tuple[str, ...] = (), activity: Activity | None = None,
+                 hidden_links: Callable[[Any], tuple[str, ...]] | None = None, activity: Activity | None = None,
                  stand_ins: dict[str, tuple[str, str]] | None = None, extension: ExtensionAccess | None = None) -> None:
         self.kontext = kontext
         self.routen_get = routen_get
@@ -169,7 +169,9 @@ class Server(ThreadingHTTPServer):
                                                 extension_access.CONFIRM_PATH, extension_access.PART_PATH,
                                                 link_pairing.LINK_PATH, code_pairing.CODE_PATH,
                                                 *FIRST_PAIRING_PATHS)}}
-        self.hidden_links = hidden_links  # links in the fixed menu of the pages to pages that are switched off
+        # links in the fixed menu of the pages to pages that are switched off, asked per request of the current
+        # data folder, so a change in the settings shows on the next page without a restart (#598)
+        self._hidden_links = hidden_links or (lambda kontext: ())
         # page -> (route it needs, file shown while that route is missing); decided per request, since the
         # desktop app and its tests register routes after the server is built (#308)
         self.stand_ins = dict(stand_ins or {})
@@ -177,6 +179,10 @@ class Server(ThreadingHTTPServer):
         self.token = secrets.token_urlsafe(32)
         self.session = secrets.token_urlsafe(32)
         super().__init__(("127.0.0.1", port), Handler)
+
+    @property
+    def hidden_links(self) -> tuple[str, ...]:
+        return self._hidden_links(self.kontext)
 
     def server_bind(self) -> None:
         # #405: with a fixed port, Windows would let SO_REUSEADDR bind a port another program listens on, so there the
