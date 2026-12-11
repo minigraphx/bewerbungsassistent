@@ -90,6 +90,16 @@ RATE_PACKAGE = RATE + _PACKAGE_RULES
 RATE_PACKAGE_APPRENTICESHIP = RATE_APPRENTICESHIP + _PACKAGE_RULES + """
 - Steht in einem Inserat „Art: Schnupperlehre“, geht es um einige Tage zum Kennenlernen, nicht um die Lehrstelle: Bewerte Beruf und Schulweg. Der Text ist oft nur eine Adresse; das senkt die Note nicht und ist kein Grund für uncertain.
 - profession_grade: eine zweite Note von 1 bis 6, nur für den Beruf selbst: Passt er zu den Fähigkeiten und Wünschen der Person, unabhängig von diesem Betrieb? grade bleibt die Note für diese Lehrstelle."""
+# In fr and en a hook is translated, while Swiss titles are mostly German: the ad's own term lets the app propose a
+# title word for the exclusion (#582). German hooks keep the ad's words anyway, so German asks as before.
+HOOK_TERMS = """
+- hook_terms: pro Eintrag in hooks, in derselben Reihenfolge, das Wort oder der kurze Begriff aus dem Inserat, um den es im Haken geht, in seiner Originalsprache und genau so geschrieben, wie er im Inserat steht (z.B. „Pikettdienst“). Gibt es keinen solchen Begriff, ein leerer Text."""
+
+
+def rate_instructions(minor: bool, language: str = GERMAN) -> str:
+    """The instructions of a package rating; another app language also asks for the ad's term of each hook."""
+    base = RATE_PACKAGE_APPRENTICESHIP if minor else RATE_PACKAGE
+    return base + HOOK_TERMS if language in LANGUAGE_NAMES else base
 
 DRAFT = """Aufgabe: Entwirf das Anschreiben für die Stelle im Inserat, eine Seite.
 
@@ -257,12 +267,13 @@ REVIEW_SCHEMA = _object({
 })
 
 
-def rate_package_schema(labels: list[str], minor: bool) -> dict:
-    """One entry per ad; only the labels of this request exist."""
+def rate_package_schema(labels: list[str], minor: bool, language: str = GERMAN) -> dict:
+    """One entry per ad; only the labels of this request exist. Another app language adds hook_terms (#582)."""
     extra = {"profession_grade": {"type": "number"}} if minor else {}
+    terms = {"hook_terms": _TEXT_LIST} if language in LANGUAGE_NAMES else {}
     return _object({"ratings": {"type": "array", "items": _object({
         "id": {"type": "string", "enum": labels}, "grade": {"type": "number"}, **extra, "summary": {"type": "string"},
-        "fits": _TEXT_LIST, "hooks": _TEXT_LIST, "new_gaps": _TEXT_LIST, "uncertain": {"type": "string"},
+        "fits": _TEXT_LIST, "hooks": _TEXT_LIST, **terms, "new_gaps": _TEXT_LIST, "uncertain": {"type": "string"},
         "suspicious_lines": _TEXT_LIST,
     })}})
 
