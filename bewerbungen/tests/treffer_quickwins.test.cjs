@@ -29,8 +29,9 @@ function element(tag = "div", attrs = {}, children = []) {
     setAttribute(key, value) { this.attributes[key] = value; },
     getAttribute(key) { return this.attributes[key] ?? null; }, removeAttribute(key) { delete this.attributes[key]; },
     replaceChildren(...items) { this.children = items; }, querySelector: () => null,
-    prepend(...items) { this.children = [...items, ...this.children]; }, before() {},
+    prepend(...items) { this.children = [...items, ...this.children]; }, before() {}, after() {},
     scrollIntoView() {}, focus() {},
+    getBoundingClientRect: () => ({ top: 0, bottom: 0 }),  // no layout: the detail counts as beside the list (#586)
     classList: { toggle() {}, add() {}, remove() {} },
   };
 }
@@ -69,6 +70,7 @@ function page({ liste = {}, uebernehmen = {}, erweiterung = true, hash = "" } = 
       status() {}, datum: String, beobachten() {}, textsatz: async () => "stelle-sie",
     },
     TrefferLogik: logik,
+    TrefferZurListe: require("../seiten/treffer-zur-liste.js"),
     SuchlaufLogik: require("../seiten/suchlauf-logik.js"),
     SucheAnzeige: anzeige,
     DotLine,
@@ -156,7 +158,7 @@ test("the hit row and the detail join their «·» lines as whole parts (#342)",
   assert.deepEqual(wholeParts(find(row, "hit__meta")), ["jobs.ch", "2026-11-01", "Eigene: ★★"]);
   assert.equal(heard(find(row, "hit__meta")), "jobs.ch, 2026-11-01, Eigene: ★★");
   row.fire("click");
-  const head = find(p.$("detail").children[0], "search__detail-head");
+  const head = find(p.$("detail").children[1], "search__detail-head");  // after «↑ Zur Liste» (#586)
   assert.deepEqual(wholeParts(head.children[1]), ["Muster AG, Bern", "80–100%"]);
   assert.deepEqual(wholeParts(find(head, "search__hint")), ["Inserat auf jobs.ch öffnen", "gefunden 2026-11-01", "3 Tage online"]);
 });
