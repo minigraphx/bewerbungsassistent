@@ -173,6 +173,7 @@ test("the hint stands outside the label in its own element that describes the sw
   assert.match(teil, /id="nischen-remote-schalter" aria-describedby="nischen-remote-hinweis"/);
   const label = teil.slice(teil.indexOf("<label"), teil.indexOf("</label>"));
   assert.doesNotMatch(label, /search__hint|id="nischen-remote-hinweis"/, "the hint is not part of the switch's name");
+  // the description is the span with the sentences only, so the reset's label is not read as part of it
   assert.match(teil, /<span id="nischen-remote-hinweis"><\/span> <button type="button" class="link switch__action" id="nischen-remote-zurueck" hidden>Wie im Suchprofil<\/button>/);
   for (const name of fs.readdirSync(path.join(__dirname, "..", "sprachen"))) {
     const katalog = fs.readFileSync(path.join(__dirname, "..", "sprachen", name), "utf8");
