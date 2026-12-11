@@ -284,7 +284,10 @@ def _region(profile: search_plan.SearchPlan) -> dict:
     """Where the search looks, for the one line that sums up the settings (#220)."""
     return {"kantone": list(profile.cantons), "orte": list(profile.places), "umkreis_km": profile.radius_km,
             # G111, G125: the card says what niches keep, and whether a remote mention counts
-            "schweizweit": profile.nationwide, "nischen": len(profile.niche_keywords), "nischen_remote": profile.niche_remote_kept}
+            "schweizweit": profile.nationwide, "nischen": len(profile.niche_keywords), "nischen_remote": profile.niche_remote_kept,
+            # G153: what the profile's «Remote:» says and whether the switch is the person's own choice, for its hint
+            "nischen_remote_profil": profile.niche_remote.remote,
+            "nischen_remote_gewaehlt": profile.niche_remote.chosen is not None}
 
 
 def text(k, parameter, body):

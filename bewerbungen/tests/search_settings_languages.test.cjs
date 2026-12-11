@@ -404,7 +404,8 @@ async function settingsPage(ertrag) {
   };
   const page = run(["suche-einstellen.js"], {
     Texte: { ...texte, anwenden: () => {} },
-    SucheAnzeige: { regionText: () => "", nischenText: () => "", nischenSchalter: () => false, zusammenfassung: () => [] },
+    SucheAnzeige: { regionText: () => "", nischenText: () => "", nischenSchalter: () => false, nischenHinweis: () => "",
+      zusammenfassung: () => [] },
     TrefferLogik: { wahlAus: () => "lehrstelle" }, SuchbegriffeLogik: {},
     SucheRahmen: { zeige() {} }, TitelfilterBeispiele: { begriffe() {}, beispiele() {} }, Suchbegriffe: { zeige() {} },
     Suchliste: { portale() {}, pflicht() {}, gruppe() {} }, PortalWahl: { zeige() {} }, SucheErtrag: { zeige() {} },

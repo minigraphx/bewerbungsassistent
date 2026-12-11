@@ -75,10 +75,11 @@ def test_the_same_hit_with_100_percent_remote_in_the_ad_is_kept(store):
     assert added(store, hit(2, "Lugano", text="Die Stelle ist 100 % remote.")) == {"neu": 1, "zusammengefuehrt": 0, "abgelehnt": []}
 
 
-def test_a_remote_mention_keeps_the_hit_also_when_the_profile_says_remote_no(store):
+def test_with_remote_no_in_the_profile_a_remote_mention_does_not_keep_the_hit(store):
+    # G153 (Andy, 11.12.2026) replaces the rule of 22.11.2026 that kept it also with «Remote: nein»
     text = profile().replace("- Remote: ja", "- Remote: nein", 1)
     assert "- Remote: nein" in text
-    assert added(store, hit(3, "Lugano", text="Die Stelle ist 100 % remote."), region_of(text))["neu"] == 1
+    assert added(store, hit(3, "Lugano", text="Die Stelle ist 100 % remote."), region_of(text))["neu"] == 0
 
 
 def test_a_remote_title_is_enough(store):
