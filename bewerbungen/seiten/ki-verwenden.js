@@ -71,7 +71,17 @@
 
   // «Funktionen wählen» opens «Erweitert» (einstellungen.js follows the anchor) and puts the focus on the card's heading
   const focusFeatures = () => $(`${L.FEATURES_ANCHOR}-titel`).focus();
-  window.addEventListener("hashchange", () => { if (location.hash === `#${L.FEATURES_ANCHOR}`) focusFeatures(); });
+  // «In den Einstellungen ändern» on a page leads to one feature's box (#599): #ki-funktion-<key> focuses that box,
+  // or the card's heading when the box is only a line (Weitere Seiten without an own key)
+  function focusFromHash() {
+    if (location.hash === `#${L.FEATURES_ANCHOR}`) return focusFeatures();
+    const key = /^#ki-funktion-([a-z_]+)$/.exec(location.hash)?.[1];
+    if (!L.FEATURES.includes(key)) return;
+    const box = boxes().find(candidate => candidate.value === key);
+    if (box && !(key === L.OWN_KEY_ONLY && !ownKey)) box.focus();
+    else focusFeatures();
+  }
+  window.addEventListener("hashchange", focusFromHash);
   $("ki-funktionen-waehlen").addEventListener("click", () => {
     if (location.hash === `#${L.FEATURES_ANCHOR}`) focusFeatures();  // the same anchor fires no hashchange
   });
@@ -80,5 +90,6 @@
     ownKey = state.eingerichtet === true && state.eigener_schluessel === true;
     consent = state.einwilligung?.erteilt === true;
     draw(state);
-  }, fehler => status($("ki-verwenden-meldung"), fehler.message, "fehler"));
+    if (/^#ki-funktion-/.test(location.hash)) focusFromHash();  // opened from a page's line: the box, once drawn
+  },fehler => status($("ki-verwenden-meldung"), fehler.message, "fehler"));
 })();

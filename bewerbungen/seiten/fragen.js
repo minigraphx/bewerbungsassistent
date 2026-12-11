@@ -73,6 +73,20 @@
   $("fragen-text").addEventListener("keydown", event => {
     if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) fragen($("fragen-text").value);
   });
-  window.App.textsatz().then(gewaehlt => { satz = gewaehlt; return holen("/api/fragen/stand"); })
-    .then(zeige, fehler => status($("fragen-meldung"), fehler.message, "fehler"));
+  // G134, #599: with «Fragen an die KI» off the page says so with its way to the settings, in place of the form and
+  // of the line on how to set up the AI; it asks nothing more
+  function zeigeAus(ki) {
+    const aus = window.KiFunktionAus;
+    aus.page($("ki-aus-seite"), ki, ["fragen"]);
+    const off = aus.spot($("ki-aus-fragen"), ki, "fragen");  // drawn under «Benutzerdefiniert», true under «Aus» too
+    if (off) {
+      $("fragen-aus").hidden = true;
+      $("fragen-an").hidden = true;
+    }
+    return off;
+  }
+
+  window.App.textsatz().then(gewaehlt => { satz = gewaehlt; return window.KiFunktionAus.stand(); })
+    .then(ki => (zeigeAus(ki) ? null : holen("/api/fragen/stand").then(zeige)))
+    .catch(fehler => status($("fragen-meldung"), fehler.message, "fehler"));
 })();

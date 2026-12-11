@@ -58,6 +58,8 @@ test("an anchor opens the section that holds it, old anchors included", () => {
   assert.equal(logic.sectionOf("#daten"), "daten");
   assert.equal(logic.sectionOf("#ueber-die-app"), "ueber");
   assert.equal(logic.sectionOf("#gibt-es-nicht"), "ki");
+  assert.equal(logic.sectionOf("#ki-funktion-bewerten"), "erweitert", "a feature's box from a page's line (#599)");
+  assert.equal(logic.sectionOf("#ki-funktion-weitere_seiten"), "erweitert");
 });
 
 test("an anchor of one way to the AI opens that way", () => {

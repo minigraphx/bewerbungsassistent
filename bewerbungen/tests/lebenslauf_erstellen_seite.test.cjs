@@ -9,6 +9,7 @@ const path = require("node:path");
 const vm = require("node:vm");
 const Texte = require("../seiten/texte.js");
 const { wholeParts, seenLine } = require("./dot_line_text.cjs");
+const { aiState, inLanguage, LINK, spotText, LANGUAGES, SETS } = require("./ki_aus_cases.cjs");
 
 const SEITEN = path.join(__dirname, "..", "seiten");
 const ROUTE = "/api/lebenslauf/erstellen";
@@ -107,6 +108,7 @@ function page(doc, el) {
           el("button", { id: "cv-erstellen-ki-stellentext", type: "button", class: "btn btn--quiet", hidden: true })),
         el("details", { id: "cv-erstellen-ki-text" }, el("pre", { id: "cv-erstellen-ki-text-inhalt" })),
         el("p", { id: "cv-erstellen-ki-status", tabindex: "-1" })),
+      el("div", { id: "ki-aus-lebenslauf", hidden: true }),
       el("div", { id: "cv-erstellen-stationen" }),
       el("input", { id: "cv-erstellen-beruf" }), el("textarea", { id: "cv-erstellen-profil" }),
       el("div", { id: "cv-erstellen-designs" }),
@@ -129,7 +131,8 @@ async function answer(queue, fallback) {
   return value;
 }
 
-function setup({ form = FORM, satz = "stelle-sie" } = {}) {
+/** ki: an answer of GET /api/ki/status; with it the page gets the scripts for switched-off features (#599). */
+function setup({ form = FORM, satz = "stelle-sie", ki } = {}) {
   const doc = { activeElement: null, listeners: {}, createElement: tag => new FakeElement(doc, tag),
                 createElementNS: (_, tag) => new FakeElement(doc, tag),
                 addEventListener(type, handler) { (this.listeners[type] ||= []).push(handler); },
@@ -156,6 +159,7 @@ function setup({ form = FORM, satz = "stelle-sie" } = {}) {
       textsatz: async () => satz,
       holen: async route => {
         calls.holen.push(route);
+        if (route === "/api/ki/status" && ki) return JSON.parse(JSON.stringify(ki));
         if (route === ROUTE) return answer(answers.form, form);
         if (route === `${ROUTE}/schaetzung`) return answer(answers.estimate, ESTIMATE);
         return { text: "" };
@@ -172,7 +176,9 @@ function setup({ form = FORM, satz = "stelle-sie" } = {}) {
   const context = { window, document: doc, location: { search: "?id=b1" }, URLSearchParams, console,
                     CustomEvent: class { constructor(type, init = {}) { this.type = type; this.detail = init.detail; } } };
   vm.createContext(context);
-  for (const name of ["dot-line.js", "treffer-logik.js", "zeichen-logik.js", "lebenslauf-erstellen-logik.js", "lebenslauf-erstellen.js"]) {
+  const aiScripts = ki ? ["ki-verwenden-logik.js", "ki-funktion-aus-logik.js", "ki-funktion-aus.js"] : [];
+  for (const name of [...aiScripts, "dot-line.js", "treffer-logik.js", "zeichen-logik.js", "lebenslauf-erstellen-logik.js",
+    "lebenslauf-erstellen.js"]) {
     vm.runInContext(fs.readFileSync(path.join(SEITEN, name), "utf8"), context);
   }
   const $ = id => doc.getElementById(id);
@@ -635,6 +641,41 @@ test("the texts of the look speak Sie or du", () => {
   assert.equal(text("lebenslauf.zeichen-logo"), "Ihr Logo");
   assert.equal(text("lebenslauf.zeichen-logo", "stelle-du"), "Dein Logo");
   assert.match(text("lebenslauf.zeichen-hinweis", "stelle-du"), /deinen Initialen/);
+});
+
+// ---------- with «Vorschläge für den Lebenslauf» off (G134, #599) ----------
+
+const link = node => node.all().find(child => child.tagName === "A");
+
+test("with every feature on, opening shows the box and asks for the estimate", async () => {
+  const { $, calls } = await opened({ ki: aiState("an") });
+  assert.equal($("cv-erstellen-ki").hidden, false);
+  assert.equal(estimates(calls), 1);
+  assert.equal($("ki-aus-lebenslauf").hidden, true);
+});
+
+for (const language of LANGUAGES) {
+  for (const satz of SETS) {
+    test(`with the suggestions off their line stands in place of the box, which asks for nothing (${language}, ${satz})`,
+      () => inLanguage(language, async () => {
+        const { $, calls } = await opened({ ki: aiState("benutzerdefiniert", ["lebenslauf"]), satz });
+        assert.equal($("cv-erstellen-ki").hidden, true, "no «Vorschläge holen», no cost line");
+        assert.equal($("ki-aus-lebenslauf").hidden, false);
+        assert.equal($("ki-aus-lebenslauf").textContent, `${spotText(language, "lebenslauf")} ${LINK[language]}`);
+        assert.equal(link($("ki-aus-lebenslauf")).getAttribute("href"), "/einstellungen#ki-funktion-lebenslauf");
+        assert.equal(estimates(calls), 0);
+        assert.deepEqual(calls.senden, []);
+        assert.equal($("cv-erstellen").hidden, false, "the form itself works without the AI");
+      }));
+  }
+}
+
+test("under «Aus» the box is gone and no line stands at its spot; the page line says it", async () => {
+  const { $, calls } = await opened({ ki: aiState("aus") });
+  assert.equal($("cv-erstellen-ki").hidden, true);
+  assert.equal($("ki-aus-lebenslauf").hidden, true);
+  assert.equal(estimates(calls), 0);
+  assert.deepEqual(calls.senden, []);
 });
 
 test("the title and the intro of the panel speak Sie or du and name an apprenticeship", () => {

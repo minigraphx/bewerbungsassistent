@@ -19,6 +19,7 @@ const ANSWER = { anzahl: 1, kosten: 0.04, dauer_minuten: 1, waehrung: "USD", gut
 // The parts of app.js that appuploads.js and appestimate.js use; the backend answers when the test says so.
 const APP_STATE = `
   let form = FORM; let state = { track: "job" }; let uploads = []; let uploadsUnderway = 0; let step = 0;
+  let prefillAi = PREFILL_AI;
   const steps = () => [{ kind: "start" }];
   const estimated = []; const phases = [];
   function setUploads(list, messages) { uploads = list; }
@@ -39,14 +40,15 @@ const APP_STATE = `
     },
   };`;
 
-function sandbox(files, { answer = async () => ANSWER, uploadDone = async () => {} } = {}) {
+/** ai: GET /api/ki/status as app.js keeps it in prefillAi (#599); null leaves «Vorbefüllen» as it was. */
+function sandbox(files, { answer = async () => ANSWER, uploadDone = async () => {}, ai = null } = {}) {
   let now = 0;
   let timers = [];
   const clock = {
     setTimeout: (run, ms) => { const t = { run, at: now + ms }; timers.push(t); return t; },
     clearTimeout: (t) => { timers = timers.filter((other) => other !== t); },
   };
-  const page = loadScripts(SCRIPTS, { window: clock, FORM: form, ESTIMATE_ANSWER: answer, UPLOAD_DONE: uploadDone });
+  const page = loadScripts(SCRIPTS, { window: clock, FORM: form, ESTIMATE_ANSWER: answer, UPLOAD_DONE: uploadDone, PREFILL_AI: ai });
   page.document.getElementById = () => null;
   page.document.querySelector = () => null; // no page drawn: only the state is kept
   vm.runInContext(APP_STATE, page);
@@ -191,6 +193,18 @@ test("after „Neu schätzen“ the focus goes to „Vorbefüllen“ if it can r
   assert.equal(choose(["#prefill-by-hand", "#prefill-status"], { retried: false, kept: "#prefill-by-hand" }), "#prefill-by-hand");
   assert.equal(choose(["#prefill-status"], { retried: false, kept: "#prefill" }), "#prefill-status");
 });
+
+for (const [name, ai] of [["«Benutzerdefiniert» with «Angaben vorbefüllen» off",
+  { ki_einstellungen: { modus: "benutzerdefiniert" }, funktionen: { vorbefuellen: false } }],
+["«Aus»", { ki_einstellungen: { modus: "aus" }, funktionen: { vorbefuellen: false } }]]) {
+  test(`under ${name} files are never estimated, for there is no «Vorbefüllen» (#599)`, async () => {
+    const { page, read, settle, advance } = sandbox([SCAN], { ai });
+    page.requestEstimate();
+    await settle();
+    await advance(1000);
+    assert.deepEqual(read("estimated"), []);
+  });
+}
 
 test("without files there is nothing to estimate", async () => {
   const { page, read, settle } = sandbox([]);

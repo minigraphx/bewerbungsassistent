@@ -167,7 +167,7 @@ test("without consent the card says the app asks first; under «Aus» that the c
 // ---------- ki-verwenden.js on the stand-in DOM ----------
 
 function page({ start = state(L.ON), status: extra = { eingerichtet: true, eigener_schluessel: false, einwilligung: { erteilt: true } },
-                refuse = false } = {}) {
+                refuse = false, hash = "" } = {}) {
   const document = createDocument();
   const el = elOf(document);
   const input = (type, name, value) => {
@@ -182,7 +182,7 @@ function page({ start = state(L.ON), status: extra = { eingerichtet: true, eigen
   const windowListeners = {};
   let current = start;
   const context = {
-    document, console, location: { hash: "" },
+    document, console, location: { hash },
     addEventListener: (type, handler) => { (windowListeners[type] ||= []).push(handler); },
     Meldungen: { clearInputError() {}, showFailure: (row, field, fehler) => { row.textContent = fehler.message; } },
     App: {
@@ -316,6 +316,25 @@ test("«Funktionen wählen» puts the focus on the heading of «KI-Funktionen»"
 
   document.activeElement = null;
   $("ki-funktionen-waehlen").click();  // the same anchor again fires no hashchange
+  assert.equal(document.activeElement, $("ki-funktionen-titel"));
+});
+
+test("a page's «In den Einstellungen ändern» leads to that feature's box, once the card is drawn (#599)", async () => {
+  const { document, boxes } = page({ start: state(L.CUSTOM, ["bewerten"]), hash: "#ki-funktion-bewerten" });
+  await settle();
+  assert.equal(document.activeElement, boxes.bewerten);
+});
+
+test("the anchor of a feature focuses its box on a later hashchange too", async () => {
+  const { document, boxes, hashTo } = page({ start: state(L.CUSTOM, ["fragen"]) });
+  await settle();
+  hashTo("#ki-funktion-fragen");
+  assert.equal(document.activeElement, boxes.fragen);
+});
+
+test("without an own API key the anchor of «Weitere Seiten» focuses the heading, for it has no box", async () => {
+  const { document, $ } = page({ start: state(L.CUSTOM, ["weitere_seiten"]), hash: "#ki-funktion-weitere_seiten" });
+  await settle();
   assert.equal(document.activeElement, $("ki-funktionen-titel"));
 });
 

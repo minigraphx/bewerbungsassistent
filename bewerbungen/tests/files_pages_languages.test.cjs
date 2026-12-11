@@ -362,10 +362,14 @@ test("Inhalte als Text says what it checks and shows in the app language, the fi
 // ---------- fragen.js ----------
 
 const QUESTIONS = { eingerichtet: true, erlaubt: true, hinweis: "", uebrig: 1 };
+// fragen.html loads these before fragen.js (#599); with every feature on they leave the page as it was
+const QUESTION_SCRIPTS = ["ki-verwenden-logik.js", "ki-funktion-aus-logik.js", "ki-funktion-aus.js", "fragen.js"];
+const ALL_ON = { ki_einstellungen: { modus: "an", ausgeschaltet: [] }, funktionen: { fragen: true } };
+const questionRoutes = stand => ({ "/api/fragen/stand": stand, "/api/ki/status": ALL_ON });
 
 test("the questions page speaks in the set and the app language, the AI's answer stays as it comes", async () => {
   const shown = await inAll(async () => {
-    const page = run(["fragen.js"], { routes: { "/api/fragen/stand": QUESTIONS },
+    const page = run(QUESTION_SCRIPTS, { routes: questionRoutes(QUESTIONS),
       app: { textsatz: async () => "stelle-du", senden: async () => ({ antwort: "Antwort der KI.", uebrig: 5 }) } });
     await settle();
     const examples = buttons(page.$("fragen-beispiele"));
@@ -391,8 +395,8 @@ test("the questions page speaks in the set and the app language, the AI's answer
 
 test("without the AI the questions page says where to set it up, a refusal of the server as it comes", async () => {
   const shown = await inAll(async () => {
-    const off = run(["fragen.js"], { routes: { "/api/fragen/stand": { ...QUESTIONS, eingerichtet: false } } });
-    const minor = run(["fragen.js"], { routes: { "/api/fragen/stand": { ...QUESTIONS, erlaubt: false, hinweis: "Vom Server." } } });
+    const off = run(QUESTION_SCRIPTS, { routes: questionRoutes({ ...QUESTIONS, eingerichtet: false }) });
+    const minor = run(QUESTION_SCRIPTS, { routes: questionRoutes({ ...QUESTIONS, erlaubt: false, hinweis: "Vom Server." }) });
     await settle();
     return [off.$("fragen-aus").textContent, minor.$("fragen-aus").textContent];
   });

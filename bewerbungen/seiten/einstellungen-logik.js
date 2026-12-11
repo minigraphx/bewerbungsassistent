@@ -68,6 +68,7 @@
   function sectionOf(hash) {
     const name = anchor(hash);
     if (SECTIONS.some(section => section.id === name)) return name;
+    if (/^ki-funktion-[a-z_]+$/.test(name)) return SECTION_OF_ANCHOR["ki-funktionen"];  // one box of «KI-Funktionen» (#599)
     return SECTION_OF_ANCHOR[name] || FIRST;
   }
 

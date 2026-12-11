@@ -17,6 +17,7 @@ const documentWorkPending = () => uploadsUnderway > 0 || Object.keys(kindChoices
 /** Estimate again once the work on the documents so far is done; meanwhile the line says what it waits for. */
 function requestEstimate() {
   const turn = ++estimateTurn;
+  if (prefillOff(prefillAi)) return Promise.resolve(); // G134, #599: no button, so no cost line to ask for
   if (filesArriving > 0) setEstimate({ phase: "uploading", answer: null, problem: null });
   else startEstimating();
   return uploadTurn.then(() => estimateWhenSettled(turn));

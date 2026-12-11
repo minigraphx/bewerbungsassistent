@@ -31,6 +31,8 @@ function createAppBackend() {
 
   return {
     overview: () => fetch(`/api/angaben/stand?${new URLSearchParams({ t: token })}`).then(answer),
+    // which AI features are switched off (G134, #599); nothing goes to the AI for it
+    aiStatus: () => fetch(`/api/ki/status?${new URLSearchParams({ t: token })}`).then(answer),
     keep: (stand) => post("/api/angaben/stand", { stand }),
     discard: () => post("/api/angaben/stand-loeschen", {}),
     addDocument: (track, category, name, bytes) => post("/api/angaben/unterlage", { track, category, name, data: toBase64(bytes) }),

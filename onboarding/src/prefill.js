@@ -60,6 +60,36 @@ const ESTIMATE_WORDS = {
   failed: (reason) => T("Die Schätzung fehlt: {grund}", { grund: reason }),
   retry: () => T("Neu schätzen"),
 };
+// «Vorbefüllen» switched off in the app's settings (G134, #599), in the words the app's other pages use for it
+// (bewerbungen/seiten/ki-funktion-aus-logik.js): under «Benutzerdefiniert» a quiet line in place of the button, under
+// «Aus» one line at the top of the start. `ai` is GET /api/ki/status, null outside the app or when it failed.
+const PREFILL_FEATURE = "vorbefuellen";
+const prefillAllOff = (ai) => Boolean(ai && ai.ki_einstellungen && ai.ki_einstellungen.modus === "aus");
+const prefillOff = (ai) => prefillAllOff(ai) || Boolean(ai && ai.funktionen && ai.funktionen[PREFILL_FEATURE] === false);
+const AI_OFF_TEXT = {
+  // The upload still files the documents in the data folder (dokumente/, shown on «Lebenslauf und Dateien»), so the
+  // card stays for that and promises no prefill (UI/UX ruling d136db1b)
+  title: () => T("Unterlagen hochladen"),
+  intro: {
+    job: () => T("Lebenslauf, Zeugnisse, Zertifikate und frühere Anschreiben legt die App bei Ihren Dateien ab. Die Felder hier füllen Sie von Hand."),
+    apprenticeship: () => T("Lebenslauf, Zeugnisse, Zertifikate und frühere Motivationsschreiben legt die App bei deinen Dateien ab. Die Felder hier füllst du von Hand."),
+  },
+  byHand: () => T("Von Hand ausfüllen"),
+  name: () => T("Angaben vorbefüllen"),
+  spot: () => T("Die KI ist für «{funktion}» ausgeschaltet.", { funktion: AI_OFF_TEXT.name() }),
+  page: () => T("Die KI ist ausgeschaltet. Ohne sie nicht verfügbar: {liste}.", { liste: AI_OFF_TEXT.name() }),
+  link: () => T("In den Einstellungen ändern"),
+};
+
+/** The line for a switched-off «Vorbefüllen»: `kind` spot (at the button) or page (at the top), else null. */
+function prefillOffLine(ai, kind) {
+  const shown = kind === "page" ? prefillAllOff(ai) : prefillOff(ai) && !prefillAllOff(ai);
+  if (!shown) return null;
+  const href = kind === "page" ? "/einstellungen#ki-verwenden" : `/einstellungen#ki-funktion-${PREFILL_FEATURE}`;
+  return el("p", { className: `hint ki-aus ki-aus--${kind}`, id: `ki-aus-${kind === "page" ? "seite" : PREFILL_FEATURE}` },
+    [AI_OFF_TEXT[kind](), " ", el("a", { href }, AI_OFF_TEXT.link())]);
+}
+
 const ESTIMATE_NONE = { phase: "none", answer: null, problem: null };
 const STATUS_ID = "prefill-status";
 const FILES_ID = "prefill-files";
@@ -175,9 +205,10 @@ function prefillCard(ctx) {
   const text = PREFILL_TEXT[ctx.track];
   const uploadText = UPLOAD_TEXT[ctx.track];
   const hasFiles = ctx.uploads.length > 0;
+  const off = prefillOff(ctx.ai);
   return el("section", { className: "card prefill-card", "aria-labelledby": "prefill-title", ...dropHandlers(ctx) }, [
-    el("h2", { id: "prefill-title" }, text.title()),
-    el("p", {}, DROP_TEXT[ctx.track].intro()),
+    el("h2", { id: "prefill-title" }, off ? AI_OFF_TEXT.title() : text.title()),
+    el("p", { id: "prefill-intro" }, off ? AI_OFF_TEXT.intro[ctx.track]() : DROP_TEXT[ctx.track].intro()),
     dropAreaView(ctx),
     el("p", { className: "hint" }, DROP_TEXT[ctx.track].hint()),
     el("div", { id: "upload-messages", className: "error", role: "alert" }, ctx.messages.map((m) => el("p", {}, m))),
@@ -188,7 +219,7 @@ function prefillCard(ctx) {
       : null,
     prefillRunArea(ctx),
     ctx.run.report ? reportView(ctx.run.report, ctx, text) : null,
-    hasFiles ? el("p", { className: "hint" }, `${text.privacy()} ${uploadText.app()}`) : null,
+    hasFiles && !prefillOff(ctx.ai) ? el("p", { className: "hint" }, `${text.privacy()} ${uploadText.app()}`) : null,
   ]);
 }
 
@@ -200,17 +231,20 @@ function prefillRunArea(ctx) {
   const text = PREFILL_TEXT[ctx.track];
   const hasFiles = ctx.uploads.length > 0;
   const answer = readyAnswer(shownEstimate(ctx.estimate));
-  const canRun = hasFiles && ctx.hasName && !(answer && answer.anzahl === 0);
+  const off = prefillOff(ctx.ai); // G134, #599: no button, no cost line; filling in by hand leads
+  const canRun = !off && hasFiles && ctx.hasName && !(answer && answer.anzahl === 0);
   const uploading = Boolean(ctx.estimate) && ctx.estimate.phase === "uploading"; // also the very first files
-  const withLine = hasFiles || uploading;
+  const withLine = !off && (hasFiles || uploading);
   return el("div", { className: "prefill-card__run" }, [
     el("div", { className: "prefill-card__actions" }, [
       canRun ? el("button", {
         type: "button", className: `primary${ctx.run.running ? " busy" : ""}`, id: "prefill", disabled: !runAllowed(ctx),
         "aria-busy": ctx.run.running ? "true" : null, "aria-describedby": `${STATUS_ID} ${FILES_ID}`, onclick: ctx.onRun,
       }, ctx.run.running ? text.busy() : text.run()) : null,
-      el("button", { type: "button", id: "prefill-by-hand", className: canRun ? "link" : "primary", onclick: ctx.onByHand }, text.byHand()),
+      el("button", { type: "button", id: "prefill-by-hand", className: canRun ? "link" : "primary", onclick: ctx.onByHand },
+        off ? AI_OFF_TEXT.byHand() : text.byHand()),
     ]),
+    prefillOffLine(ctx.ai, "spot"),
     ctx.run.problem ? el("p", { id: "prefill-problem", className: "error", role: "alert" }, ctx.run.problem) : null,
     withLine ? el("div", {
       id: STATUS_ID, className: "prefill-card__status", role: "status", tabIndex: -1,

@@ -215,6 +215,8 @@ SEITEN = {
     "/browser-wahl-logik.js": "browser-wahl-logik.js",
     "/ki-verwenden-logik.js": "ki-verwenden-logik.js",
     "/ki-verwenden.js": "ki-verwenden.js",
+    "/ki-funktion-aus-logik.js": "ki-funktion-aus-logik.js",
+    "/ki-funktion-aus.js": "ki-funktion-aus.js",
     # «Fragen an die KI» (MIN-376) is always there; whether it may ask the AI is the feature QUESTIONS (G134, #598)
     "/fragen": "fragen.html",
     "/fragen.js": "fragen.js",

@@ -18,8 +18,24 @@
     $("zugriff").hidden = !stand.seiten.length;
   }
 
+  /**
+   * G134, #599: with an own key and «Weitere Seiten» off the block keeps its heading and says so in place of the
+   * addresses; under «Aus» the page's line names it. Returns whether the feature is off; without a key nothing changes.
+   */
+  async function zeigeAus() {
+    const kiAus = window.KiFunktionAus;
+    if (!kiAus) return false;
+    const ki = await kiAus.stand();
+    if (!ki?.eigener_schluessel || !kiAus.spot($("ki-aus-weitere-seiten"), ki, "weitere_seiten")) return false;
+    $("weitere-seiten").hidden = window.KiFunktionAusLogik.allOff(ki);  // under «Aus» the heading would stand alone
+    $("seiten-mit-schluessel").hidden = true;
+    $("seiten-ohne-schluessel").hidden = true;
+    return true;
+  }
+
   async function lade() {
     try {
+      if (await zeigeAus()) return;
       zeige(await holen("/api/suche/weitere-seiten"));
       if (location.hash === "#weitere-seiten") $("weitere-seiten").scrollIntoView();
     } catch (fehler) {

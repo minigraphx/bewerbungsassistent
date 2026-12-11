@@ -70,6 +70,7 @@ let frenchInCv = false; // in the app: cv.yaml holds French texts the page does 
 let uploadsUnderway = 0; // in the app: choices of files not yet in the data folder
 let prefillRun = { running: false, problem: null, report: null }; // in the app: suggestions from documents
 let prefillTurn = 0; // a run that was overtaken by discarding or loading other answers no longer counts
+let prefillAi = null; // in the app: GET /api/ki/status, for a switched-off «Vorbefüllen» (G134, #599)
 let choice = null; // in the app: what the setup chose (MIN-369) { track, anrede, rav, gewaehlt }
 let pageStateFound = false; // in the app: this page has kept answers before (not only the track of the setup)
 let folderTags = []; // in the app: tags already in cv.yaml, varianten.yaml and jobs/ of the data folder (G24)
@@ -94,7 +95,10 @@ function applyStored(stored) {
 async function loadStored() {
   try {
     if (backend) {
-      const overview = await backend.overview();
+      // without the state of the AI the card stays as it was; the run itself is refused by the app when it is off
+      const [overview, ai] = await Promise.all([backend.overview(),
+        Promise.resolve().then(() => backend.aiStatus()).catch(() => null)]);
+      prefillAi = ai;
       choice = overview.wahl || null;
       pageStateFound = Boolean(overview.stand);
       // Nothing entered yet: start in the track of the setup (MIN-369); the start only shows the choice.
@@ -437,6 +441,7 @@ function appProblemLine() {
 function appStartView() {
   return el("section", { className: "start start--app" }, [
     el("h2", { className: "visually-hidden" }, T("Start")),
+    prefillOffLine(prefillAi, "page"),
     profileHint ? profileHintLine(T("Inhalte als Text")) : null,
     appProblem ? appProblemLine() : null,
     choiceCard(),
@@ -449,7 +454,7 @@ function appStartView() {
 /** What the card on the start of the app shows; also for drawing its run area anew (appestimate.js). */
 function prefillCardContext() {
   return {
-    form, track: state.track, uploads, messages: uploadMessages, run: prefillRun, notes: uploadNotes,
+    form, track: state.track, uploads, messages: uploadMessages, run: prefillRun, notes: uploadNotes, ai: prefillAi,
     announcement: uploadAnnouncement, estimate: prefillEstimate, hasName: hasName(), titleOf: sectionTitle,
     onRun: runPrefill, onGoTo: goToSection, onAddFiles: addDroppedFiles, onChangeKind: changeUploadKind,
     onLeaveKind: leaveUploadKind, onRemove: removeDroppedUpload, onByHand: () => goTo(1), onEstimate: retryEstimate,

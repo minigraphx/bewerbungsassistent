@@ -18,6 +18,7 @@
     <h1>Suche einstellen</h1>
     <p class="field__hint">So sucht die App heute. Jeder Teil lässt sich einzeln ändern, der frühere Stand bleibt erhalten.</p>
   </header>
+  <div id="ki-aus-seite" class="ki-aus-seite" hidden></div>
   <div id="ohne-profil" class="notice notice--warning" hidden><p class="notice__body" id="ohne-profil-text"></p><div class="notice__actions"><a class="btn btn--sm" href="/angaben">Meine Angaben</a></div></div>
 
   <section class="card" id="karte-begriffe" aria-labelledby="was-titel">
@@ -68,6 +69,7 @@
       <div id="vorschlag-einwilligung" class="field einwilligung" hidden></div>
       <ul id="vorschlag-liste" class="vorschlaege"></ul>
     </details>
+    <div id="ki-aus-suche" class="ki-aus-slot" hidden></div>
   </section>
 
   <section class="card" id="karte-region" aria-labelledby="region-titel">
@@ -158,6 +160,7 @@
     </fieldset>
     <section id="weitere-seiten" class="settings-page__sub" aria-labelledby="seiten-titel" hidden>
       <h3 id="seiten-titel">Weitere Seiten durchsuchen</h3>
+      <div id="ki-aus-weitere-seiten" class="ki-aus-slot" hidden></div>
       <p class="field__hint" id="seiten-ohne-schluessel" hidden><span data-text="einstellen.ohne-schluessel">Weitere Seiten wie die offenen Stellen einer Firma durchsucht die App mit einem eigenen API-Schlüssel. Den tragen Sie in den Einstellungen ein.</span> <a href="/einstellungen#schluessel-teil">Zum API-Schlüssel</a></p>
       <div id="seiten-mit-schluessel" class="settings-page__sub" hidden>
         <p class="field__hint"><span data-text="einstellungen.seiten-adressen">Die Suche läuft dann auch auf diesen Seiten, sobald Sie sie starten. Tragen Sie die Adresse so ein, wie sie im Browser steht, eine pro Zeile,</span> höchstens <span id="max-seiten"></span>. <span data-text="einstellungen.seiten-suche">Hat die Seite ein Suchfeld, sucht die App dort mit den Begriffen aus Ihrem Suchprofil. Sonst liest sie die Stellen, die auf der Seite stehen, zum Beispiel die offenen Stellen einer Firma. Die KI liest die Stellen aus dem Text der Seite.</span></p>
@@ -234,6 +237,9 @@
 <script src="/sprache-logik.js"></script>
 <script src="/sprachwahl.js"></script>
 <script src="/einwilligung.js"></script>
+<script src="/ki-verwenden-logik.js"></script>
+<script src="/ki-funktion-aus-logik.js"></script>
+<script src="/ki-funktion-aus.js"></script>
 <script src="/portal-status.js"></script>
 <script src="/treffer-logik.js"></script>
 <script src="/suche-anzeige.js"></script>
