@@ -27,7 +27,7 @@ const ANSWERS = {
 const CHOSEN = "Controller";
 
 const script = (language, { undo = false } = {}) => `
-  ${startPage("treffer.html", { language, answers: ANSWERS, extension: true })}
+  ${startPage("treffer.html", { language, answers: ANSWERS, extension: true, lessMotion: true })}
   try {
   const pageFetch = window.fetch;
   window.fetch = async (input, init) => {
@@ -49,10 +49,10 @@ const script = (language, { undo = false } = {}) => `
     .filter((node) => node.getClientRects().length > 0 && (node.compareDocumentPosition(from) & Node.DOCUMENT_POSITION_FOLLOWING))
     .at(-1) ?? null;
   const atStart = shown();
-  const lineHidden = line() ? line().hidden : null;
+  const lineHidden = line() ? getComputedStyle(line()).display === "none" : null;  // #600: the stacked rule of stil.css
   const row = [...document.querySelectorAll("#liste button.hit")].find((b) => b.textContent.includes(${inline(CHOSEN)}));
   row.click();
-  await wait(1200);  // the smooth scroll to the detail where it is stacked
+  await wait(1200);  // the scroll to the detail where it is stacked
   const chosenShown = shown();
   const box = chosenShown ? link().getBoundingClientRect() : null;
   const heading = document.getElementById("detail-titel");
@@ -101,8 +101,7 @@ const script = (language, { undo = false } = {}) => `
     focusOnHeading: document.activeElement === nextHeading, backChain, linkShown: shown() };
   // less room for the list and detail, as a narrower window gives: they stack and the link comes
   document.querySelector("main").style.maxWidth = "640px";
-  // this headless Chrome draws no frames, so no ResizeObserver callback comes; a resize event runs the same check
-  window.dispatchEvent(new Event("resize"));
+  // #600: the @container rule follows the layout's width by itself, without any event
   await wait(400);
   const squeezed = shown();
   report({ atStart, chosenShown, label, arrowHidden, beforeHeading, back, look, decision, squeezed,
@@ -113,7 +112,6 @@ const script = (language, { undo = false } = {}) => `
   }`;
 
 const STACKED = [380, 1000];
-const SCROLLS_TO_DETAIL_PX = 900;  // treffer.js: STACKED media query
 // #573's line after a decision: 16 px of the detail's gap and 12 px below the line
 const LINE_GAP_PX = 16 + 12;
 
@@ -146,7 +144,7 @@ for (const width of [...STACKED, 1280]) {
     if (!STACKED.includes(width)) {
       assert.equal(seen.atStart, false, "absent side by side");
       assert.equal(seen.chosenShown, false, "absent for a chosen hit too");
-      assert.equal(seen.lineHidden, true, "hidden with the hidden attribute");
+      assert.equal(seen.lineHidden, true, "not displayed, so out of the tab order and the screen-reader tree");
       assert.equal(seen.squeezed, true, "it comes once the list's room shrinks and they stack");
       return;
     }
@@ -156,11 +154,9 @@ for (const width of [...STACKED, 1280]) {
     assert.ok(Math.abs(seen.look.arrowGap - ARROW_GAP_PX) <= SUB_PIXEL, `${ARROW_GAP_PX} px between arrow and word (${seen.look.arrowGap})`);
     assert.ok(seen.look.reach > 0 && seen.look.reach <= seen.look.room + SUB_PIXEL,
       `the focus ring is not clipped (${JSON.stringify(seen.look)})`);
-    // only up to 900 px does choosing a row scroll to the detail; 901–1183 px is #600
-    if (width <= SCROLLS_TO_DETAIL_PX) {
-      assert.ok(seen.box.top >= -SUB_PIXEL && seen.box.bottom <= seen.viewport + SUB_PIXEL,
-        `the line is on screen after choosing a row (${JSON.stringify(seen.box)})`);
-    }
+    // #600: wherever they stack, choosing a row scrolls to the detail, so the line is on screen
+    assert.ok(seen.box.top >= -SUB_PIXEL && seen.box.bottom <= seen.viewport + SUB_PIXEL,
+      `the line is on screen after choosing a row (${JSON.stringify(seen.box)})`);
     assert.equal(seen.beforeHeading, true, "one Shift+Tab from the focused heading reaches it");
     assert.deepEqual(seen.back, { chosen: true, inView: true }, "a click focuses the chosen row, in view");
   });
