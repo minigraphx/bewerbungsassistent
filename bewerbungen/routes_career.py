@@ -7,6 +7,7 @@ The order of the terms (G87) comes as the whole list and is refused unless it ho
 import hashlib
 import re
 
+import ai_settings
 import line_labels
 import preferences
 import profile_limits
@@ -67,6 +68,7 @@ def searched_now(k) -> dict:
 
 
 def suggest(k, parameter, body):
+    ai_settings.require(k.daten, ai_settings.SEARCH)
     path = _profile(k)
     kind = preferences.strictest_kind(k.daten)
     answers = career.clean_answers(body)
@@ -74,7 +76,7 @@ def suggest(k, parameter, body):
         raise ValueError(BOTH_NEEDED[kind])
 
     def task():
-        gateway, material = routes_ai.ai_gateway(k)
+        gateway, material = routes_ai.ai_gateway(k, ai_settings.SEARCH)
         return career.recommend(gateway, material, answers, kind)
 
     result = routes_ai.run_ai(task)

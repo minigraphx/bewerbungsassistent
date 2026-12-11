@@ -3,6 +3,7 @@
 The AI draft goes through `routes_ai.ai_gateway` like the cover letter, so the person's data leaves the computer
 only as placeholders. Both writes save drafts before and after. The extension and Claude do not reach these routes.
 """
+import ai_settings
 import dossier_texts
 import routes_ai
 import unterlagen
@@ -41,13 +42,14 @@ def _ad(k, entry_id: str) -> str:
 
 
 def draft(k, parameter, body):
+    ai_settings.require(k.daten, ai_settings.DRAFTS)
     entry = _open_entry(k, pflicht(parameter, "id"))
     letter, letter_text = routes_ai.letter_for_ai(k, entry)
     language = str((letter or {}).get("sprache") or DEFAULT_LANGUAGE)
     ad = _ad(k, entry["id"])
 
     def task():
-        gateway, material = routes_ai.ai_gateway(k, entry, letter)
+        gateway, material = routes_ai.ai_gateway(k, ai_settings.DRAFTS, entry, letter)
         return tasks.draft_dossier_texts(gateway, material, entry, ad, letter_text, language)
 
     result = routes_ai.run_ai(task)

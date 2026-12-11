@@ -10,6 +10,7 @@ import hashlib
 import re
 import secrets
 
+import ai_settings
 import excluded_companies
 import preferences
 import routes_ai
@@ -82,8 +83,7 @@ def _prompt(k, text: str, hits: list[dict], feedback: str = "", former: dict | N
 
 def _preview(k, text: str, hits: list[dict]) -> str:
     """The text with placeholders, as it would go to the AI; nothing is sent, so no consent is needed to read it."""
-    material = tasks.load_material(k.daten, partial=True)
-    gateway = tasks.make_gateway(k.daten, material, client=None)
+    gateway, material = routes_ai.preview_gateway(k, ai_settings.SEARCH)
     return gateway.preview(term_review.request(material, _prompt(k, text, hits)[0]))
 
 
@@ -113,6 +113,7 @@ def estimate(k, parameter, body):
 
     `anzahl` is the one request that goes, whatever the number of hits in it, as with the CV suggestions.
     """
+    ai_settings.require(k.daten, ai_settings.SEARCH)
     try:
         _, text = _profile(k)
     except ValueError:
@@ -131,6 +132,7 @@ def hide(k, parameter, body):
 
 
 def sent_text(k, parameter, body):
+    ai_settings.require(k.daten, ai_settings.SEARCH)
     _, text = _profile(k)
     preview = _preview(k, text, Hits(k.daten).all())
     return json_antwort({"text": preview, "kosten_usd": _estimate(preview), "waehrung": currency_now()})
@@ -227,6 +229,7 @@ def _outcome(text: str, changes: tuple) -> dict:
 def propose(k, parameter, body):
     """A proposal, or with `vorher` and `hinweis` a revised one; the profile stays as it is."""
     body = body if isinstance(body, dict) else {}
+    ai_settings.require(k.daten, ai_settings.SEARCH)
     path, text = _profile(k)
     former = _proposal(k, body["vorher"]) if body.get("vorher") is not None else None
     feedback = term_review.clean_feedback(body.get("hinweis"))
@@ -234,7 +237,7 @@ def propose(k, parameter, body):
         raise ValueError(FEEDBACK_NEEDED)
     hits, current = Hits(k.daten).all(), term_changes.terms_of(text)
     try:
-        gateway, material = routes_ai.ai_gateway(k, partial=True)
+        gateway, material = routes_ai.ai_gateway(k, ai_settings.SEARCH, partial=True)
         prompt, runs = _prompt(k, text, hits, feedback, former)
         result = term_review.review(gateway, material, current, term_changes.avoided_words(text), prompt, runs=runs)
     except AiError as error:

@@ -9,6 +9,7 @@ Nothing here calls the AI; the extension and Claude cannot reach the route.
 """
 import dataclasses
 
+import ai_settings
 import excluded_companies
 import language_settings
 import missing_ads
@@ -99,6 +100,7 @@ def priced(cost_usd: float, with_credit: bool) -> Priced:
 
 
 def overview(k, parameter, body):
+    ai_settings.require(k.daten, ai_settings.RATING)  # the estimate of „Alle prüfen“ reads what the rating would send
     lengths, to_load, not_loadable = _open_hits(k, Hits(k.daten))
     found = rate_all.estimate(lengths, _context_chars(k))
     money = priced(found.cost_usd, bool(found.count))
