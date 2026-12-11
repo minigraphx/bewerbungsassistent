@@ -38,9 +38,12 @@ In the job ad and in other texts that go to the AI:
 
 - email addresses and telephone numbers
 - names after a form of address, such as “Frau Petra Meier” or “Madame Claire Exemple”, also with “Dr” or “Prof” in between. The forms of address that count are “Frau” and “Herr”, in French “Madame”, “Mademoiselle”, “Monsieur”, “Mme”, “Mlle” and “M.”, in English “Mr”, “Mrs”, “Ms”, “Mx” and “Miss”, the French and English short forms also with a full stop such as “Mme.” or “Mr.”. A form of address without a name such as “Madame, Monsieur,” or “Monsieur le Directeur” and endings such as “M. Sc.” stay.
+- names after a French or English form of address also in capitals such as “MONSIEUR JEAN EXEMPLE”, names after “Docteur” or “Maître” and, in French and English texts, after “Dr” alone, as well as a second person following with “et” or “and”, as in “Mme Claire Exemple et Jean Modèle”
 - names in a personal email address such as petra.meier@…, but not mailboxes such as info@, jobs@ or recrutement@
 
-If you read your details from a file, the app also recognises street and house number, postcode with place, date of birth, place of origin, marital status, nationality, AHV number and links in these documents, and replaces them with placeholders too before the text goes to the AI. This also applies to documents in French and English, for example after “né le”, “date de naissance”, “born” or “date of birth”, for “état civil” or “nationality” and for addresses such as “12 rue de l'Exemple”, “12 Baker Street”, “F-74000 Annecy” or “London NW1 6XE”. There the app also recognises names of other people after a French or English form of address, also in capitals such as “MONSIEUR JEAN EXEMPLE”, after “Docteur” or “Maître” and, in French and English texts, after “Dr” alone, as well as a second person following with “et” or “and”, as in “Mme Claire Exemple et Jean Modèle”.
+Street and place in the job ad stay, in German as in French and English: a work address in a job ad is public, and the place matters for the commute.
+
+If you read your details from a file, the app also recognises street and house number, postcode with place, date of birth, place of origin, marital status, nationality, AHV number and links in these documents, and replaces them with placeholders too before the text goes to the AI. This also applies to documents in French and English, for example after “né le”, “date de naissance”, “born” or “date of birth”, for “état civil” or “nationality” and for addresses such as “12 rue de l'Exemple”, “12 Baker Street”, “F-74000 Annecy” or “London NW1 6XE”. It recognises names of other people there as in the job ad.
 
 ## Which spellings does it recognise?
 

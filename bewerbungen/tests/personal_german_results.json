@@ -7,7 +7,9 @@
   [["FOUND_STREET", "Mal Weg 4", "text"], ["FOUND_STREET", "Musterweg 12", "text"], ["FOUND_BIRTH_DATE", "3.5.1990", "date"]],
   [["FOUND_BIRTH_DATE", "15.03.1990", "date"], ["FOUND_ORIGIN", "Deutschland", "text"], ["FOUND_ORIGIN", "Musterdorf", "text"]],
   [],
-  []
+  [],
+  [["FOUND_STREET", "Bahnhofstrasse 5", "text"], ["FOUND_TOWN", "3000 Bern", "text"]],
+  [["FOUND_STREET", "Musterweg 12", "text"], ["FOUND_TOWN", "8000 Zürich", "text"]]
 ],
 "found_in": [
   [],
@@ -17,7 +19,9 @@
   [],
   [],
   [["FOUND_CONTACT", "Petra Meier", "name"], ["FOUND_CONTACT_FIRST", "Petra", "name"], ["FOUND_CONTACT_LAST", "Meier", "name"], ["FOUND_CONTACT", "Hans Muster", "name"], ["FOUND_CONTACT_FIRST", "Hans", "name"], ["FOUND_CONTACT_LAST", "Muster", "name"]],
-  [["FOUND_CONTACT", "Hans Muster", "name"], ["FOUND_CONTACT_FIRST", "Hans", "name"], ["FOUND_CONTACT_LAST", "Muster", "name"], ["FOUND_CONTACT", "Petra Meier", "name"], ["FOUND_CONTACT_FIRST", "Petra", "name"], ["FOUND_CONTACT_LAST", "Meier", "name"]]
+  [["FOUND_CONTACT", "Hans Muster", "name"], ["FOUND_CONTACT_FIRST", "Hans", "name"], ["FOUND_CONTACT_LAST", "Muster", "name"], ["FOUND_CONTACT", "Petra Meier", "name"], ["FOUND_CONTACT_FIRST", "Petra", "name"], ["FOUND_CONTACT_LAST", "Meier", "name"]],
+  [["FOUND_EMAIL", "hans.muster@beispiel.example", "text"], ["FOUND_NAME", "Hans Muster", "name"], ["FOUND_NAME_FIRST", "Hans", "name"], ["FOUND_NAME_LAST", "Muster", "name"], ["FOUND_EMAIL", "stellen@beispiel.example", "text"], ["FOUND_EMAIL", "bewerbung@beispiel.example", "text"], ["FOUND_EMAIL", "hr.team@beispiel.example", "text"], ["FOUND_PHONE", "031 123 45 67", "phone"], ["FOUND_CONTACT", "Petra Meier", "name"], ["FOUND_CONTACT_FIRST", "Petra", "name"], ["FOUND_CONTACT_LAST", "Meier", "name"], ["FOUND_CONTACT", "Hans Muster", "name"], ["FOUND_CONTACT_FIRST", "Hans", "name"], ["FOUND_CONTACT_LAST", "Muster", "name"]],
+  [["FOUND_CONTACT", "Muster", "name"], ["FOUND_CONTACT", "Beispiel", "name"]]
 ],
 "from_cv": [
   [["NAME", "Lea Muster", "name"], ["NAME_FIRST", "Lea", "name"], ["NAME_LAST", "Muster", "name"], ["BIRTH_DATE", "3.4.2010", "date"], ["BIRTH_DATE", "3.4.2010", "date"]],

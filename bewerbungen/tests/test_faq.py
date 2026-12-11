@@ -146,6 +146,25 @@ def test_french_and_english_lines_of_own_documents_as_the_faq_says(named, text, 
     assert value in {secret.value for secret in personal.secrets_in_own_documents([text])}
 
 
+@pytest.mark.parametrize("named, ad, gone", [
+    ("MONSIEUR JEAN EXEMPLE", "Contact : MONSIEUR JEAN EXEMPLE, directeur", "JEAN"),
+    ("Docteur", "Renseignements auprès de Docteur Jean Exemple.", "Jean"),
+    ("Maître", "Renseignements : Maître Jean Exemple, notaire.", "Jean"),
+    ("Dr", "For questions, contact Dr Jane Sample, the head of the lab.", "Jane"),
+    ("Mme Claire Exemple et Jean Modèle", "Vos supérieurs : Mme Claire Exemple et Jean Modèle.", "Modèle"),
+])
+def test_french_and_english_contacts_in_an_ad_as_the_faq_says(named, ad, gone):
+    """#603: each form the FAQ names for the ad is replaced there; the work address stays."""
+    assert f"«{named}»" in faq()
+    assert gone not in person().extended(personal.secrets_found_in([ad])).mask(ad)
+
+
+def test_street_and_town_in_an_ad_stay_as_the_faq_says():
+    ad = "Transports Lefranc SA, 12 rue de la Gare, 75011 Paris. Contact : Mme Claire Exemple."
+    assert "Strasse und Ort im Inserat bleiben stehen" in faq()
+    assert "12 rue de la Gare, 75011 Paris" in person().extended(personal.secrets_found_in([ad])).mask(ad)
+
+
 FAQ_TITLES = ["Frau", "Herr", "Madame", "Mademoiselle", "Monsieur", "Mme", "Mlle", "M.", "Mr", "Mrs", "Ms", "Mx", "Miss"]
 
 
