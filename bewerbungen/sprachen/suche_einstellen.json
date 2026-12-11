@@ -138,11 +138,11 @@
   },
   "Wie im Suchprofil": {"fr": "Comme dans le profil de recherche", "en": "As in the search profile"},
   "Wieder wie im Suchprofil: an.": {
-    "fr": "De nouveau comme dans le profil de recherche : activé.",
+    "fr": "De nouveau comme dans le profil de recherche\u00a0: activé.",
     "en": "Back to the search profile: on."
   },
   "Wieder wie im Suchprofil: aus.": {
-    "fr": "De nouveau comme dans le profil de recherche : désactivé.",
+    "fr": "De nouveau comme dans le profil de recherche\u00a0: désactivé.",
     "en": "Back to the search profile: off."
   },
   "Text an die KI": {"fr": "Texte envoyé à l'IA", "en": "Text sent to the AI"},
