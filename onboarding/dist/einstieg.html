@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-cze5kKDjWsC0qoyl6X+tLIS/t4rTomOQyfBUvCuyzkE='; style-src 'sha256-nTaBv+vHQPA2T2oZNDJ/BwaXzhvyNH+k/6vxd/snt90='; font-src 'none'; img-src 'none'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-yiAWOwFcyxw8sT1Uf3uh6FwRaPVm6l+L4LEYZkAPjEU='; style-src 'sha256-nTaBv+vHQPA2T2oZNDJ/BwaXzhvyNH+k/6vxd/snt90='; font-src 'none'; img-src 'none'; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="referrer" content="no-referrer">
 
 <title>Einstieg – Bewerbungsbegleiter</title>
@@ -1522,9 +1522,12 @@ function linesView(field, ctx, id, describedBy, kind) {
     const toggle = languages ? el("button", {
       type: "button", className: "language-toggle",
       "aria-label": both ? T("Englisch aus Zeile {nummer} entfernen", { nummer: number }) : T("Zeile {nummer} auf Englisch ergänzen", { nummer: number }),
+      // the line as it is now, not as drawn: typed since, or emptied and so without its French (#563, #584)
       onclick: () => {
         const current = lines[index];
-        const text = both ? withoutEnglish(both) : withEnglish(bilingualOf(current) || lineText(current));
+        const now = bilingualOf(current);
+        const removed = now ? withoutEnglish(leftEmptied(now)) : lineText(current);
+        const text = both ? removed : withEnglish(now || lineText(current));
         change(lines.map((l, i) => (i === index ? kind.line(text, kind.extraOf(current)) : l)), index);
       },
     }, both ? "− EN" : "+ EN") : null;

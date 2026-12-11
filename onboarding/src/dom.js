@@ -280,9 +280,12 @@ function linesView(field, ctx, id, describedBy, kind) {
     const toggle = languages ? el("button", {
       type: "button", className: "language-toggle",
       "aria-label": both ? T("Englisch aus Zeile {nummer} entfernen", { nummer: number }) : T("Zeile {nummer} auf Englisch ergänzen", { nummer: number }),
+      // the line as it is now, not as drawn: typed since, or emptied and so without its French (#563, #584)
       onclick: () => {
         const current = lines[index];
-        const text = both ? withoutEnglish(both) : withEnglish(bilingualOf(current) || lineText(current));
+        const now = bilingualOf(current);
+        const removed = now ? withoutEnglish(leftEmptied(now)) : lineText(current);
+        const text = both ? removed : withEnglish(now || lineText(current));
         change(lines.map((l, i) => (i === index ? kind.line(text, kind.extraOf(current)) : l)), index);
       },
     }, both ? "− EN" : "+ EN") : null;

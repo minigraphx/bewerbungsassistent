@@ -6,6 +6,8 @@ returns plain data. Writing files is left to the caller, so it can save drafts (
 import dataclasses
 import datetime
 import pathlib
+import re
+from collections.abc import Callable
 
 import yaml
 
@@ -119,11 +121,14 @@ def _details(entry: dict) -> dict[str, str]:
     return {label: str(entry[key]) for key, label in keys.items() if entry.get(key)}
 
 
+def _request(material: Material, task: str, instructions: str, prompt: str, schema: dict, model: str | None) -> Request:
+    return Request(task=task, model=model or MODELS[task], rules=material.rules, context=material.context,
+                   instructions=instructions, prompt=prompt, max_tokens=MAX_TOKENS[task], schema=schema)
+
+
 def _ask(gateway: Gateway, material: Material, task: str, instructions: str, prompt: str, schema: dict,
          model: str | None) -> Answer:
-    return gateway.ask(Request(task=task, model=model or MODELS[task], rules=material.rules,
-                               context=material.context,
-                               instructions=instructions, prompt=prompt, max_tokens=MAX_TOKENS[task], schema=schema))
+    return gateway.ask(_request(material, task, instructions, prompt, schema, model))
 
 
 def rate_match(gateway: Gateway, material: Material, ad_text: str, model: str | None = None) -> dict:
@@ -155,15 +160,34 @@ def _clean_rating(raw: dict, minor: bool) -> dict | None:
     return rating
 
 
-def _ratings_by_label(data: object, labels: list[str], minor: bool) -> dict[str, dict]:
-    """Only entries whose label belongs to this request, each label once; a label named twice says nothing."""
+def _in_ad(term: str, ad_text: str) -> bool:
+    return re.search(rf"(?<!\w){re.escape(term)}(?!\w)", ad_text, re.IGNORECASE) is not None
+
+
+def _hook_terms(raw: object, hooks: list[str], ad_text: str, personal: Callable[[str], bool]) -> list[str] | None:
+    """The ad's own term of each hook (#582): one entry per hook or none at all; a term that is not a whole word of
+    the ad, or that keeps a placeholder or holds a personal value, becomes empty."""
+    if not isinstance(raw, list) or len(raw) != len(hooks) or not all(isinstance(term, str) for term in raw):
+        return None
+    kept = [" ".join(term.split()) for term in raw]
+    return [term if term and _in_ad(term, ad_text) and not personal(term) else "" for term in kept]
+
+
+def _with_terms(rating: dict, raw: dict, ad_text: str, personal: Callable[[str], bool]) -> dict:
+    terms = _hook_terms(raw.get("hook_terms"), rating["hooks"], ad_text, personal)
+    return {**rating, "hook_terms": terms} if terms is not None else rating
+
+
+def _rated_entries(data: object, labels: list[str], minor: bool) -> dict[str, tuple[dict, dict]]:
+    """Per label the clean rating and the entry as it came. Only entries whose label belongs to this request, each
+    label once; a label named twice says nothing."""
     entries = data.get("ratings") if isinstance(data, dict) else None
     if not isinstance(entries, list):
         raise AnswerError(BAD_ANSWER)
     named = [e.get("id") for e in entries if isinstance(e, dict)]
-    usable = {e["id"]: _clean_rating(e, minor) for e in entries
+    usable = {e["id"]: (_clean_rating(e, minor), e) for e in entries
               if isinstance(e, dict) and e.get("id") in labels and named.count(e["id"]) == 1}
-    return {label: rating for label, rating in usable.items() if rating}
+    return {label: (rating, raw) for label, (rating, raw) in usable.items() if rating}
 
 
 def rate_package(gateway: Gateway, material: Material, ads: list[tuple[str, str]], model: str | None = None) -> dict:
@@ -174,14 +198,18 @@ def rate_package(gateway: Gateway, material: Material, ads: list[tuple[str, str]
     labels = [new_label("T", number) for number in range(1, len(ads) + 1)]
     by_label = {label: ad_id for label, (ad_id, _) in zip(labels, ads)}
     texts = [(label, _ad(text[:MAX_PACKAGE_AD_CHARS])) for label, (_, text) in zip(labels, ads)]
-    instructions = prompts.RATE_PACKAGE_APPRENTICESHIP if material.minor else prompts.RATE_PACKAGE
-    schema = prompts.rate_package_schema(labels, material.minor)
-    answer = _ask(gateway, material, "rate_package", instructions, prompts.package_prompt(texts), schema, model)
+    instructions = prompts.rate_instructions(material.minor, material.language)
+    schema = prompts.rate_package_schema(labels, material.minor, material.language)
+    request = _request(material, "rate_package", instructions, prompts.package_prompt(texts), schema, model)
+    answer = gateway.ask(request)
     try:
-        found = _ratings_by_label(answer.data, labels, material.minor)
+        found = _rated_entries(answer.data, labels, material.minor)
     except AnswerError as error:
         raise AnswerError(str(error), cost_usd=answer.cost_usd) from error
-    ratings = {by_label[label]: rating for label, rating in found.items()}
+    if material.language in prompts.LANGUAGE_NAMES:
+        ad_texts, personal = dict(texts), gateway.holds_personal(request)
+        found = {label: (_with_terms(rating, raw, ad_texts[label], personal), raw) for label, (rating, raw) in found.items()}
+    ratings = {by_label[label]: rating for label, (rating, _) in found.items()}
     return {"ratings": ratings, "missing": [ad_id for ad_id, _ in ads if ad_id not in ratings],
             "model": answer.model, "cost_usd": answer.cost_usd}
 

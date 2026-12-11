@@ -298,6 +298,8 @@ def rating_fields(result: dict, share_usd: float | None, model: str | None) -> d
               "modell": model, "kosten_usd": share_usd}
     if result["uncertain"]:
         fields = {**fields, "unsicher": result["uncertain"]}
+    if "hook_terms" in result:  # fr and en only, one per hook (#582)
+        fields = {**fields, "haken_begriffe": result["hook_terms"]}
     return {**fields, "beruf_note": result["profession_grade"]} if "profession_grade" in result else fields
 
 
