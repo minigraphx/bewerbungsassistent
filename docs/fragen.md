@@ -26,7 +26,7 @@ Aus Ihren Angaben unter Meine Angaben:
 
 - Ihren Namen, auch Vor- und Nachnamen einzeln, weitere Vornamen und jeden Teil eines Doppelnamens
 - Adresse, Postleitzahl, Telefon, E-Mail, Webseite, Profil-Links und die Benutzernamen darin, Geburtsdatum
-- die Namen Ihrer Referenzen
+- die Namen Ihrer Referenzen, auch mehrere in einem Feld, verbunden mit «und», «et» oder «and»
 - die eigenen Initialen fürs Dossier aus dem Feld dafür (gleiche Buchstaben anderswo, etwa IT oder HR, bleiben stehen) und den Dateinamen Ihres Logos; das Logo selbst geht nie zur KI
 
 Aus der Bewerbung und dem Anschreiben:
@@ -38,9 +38,9 @@ Im Inserat und in anderen Texten, die zur KI gehen:
 
 - E-Mail-Adressen und Telefonnummern
 - Namen nach einer Anrede, etwa «Frau Petra Meier» oder «Madame Claire Exemple», auch mit «Dr» oder «Prof» dazwischen. Als Anrede gelten «Frau» und «Herr», auf Französisch «Madame», «Mademoiselle», «Monsieur», «Mme», «Mlle» und «M.», auf Englisch «Mr», «Mrs», «Ms», «Mx» und «Miss», die französischen und englischen Kurzformen auch mit Punkt wie «Mme.» oder «Mr.». Eine Anrede ohne Namen wie «Madame, Monsieur,» oder «Monsieur le Directeur» und Abschlüsse wie «M. Sc.» bleiben stehen.
-- Namen in einer persönlichen E-Mail-Adresse wie petra.meier@…, nicht aber Postfächer wie info@ oder jobs@
+- Namen in einer persönlichen E-Mail-Adresse wie petra.meier@…, nicht aber Postfächer wie info@, jobs@ oder recrutement@
 
-Lesen Sie Ihre Angaben aus einer Datei ein, erkennt die App in diesen Dokumenten zusätzlich Strasse und Hausnummer, Postleitzahl mit Ort, Geburtsdatum, Heimatort, Zivilstand, Nationalität, AHV-Nummer und Links und ersetzt auch sie durch Platzhalter, bevor der Text zur KI geht.
+Lesen Sie Ihre Angaben aus einer Datei ein, erkennt die App in diesen Dokumenten zusätzlich Strasse und Hausnummer, Postleitzahl mit Ort, Geburtsdatum, Heimatort, Zivilstand, Nationalität, AHV-Nummer und Links und ersetzt auch sie durch Platzhalter, bevor der Text zur KI geht. Das gilt auch für Dokumente auf Französisch und Englisch, etwa nach «né le», «date de naissance», «born» oder «date of birth», bei «état civil» oder «nationality» und bei Adressen wie «12 rue de l'Exemple», «12 Baker Street», «F-74000 Annecy» oder «London NW1 6XE». Dort erkennt die App auch Namen anderer Personen nach einer französischen oder englischen Anrede, auch in Grossbuchstaben wie «MONSIEUR JEAN EXEMPLE», nach «Docteur» oder «Maître» und, in französischen und englischen Texten, nach «Dr» allein, dazu eine zweite Person, die mit «et» oder «and» folgt, wie in «Mme Claire Exemple et Jean Modèle».
 
 ## Welche Schreibweisen erkennt sie?
 
@@ -49,7 +49,7 @@ Lesen Sie Ihre Angaben aus einer Datei ein, erkennt die App in diesen Dokumenten
 - eine andere Reihenfolge wie «Brändli Léa» oder ein Leerzeichen statt des Bindestrichs wie «Müller Brändli», weil jeder Teil einzeln ersetzt wird
 - Namen ohne Umlaute oder Akzente: «Mueller-Braendli», «Lea Muller-Brandli»
 - Telefonnummern in jeder Schweizer Schreibweise: «0791234567», «+41 79 123 45 67», «+41 (0)79 123 45 67», «0041 79 123 45 67», auch mit Punkten oder Schrägstrichen wie «079.123.45.67» oder «079/123 45 67»
-- das Geburtsdatum als «3.3.1994», «03.03.94», «1994-03-03», «3. März 1994» oder «3. Mär. 1994»
+- das Geburtsdatum als «3.3.1994», «03.03.94», «1994-03-03», «3. März 1994» oder «3. Mär. 1994», auf Französisch und Englisch auch als «3 mars 1994», «3 March 1994» oder «March 3, 1994»
 - Links mit oder ohne https:// und www: «lea-beispiel.ch», «http://lea-beispiel.ch/»
 
 ## Was erkennt sie nicht?

@@ -9,13 +9,12 @@ variant's language, so its builds stay as they were, until the person chooses.
 The ad's language is detected here, from common words, never by the AI. A change carries over into a drafted letter
 (`sprache` in anschreiben.yaml, which lifts its approval) and marks built PDFs as out of date until the next build.
 """
-import collections
 import dataclasses
 import pathlib
-import re
 
 import yaml
 
+import language_markers
 import language_settings
 import pfade  # noqa: F401  (makes the module lebenslauf importable)
 import build as cv_build
@@ -29,17 +28,6 @@ GERMAN = "de"
 AD_FILE = "stelle.md"
 # The language the PDFs of an application were last built in; an app-only mark beside them.
 BUILT_FILE = "pdf-sprache.txt"
-WORD = re.compile(r"[^\W\d_]+")
-# Short words common in ads of each language and rare in the others; Italian only to say it is not offered.
-MARKERS = {
-    "de": frozenset("der die das und ist sind wir sie ihr ihre ihnen mit für von zu zur zum auf eine einen einem "
-                    "einer den dem nicht sich als auch werden wird bei oder unsere unser suchen über nach".split()),
-    "fr": frozenset("le les et est sont nous vous votre vos notre nos avec pour une du dans sur au aux qui que "
-                    "pas cette ces être".split()),
-    "en": frozenset("the and is are we you your our with for of to who that this will be as at from have".split()),
-    "it": frozenset("il gli della delle degli del di è sono noi con per una che non nostro nostra nostri sua "
-                    "nel nella alla".split()),
-}
 # Recognised for sure: enough common words, and the language at least three times as often as the next one.
 MIN_HITS = 12
 SURE_RATIO = 3
@@ -47,12 +35,7 @@ SURE_RATIO = 3
 
 def detect(text: str) -> str | None:
     """The language of an ad, or None when it is short, mixed or none of the known ones."""
-    counts = collections.Counter()
-    for word in WORD.findall(text.lower()):
-        for language, words in MARKERS.items():
-            if word in words:
-                counts[language] += 1
-    ranked = counts.most_common(2)
+    ranked = language_markers.counts(text).most_common(2)
     if not ranked or ranked[0][1] < MIN_HITS:
         return None
     runner_up = ranked[1][1] if len(ranked) > 1 else 0
