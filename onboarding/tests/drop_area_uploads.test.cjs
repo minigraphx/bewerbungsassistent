@@ -17,6 +17,8 @@ const SETTLE_MS = 500;
 // The parts of app.js that appuploads.js uses; the backend only records what it is asked.
 const APP_STATE = `
   let form = FORM; let state = { track: "job" }; let uploads = []; let uploadsUnderway = 0; let step = 0;
+  let prefillAi = null; // app.js: every AI feature as it was (#599)
+  const prefillOff = () => false; // prefill.js, not loaded here
   const steps = () => [{ kind: "start" }];
   const drawn = []; const moves = []; const focused = []; const removals = [];
   let gone = []; // paths the folder no longer has, as the server knows it
